@@ -343,6 +343,18 @@ export const loadDeliveryCandidates = (orderId) => rpc('order_delivery_candidate
 export const passDelivery = (orderId, colporteurId = null) =>
   pb.send('/admin/colportores/entregas/passar', { method: 'POST', body: { orderId, ...(colporteurId ? { colporteurId } : {}) } });
 
+/** O que aconteceu ao passar ou oferecer (`result` de colporteur_delivery_pass), para a equipa ler. */
+export function mensagemDaPassagem(r) {
+  switch (r?.result) {
+    case 'offered': return r.colporteur ? `Oferecida a ${r.colporteur}` : 'Oferecida ao colportor seguinte';
+    case 'loja': return 'Nenhum colportor disponível perto: fica com a equipa';
+    case 'disabled': return 'As entregas por colportor estão desligadas (Colportagem → Definições)';
+    case 'ineligible': return 'Esta encomenda já não pode ir a um colportor (paga, ao domicílio e ainda por sair)';
+    case 'already': return 'Esta encomenda já está com um colportor';
+    default: return 'Feito';
+  }
+}
+
 /** Estado de uma entrega por colportor, em português. */
 export const DELIVERY_OFFER_STATUS = {
   offered: { label: 'À espera de resposta', tone: 'amber' },

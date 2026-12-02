@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // O primeiro render (Radix no jsdom) pode passar dos 5 s numa máquina carregada.
 vi.setConfig({ testTimeout: 30000 });
 
-const api = vi.hoisted(() => ({ loadDeliveriesBoard: vi.fn(), handoverDelivery: vi.fn() }));
+const api = vi.hoisted(() => ({ loadDeliveriesBoard: vi.fn(), handoverDelivery: vi.fn(), passDelivery: vi.fn() }));
 vi.mock('@/lib/colporteurApi', async (importOriginal) => ({ ...(await importOriginal()), ...api }));
 const signal = vi.hoisted(() => ({ topic: null, events: null, fire: null }));
 vi.mock('@/hooks/useSignal', () => ({
@@ -102,6 +102,17 @@ describe('painel → Colportagem → Entregas', () => {
     expect(api.loadDeliveriesBoard).toHaveBeenCalledTimes(2);
   });
 
+  it('«Oferecer aos colportores» numa encomenda que ficou com a equipa, e recarrega depois', async () => {
+    api.loadDeliveriesBoard.mockResolvedValue(BOARD);
+    api.passDelivery.mockResolvedValue({ order_id: 'o9', result: 'offered', colporteur: 'Bento' });
+    const el = await mount();
+    const botao = button(el, 'Oferecer aos colportores');
+    expect(botao).toBeTruthy();
+    await act(async () => botao.click());
+    expect(api.passDelivery).toHaveBeenCalledWith('o9');
+    expect(api.loadDeliveriesBoard).toHaveBeenCalledTimes(2);
+  });
+
   it('mudar o período volta a pedir o quadro', async () => {
     api.loadDeliveriesBoard.mockResolvedValue(BOARD);
     const el = await mount();
@@ -189,5 +200,16 @@ describe('disponibilidade agora', () => {
     api.loadDeliveriesBoard.mockResolvedValue(BOARD);
     const el = await mount();
     expect(el.querySelector('[data-disponibilidade]')).toBeNull();
+  });
+});
+
+const { mensagemDaPassagem } = await import('@/lib/colporteurApi');
+describe('o que aconteceu ao passar ou oferecer', () => {
+  it('cada resultado da base de dados numa frase para a equipa', () => {
+    expect(mensagemDaPassagem({ result: 'offered', colporteur: 'Bento' })).toBe('Oferecida a Bento');
+    expect(mensagemDaPassagem({ result: 'loja' })).toBe('Nenhum colportor disponível perto: fica com a equipa');
+    expect(mensagemDaPassagem({ result: 'disabled' })).toMatch(/desligadas/);
+    expect(mensagemDaPassagem({ result: 'ineligible' })).toMatch(/já não pode ir a um colportor/);
+    expect(mensagemDaPassagem({ result: 'already' })).toMatch(/já está com um colportor/);
   });
 });

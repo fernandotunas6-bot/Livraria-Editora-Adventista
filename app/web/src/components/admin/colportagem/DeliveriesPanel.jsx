@@ -3,14 +3,14 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, Handshake, Loader2, RefreshCw } from 'lucide-react';
+import { ChevronsRight, Download, Handshake, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSignal } from '@/hooks/useSignal';
 import { useToast } from '@/hooks/use-toast';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { DataTable, NativeSelect, Pill, Spinner, Toolbar } from '@/components/admin/igreja/registryUi';
 import { downloadCsv } from '@/lib/churchRegistryApi';
-import { DELIVERY_OFFER_STATUS, colporteurRatings, handoverDelivery, loadDeliveriesBoard, ratingText } from '@/lib/colporteurApi';
+import { DELIVERY_OFFER_STATUS, colporteurRatings, handoverDelivery, loadDeliveriesBoard, mensagemDaPassagem, passDelivery, ratingText } from '@/lib/colporteurApi';
 import { kz } from '@/lib/colporteurCommission';
 import { ESTADOS, disponibilidade } from '@/lib/disponibilidadeColportores';
 
@@ -135,6 +135,20 @@ export default function DeliveriesPanel({ onCount, colporteurs = null, provinceN
     }
   };
 
+  // «Oferecer aos colportores» (2/12): a encomenda que ficou com a equipa volta à oferta automática, ali mesmo
+  const oferecer = async (o) => {
+    setBusy(`p-${o.order_id}`);
+    try {
+      const r = await passDelivery(o.order_id);
+      toast({ title: `${o.order_number}: ${mensagemDaPassagem(r)}` });
+      await load();
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'Não foi possível', description: err.message });
+    } finally {
+      setBusy('');
+    }
+  };
+
   if (error && !board) {
     return (
       <div className="rounded-xl border border-border p-4 text-sm">
@@ -220,16 +234,25 @@ export default function DeliveriesPanel({ onCount, colporteurs = null, provinceN
 
       <section aria-labelledby="entregas-equipa" className="space-y-2">
         <h3 id="entregas-equipa" className="text-sm font-semibold">Com a equipa</h3>
-        <p className="text-xs text-muted-foreground">Pagas ao domicílio que nenhum colportor aceitou, ou que foram retiradas a um colportor, e ainda não estão entregues.</p>
+        <p className="text-xs text-muted-foreground">
+          Pagas ao domicílio que nenhum colportor aceitou, ou que foram retiradas a um colportor, e ainda não estão entregues.
+          {colporteurs && ` «Oferecer aos colportores» volta a oferecê-las (${disponibilidade(colporteurs).disponiveis} disponíveis agora).`}
+        </p>
         {board.to_team.length === 0 ? (
           <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">Nenhuma.</p>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border">
             {board.to_team.map((o) => (
-              <li key={o.order_id} className="p-3 text-sm">
-                <Link to={orderHref(o.order_number)} className="font-medium text-primary hover:underline">{o.order_number}</Link>
-                <span className="text-muted-foreground"> · {o.place}</span>
-                {o.reason && <span className="block text-xs text-muted-foreground">{o.reason}</span>}
+              <li key={o.order_id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+                <span>
+                  <Link to={orderHref(o.order_number)} className="font-medium text-primary hover:underline">{o.order_number}</Link>
+                  <span className="text-muted-foreground"> · {o.place}</span>
+                  {o.reason && <span className="block text-xs text-muted-foreground">{o.reason}</span>}
+                </span>
+                <Button size="sm" variant="outline" className="h-8 text-xs" disabled={!!busy} onClick={() => oferecer(o)}>
+                  {busy === `p-${o.order_id}` ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <ChevronsRight className="mr-1 h-3.5 w-3.5" />}
+                  Oferecer aos colportores
+                </Button>
               </li>
             ))}
           </ul>

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { useSignal } from '@/hooks/useSignal';
 import { useToast } from '@/hooks/use-toast';
 import { Pill } from '@/components/admin/igreja/registryUi';
-import { DELIVERY_OFFER_STATUS, handoverDelivery, loadDeliveryCandidates, loadOrderDeliveries, passDelivery, takeBackDelivery } from '@/lib/colporteurApi';
+import { DELIVERY_OFFER_STATUS, handoverDelivery, loadDeliveryCandidates, loadOrderDeliveries, mensagemDaPassagem, passDelivery, takeBackDelivery } from '@/lib/colporteurApi';
 import { kz } from '@/lib/colporteurCommission';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }) : '');
@@ -107,7 +107,7 @@ export default function OrderColporteurDelivery({ order, onChanged }) {
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" className="h-8 text-xs" disabled={!!busy}
-              onClick={() => run('p', () => passDelivery(order.id), (r) => (r?.result === 'offered' ? `Oferecida a ${r.colporteur}` : 'Não há mais colportores perto: fica com a equipa'))}>
+              onClick={() => run('p', () => passDelivery(order.id), mensagemDaPassagem)}>
               {busy === 'p' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <ChevronsRight className="mr-1 h-3.5 w-3.5" />}
               {active ? 'Passar ao seguinte' : 'Oferecer aos colportores'}
             </Button>
