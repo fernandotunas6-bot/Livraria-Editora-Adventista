@@ -2,10 +2,10 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
-import { PRODUCT_TYPES, looksLikeProductCode, normalizeProductCode, orderItemTitle, productType, productTypeLabel } from '@/lib/productTypes';
+import { PRODUCT_TYPES, looksLikeProductCode, normalizeProductCode, productType, productTypeLabel } from '@/lib/productTypes';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Pencil, Trash2, PackageSearch, Image, ShoppingBag, ChevronDown, ChevronUp, Phone, MapPin, AlertTriangle, Search, Star, Copy } from 'lucide-react';
+import { Plus, Pencil, Trash2, PackageSearch, Image, ShoppingBag, ChevronDown, ChevronRight, AlertTriangle, Search, Star, Copy } from 'lucide-react';
 import { SeccaoCarregando } from '@/components/ui/carregando';
 import { sanitizeBookPayload } from '@/lib/bookSave';
 import { pbErrorMessage } from '@/lib/mediaSave';
@@ -17,10 +17,6 @@ import pb from '@/lib/dataClient';
 import { supabase } from '@/lib/supabaseClient';
 import { ordersWithBookQuery } from '@/lib/bookOrders';
 import { setOrderDeliveryStatus } from '@/api/PlatformApi';
-import OrderPaymentsPanel from '@/components/admin/OrderPaymentsPanel';
-import OrderColporteurDelivery from '@/components/admin/OrderColporteurDelivery';
-import OrderTransfers from '@/components/admin/OrderTransfers';
-import CourierShare from '@/components/delivery/CourierShare';
 import DeliveredPaymentDialog from '@/components/admin/DeliveredPaymentDialog';
 import { deliveryNeedsPayment, moneySummary } from '@/lib/payments';
 import { useAuth } from '@/hooks/useAuth';
@@ -29,7 +25,6 @@ import { sessionDecision } from '@/lib/authSession';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import AdminShell from '@/components/admin/shell/AdminShell';
 import AdminOverview from '@/components/admin/AdminOverview';
@@ -42,10 +37,9 @@ import { mergeOrders, newestUpdated } from '@/lib/ordersSync';
 import { loadStaffRoleName } from '@/lib/staffRolesApi';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getOrderStatusLabel, getOrderStatusColor, formatOrderNumber, ORDER_STATUS, PAYMENT_STATUS, getPaymentStatusLabel, getPaymentStatusColor, getDeliveryStatusLabel, getDeliveryStatusColor, orderPaymentLabel, orderDeliveryAddress, orderPickupStore, orderLocality } from '@/lib/orderUtils';
+import { getOrderStatusLabel, getOrderStatusColor, formatOrderNumber, ORDER_STATUS, PAYMENT_STATUS, getPaymentStatusLabel, getPaymentStatusColor, getDeliveryStatusLabel, getDeliveryStatusColor, orderPickupStore, orderLocality } from '@/lib/orderUtils';
 import { kwanza } from '@/lib/money';
 import { orderUnits, unitsLabel } from '@/lib/customerOrders';
-import { displayAngolaPhone } from '@/lib/angolaPhone';
 import { getLowStockBooks } from '@/api/EcommerceApi';
 import { isBookVisible, isSaleActive, isSaleScheduled } from '@/lib/pricing';
 import { hasCover, hasDescription, isKanGestDraft } from '@/lib/bookContent';
@@ -76,7 +70,7 @@ const SupportCenter = lazy(() => import('@/components/SupportCenter'));
 const VendasHuamboTab = lazy(() => import('@/components/admin/VendasHuamboTab'));
 const RelatoriosLojasTab = lazy(() => import('@/components/admin/RelatoriosLojasTab'));
 const PainelGestaoPage = lazy(() => import('@/pages/PainelGestaoPage'));
-const OrderKanGest = lazy(() => import('@/components/admin/OrderKanGest'));
+const PaginaEncomenda = lazy(() => import('@/components/admin/encomenda/PaginaEncomenda'));
 const KanGestTab = lazy(() => import('@/components/admin/KanGestTab'));
 const KanGestDocumentos = lazy(() => import('@/components/admin/KanGestDocumentos'));
 const KanGestFichas = lazy(() => import('@/components/admin/KanGestFichas'));
@@ -108,6 +102,8 @@ const ORDER_LIST_FIELDS = [
   'delivery_reference', 'delivery_address_full', 'delivery_relative_name', 'delivery_relative_phone',
   'delivery_recipient_name', 'delivery_confirmed_at', 'delivery_confirmed_by', 'checkout_signature_at',
   'customer_confirmed_at', 'customer_feedback',
+  // a página da encomenda: a loja (e o KanGest que a recebe) e quem a assumiu
+  'store_id', 'acknowledged_at', 'acknowledged_by',
 ];
 
 /**
@@ -176,7 +172,6 @@ const AdminPage = () => {
   const setPaymentFilter = (v) => updateParams({ pagamento: v });
   // Encomenda a marcar como entregue com dinheiro por receber (DeliveredPaymentDialog).
   const [deliveryDialog, setDeliveryDialog] = useState(null);
-  const [expandedOrder, setExpandedOrder] = useState(null);
   const [lowStockBooks, setLowStockBooks] = useState([]);
 
   // `sessionDecision` garante a ordem: nada é decidido antes de se saber se há sessão.
@@ -532,10 +527,19 @@ const AdminPage = () => {
     return true;
   });
 
+  // A página de uma encomenda (components/admin/encomenda/PaginaEncomenda.jsx): abre quando o endereço traz o número
+  // exacto de uma (/admin?tab=orders&encomenda=ENC-…), como as ligações dos avisos, dos emails e do KanGest. Uma procura
+  // parcial continua a filtrar a lista. Abrir acrescenta uma entrada ao histórico: «voltar» regressa à lista.
+  const encomendaAberta = useMemo(() => {
+    const q = orderSearch.trim();
+    if (!q) return null;
+    return orders.find((o) => o.id === q || String(o.order_number || '').toUpperCase() === q.toUpperCase()) || null;
+  }, [orders, orderSearch]);
+  const abrirEncomenda = (o) => updateParams({ encomenda: o.order_number || o.id }, { replace: false });
+
   const pendingCount = orders.filter((o) => o.status === 'pending').length;
   // Pagamentos por P2P/transferência que o cliente diz ter feito e falta confirmar.
   const awaitingPaymentCount = orders.filter((o) => o.payment_status === 'awaiting_confirmation' && o.status !== 'cancelled').length;
-  const paymentLabelOf = orderPaymentLabel;
   // Receita é o que entrou (pago menos reembolsado), a mesma definição dos relatórios e do
   // resumo diário (lib/payments.js · moneySummary); o resto das encomendas activas é por receber.
   const money = moneySummary(orders);
@@ -1169,6 +1173,27 @@ const AdminPage = () => {
                     onSubmit={(extra) => handleDeliveryStatus(deliveryDialog, 'delivered', extra)}
                   />
 
+                  {encomendaAberta ? (
+                    <Suspense fallback={spinner}>
+                      <PaginaEncomenda
+                        key={encomendaAberta.id}
+                        order={encomendaAberta}
+                        canal={getOrderChannelLabel(encomendaAberta)}
+                        onVoltar={() => updateParams({ encomenda: '' }, { replace: false })}
+                        onEstado={handleOrderStatus}
+                        onEntrega={handleDeliveryStatus}
+                        onRecibo={handleReceipt}
+                        onTracking={updateTracking}
+                        onMudou={loadAll}
+                        canConfirmPayments={canConfirmPayments}
+                        currentUserName={user?.name || user?.email || ''}
+                        podeKanGestRepetir={isAdmin || hasPermission('manage_settings')}
+                        podeKanGestAbrir={isAdmin || hasPermission('kangest_caixa') || hasPermission('kangest_gestor')}
+                      />
+                    </Suspense>
+                  ) : (
+                  <>
+
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
                     <button
                       type="button"
@@ -1266,13 +1291,13 @@ const AdminPage = () => {
                         <div
                           role="button"
                           tabIndex={0}
-                          aria-expanded={expandedOrder === o.id}
                           className="p-4 flex flex-wrap justify-between gap-3 cursor-pointer hover:bg-muted/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                          onClick={() => setExpandedOrder(expandedOrder === o.id ? null : o.id)}
+                          aria-label={`Abrir a encomenda ${formatOrderNumber(o)}`}
+                          onClick={() => abrirEncomenda(o)}
                           onKeyDown={(e) => {
                             if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
                             e.preventDefault();
-                            setExpandedOrder(expandedOrder === o.id ? null : o.id);
+                            abrirEncomenda(o);
                           }}
                         >
                           <div className="flex-1 min-w-0">
@@ -1326,186 +1351,17 @@ const AdminPage = () => {
                           </div>
                           <div className="flex items-center gap-3">
                             <p className="font-bold text-primary tabular-nums">{kwanza(o.total)}</p>
-                            {expandedOrder === o.id ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                           </div>
                         </div>
 
-                        {expandedOrder === o.id && (
-                          <div className="px-4 pb-4 border-t border-border pt-4 space-y-4">
-                            <div className="grid sm:grid-cols-2 gap-3 text-sm">
-                              {o.phone && (
-                                <p className="flex items-center gap-2 text-muted-foreground">
-                                  <Phone className="h-4 w-4" /> {displayAngolaPhone(o.phone)}
-                                </p>
-                              )}
-                              {(o.delivery_relative_name || o.delivery_relative_phone) && (
-                                <p className="flex items-start gap-2 text-muted-foreground text-sm">
-                                  <Phone className="h-4 w-4 shrink-0 mt-0.5" />
-                                  <span>
-                                    Contacto próximo: <strong>{o.delivery_relative_name || '—'}</strong>
-                                    {o.delivery_relative_phone && (
-                                      <span className="block text-xs">{displayAngolaPhone(o.delivery_relative_phone)}</span>
-                                    )}
-                                  </span>
-                                </p>
-                              )}
-                              {/* Só entregas: o levantamento aparece em "Envio", mais abaixo. Antes, a loja
-                                  dos levantamentos saía aqui duas vezes ("Levantamento: X, X"). */}
-                              {orderDeliveryAddress(o) && (
-                                <p className="flex items-start gap-2 text-muted-foreground">
-                                  <MapPin className="h-4 w-4 shrink-0 mt-0.5" />
-                                  <span>
-                                    {orderDeliveryAddress(o)}
-                                    {orderLocality(o) && (
-                                      <span className="block text-xs mt-0.5">{orderLocality(o)}</span>
-                                    )}
-                                    {o.delivery_reference && <span className="block text-xs text-primary">Ref: {o.delivery_reference}</span>}
-                                    {o.delivery_confirmed_at && (
-                                      <span className="block text-xs text-green-700 mt-1">
-                                        ✓ Confirmado por {o.delivery_confirmed_by || o.delivery_recipient_name} em {new Date(o.delivery_confirmed_at).toLocaleString('pt-AO')}
-                                      </span>
-                                    )}
-                                  </span>
-                                </p>
-                              )}
-                              {paymentLabelOf(o) && (
-                                <p className="text-muted-foreground">
-                                  Pagamento: <strong className="text-foreground">{paymentLabelOf(o)}</strong>
-                                </p>
-                              )}
-                              {o.payment_reference && (
-                                <p className="text-muted-foreground flex items-center gap-2">
-                                  Referência: <code className="font-mono text-foreground bg-muted px-1.5 py-0.5 rounded">{o.payment_reference}</code>
-                                  <button
-                                    type="button"
-                                    className="text-xs text-primary hover:underline"
-                                    onClick={() => navigator.clipboard?.writeText(o.payment_reference).then(() => toast({ title: 'Referência copiada' }))}
-                                  >
-                                    copiar
-                                  </button>
-                                </p>
-                              )}
-                              {o.payment_status && (
-                                <p className="text-muted-foreground">
-                                  Estado pagamento: {getPaymentStatusLabel(o.payment_status)}
-                                </p>
-                              )}
-                              {o.shipping_method && (
-                                <p className="text-muted-foreground">
-                                  Envio: {o.shipping_method === 'pickup' ? `Levantamento — ${orderPickupStore(o) || 'Loja'}` : o.shipping_method === 'express' ? 'Expressa' : o.shipping_method === 'digital' ? 'Edição digital (sem envio): conclui-se sozinha quando o pagamento é confirmado' : 'Domicílio'}
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="rounded-lg bg-muted/30 p-3 space-y-2">
-                              {(o.items || []).map((item, i) => (
-                                <div key={i} className="flex justify-between gap-3 text-sm">
-                                  <span>
-                                    {item.quantity}× {orderItemTitle(item)}
-                                    {item.book_code && <code className="ml-1 text-[10px] text-muted-foreground font-mono">{item.book_code}</code>}
-                                  </span>
-                                  <span className="font-medium text-right whitespace-nowrap">
-                                    {kwanza(Number(item.price) * item.quantity)}
-                                    {Number(item.list_price) > Number(item.price) && (
-                                      <span className="block text-[10px] text-muted-foreground line-through font-normal">
-                                        {kwanza(Number(item.list_price) * item.quantity)}
-                                      </span>
-                                    )}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-
-                            {o.notes && (
-                              <p className="text-sm text-muted-foreground italic">Nota: {o.notes}</p>
-                            )}
-
-                            <div>
-                              <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => handleReceipt(o)}>
-                                Emitir recibo
-                              </Button>
-                            </div>
-                            <OrderPaymentsPanel
-                              order={o}
-                              canConfirm={canConfirmPayments}
-                              currentUserName={user?.name || user?.email || ''}
-                              onChanged={loadAll}
-                            />
-                            {/* Os documentos do KanGest desta encomenda: NE, FR, anulação e nota de crédito (docs/KANGEST.md). */}
-                            <Suspense fallback={null}><OrderKanGest orderId={o.id} loja={o.pickup_store || null} podeRepetir={isAdmin || hasPermission('manage_settings')} podeAbrir={isAdmin || hasPermission('kangest_caixa') || hasPermission('kangest_gestor')} /></Suspense>
-                            {/* Os livros que vêm de outra loja para esta encomenda (migração 20261128170000; docs/STOCK-POR-LOJA.md). */}
-                            <OrderTransfers orderId={o.id} />
-                            {/* Entrega ao domicílio: o colportor mais próximo (migração entregas_por_colportor). */}
-                            {['delivery', 'express'].includes(o.shipping_method) && (
-                              <OrderColporteurDelivery order={o} onChanged={loadAll} />
-                            )}
-                            {/* A equipa também entrega: o mapa até ao cliente e a partilha da posição (migração trajeto_gps). */}
-                            {['delivery', 'express'].includes(o.shipping_method) && o.status !== 'cancelled' && o.delivery_status !== 'delivered' && o.delivery_route !== 'colportor' && (
-                              <CourierShare orderId={o.id} deliveryStatus={o.delivery_status} />
-                            )}
-
-                            {o.shipping_method === 'digital' ? (
-                              // Edição digital (migração edicoes_digitais): sem passos de envio. Fica
-                              // concluída quando o pagamento é confirmado; aqui só se cancela.
-                              <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3" data-encomenda-digital>
-                                <p className="text-xs text-muted-foreground">
-                                  <strong className="text-foreground">Edição digital, sem envio.</strong> Não se prepara nem se entrega: fica concluída
-                                  sozinha quando o pagamento é confirmado, e o livro abre na biblioteca do cliente.
-                                </p>
-                                {o.status !== 'cancelled' && o.status !== 'delivered' && (
-                                  <Button size="sm" variant="outline" onClick={() => handleOrderStatus(o, 'cancelled')}>
-                                    {getOrderStatusLabel('cancelled')}
-                                  </Button>
-                                )}
-                              </div>
-                            ) : (
-                            <>
-                            <div className="space-y-2">
-                              <p className="text-xs font-medium text-muted-foreground">Estado da encomenda</p>
-                              <div className="flex flex-wrap gap-2">
-                                {Object.keys(ORDER_STATUS).map((status) => (
-                                  <Button key={status} size="sm" variant={o.status === status ? 'default' : 'outline'} className={o.status === status ? 'btn-primary' : ''} onClick={() => handleOrderStatus(o, status)} disabled={o.status === status || o.status === 'cancelled'}>
-                                    {getOrderStatusLabel(status)}
-                                  </Button>
-                                ))}
-                              </div>
-                              {o.status === 'cancelled' && (
-                                <p className="text-xs text-muted-foreground">Cancelada: o stock já voltou à loja, por isso a encomenda não se reabre.</p>
-                              )}
-                            </div>
-
-                            <div className="space-y-2">
-                              <p className="text-xs font-medium text-muted-foreground">Estado da entrega</p>
-                              <div className="flex flex-wrap gap-1">
-                                {['received', 'confirmed', 'preparing', 'shipped', 'in_transit', 'out_for_delivery', 'delivered'].map((ds) => (
-                                  <Button key={ds} size="sm" variant={o.delivery_status === ds ? 'default' : 'outline'} className={`text-xs h-7 ${o.delivery_status === ds ? 'btn-primary' : ''}`} onClick={() => handleDeliveryStatus(o, ds)}>
-                                    {getDeliveryStatusLabel(ds)}
-                                  </Button>
-                                ))}
-                              </div>
-                            </div>
-
-                            <div className="grid sm:grid-cols-2 gap-2">
-                              <Input placeholder="Nº tracking" defaultValue={o.tracking_number || ''} onBlur={(e) => updateTracking(o, e.target.value, o.carrier, o.estimated_delivery)} />
-                              <Input placeholder="Transportadora" defaultValue={o.carrier || ''} onBlur={(e) => updateTracking(o, o.tracking_number, e.target.value, o.estimated_delivery)} />
-                            </div>
-                            <div className="space-y-2">
-                              <Label className="text-xs">Data prevista de entrega</Label>
-                              <Input
-                                type="date"
-                                defaultValue={o.estimated_delivery ? String(o.estimated_delivery).slice(0, 10) : ''}
-                                onBlur={(e) => updateTracking(o, o.tracking_number, o.carrier, e.target.value)}
-                              />
-                            </div>
-                            </>
-                            )}
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>
                   {/* Totais e produtos mais vendidos: facturação, só com «Ver relatórios». */}
                   {perms.reports && <OrdersReportSection orders={orders} />}
+                  </>
+                  )}
                 </AdminSection>
                 )}
               </>

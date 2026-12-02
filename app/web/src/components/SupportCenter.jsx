@@ -137,7 +137,8 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
   const [savedReplies, setSavedReplies] = useState([]);
   const [showSaved, setShowSaved] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
-  const [selectedId, setSelectedId] = useState('');
+  // ?pedido=<id>: a página da encomenda abre aqui o pedido de ajuda dela (components/admin/encomenda/PaginaEncomenda.jsx)
+  const [selectedId, setSelectedId] = useState(() => (typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('pedido') || ''));
   const [threadSearch, setThreadSearch] = useState('');
   const [threadStatusFilter, setThreadStatusFilter] = useState('active');
   const [assigneeFilter, setAssigneeFilter] = useState('all');

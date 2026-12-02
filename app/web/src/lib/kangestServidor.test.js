@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { destinoDaEncomenda, destinoDaLoja, enderecoManualValido, ligacaoDoPrograma, ligacaoPeloServidor, postoParaAbrir } from './kangestServidor';
+import { destinoDaEncomenda, destinoDaLoja, enderecoManualValido, ligacaoDoPrograma, ligacaoPeloServidor, postoDaLoja, postoParaAbrir } from './kangestServidor';
 
 describe('abrir o KanGest pelo servidor da loja', () => {
   it('só as rotas permitidas, com a marca de que vêm do site', () => {
@@ -33,6 +33,19 @@ describe('abrir o KanGest pelo servidor da loja', () => {
     // pelo nome da loja de levantamento, como as encomendas a guardam
     expect(postoParaAbrir([{ ...postos[1], emitir_encomendas: false }, { ...postos[0], loja: 'Livraria do Lubango' }], 'livraria do lubango').posto_id).toBe('a');
     expect(postoParaAbrir([{ posto_id: 'x', endereco: '' }], 'huambo')).toBeNull();
+  });
+
+  it('numa encomenda, só um posto da loja dela (a do Bié não abre no KanGest do Huambo)', () => {
+    const postos = [
+      { posto_id: 'h', store_id: 'huambo', emitir_encomendas: true, endereco: 'http://192.168.1.10:7799' },
+      { posto_id: 'l1', store_id: 'lubango', emitir_encomendas: false, endereco: 'http://10.0.0.2:7799' },
+      { posto_id: 'l2', store_id: 'lubango', emitir_encomendas: true, endereco: 'http://10.0.0.3:7799' },
+    ];
+    expect(postoDaLoja(postos, 'bie')).toBeNull();
+    expect(postoDaLoja(postos, 'lubango').posto_id).toBe('l2');
+    expect(postoDaLoja(postos, 'huambo').posto_id).toBe('h');
+    expect(postoDaLoja(postos, null)).toBeNull();
+    expect(postoDaLoja([{ posto_id: 's', store_id: 'bie', endereco: '' }], 'bie')).toBeNull();
   });
 
   it('o endereço escrito à mão', () => {

@@ -35,9 +35,20 @@ export function ligacaoDoPrograma(destino) {
 }
 
 /**
+ * O posto da loja da encomenda (pelo id da loja), com o endereço da rede: o que emite as encomendas, senão outro dela.
+ * Só da mesma loja: cada KanGest só recebe as encomendas da sua loja (kangest_novidades), por isso abrir a encomenda
+ * do Bié no KanGest do Huambo dava «não encontrada» (o dono, 2/12). Sem posto dessa loja, `null`.
+ */
+export function postoDaLoja(postos, storeId) {
+  if (!storeId) return null;
+  const l = (postos || []).filter((p) => p?.endereco && p.store_id === storeId);
+  return l.find((p) => p.emitir_encomendas) || l[0] || null;
+}
+
+/**
  * O posto por onde abrir: o que emite as encomendas da loja da encomenda; senão, um que emita encomendas; senão, o da
  * loja; senão, o primeiro. A loja vem pelo id ou pelo nome (as encomendas guardam o nome da loja de levantamento). Sem
- * postos com endereço, `null`.
+ * postos com endereço, `null`. Para uma encomenda, `postoDaLoja` (só a loja dela).
  */
 export function postoParaAbrir(postos, loja) {
   const l = (postos || []).filter((p) => p?.endereco);

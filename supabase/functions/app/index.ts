@@ -3706,12 +3706,16 @@ route("GET", "/kangest/enderecos-web", permissaoCom("Só quem tem acesso ao KanG
   // o nome da loja também: as encomendas guardam a loja de levantamento pelo nome (orders.pickup_store)
   const { data: lojas } = await db.from("physical_stores").select("id, name");
   const nomeDaLoja = new Map((lojas || []).map((l: Row) => [l.id, l.name]));
-  const postos = (data || []).map((p: Row) => ({
+  const todos = (data || []).map((p: Row) => ({
     posto_id: p.id, nome: p.nome, store_id: p.store_id, loja: nomeDaLoja.get(p.store_id) ?? "", emitir_encomendas: p.emitir_encomendas === true,
     endereco: (p.endereco_web as string) || enderecoWebDaLoja(p.estado_computador?.endereco_web) || "",
     manual: !!p.endereco_web,
-  })).filter((p) => p.endereco);
-  return json({ postos });
+  }));
+  // As lojas com um KanGest activo, tenham ou não o endereço da rede: cada KanGest só recebe as encomendas da sua loja
+  // (kangest_novidades), por isso o painel diz «a loja do Bié ainda não tem KanGest» em vez de abrir um que não a tem.
+  const comKanGest = new Map<string, { store_id: string; loja: string }>();
+  for (const p of todos) if (p.store_id) comKanGest.set(p.store_id, { store_id: p.store_id, loja: p.loja });
+  return json({ postos: todos.filter((p) => p.endereco), lojas: [...comKanGest.values()] });
 });
 
 route("POST", "/admin/kangest/postos/configurar", permissao("manage_settings"), async ({ body }) => {
@@ -5137,7 +5141,11 @@ async function notifyDuty(opts: {
   duty: Duty; storeId: string | null; kind: string; title: string; body: string; severity: Severity;
   orderId?: string | null; threadId?: string | null; escalate?: boolean; only?: string | null;
 }) {
-  const { data, error } = await db.rpc("ops_recipients", { p_duty: opts.duty, p_store_id: opts.storeId, p_escalate: !!opts.escalate });
+  // Um aviso de uma encomenda que a equipa passou à mão para outra equipa vai para essa equipa (página da encomenda,
+  // migração 20261202190000); sem equipa escolhida, ops_recipients_da_encomenda faz o mesmo que ops_recipients.
+  const { data, error } = opts.orderId
+    ? await db.rpc("ops_recipients_da_encomenda", { p_order_id: opts.orderId, p_duty: opts.duty, p_store_id: opts.storeId, p_escalate: !!opts.escalate })
+    : await db.rpc("ops_recipients", { p_duty: opts.duty, p_store_id: opts.storeId, p_escalate: !!opts.escalate });
   let ids: string[] = error ? [] : (data || []).map((r: Row) => String(r.profile_id));
   if (error) console.log("ops_recipients:", error.message);
   // Um responsável atribuído (só pode ser alguém da equipa: support_update_ticket valida) recebe
