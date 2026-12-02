@@ -38,6 +38,17 @@ describe('adminPermissions', () => {
     expect(Object.values(p).every(Boolean)).toBe(true);
   });
 
+  it('a equipa de uma missão vê a Colportagem só com o Resumo, os Colportores, os Relatórios e os Interessados', () => {
+    const p = perms(['colportagem_missao']);
+    expect(p.colporteursMission).toBe(true);
+    expect(p.colporteurs).toBe(false);
+    const colp = findSection(buildAdminNav(p), 'colportagem');
+    expect(colp.views.map((v) => v.id)).toEqual(['resumo', 'colportores', 'relatorios', 'interessados']);
+    expect(ids(buildAdminNav(p))).toEqual(['inicio', 'colportagem']);
+    // quem gere a colportagem vê também a vista das Missões
+    expect(findSection(buildAdminNav(perms(['manage_colporteurs'])), 'colportagem').views.map((v) => v.id)).toContain('missoes');
+  });
+
   it('quem gere colportores também vê o registo da Igreja', () => {
     const p = perms(['manage_colporteurs']);
     expect(p.colporteurs).toBe(true);
@@ -156,7 +167,7 @@ describe('vistas (sub-secções)', () => {
 
   it('mantém os identificadores que as ligações e os separadores de antes já usam', () => {
     expect(ADMIN_SECTIONS.colportagem.views.map((v) => v.id)).toEqual(
-      ['resumo', 'candidaturas', 'colportores', 'relatorios', 'interessados', 'entregas', 'guias', 'contas', 'reclassificacao', 'avaliacoes', 'percentagens', 'links', 'definicoes'],
+      ['resumo', 'candidaturas', 'colportores', 'relatorios', 'interessados', 'entregas', 'guias', 'contas', 'reclassificacao', 'avaliacoes', 'percentagens', 'links', 'missoes', 'definicoes'],
     );
     expect(ADMIN_SECTIONS.settings.views.map((v) => v.id)).toEqual(
       ['brand', 'images', 'theme', 'shop', 'shipping', 'rules', 'contact', 'messaging', 'header', 'footer', 'pwa'],

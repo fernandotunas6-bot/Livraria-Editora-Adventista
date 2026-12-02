@@ -24,6 +24,7 @@ export const PERMISSIONS = {
   manage_finance: { area: 'relatorios', label: 'Finanças (saídas)', description: 'Pagamentos a fornecedores, salários, e as entradas e saídas de dinheiro' },
   manage_church_registry: { area: 'igreja', label: 'Registo da Igreja', description: 'Campos, distritos, igrejas e pastores' },
   manage_colporteurs: { area: 'igreja', label: 'Colportagem', description: 'Colportores, relatórios, stock entregue, percentagens e acertos' },
+  colportagem_missao: { area: 'igreja', label: 'Colportagem da missão', description: 'Para a missão (director de publicações): ver os colportores e os relatórios da sua missão, confirmar ou devolver os relatórios, e imprimir os relatórios geral e individual. A missão de cada pessoa escolhe-se em Colportagem → Missões. Sem contas, guias nem percentagens' },
   manage_settings: { area: 'sistema', label: 'Configurações', description: 'Marca, portes, contactos, aparência, lojas físicas e a faixa de aviso' },
   // As do KanGest Livraria: não abrem nada no painel; dizem com que perfil a pessoa entra no programa com a conta do
   // site (migração kangest_entrada_com_a_conta). O perfil Administrador do KanGest nunca vem daqui.
@@ -54,6 +55,7 @@ export const DEFAULT_PERMISSIONS = {
   manage_marketing: false,
   manage_church_registry: false,
   manage_colporteurs: false,
+  colportagem_missao: false,
   kangest_caixa: false,
   kangest_gestor: false,
 };
@@ -75,6 +77,7 @@ export const MANAGER_PERMISSIONS = {
   manage_marketing: true,
   manage_church_registry: false,
   manage_colporteurs: false,
+  colportagem_missao: false,
   kangest_caixa: false,
   kangest_gestor: false,
 };

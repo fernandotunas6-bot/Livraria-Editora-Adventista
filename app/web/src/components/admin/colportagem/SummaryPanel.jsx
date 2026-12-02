@@ -9,8 +9,10 @@ import { useToast } from '@/hooks/use-toast';
 import { downloadCsv } from '@/lib/churchRegistryApi';
 import { colporteurSitePeriod } from '@/lib/colporteurApi';
 import { kz } from '@/lib/colporteurCommission';
-import { openPrint, summaryHtml } from '@/lib/colporteurPrint';
-import { SUMMARY_GROUPS, monthBounds, monthLabel, monthWeeks, reportMonths, summarize, weekEnd } from '@/lib/colporteurReports';
+import { individualHtml, openPrint, summaryHtml } from '@/lib/colporteurPrint';
+import { REPORT_STATUSES, SUMMARY_GROUPS, monthBounds, monthLabel, monthWeeks, reportMonths, summarize, weekEnd } from '@/lib/colporteurReports';
+import { duracao, missaoDoColportor, relatorioIndividual } from '@/lib/colporteurMissoes';
+import { CATEGORIES } from '@/lib/colporteurCommission';
 import { DataTable, NativeSelect, Toolbar } from '@/components/admin/igreja/registryUi';
 
 const DAY = 86400000;
@@ -46,10 +48,27 @@ export function periodOf(kind, month, today = new Date().toISOString().slice(0, 
  * Resumo e relatório mensal: quanto se trabalhou, vendeu e ganhou, por colportor, loja, igreja,
  * distrito, província ou campo, num período (este ano, um mês, os últimos 3 meses ou tudo).
  */
-export default function SummaryPanel({ data, ops, reg, idx }) {
+export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx, soMissao = false }) {
   const { toast } = useToast();
   const [groupBy, setGroupBy] = useState('colportor');
   const [kind, setKind] = useState('ano');
+  // Por missão (o relatório geral de uma missão). A equipa de uma missão já só recebe os seus colportores.
+  const missoes = useMemo(() => (reg.fields || []).filter((f) => f.kind === 'missao').sort((a, b) => a.name.localeCompare(b.name)), [reg.fields]);
+  const [missao, setMissao] = useState('');
+  const missaoDe = useMemo(() => new Map(dataTodos.colporteurs.map((c) => [c.id, missaoDoColportor(c, idx)])), [dataTodos.colporteurs, idx]);
+  const data = useMemo(() => (missao ? { ...dataTodos, colporteurs: dataTodos.colporteurs.filter((c) => missaoDe.get(c.id) === missao) } : dataTodos), [dataTodos, missao, missaoDe]);
+  const ops = useMemo(() => (missao ? {
+    ...opsTodos,
+    reports: opsTodos.reports.filter((r) => missaoDe.get(r.colporteur_id) === missao),
+    overview: opsTodos.overview.filter((o) => missaoDe.get(o.colporteur_id) === missao),
+  } : opsTodos), [opsTodos, missao, missaoDe]);
+  // O nome da missão para o cabeçalho: a escolhida; para a equipa de uma missão, a dos seus colportores.
+  const missaoDoCabecalho = missao || (soMissao ? [...new Set(missaoDe.values())].filter(Boolean).length === 1 ? [...new Set(missaoDe.values())].filter(Boolean)[0] : '' : '');
+  const uniaoDe = (fieldId) => {
+    const f = fieldId ? idx.fields?.get(fieldId) : null;
+    return (f?.parent_id && idx.fieldName(f.parent_id)) || (reg.fields || []).find((x) => x.kind === 'uniao')?.name || '';
+  };
+  const cabecalho = { uniao: uniaoDe(missaoDoCabecalho), missao: idx.fieldName(missaoDoCabecalho) };
   const months = useMemo(() => reportMonths({ reports: ops.reports, colporteurs: data.colporteurs }), [ops.reports, data.colporteurs]);
   const [month, setMonth] = useState(() => months[0]);
   const period = useMemo(() => periodOf(kind, month), [kind, month]);
@@ -60,15 +79,17 @@ export default function SummaryPanel({ data, ops, reg, idx }) {
   const siteKey = `${period.siteFrom}|${period.siteTo}`;
   useEffect(() => {
     let alive = true;
+    // a equipa da missão não vê as vendas no site (são da livraria)
+    if (soMissao) { setSite({ key: siteKey, rows: null, error: '' }); return undefined; }
     colporteurSitePeriod(period.siteFrom, period.siteTo)
       .then((rows) => { if (alive) setSite({ key: siteKey, rows, error: '' }); })
       .catch((err) => { if (alive) setSite({ key: siteKey, rows: null, error: err.message }); });
     return () => { alive = false; };
-  }, [period.siteFrom, period.siteTo, siteKey]);
+  }, [period.siteFrom, period.siteTo, siteKey, soMissao]);
   const siteRows = site.key === siteKey ? site.rows : undefined;
   const siteLoading = siteRows === undefined && !site.error;
   const sitePeriod = Array.isArray(siteRows) ? siteRows : null;
-  const withSite = !!sitePeriod || (siteRows === null && kind === 'ano');
+  const withSite = !soMissao && (!!sitePeriod || (siteRows === null && kind === 'ano'));
 
   const storeNames = useMemo(() => new Map((data.stores || []).map((s) => [s.id, s.name])), [data.stores]);
   const where = useMemo(() => (c) => {
@@ -80,7 +101,8 @@ export default function SummaryPanel({ data, ops, reg, idx }) {
       churchLabel: church?.name || (c.church_other ? `${c.church_other} (fora do registo)` : ''),
       districtId, districtLabel: districtId ? `${idx.districtName(districtId)} · ${idx.provinceName(idx.districts.get(districtId)?.province_id)}` : '',
       provinceId: c.province_id || '', provinceLabel: idx.provinceName(c.province_id),
-      fieldId: church?.field_id || '', fieldLabel: idx.fieldName(church?.field_id),
+      // a missão: a da igreja, a do distrito ou a da província (a mesma regra da base de dados)
+      fieldId: missaoDoColportor(c, idx), fieldLabel: idx.fieldName(missaoDoColportor(c, idx)),
     };
   }, [idx, storeNames]);
 
@@ -118,12 +140,36 @@ export default function SummaryPanel({ data, ops, reg, idx }) {
     [...rows, { ...totals, label: `Total · ${period.label}` }].map((r) => [r.label, r.count, r.active, r.reports, r.hours, r.visits, r.prayers, r.freeLiterature, r.bibleStudies, r.interests, r.baptisms, r.sales,
       ...(withSite ? [r.site, r.siteCommission] : []), r.commission, r.totalCommission]));
 
+  const bloqueado = () => toast({ variant: 'destructive', title: 'Não foi possível abrir o relatório', description: 'O browser bloqueou a janela de impressão. Permita janelas pop-up para este site.' });
   const print = () => {
     const html = summaryHtml({
-      title: 'Relatório da colportagem', period: period.label, groupLabel: SUMMARY_GROUPS[groupBy],
+      title: missaoDoCabecalho ? 'Relatório geral da colportagem' : 'Relatório da colportagem', period: period.label, groupLabel: SUMMARY_GROUPS[groupBy],
       rows, totals, weeks: nWeeks, withSite, notes: [...notes, pendingNote].filter(Boolean),
+      cabecalho: missaoDoCabecalho || soMissao ? cabecalho : null, semDinheiro: soMissao,
     });
-    if (!openPrint(html)) toast({ variant: 'destructive', title: 'Não foi possível abrir o relatório', description: 'O browser bloqueou a janela de impressão. Permita janelas pop-up para este site.' });
+    if (!openPrint(html)) bloqueado();
+  };
+  // O relatório individual de um colportor no período escolhido.
+  const printIndividual = (colporteurId) => {
+    const c = dataTodos.colporteurs.find((x) => x.id === colporteurId);
+    if (!c) return;
+    const igreja = idx.churchesById.get(c.church_id);
+    const m = missaoDe.get(c.id);
+    const { linhas, totais, porValidar } = relatorioIndividual({ reports: opsTodos.reports, colporteurId, from: period.from, to: period.to });
+    const sessoes = (opsTodos.workSessions || []).filter((x) => x.colporteur_id === colporteurId
+      && (!period.from || String(x.started_at).slice(0, 10) >= period.from) && (!period.to || String(x.started_at).slice(0, 10) <= weekEnd(period.to)));
+    const minutos = sessoes.reduce((t, x) => t + (Number(x.minutes) || 0), 0);
+    const html = individualHtml({
+      colporteur: c, periodo: period.label, linhas, totais, porValidar, semDinheiro: soMissao,
+      horasContadas: sessoes.length ? `${duracao(minutos)} em ${sessoes.length} ${sessoes.length === 1 ? 'sessão' : 'sessões'}` : null,
+      estados: Object.fromEntries(Object.entries(REPORT_STATUSES).map(([k, v]) => [k, v.label])),
+      info: {
+        categoria: CATEGORIES[c.category]?.label, igreja: igreja?.name || c.church_other,
+        distrito: igreja?.district_id ? idx.districtName(igreja.district_id) : '', missao: idx.fieldName(m), uniao: uniaoDe(m),
+        loja: (dataTodos.stores || []).find((s) => s.id === c.store_id)?.name,
+      },
+    });
+    if (!openPrint(html)) bloqueado();
   };
 
   const num = (v) => Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 });
@@ -140,14 +186,19 @@ export default function SummaryPanel({ data, ops, reg, idx }) {
       <td className="px-3 py-2 tabular-nums whitespace-nowrap">{num(r.baptisms)}</td>
       <td className="px-3 py-2 tabular-nums whitespace-nowrap">{kz(r.sales)}</td>
       {withSite && <td className="px-3 py-2 tabular-nums whitespace-nowrap">{kz(r.site)}</td>}
-      <td className="px-3 py-2 tabular-nums whitespace-nowrap">{kz(r.totalCommission)}</td>
+      {!soMissao && <td className="px-3 py-2 tabular-nums whitespace-nowrap">{kz(r.totalCommission)}</td>}
     </>
   );
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
+        {(soMissao ? [
+          ['Colportores activos', data.colporteurs.filter((c) => c.status === 'activo').length],
+          ['Relatórios por confirmar', ops.reports.filter((r) => r.status === 'enviado' && !r.missao_confirmado_em).length],
+          [`Horas · ${period.label}`, num(totals.hours)],
+          [`Baptismos · ${period.label}`, num(totals.baptisms)],
+        ] : [
           ['Colportores activos', data.colporteurs.filter((c) => c.status === 'activo').length],
           ['Candidaturas por decidir', pending],
           ['Relatórios por validar', toValidate],
@@ -156,7 +207,7 @@ export default function SummaryPanel({ data, ops, reg, idx }) {
           [`Vendas · ${period.label}`, kz(totals.total)],
           [`Comissões · ${period.label}`, kz(totals.totalCommission)],
           ['A receber dos colportores', kz(owed)],
-        ].map(([l, v]) => (
+        ]).map(([l, v]) => (
           <div key={l} className="rounded-xl border border-border p-3"><p className="text-xs text-muted-foreground">{l}</p><p className="text-xl font-bold tabular-nums">{v}</p></div>
         ))}
       </div>
@@ -174,6 +225,12 @@ export default function SummaryPanel({ data, ops, reg, idx }) {
               {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
             </NativeSelect>
           )}
+          {!soMissao && missoes.length > 0 && (
+            <NativeSelect value={missao} onChange={setMissao} className="w-auto" aria-label="Missão">
+              <option value="">Todas as missões</option>
+              {missoes.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </NativeSelect>
+          )}
           <div className="ml-auto flex gap-2">
             <Button variant="outline" size="sm" onClick={print}><Printer className="mr-1.5 h-4 w-4" />Imprimir</Button>
             <Button variant="outline" size="sm" onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
@@ -185,10 +242,20 @@ export default function SummaryPanel({ data, ops, reg, idx }) {
           </p>
         )}
         <DataTable count={rows.length} empty="Sem colportores aprovados ainda."
-          head={[SUMMARY_GROUPS[groupBy], ...(perColporteur ? [] : ['Colportores']), 'Relatórios', 'Horas', 'Visitas', 'Orações', 'Literatura', 'Estudos', 'Interessados', 'Baptismos', 'Vendas', ...(withSite ? ['No site'] : []), 'Comissão']}>
+          head={[SUMMARY_GROUPS[groupBy], ...(perColporteur ? [] : ['Colportores']), 'Relatórios', 'Horas', 'Visitas', 'Orações', 'Literatura', 'Estudos', 'Interessados', 'Baptismos', 'Vendas', ...(withSite ? ['No site'] : []), ...(soMissao ? [] : ['Comissão'])]}>
           {rows.map((r) => (
             <tr key={r.key}>
-              <td className="px-3 py-2 font-medium">{perColporteur ? <><CodeChip code={byCode.get(r.key)} /> {r.label.replace(/^CPT-\d+\s*/, '')}</> : r.label}</td>
+              <td className="px-3 py-2 font-medium">
+                {perColporteur ? (
+                  <span className="flex items-center gap-1.5">
+                    <CodeChip code={byCode.get(r.key)} /> {r.label.replace(/^CPT-\d+\s*/, '')}
+                    <Button type="button" variant="ghost" size="icon" className="ml-auto h-7 w-7" onClick={() => printIndividual(r.key)}
+                      aria-label={`Relatório individual de ${r.label}`} title="Relatório individual (imprimir ou PDF)">
+                      <Printer className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
+                ) : r.label}
+              </td>
               {cells(r)}
             </tr>
           ))}

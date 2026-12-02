@@ -145,6 +145,45 @@ O fluxo é: rascunho → **enviado** → a equipa **valida** ou **devolve** com 
 - A percentagem usada é a que vigorava no **último dia da semana** do relatório.
 - O separador mostra quem não enviou relatório nas duas últimas semanas fechadas.
 
+### As missões confirmam, a livraria valida (2/12)
+
+Pedido do dono a 2/12; migração `20261202230000_colportagem_missoes_horas_e_fotos`.
+
+- **Quem responde por cada missão:** em **Colportagem → Missões**, quem gere a colportagem junta à Missão Centro, Litoral ou Sul as contas que a representam (director de publicações, secretário ou auxiliar).
+  - A conta tem de ser de gestor e ter a permissão **«Colportagem da missão»** (Utilizadores → a pessoa → permissões).
+- **O que a missão vê:** a Colportagem só com o Resumo, os Colportores (a ficha só para ler), os Relatórios e os Interessados, e só dos colportores da sua missão.
+  - A missão de cada colportor é a da sua igreja. Sem igreja no registo, é a da sua província.
+  - Não vê as guias, as contas, as percentagens, as comissões nem as vendas no site.
+- **O fluxo:** o colportor envia → a missão **confirma** (com uma nota, se quiser) ou **devolve** («Missão: …») → a livraria **valida**.
+  - A missão recebe o aviso no sino quando chega um relatório.
+  - Um relatório enviado de novo perde a confirmação.
+- **A regra** «A livraria só valida um relatório depois de a missão o confirmar» está ligada por omissão (Definições).
+  - Só vale para as missões que têm equipa: uma missão sem ninguém não atrasa a validação.
+  - Para desligar a regra: Colportagem → Definições.
+- **Relatório geral e individual:**
+  - No Resumo há o filtro **Missão**. A impressão leva o cabeçalho do modelo em papel do Departamento de Publicações («UNIÃO SUDOESTE DE ANGOLA · MISSÃO CENTRO · DEPARTAMENTO DE PUBLICAÇÕES») e as assinaturas da missão.
+  - Por colportor, o botão da impressora dá o **relatório individual** do período: uma linha por semana com o estado e a confirmação da missão, os totais dos validados, as horas contadas na aplicação e as experiências. Assinam o colportor, o pastor da igreja e o director de publicações.
+
+### Na aplicação: o Trabalho, à mão ou a folha em papel (2/12)
+
+A área do colportor (`/colportor`) abre agora em **Trabalho**:
+
+- **«Começar o trabalho»** conta o tempo e para nas **pausas**.
+  - Botões grandes registam as visitas, as orações, a literatura oferecida, os estudos bíblicos e os interessados.
+  - Pode-se escrever o local.
+  - **«Terminar»** fecha a sessão (no máximo 24 horas).
+- **Sem Internet:** a sessão vive no telemóvel (as horas de início e das pausas, não um contador). Fechar a aplicação ou ficar sem rede não perde nada.
+  - As sessões terminadas esperam numa fila e seguem sozinhas quando a ligação volta.
+  - O identificador de cada sessão não a deixa duplicar.
+- **Esqueci-me de começar:** regista-se à mão o dia, as horas e os números.
+- **No Relatório**, «Usar o que contei» passa as horas da semana (à meia hora) e os números para o formulário. O colportor confere e envia.
+- **A folha em papel:**
+  - «Folha em branco» imprime o relatório semanal com o nome, a semana e um **código QR**.
+  - Depois de escrita à mão, «Fotografar a folha» junta a fotografia ao relatório (até 6), num balde **privado**. Vêem-na só o colportor, a livraria e a missão.
+  - O QR leva a fotografia à semana certa e recusa a folha de outro colportor.
+  - A equipa e a missão vêem as fotografias e as horas contadas ao abrir o relatório.
+  - **A leitura automática dos números ainda não está feita:** por agora, o colportor (ou a equipa, ao lançar) escreve os números a partir da folha. As caixas da folha já estão preparadas para essa leitura.
+
 ### Interessados para os pastores (vista "Interessados")
 
 Os colportores escrevem no relatório semanal as pessoas que pediram estudos bíblicos, visita ou oração (nome, telefone, bairro e pedido). A vista **Interessados** junta-as por **distrito**, para a equipa as encaminhar ao pastor:

@@ -36,10 +36,12 @@ describe('A minha conta', () => {
 
 describe('Área do colportor', () => {
   it('as vistas e o endereço de cada uma (os avisos de entrega abrem ?tab=entregas)', () => {
-    expect(COLPORTEUR_VIEWS.map((v) => v.id)).toEqual(['relatorio', 'entregas', 'livros', 'historico', 'site', 'conta']);
+    expect(COLPORTEUR_VIEWS.map((v) => v.id)).toEqual(['trabalho', 'relatorio', 'entregas', 'livros', 'historico', 'site', 'conta']);
     expect(colporteurHref('entregas')).toBe('/colportor?tab=entregas');
+    expect(colporteurHref('relatorio')).toBe('/colportor?tab=relatorio');
     expect(colporteurHref()).toBe('/colportor');
-    expect(resolveColporteurView('nada')).toBe('relatorio');
+    // a aplicação abre no trabalho do dia
+    expect(resolveColporteurView('nada')).toBe('trabalho');
   });
 });
 

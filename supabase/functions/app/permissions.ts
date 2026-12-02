@@ -58,6 +58,9 @@ export const PERMISSION_KEYS = [
   // Não abrem nada no painel nem na Edge Function: o KanGest lê-as pela public.kangest_eu.
   "kangest_caixa",
   "kangest_gestor",
+  // A equipa de uma missão (migração colportagem_missoes_horas_e_fotos): vê os colportores e os relatórios da sua
+  // missão, e confirma ou devolve os relatórios. Na base de dados (RLS e funções); a Edge Function não a usa.
+  "colportagem_missao",
 ];
 
 /** Faz parte da equipa — distinto de ter uma permissão concreta. */

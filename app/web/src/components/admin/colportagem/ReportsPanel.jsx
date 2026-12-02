@@ -1,28 +1,41 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useMemo, useState } from 'react';
-import { Download, PenLine } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Download, ImageIcon, PenLine, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { downloadCsv } from '@/lib/churchRegistryApi';
-import { returnReport, saveReport, validateReport } from '@/lib/colporteurApi';
+import {
+  confirmarPelaMissao, devolverPelaMissao, reportPhotoUrls, returnReport, saveReport, validateReport,
+} from '@/lib/colporteurApi';
+import { duracao, esperaPelaMissao, estadoDaMissao, missaoDoColportor, somaDasSessoes } from '@/lib/colporteurMissoes';
 import { kz } from '@/lib/colporteurCommission';
 import { REPORT_STATUSES, missingReports, previewCommission, recentWeeks, weekLabel } from '@/lib/colporteurReports';
 import ReportForm, { EMPTY_REPORT, reportPayload, reportToForm } from '@/components/colportagem/ReportForm';
 import { DataTable, FormField, NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
 
-/** Relatórios semanais: validar ou devolver, ver quem falta, lançar por um colportor. */
-export default function ReportsPanel({ data, ops, books, run }) {
+/**
+ * Relatórios semanais: validar ou devolver, ver quem falta, lançar por um colportor. A equipa de uma missão
+ * (`soMissao`) vê os dos seus colportores e confirma-os ou devolve-os; a livraria valida (migração
+ * colportagem_missoes_horas_e_fotos).
+ */
+export default function ReportsPanel({ data, ops, books, run, soMissao = false, idx = null, equipaDasMissoes = [] }) {
   const weeks = useMemo(() => recentWeeks(12), []);
   const [week, setWeek] = useState('');
   const [status, setStatus] = useState('enviado');
   const [open, setOpen] = useState(null);
   const [reason, setReason] = useState('');
   const [entry, setEntry] = useState(null);
+  const [nota, setNota] = useState('');
+  const [fotos, setFotos] = useState({ id: null, urls: [] });
+  const regra = data.settings?.missao_confirma_antes !== false;
+  const missaoDe = (colporteurId) => (idx ? missaoDoColportor(byIdRef.current.get(colporteurId), idx) : '');
   const byId = useMemo(() => new Map(data.colporteurs.map((c) => [c.id, c])), [data.colporteurs]);
+  const byIdRef = React.useRef(byId);
+  byIdRef.current = byId;
   const bookMap = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
   const inHandOf = (id) => ops.overview.find((o) => o.colporteur_id === id)?.in_hand || [];
 
@@ -47,6 +60,21 @@ export default function ReportsPanel({ data, ops, books, run }) {
   const current = open && ops.reports.find((r) => r.id === open);
   const cur = current && byId.get(current.colporteur_id);
   const curPreview = current && preview(current);
+  const curMissao = current ? missaoDe(current.colporteur_id) : '';
+  const espera = current ? esperaPelaMissao({ report: current, missaoId: curMissao, equipa: equipaDasMissoes, regra }) : false;
+  // as horas que o colportor contou na aplicação nessa semana
+  const contadas = current ? somaDasSessoes((ops.workSessions || []).filter((x) => x.colporteur_id === current.colporteur_id), String(current.week_start)) : null;
+  // as fotografias da folha em papel (endereços temporários do balde privado)
+  const caminhos = current?.fotos || [];
+  const chaveFotos = current ? `${current.id}:${caminhos.join('|')}` : '';
+  useEffect(() => {
+    let vivo = true;
+    if (!chaveFotos || !caminhos.length) return undefined;
+    reportPhotoUrls(caminhos).then((urls) => { if (vivo) setFotos({ id: chaveFotos, urls }); });
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a chave já diz o relatório e as fotografias
+  }, [chaveFotos]);
+  const fotosUrls = fotos.id === chaveFotos ? fotos.urls : [];
   return (
     <div className="space-y-6">
       {missing.length > 0 && (
@@ -69,25 +97,29 @@ export default function ReportsPanel({ data, ops, books, run }) {
         </NativeSelect>
         <div className="ml-auto flex gap-2">
           <Button variant="outline" size="sm" onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
-          <Button size="sm" onClick={() => setEntry({ colporteurId: '', form: { ...EMPTY_REPORT, week_start: weeks[1] } })}><PenLine className="mr-1.5 h-4 w-4" />Lançar por um colportor</Button>
+          {!soMissao && <Button size="sm" onClick={() => setEntry({ colporteurId: '', form: { ...EMPTY_REPORT, week_start: weeks[1] } })}><PenLine className="mr-1.5 h-4 w-4" />Lançar por um colportor</Button>}
         </div>
       </Toolbar>
-      <DataTable count={rows.length} head={['Semana', 'Colportor', 'Horas', 'Visitas', 'Estudos', 'Vendas', 'Comissão', 'Estado']}
+      <DataTable count={rows.length} head={['Semana', 'Colportor', 'Horas', 'Visitas', 'Estudos', 'Vendas', ...(soMissao ? [] : ['Comissão']), 'Estado', 'Missão']}
         empty="Nenhum relatório com estes filtros.">
         {rows.map((r) => {
           const c = byId.get(r.colporteur_id);
           const p = preview(r);
           const st = REPORT_STATUSES[r.status];
           return (
-            <tr key={r.id} className="cursor-pointer hover:bg-muted/40" onClick={() => { setOpen(r.id); setReason(''); }}>
+            <tr key={r.id} className="cursor-pointer hover:bg-muted/40" onClick={() => { setOpen(r.id); setReason(''); setNota(''); }}>
               <td className="px-3 py-2 whitespace-nowrap">{weekLabel(r.week_start)}</td>
               <td className="px-3 py-2"><CodeChip code={c?.code} /> {c?.full_name}</td>
               <td className="px-3 py-2 tabular-nums">{Number(r.hours)}</td>
               <td className="px-3 py-2 tabular-nums">{r.visits}</td>
               <td className="px-3 py-2 tabular-nums">{r.bible_studies}</td>
               <td className="px-3 py-2 tabular-nums">{kz(p.value)}</td>
-              <td className="px-3 py-2 tabular-nums">{kz(p.commission)}{r.status !== 'validado' && <span className="text-xs text-muted-foreground"> prev.</span>}</td>
-              <td className="px-3 py-2"><Pill tone={st.tone}>{st.label}</Pill></td>
+              {!soMissao && <td className="px-3 py-2 tabular-nums">{kz(p.commission)}{r.status !== 'validado' && <span className="text-xs text-muted-foreground"> prev.</span>}</td>}
+              <td className="px-3 py-2"><Pill tone={st.tone}>{st.label}</Pill>{r.fotos?.length > 0 && <ImageIcon className="ml-1 inline h-3.5 w-3.5 text-muted-foreground" aria-label="com fotografia da folha" />}</td>
+              <td className="px-3 py-2">{(() => {
+                const m = estadoDaMissao({ report: r, missaoId: missaoDe(r.colporteur_id), equipa: soMissao ? [{ field_id: missaoDe(r.colporteur_id) }] : equipaDasMissoes });
+                return m ? <Pill tone={m.tone}>{m.label.replace(' pela missão', '')}</Pill> : <span className="text-muted-foreground">—</span>;
+              })()}</td>
             </tr>
           );
         })}
@@ -121,7 +153,33 @@ export default function ReportsPanel({ data, ops, books, run }) {
                   );
                 })}
               </DataTable>
-              <p className="text-sm">Vendas {kz(curPreview.value)} · comissão {kz(curPreview.commission)}{current.status !== 'validado' && ' (prevista; a final é calculada ao validar)'}</p>
+              <p className="text-sm">Vendas {kz(curPreview.value)}{!soMissao && <> · comissão {kz(curPreview.commission)}{current.status !== 'validado' && ' (prevista; a final é calculada ao validar)'}</>}</p>
+              {contadas?.sessoes > 0 && (
+                <p className="flex items-start gap-1.5 rounded-lg bg-muted/50 p-2 text-sm">
+                  <Timer className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span>Contou na aplicação {duracao(contadas.minutos)} em {contadas.sessoes} {contadas.sessoes === 1 ? 'sessão' : 'sessões'} ({contadas.dias} {contadas.dias === 1 ? 'dia' : 'dias'}): {contadas.visits} visitas, {contadas.prayers} orações, {contadas.bible_studies} estudos.</span>
+                </p>
+              )}
+              {caminhos.length > 0 && (
+                <div>
+                  <p className="mb-1 text-sm font-semibold">A folha em papel</p>
+                  <div className="flex flex-wrap gap-2">
+                    {fotosUrls.length
+                      ? fotosUrls.map((u, i) => (
+                        <a key={u} href={u} target="_blank" rel="noopener noreferrer" className="block">
+                          <img src={u} alt={`Folha do relatório, fotografia ${i + 1}`} className="h-32 w-24 rounded-md border border-border object-cover" />
+                        </a>
+                      ))
+                      : <span className="text-xs text-muted-foreground">A carregar as fotografias…</span>}
+                  </div>
+                </div>
+              )}
+              {current.missao_confirmado_em && (
+                <p className="flex items-start gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>Confirmado pela missão ({idx?.fieldName(curMissao) || 'missão'}) a {new Date(current.missao_confirmado_em).toLocaleString('pt-AO')}{current.missao_nota ? `: ${current.missao_nota}` : '.'}</span>
+                </p>
+              )}
               {(current.interest_contacts || []).length > 0 && (
                 <div className="text-sm">
                   <p className="font-semibold">Interessados para o pastor</p>
@@ -130,15 +188,27 @@ export default function ReportsPanel({ data, ops, books, run }) {
               )}
               {current.notes && <p className="rounded-lg bg-muted/50 p-3 text-sm">{current.notes}</p>}
               {current.return_reason && current.status === 'devolvido' && <p className="text-sm text-destructive">Devolvido: {current.return_reason}</p>}
-              {current.status === 'enviado' && (
+              {current.status === 'enviado' && soMissao && (
+                <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-end">
+                  {!current.missao_confirmado_em && (
+                    <FormField label="Nota (opcional)" className="flex-1"><Input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Por exemplo: conferido com o pastor" maxLength={500} /></FormField>
+                  )}
+                  <FormField label="Devolver para corrigir" className="flex-1"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="O que o colportor tem de corrigir" maxLength={500} /></FormField>
+                  <Button variant="outline" onClick={() => run(async () => { await devolverPelaMissao(current.id, reason); setOpen(null); }, 'Relatório devolvido ao colportor.')}>Devolver</Button>
+                  {!current.missao_confirmado_em && (
+                    <Button onClick={() => run(async () => { await confirmarPelaMissao(current.id, nota); setOpen(null); }, 'Confirmado. A livraria já o pode validar.')}>Confirmar</Button>
+                  )}
+                </DialogFooter>
+              )}
+              {current.status === 'enviado' && !soMissao && (
                 <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-end">
                   <FormField label="Devolver para corrigir" className="flex-1"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="O que o colportor tem de corrigir" maxLength={500} /></FormField>
                   <Button variant="outline" onClick={() => run(async () => { await returnReport(current.id, reason); setOpen(null); }, 'Relatório devolvido ao colportor.')}>Devolver</Button>
-                  <Button onClick={() => run(async () => {
+                  <Button disabled={espera} title={espera ? `À espera da confirmação da ${idx?.fieldName(curMissao) || 'missão'}` : undefined} onClick={() => run(async () => {
                     const r = await validateReport(current.id);
                     setOpen(null);
                     return `Validado: vendas ${kz(r.sales_value)}, comissão ${kz(r.commission)}.`;
-                  })}>Validar</Button>
+                  })}>{espera ? 'À espera da missão' : 'Validar'}</Button>
                 </DialogFooter>
               )}
             </>

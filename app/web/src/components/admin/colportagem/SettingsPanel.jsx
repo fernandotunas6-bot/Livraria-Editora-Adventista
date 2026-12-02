@@ -60,6 +60,15 @@ export function SettingsPanel({ data, run }) {
           </div>
         </div>
       )}
+      {'missao_confirma_antes' in form && (
+        <label className="flex items-start gap-2 rounded-xl border border-border p-3 text-sm">
+          <Switch className="mt-0.5" checked={!!form.missao_confirma_antes} onCheckedChange={(v) => setForm({ ...form, missao_confirma_antes: v })} />
+          <span>
+            A livraria só valida um relatório depois de a missão do colportor o confirmar
+            <span className="block text-xs text-muted-foreground">Vale para as missões que têm equipa (Colportagem → Missões). Uma missão sem equipa não atrasa ninguém.</span>
+          </span>
+        </label>
+      )}
       <FormField label="Nota no formulário de candidatura" hint="Aparece no topo do formulário (ou no lugar dele, se as candidaturas estiverem fechadas).">
         <Textarea value={form.application_note || ''} onChange={(e) => setForm({ ...form, application_note: e.target.value })} rows={2} maxLength={1000} />
       </FormField>

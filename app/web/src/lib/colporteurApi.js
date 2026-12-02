@@ -8,7 +8,7 @@
 import { APP_API_URL, mediaUrl, supabase } from '@/lib/supabaseClient';
 import pb from '@/lib/dataClient';
 import { registryError } from '@/lib/churchRegistryApi';
-import { nomeDaFotografia, reduzirFotografia } from '@/lib/fotografia';
+import { nomeDaFotografia, reduzirFotografia, reduzirImagem } from '@/lib/fotografia';
 
 const MIGRATION = 'A colportagem ainda não está na base de dados (migração 20261107101000_colportores por aplicar).';
 const EDGE = 'O servidor ainda não tem a candidatura de colportores (Edge Function por publicar).';
@@ -234,14 +234,78 @@ export async function loadBooksForColportage() {
   return out.map((b) => ({ ...b, hasVariants: Array.isArray(b.versions) && b.versions.length > 0 }));
 }
 
-export async function loadOperations() {
-  const [documents, reports, ledger, overview] = await Promise.all([
+/**
+ * Guias, relatórios, contas e o resumo de cada colportor. A equipa de uma missão (`missao`) só lê os relatórios e as
+ * horas contadas dos seus colportores: as guias, as contas e o resumo do dinheiro são da livraria.
+ */
+export async function loadOperations({ missao = false } = {}) {
+  const sessoes = () => all('colporteur_work_sessions', 'started_at').catch(() => []);
+  if (missao) {
+    const [reports, workSessions] = await Promise.all([all('colporteur_reports', 'week_start'), sessoes()]);
+    return { documents: [], reports, ledger: [], overview: [], workSessions };
+  }
+  const [documents, reports, ledger, overview, workSessions] = await Promise.all([
     all('colporteur_documents'),
     all('colporteur_reports', 'week_start'),
     all('colporteur_ledger', 'id', true),
     rpc('colporteur_overview', { p_colporteur: null }),
+    sessoes(),
   ]);
-  return { documents, reports, ledger, overview: overview || [] };
+  return { documents, reports, ledger, overview: overview || [], workSessions };
+}
+
+// --- Missões (migração colportagem_missoes_horas_e_fotos) ---------------------------------------------
+
+/** A equipa de cada missão e os gestores que podem entrar nela; null antes da migração. */
+export async function loadMissoesPainel() {
+  try {
+    return await rpc('colportagem_missoes_painel');
+  } catch {
+    return null;
+  }
+}
+export const definirNaMissao = (fieldId, profileId, papel = 'director') =>
+  rpc('colportagem_missao_definir', { p_field: fieldId, p_profile: profileId, p_papel: papel });
+export const retirarDaMissao = (id) => rpc('colportagem_missao_retirar', { p_id: id });
+/** As linhas da equipa da missão que a pessoa com sessão vê (a sua, se for da missão). */
+export async function minhasMissoes() {
+  const { data, error } = await supabase.from('colportagem_missao_equipa').select('field_id, papel');
+  return error ? [] : data || [];
+}
+export const confirmarPelaMissao = (id, nota = '') => rpc('colportagem_missao_confirmar', { p_id: id, p_nota: nota });
+export const devolverPelaMissao = (id, motivo) => rpc('colportagem_missao_devolver', { p_id: id, p_motivo: motivo });
+
+// --- Horas de trabalho e a folha em papel (o colportor) -------------------------------------------------
+
+/** Grava (ou corrige) uma sessão de trabalho; o client_id do telemóvel não a deixa duplicar. */
+export const saveWorkSession = (sessao) => rpc('colporteur_work_save', { p: sessao });
+export const deleteWorkSession = (clientId) => rpc('colporteur_work_delete', { p_client_id: clientId });
+export const loadMyWorkSessions = () => all('colporteur_work_sessions', 'started_at');
+
+/**
+ * Carrega a fotografia de uma folha do relatório para o balde privado «colportagem» (relatorios/<id>/…), reduzida a
+ * 2000 px no lado maior, e devolve o caminho.
+ */
+export async function uploadReportPhoto(colporteurId, ficheiro) {
+  const blob = await reduzirImagem(ficheiro, { maxLado: 2000, qualidade: 0.88 });
+  const caminho = `relatorios/${colporteurId}/${nomeDaFotografia()}`;
+  const { error } = await supabase.storage.from('colportagem').upload(caminho, blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) {
+    throw new Error(/row-level security|not authorized|unauthorized|403/i.test(error.message || '')
+      ? 'Sem permissão para carregar esta fotografia.'
+      : 'Não foi possível carregar a fotografia. Verifique a ligação e tente outra vez.');
+  }
+  return caminho;
+}
+/** As fotografias do relatório de uma semana (cria o rascunho se ainda não houver). */
+export const setReportPhotos = (semana, caminhos, colporteurId = null) =>
+  rpc('colporteur_report_fotos', { p_week: semana, p_fotos: caminhos, p_colporteur: colporteurId });
+/** Endereços temporários (1 hora) para ver as fotografias de um relatório. */
+export async function reportPhotoUrls(caminhos) {
+  if (!caminhos?.length) return [];
+  const { data, error } = await supabase.storage.from('colportagem').createSignedUrls(caminhos, 3600);
+  if (error) return [];
+  return (data || []).map((d) => d.signedUrl).filter(Boolean);
 }
 
 /**

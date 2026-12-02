@@ -10,13 +10,15 @@ import { downloadCsv, matchesQuery } from '@/lib/churchRegistryApi';
 import { colporteurRatings, ratingText } from '@/lib/colporteurApi';
 import { CATEGORIES, STATUSES } from '@/lib/colporteurCommission';
 import { DataTable, NativeSelect, Pill, SearchBox, Toolbar } from '@/components/admin/igreja/registryUi';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { missaoDoColportor } from '@/lib/colporteurMissoes';
 import ColporteurSheet from './ColporteurSheet';
 import { iniciais } from '@/components/colportagem/FotografiaColportor';
 
 const OPEN = ['candidatura', 'em_analise'];
 
 /** Lista de candidaturas (mode="candidaturas") ou de colportores (mode="colportores"). */
-export default function ColporteursPanel({ mode, data, reg, idx, run }) {
+export default function ColporteursPanel({ mode, data, reg, idx, run, soMissao = false }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(mode === 'candidaturas' ? 'open' : 'activo');
   const [category, setCategory] = useState('');
@@ -133,7 +135,40 @@ export default function ColporteursPanel({ mode, data, reg, idx, run }) {
         })}
       </DataTable>
 
-      {current && <ColporteurSheet colporteur={current} data={data} reg={reg} idx={idx} run={run} onClose={() => setOpenId(null)} />}
+      {current && (soMissao
+        ? <FichaDaMissao colporteur={current} idx={idx} stores={data.stores} onClose={() => setOpenId(null)} />
+        : <ColporteurSheet colporteur={current} data={data} reg={reg} idx={idx} run={run} onClose={() => setOpenId(null)} />)}
     </div>
+  );
+}
+
+/**
+ * A ficha que a equipa da missão vê: só para ler (os dados, a igreja, o distrito, a missão e a loja). Mudar a ficha, a
+ * categoria, as contas e os livros é da livraria.
+ */
+function FichaDaMissao({ colporteur: c, idx, stores = [], onClose }) {
+  const igreja = idx.churchesById.get(c.church_id);
+  const linhas = [
+    ['Código', c.code], ['Categoria', CATEGORIES[c.category]?.label], ['Estado', STATUSES[c.status]?.label],
+    ['Telefone', displayAngolaPhone(c.phone)], ['Email', c.email],
+    ['Igreja', igreja?.name || c.church_other], ['Distrito', igreja?.district_id ? idx.districtName(igreja.district_id) : ''],
+    ['Missão', idx.fieldName(missaoDoColportor(c, idx))], ['Província', idx.provinceName(c.province_id)],
+    ['Loja', stores.find((s) => s.id === c.store_id)?.name], ['Início', c.start_date ? new Date(`${c.start_date}T12:00:00Z`).toLocaleDateString('pt-AO') : ''],
+    ['Horas por semana', c.weekly_hours ? String(c.weekly_hours) : ''],
+  ].filter(([, v]) => v);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">{c.full_name} <CodeChip code={c.code} /></DialogTitle>
+          <DialogDescription>Para ler. A ficha, a categoria, os livros e as contas muda-os a livraria.</DialogDescription>
+        </DialogHeader>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+          {linhas.map(([l, v]) => (
+            <div key={l}><dt className="text-xs text-muted-foreground">{l}</dt><dd className="font-medium">{v}</dd></div>
+          ))}
+        </dl>
+      </DialogContent>
+    </Dialog>
   );
 }

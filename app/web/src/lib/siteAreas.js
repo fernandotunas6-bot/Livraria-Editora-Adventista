@@ -15,7 +15,7 @@
 
 import {
   Bell, BookOpen, ClipboardList, Globe, Heart, LayoutDashboard, Library, Lock, Scale, Send, Settings,
-  ShoppingBag, Truck, Users,
+  ShoppingBag, Timer, Truck, Users,
 } from 'lucide-react';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
 
@@ -49,7 +49,9 @@ export const accountHref = (view) => (!view || view === DEFAULT_ACCOUNT_VIEW ? '
 
 /** A área do colportor. Os avisos de entrega abrem /colportor?tab=entregas. */
 export const COLPORTEUR_VIEWS = [
-  { id: 'relatorio', label: 'Relatório', icon: Send, description: 'O relatório desta semana: horas, vendas e livros.' },
+  // A aplicação do colportor abre no trabalho do dia: começar, contar e terminar (migração colportagem_missoes_horas_e_fotos).
+  { id: 'trabalho', label: 'Trabalho', icon: Timer, description: 'Começar o trabalho do dia: o tempo e o que faz, mesmo sem Internet.' },
+  { id: 'relatorio', label: 'Relatório', icon: Send, description: 'O relatório desta semana: horas, vendas e livros, à mão ou pela folha em papel.' },
   { id: 'entregas', label: 'Entregas', icon: Truck, description: 'As encomendas do site para entregar, e as que aceitou.' },
   { id: 'livros', label: 'Livros', icon: BookOpen, description: 'Os livros que tem à consignação.' },
   { id: 'historico', label: 'Relatórios', icon: ClipboardList, description: 'Os relatórios enviados e o estado de cada um.' },
@@ -57,7 +59,7 @@ export const COLPORTEUR_VIEWS = [
   { id: 'conta', label: 'Conta', icon: Scale, description: 'A conta corrente: o que deve e o que lhe devem.' },
 ];
 
-export const DEFAULT_COLPORTEUR_VIEW = 'relatorio';
+export const DEFAULT_COLPORTEUR_VIEW = 'trabalho';
 
 export const resolveColporteurView = (requested) => (COLPORTEUR_VIEWS.some((v) => v.id === requested) ? requested : DEFAULT_COLPORTEUR_VIEW);
 

@@ -2,12 +2,13 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, ClipboardList, Copy, Globe, Loader2, MessageCircle, Printer, Scale, Send, Truck } from 'lucide-react';
+import { BookOpen, ClipboardList, Copy, Globe, Loader2, MessageCircle, Printer, Scale, Send, Timer, Truck } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { loadBooksForColportage, loadMyOperations, myPhoto, saveReport, setMyPhoto } from '@/lib/colporteurApi';
+import { loadBooksForColportage, loadMyOperations, loadMyWorkSessions, myPhoto, saveReport, setMyPhoto } from '@/lib/colporteurApi';
+import { lerFila } from '@/lib/trabalhoColportor';
 import { kz } from '@/lib/colporteurCommission';
 import { LEDGER_KINDS, REPORT_STATUSES, ledgerWithBalance, recentWeeks, weekLabel } from '@/lib/colporteurReports';
 import { documentHtml, openPrint, statementHtml } from '@/lib/colporteurPrint';
@@ -19,6 +20,8 @@ import ReportForm, { EMPTY_REPORT, reportPayload, reportToForm } from './ReportF
 import ColporteurDeliveries from './ColporteurDeliveries';
 import { criarCanalDasEntregas } from '@/lib/pushNotifications';
 import FotografiaColportor from './FotografiaColportor';
+import TrabalhoDoColportor from './TrabalhoDoColportor';
+import RelatorioEmPapel from './RelatorioEmPapel';
 
 const DRAFT_KEY = (id) => `livraria_colportor_rascunho_${id}`;
 const readDraft = (id) => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY(id)) || 'null'); } catch { return null; } };
@@ -87,6 +90,17 @@ export default function ColporteurWorkspace({ me }) {
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const weeks = useMemo(() => recentWeeks(6), []);
+  // As sessões de trabalho contadas na aplicação (as enviadas e as que esperam pela Internet), para o relatório.
+  const [sessoes, setSessoes] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    loadMyWorkSessions().then((x) => { if (vivo) setSessoes(x); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  const sessoesComFila = useMemo(() => {
+    const fila = lerFila(me.id);
+    return [...sessoes.filter((x) => !fila.some((f) => f.client_id === x.client_id)), ...fila];
+  }, [sessoes, me.id]);
 
   const load = useCallback(async () => {
     try {
@@ -180,6 +194,7 @@ export default function ColporteurWorkspace({ me }) {
 
       <Tabs value={tab} onValueChange={changeTab}>
         <TabsList className="h-auto w-full flex-wrap justify-start">
+          <TabsTrigger value="trabalho"><Timer className="mr-1.5 h-4 w-4" />Trabalho</TabsTrigger>
           <TabsTrigger value="relatorio"><Send className="mr-1.5 h-4 w-4" />Relatório</TabsTrigger>
           <TabsTrigger value="entregas"><Truck className="mr-1.5 h-4 w-4" />Entregas</TabsTrigger>
           <TabsTrigger value="livros"><BookOpen className="mr-1.5 h-4 w-4" />Livros ({ov.in_hand.reduce((s, b) => s + b.qty, 0)})</TabsTrigger>
@@ -188,8 +203,21 @@ export default function ColporteurWorkspace({ me }) {
           <TabsTrigger value="conta"><Scale className="mr-1.5 h-4 w-4" />Conta</TabsTrigger>
         </TabsList>
 
+        <TabsContent value="trabalho" className="rounded-2xl border border-border p-4">
+          <TrabalhoDoColportor me={me} onSessoes={setSessoes} />
+        </TabsContent>
+
         <TabsContent value="relatorio" className="rounded-2xl border border-border p-4">
           {current?.status === 'devolvido' && <p className="mb-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">A equipa devolveu este relatório: {current.return_reason}</p>}
+          <RelatorioEmPapel
+            me={me} semana={form.week_start} report={current} locked={!!locked} semanas={weeks} sessoes={sessoesComFila}
+            onUsarContado={(c) => change({
+              ...form, hours: String(c.hours), visits: String(c.visits), prayers: String(c.prayers),
+              free_literature: String(c.free_literature), bible_studies: String(c.bible_studies), interests: String(c.interests),
+            })}
+            onMudarSemana={(w) => change({ ...form, week_start: w })}
+            onFotos={load}
+          />
           {locked ? (
             <div className="space-y-3">
               <p className="text-sm">O relatório da semana de {weekLabel(form.week_start)} está <Pill tone={REPORT_STATUSES[current.status].tone}>{REPORT_STATUSES[current.status].label.toLowerCase()}</Pill>.</p>
