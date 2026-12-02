@@ -78,6 +78,24 @@ nada disto acontece e nenhum código do app é descarregado.
   fica associado a quem tem sessão e muda a cada entrada e saída de conta.
 - **Painel (Google Workspace)**: o login do Google Workspace do painel abre numa janela que o
   WKWebView não mostra. Essas ferramentas usam-se no site, no computador.
+- **O colportor abre a app na sua área** (pedido do dono a 2/12: «não ser só loja, mas uma ferramenta de gestão do
+  colportor»). Um colportor activo começa no **Trabalho** do dia (`/colportor`) em vez da loja: uma vez por
+  arranque, só a partir da página inicial, e pode desligá-lo no Trabalho («Abrir a aplicação aqui»).
+  - A área tem Trabalho (horas, sem Internet), Relatório (à mão, «Usar o que contei» ou a folha fotografada),
+    Grupos, Conversas, Entregas, Livros, Relatórios, No site e Conta (`components/colportagem/AppDoColportor.jsx`).
+
+## Actualizar sem instalar de novo
+
+- **O site** (ecrãs, regras, quase tudo) actualiza-se sozinho dentro da app, porque a app abre o site publicado.
+  - Cada publicação do site chega a todos os telemóveis no próximo momento seguro (ao voltar à app ou ao mudar de
+    página), sem perder o que está por gravar (`AppUpdateNotice`, `lib/appVersion.js`).
+- **A parte nativa** (permissões, plugins, o ícone) só muda com um APK novo.
+  - O deploy publica, ao lado do APK, `/downloads/livraria-adventista.json` com o número da versão (o build da
+    corrida do workflow «App Android»).
+  - A app Android compara-o com o seu e mostra «Há uma versão nova da aplicação — Actualizar», que descarrega o APK.
+  - O Android instala-o **por cima**, sem desinstalar nem perder os dados, porque a chave de envio é a mesma.
+  - «Mais tarde» adia o aviso 3 dias (`lib/versaoNativa.js`).
+  - Na Play Store, as actualizações são da própria loja.
 
 ## O que fica de fora (por agora)
 

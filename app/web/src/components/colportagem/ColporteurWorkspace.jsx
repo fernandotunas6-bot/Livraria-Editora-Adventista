@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, ClipboardList, Copy, Globe, Loader2, MessageCircle, Printer, Scale, Send, Timer, Truck } from 'lucide-react';
+import { BookOpen, ClipboardList, Copy, Globe, Loader2, MessageCircle, MessagesSquare, Printer, Scale, Send, Timer, Truck, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -22,6 +22,9 @@ import { criarCanalDasEntregas } from '@/lib/pushNotifications';
 import FotografiaColportor from './FotografiaColportor';
 import TrabalhoDoColportor from './TrabalhoDoColportor';
 import RelatorioEmPapel from './RelatorioEmPapel';
+import GruposDoColportor from './GruposDoColportor';
+import ConversasColportagem from './ConversasColportagem';
+import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
 
 const DRAFT_KEY = (id) => `livraria_colportor_rascunho_${id}`;
 const readDraft = (id) => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY(id)) || 'null'); } catch { return null; } };
@@ -81,8 +84,25 @@ export default function ColporteurWorkspace({ me }) {
     const next = new URLSearchParams(prev);
     if (value === DEFAULT_COLPORTEUR_VIEW) next.delete('tab');
     else next.set('tab', value);
+    if (value !== 'conversas') next.delete('conversa');
     return next;
   });
+  // A conversa aberta fica no endereço (/colportor?tab=conversas&conversa=…): os avisos das mensagens abrem-na.
+  const conversa = params.get('conversa') || null;
+  const abrirConversa = (id) => setParams((prev) => {
+    const next = new URLSearchParams(prev);
+    next.set('tab', 'conversas');
+    if (id) next.set('conversa', id);
+    else next.delete('conversa');
+    return next;
+  });
+  // As mensagens por ler, para o número no separador «Conversas».
+  const [naoLidas, setNaoLidas] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    carregarConversas().then((l) => { if (vivo) setNaoLidas(totalNaoLidas(l)); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
   const { toast } = useToast();
   const [ops, setOps] = useState(null);
   const [books, setBooks] = useState([]);
@@ -196,6 +216,11 @@ export default function ColporteurWorkspace({ me }) {
         <TabsList className="h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="trabalho"><Timer className="mr-1.5 h-4 w-4" />Trabalho</TabsTrigger>
           <TabsTrigger value="relatorio"><Send className="mr-1.5 h-4 w-4" />Relatório</TabsTrigger>
+          <TabsTrigger value="grupos"><Users className="mr-1.5 h-4 w-4" />Grupos</TabsTrigger>
+          <TabsTrigger value="conversas">
+            <MessagesSquare className="mr-1.5 h-4 w-4" />Conversas
+            {naoLidas > 0 && <span className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">{naoLidas}</span>}
+          </TabsTrigger>
           <TabsTrigger value="entregas"><Truck className="mr-1.5 h-4 w-4" />Entregas</TabsTrigger>
           <TabsTrigger value="livros"><BookOpen className="mr-1.5 h-4 w-4" />Livros ({ov.in_hand.reduce((s, b) => s + b.qty, 0)})</TabsTrigger>
           <TabsTrigger value="historico"><ClipboardList className="mr-1.5 h-4 w-4" />Relatórios</TabsTrigger>
@@ -237,6 +262,14 @@ export default function ColporteurWorkspace({ me }) {
               <p className="mt-2 text-xs text-muted-foreground">O que escreve fica guardado neste telemóvel enquanto não envia. Depois de enviado, só a equipa o pode devolver para corrigir.</p>
             </>
           )}
+        </TabsContent>
+
+        <TabsContent value="grupos" className="rounded-2xl border border-border p-4">
+          <GruposDoColportor me={me} onConversa={abrirConversa} />
+        </TabsContent>
+
+        <TabsContent value="conversas" className="rounded-2xl border border-border p-3 sm:p-4">
+          <ConversasColportagem modo="colportor" aberta={conversa} onAbrir={abrirConversa} onNaoLidas={setNaoLidas} />
         </TabsContent>
 
         <TabsContent value="entregas" className="rounded-2xl border border-border p-4">

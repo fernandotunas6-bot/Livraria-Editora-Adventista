@@ -15,7 +15,7 @@
 
 import {
   Bell, BookOpen, ClipboardList, Globe, Heart, LayoutDashboard, Library, Lock, Scale, Send, Settings,
-  ShoppingBag, Timer, Truck, Users,
+  MessagesSquare, ShoppingBag, Timer, Truck, Users,
 } from 'lucide-react';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
 
@@ -52,6 +52,9 @@ export const COLPORTEUR_VIEWS = [
   // A aplicação do colportor abre no trabalho do dia: começar, contar e terminar (migração colportagem_missoes_horas_e_fotos).
   { id: 'trabalho', label: 'Trabalho', icon: Timer, description: 'Começar o trabalho do dia: o tempo e o que faz, mesmo sem Internet.' },
   { id: 'relatorio', label: 'Relatório', icon: Send, description: 'O relatório desta semana: horas, vendas e livros, à mão ou pela folha em papel.' },
+  // Campanhas, grupos e conversas, só na área do colportor (migração colportagem_campanhas_grupos_conversas).
+  { id: 'grupos', label: 'Grupos', icon: Users, description: 'As campanhas e os seus grupos: o que cada um fez, e o líder gere os membros.' },
+  { id: 'conversas', label: 'Conversas', icon: MessagesSquare, description: 'As conversas do grupo, com a equipa da livraria e da missão, e com os colegas.' },
   { id: 'entregas', label: 'Entregas', icon: Truck, description: 'As encomendas do site para entregar, e as que aceitou.' },
   { id: 'livros', label: 'Livros', icon: BookOpen, description: 'Os livros que tem à consignação.' },
   { id: 'historico', label: 'Relatórios', icon: ClipboardList, description: 'Os relatórios enviados e o estado de cada um.' },

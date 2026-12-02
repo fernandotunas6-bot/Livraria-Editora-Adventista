@@ -44,7 +44,7 @@ import {
 import { seccaoDoAvisoDoSistema } from '@/lib/avisosDoSistema';
 
 // Avisos da colportagem para a equipa → a vista da Colportagem onde se tratam.
-const COLPORTEUR_NOTICE_VIEW = { colporteur_application: 'candidaturas', colporteur_report: 'relatorios' };
+const COLPORTEUR_NOTICE_VIEW = { colporteur_application: 'candidaturas', colporteur_report: 'relatorios', colporteur_message: 'conversas' };
 
 const STATUS_LABELS = {
   bot: 'Com o assistente',
@@ -104,6 +104,7 @@ const NOTIFICATION_KINDS = {
   ops_test: 'Teste de avisos',
   colporteur_application: 'Candidatura a colportor',
   colporteur_report: 'Relatório de colportor',
+  colporteur_message: 'Mensagem de colportor',
   colporteur_delivery: 'Entrega por colportor',
   order_cancelled: 'Cancelada pelo cliente',
 };

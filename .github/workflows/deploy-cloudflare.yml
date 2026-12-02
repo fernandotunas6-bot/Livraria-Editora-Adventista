@@ -78,8 +78,17 @@ jobs:
           fi
           mkdir -p dist/app/web/downloads
           gh release download "$tag" --pattern livraria-adventista.apk --dir dist/app/web/downloads --clobber
+          # O número da versão ao lado do APK: a aplicação compara-o com o seu e oferece «Actualizar» (lib/versaoNativa.js).
+          # O build vem do título da Release («App Android 1.0.0 (build 45)») ou da etiqueta (android-v1.0.0-b45).
+          nome="$(gh release view "$tag" --json name --jq .name)"
+          build="$(printf '%s' "$nome" | sed -nE 's/.*\(build ([0-9]+)\).*/\1/p')"
+          [ -n "$build" ] || build="$(printf '%s' "$tag" | sed -nE 's/.*-b([0-9]+)$/\1/p')"
+          versao="$(printf '%s' "$tag" | sed -nE 's/^android-v([0-9][0-9A-Za-z.]*).*/\1/p' | sed -E 's/-b[0-9]+$//')"
+          printf '{"tag":"%s","version":"%s","build":%s,"url":"/downloads/livraria-adventista.apk"}\n' "$tag" "$versao" "${build:-0}" \
+            > dist/app/web/downloads/livraria-adventista.json
           ls -la dist/app/web/downloads
-          echo "APK de $tag em /downloads/livraria-adventista.apk" >> "$GITHUB_STEP_SUMMARY"
+          cat dist/app/web/downloads/livraria-adventista.json
+          echo "APK de $tag (build ${build:-?}) em /downloads/livraria-adventista.apk" >> "$GITHUB_STEP_SUMMARY"
 
       # O KanGest Livraria (kangest-livraria.yml, «publicar no site»): o instalador do Windows e o manifesto das
       # actualizações vivem numa Release «kangest-livraria-v…». Vão para /kangest/actualizacoes/: o painel dá-o a

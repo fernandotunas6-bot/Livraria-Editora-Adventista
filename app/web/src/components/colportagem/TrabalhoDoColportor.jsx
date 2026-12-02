@@ -14,6 +14,8 @@ import {
   CONTADORES, comecar, contar, continuar, emPausa, enviarFila, gravarFila, gravarSessao, lerFila, lerSessao, msTrabalhados, pausar,
   porNaFila, relogio, sessaoAMao, terminar,
 } from '@/lib/trabalhoColportor';
+import { eAppNativa } from '@/lib/nativeApp';
+import { abrirNoColportor, definirAbrirNoColportor } from '@/lib/versaoNativa';
 
 const hojeEmAngola = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
 const horaDeAngola = (iso) => new Date(Date.parse(iso) + 3600000).toISOString().slice(11, 16);
@@ -34,6 +36,7 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
   const [agora, setAgora] = useState(Date.now());
   const [aMao, setAMao] = useState(null);
   const [aEnviar, setAEnviar] = useState(false);
+  const [abrirAqui, setAbrirAqui] = useState(() => abrirNoColportor());
 
   // o relógio anda de segundo a segundo enquanto há trabalho a correr
   useEffect(() => {
@@ -225,6 +228,13 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
         )}
         <p className="mt-2 text-xs text-muted-foreground">No separador «Relatório», carregue em «Usar o que contei» para passar estas horas e estes números para o relatório da semana.</p>
       </section>
+
+      {eAppNativa() && (
+        <label className="flex items-start gap-2 rounded-xl border border-border p-3 text-sm">
+          <input type="checkbox" className="mt-1" checked={abrirAqui} onChange={(e) => { setAbrirAqui(e.target.checked); definirAbrirNoColportor(e.target.checked); }} />
+          <span>Abrir a aplicação aqui<span className="block text-xs text-muted-foreground">Ao abrir a aplicação, começa no Trabalho em vez da loja.</span></span>
+        </label>
+      )}
     </div>
   );
 }

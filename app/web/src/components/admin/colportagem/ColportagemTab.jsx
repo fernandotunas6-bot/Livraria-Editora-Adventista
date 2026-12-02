@@ -24,6 +24,9 @@ import SummaryPanel from './SummaryPanel';
 import DeliveriesPanel, { countToPrepare } from './DeliveriesPanel';
 import ReviewsPanel from './ReviewsPanel';
 import MissoesPanel from './MissoesPanel';
+import CampanhasPanel from './CampanhasPanel';
+import ConversasColportagem from '@/components/colportagem/ConversasColportagem';
+import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
 
 const EMPTY_REG = { fields: [], districts: [], churches: [], pastors: [], assignments: [], provinces: [], municipalities: [] };
 
@@ -36,6 +39,14 @@ export default function ColportagemTab() {
   // A equipa de cada missão (o painel das Missões; para a livraria saber que relatórios esperam pela missão), ou as
   // missões da própria pessoa.
   const [missoes, setMissoes] = useState({ painel: null, minhas: [] });
+  // A conversa aberta na vista Conversas, e o número das por ler na vista.
+  const [conversa, abrirConversa] = useState(null);
+  const [conversasPorLer, setConversasPorLer] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    carregarConversas().then((l) => { if (vivo) setConversasPorLer(totalNaoLidas(l)); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
   const [data, setData] = useState(null);
   const [reg, setReg] = useState(EMPTY_REG);
   const [error, setError] = useState('');
@@ -107,6 +118,7 @@ export default function ColportagemTab() {
     candidaturas: { count: pending, tone: 'warning' },
     relatorios: { count: toValidate, tone: 'warning' },
     entregas: { count: toPrepare, tone: 'warning' },
+    conversas: { count: conversasPorLer, tone: 'warning' },
     colportores: { count: active, tone: 'count' },
   };
   useReportViewBadges(sv, viewBadges);
@@ -158,6 +170,8 @@ export default function ColportagemTab() {
       {view === 'links' && <LinksPanel reg={reg} idx={idx} />}
       {view === 'definicoes' && <SettingsPanel data={data} run={run} />}
       {view === 'missoes' && <MissoesPanel data={data} idx={idx} reg={reg} painel={missoes.painel} run={run} />}
+      {view === 'campanhas' && <CampanhasPanel data={data} idx={idx} reg={reg} run={run} soMissao={soMissao} minhasMissoes={missoes.minhas.map((m) => m.field_id)} />}
+      {view === 'conversas' && <ConversasColportagem modo="equipa" aberta={conversa} onAbrir={abrirConversa} onNaoLidas={setConversasPorLer} />}
     </div>
   );
 }

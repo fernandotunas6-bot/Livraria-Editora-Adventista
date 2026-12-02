@@ -184,6 +184,31 @@ A área do colportor (`/colportor`) abre agora em **Trabalho**:
   - A equipa e a missão vêem as fotografias e as horas contadas ao abrir o relatório.
   - **A leitura automática dos números ainda não está feita:** por agora, o colportor (ou a equipa, ao lançar) escreve os números a partir da folha. As caixas da folha já estão preparadas para essa leitura.
 
+### Campanhas, grupos e conversas (2/12)
+
+Pedido do dono a 2/12; migração `20261202233000_colportagem_campanhas_grupos_conversas`.
+
+- **Campanhas** (Colportagem → Campanhas e grupos):
+  - têm nome, descrição, missão (ou toda a livraria), início, fim e metas (horas, livros, vendas);
+  - a livraria cria para todas as missões; a missão cria as suas;
+  - os colportores vêem as da sua missão e as da livraria, em **Grupos** na aplicação.
+- **Grupos:**
+  - a livraria ou a missão cria o grupo (de uma campanha ou não) e escolhe o **líder**, que entra como membro;
+  - o líder junta e retira colegas da sua missão na aplicação; a livraria e a missão fazem-no no painel, também de
+    outras missões;
+  - cada grupo mostra as horas (as dos relatórios validados ou as contadas na aplicação, as que forem mais), as
+    visitas, os estudos e as vendas, a classificação dos membros e a barra da meta (a meta da campanha dividida pelos
+    grupos).
+- **Conversas** (na aplicação, em «Conversas»; no painel, em Colportagem → Conversas):
+  - **do grupo:** os membros; a livraria e a missão do grupo também lêem e escrevem;
+  - **com a equipa:** o colportor com a livraria e a sua missão. Cada mensagem do colportor avisa a equipa no sino
+    («Mensagem de colportor»);
+  - **com um colega:** dois colportores activos da mesma missão ou de um grupo em comum. **Nem a livraria nem a
+    missão as lêem.**
+  - As mensagens chegam na hora (o sinal pelo canal de cada conta) e, sem ele, de 12 em 12 segundos.
+  - Quem tem a conversa por ler recebe um aviso no sino e no telemóvel, um por conversa até a ler.
+  - Há no máximo 20 mensagens por minuto por pessoa, com até 2000 caracteres cada.
+
 ### Interessados para os pastores (vista "Interessados")
 
 Os colportores escrevem no relatório semanal as pessoas que pediram estudos bíblicos, visita ou oração (nome, telefone, bairro e pedido). A vista **Interessados** junta-as por **distrito**, para a equipa as encaminhar ao pastor:

@@ -79,6 +79,8 @@ const PwaInstallBanner = lazy(() => moduloOuNada(() => import('@/components/PwaI
 const AppUpdateNotice = lazy(() => moduloOuNada(() => import('@/components/AppUpdateNotice.jsx')));
 // Só dentro do app iOS (lib/nativeApp.js): ligações que abrem o app, barra de estado, login.
 const NativeAppBridge = lazy(() => moduloOuNada(() => import('@/components/NativeAppBridge.jsx')));
+// Só na aplicação: o colportor abre na sua área, e o aviso do APK novo (a parte nativa).
+const AppDoColportor = lazy(() => moduloOuNada(() => import('@/components/colportagem/AppDoColportor.jsx')));
 const LivrariaAssistant = lazy(() => moduloOuNada(() => import('@/components/LivrariaAssistant.jsx')));
 // As entregas oferecidas a um colportor, em qualquer página (a janela com «Aceitar» e «Recusar»)
 const AlertaDeEntrega = lazy(() => moduloOuNada(() => import('@/components/colportagem/AlertaDeEntrega.jsx')));
@@ -261,6 +263,7 @@ function GlobalWidgetsDaLoja({ pathname }) {
       <AppUpdateNotice />
       <PwaInstallBanner />
       {NO_APP && <NativeAppBridge />}
+      {NO_APP && afterLoad && <AppDoColportor />}
       {showAssistant && <LivrariaAssistant />}
       {afterLoad && <AlertaDeEntrega />}
       {afterLoad && <LocalizacaoEmDia />}

@@ -90,6 +90,11 @@
   Content-Disposition: attachment; filename="livraria-adventista.apk"
   Cache-Control: no-cache
 
+# O número da versão do APK (deploy-cloudflare.yml): a aplicação pergunta-o para oferecer «Actualizar».
+/downloads/*.json
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: no-cache
+
 # O KanGest Livraria para descarregar e as actualizações dele (deploy-cloudflare.yml copia-os da Release do
 # «KanGest Livraria»). O manifesto vai sempre à rede: servido de uma cache, o programa não via a versão nova. Fora
 # dos motores de pesquisa: é o programa das lojas, dá-se a descarregar no painel.
