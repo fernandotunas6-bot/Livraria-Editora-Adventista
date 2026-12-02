@@ -32,7 +32,7 @@ import { isDigitalCartItem, titleList } from '@/lib/digitalEditions';
 import { accuracyLabel, betterFix } from '@/lib/deliveryTracking';
 import { cartItemTitle, cartVariantLabel } from '@/lib/productTypes';
 import { itensParaLevantar, levantamentoPorLoja, marcasDosProdutos, quantidadesDosProdutos } from '@/lib/storeStock';
-import { juntarNomes, lojaQueServe, provinciasServidas } from '@/lib/stores';
+import { juntarNomes, lojaQueServe, provinciasQueAtende } from '@/lib/stores';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
 import { isPaidUpfront, paymentMethodsFor, paymentMoment } from '@/lib/paymentMethods';
 import { saveLastOrder } from '@/lib/receipt';
@@ -879,7 +879,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                                     <span className="font-medium">{store.name}</span>
                                     {store.address && <span className="block text-xs text-muted-foreground">{store.address}</span>}
                                     {store.hours && <span className="block text-xs text-muted-foreground">{store.hours}</span>}
-                                    {store.service_provinces?.length > 0 && <span className="block text-xs text-muted-foreground">Serve {juntarNomes(provinciasServidas(store))}</span>}
+                                    {(store.service_provinces?.length > 0 || store.recebe_de?.length > 0) && <span className="block text-xs text-muted-foreground">Serve {juntarNomes(provinciasQueAtende(store))}</span>}
                                     {fora && disp.faltam.length > 0 && <span className="block text-xs font-medium text-destructive">Não tem: {titleList(disp.faltam)}</span>}
                                     {fora && disp.curtos?.map((c) => (
                                       <span key={c.title} className="block text-xs font-medium text-destructive">Só tem {c.tem} de «{c.title}» (pediu {c.pedido})</span>
@@ -951,7 +951,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                                   Compra na {lojaDaCompra.name}
                                 </p>
                                 <p className="mt-0.5 text-muted-foreground">
-                                  Serve {juntarNomes(provinciasServidas(lojaDaCompra))}: é ela que prepara e envia a sua encomenda
+                                  Serve {juntarNomes(provinciasQueAtende(lojaDaCompra))}: é ela que prepara e envia a sua encomenda
                                   {lojaDaCompra.phone ? <>, e é a ela que pode ligar: <span className="whitespace-nowrap">{displayAngolaPhone(lojaDaCompra.phone)}</span></> : ''}.
                                 </p>
                               </>

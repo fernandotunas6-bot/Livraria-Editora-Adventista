@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Loader2, Plus, Pencil, Trash2, MapPin, Store, Search, ArrowUp, ArrowDown, Clock, Phone,
-  Navigation, LocateFixed, ExternalLink, PackageCheck, AlertTriangle, MessageCircle, Mail, Camera,
+  Navigation, LocateFixed, ExternalLink, PackageCheck, AlertTriangle, MessageCircle, Mail, Camera, ArrowRightLeft,
 } from 'lucide-react';
 import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
@@ -28,8 +28,8 @@ import { formatAngolaPhone, displayAngolaPhone } from '@/lib/angolaPhone';
 import { ANGOLA_PROVINCES_2024, avisoDeCoordenadas } from '@/lib/angolaGeo';
 import { distanciaKm } from '@/lib/localizacao';
 import {
-  conflitosDeZonas, erroDaGaleria, fotoDaLoja, galeriaParaGuardar, hasCoords, juntarNomes, mapsUrl, mapEmbedUrl, parseCoords,
-  provinciasServidas, storeGallery,
+  conflitosDeZonas, erroDaGaleria, fotoDaLoja, galeriaParaGuardar, hasCoords, juntarNomes, lojaQueAtende, mapsUrl, mapEmbedUrl,
+  parseCoords, provinciasServidas, storeGallery,
 } from '@/lib/stores';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
@@ -147,6 +147,8 @@ export default function StoresTab() {
   // não existe e o formulário não a mostra nem a grava.
   const temZonas = useMemo(() => stores.some((s) => 'service_provinces' in s), [stores]);
   const zonas = useMemo(() => conflitosDeZonas(stores, ANGOLA_PROVINCES), [stores]);
+  // Para onde vão as encomendas de uma loja escondida (migração loja_fechada_passa_as_encomendas).
+  const temFecho = useMemo(() => stores.some((s) => 'encomendas_para' in s), [stores]);
   const zonasDeOutras = useMemo(
     () => stores.filter((s) => s.id !== editing?.id).map((s) => ({ name: s.name, zonas: provinciasServidas(s) })),
     [stores, editing],
@@ -158,6 +160,7 @@ export default function StoresTab() {
       ...emptyStore,
       sort_order: stores.length ? Math.max(...stores.map((s) => Number(s.sort_order) || 0)) + 1 : 0,
       ...(temZonas ? { service_provinces: [] } : {}),
+      ...(temFecho ? { encomendas_para: '' } : {}),
     });
     setImageFile(null);
     setImageRemoved(false);
@@ -190,6 +193,7 @@ export default function StoresTab() {
       active: !!s.active,
       pickup_enabled: s.pickup_enabled !== false,
       ...('service_provinces' in s ? { service_provinces: Array.isArray(s.service_provinces) ? s.service_provinces : [] } : {}),
+      ...('encomendas_para' in s ? { encomendas_para: s.encomendas_para || '' } : {}),
     });
     setShowForm(true);
   };
@@ -274,6 +278,7 @@ export default function StoresTab() {
           sort_order: Number(form.sort_order) || 0,
           active: !!form.active,
           pickup_enabled: !!form.pickup_enabled,
+          ...('encomendas_para' in form ? { encomendas_para: form.encomendas_para || null } : {}),
         },
         file: imageFile,
         fileField: 'image',
@@ -465,6 +470,7 @@ export default function StoresTab() {
                       <span>{s.service_provinces?.length ? `Serve ${juntarNomes(s.service_provinces)}` : `Serve só ${s.province} (sem lista de províncias)`}</span>
                     </p>
                   )}
+                  {temFecho && <EncomendasDeLojaFechada loja={s} lojas={stores} />}
                   <a href={mapsUrl(s)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline inline-flex items-center gap-1">
                     <ExternalLink className="h-3 w-3" /> Abrir no mapa
                   </a>
@@ -569,6 +575,24 @@ export default function StoresTab() {
                     );
                   })}
                 </div>
+              </FormSection>
+            )}
+
+            {'encomendas_para' in form && (
+              <FormSection title="Enquanto estiver escondida">
+                <p className="text-xs text-muted-foreground">
+                  Uma loja que ainda não abriu pode passar as entregas da sua zona a outra loja, que as prepara e envia. Voltam a ser
+                  dela quando ficar visível. Ao escolher, as entregas abertas passam já (as entregues ficam).
+                </p>
+                <Select value={form.encomendas_para || 'ficam'} onValueChange={(v) => set('encomendas_para', v === 'ficam' ? '' : v)}>
+                  <SelectTrigger aria-label="Para onde vão as encomendas enquanto a loja estiver escondida"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ficam">Ficam com esta loja (não passam)</SelectItem>
+                    {stores.filter((o) => o.id !== editing?.id && o.active).map((o) => (
+                      <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </FormSection>
             )}
 
@@ -692,5 +716,33 @@ export default function StoresTab() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+/**
+ * No cartão de cada loja: a escondida diz para onde vão as suas encomendas; a que as recebe diz de que loja e de que
+ * províncias (a mesma regra que private.loja_que_atende na base de dados).
+ */
+function EncomendasDeLojaFechada({ loja, lojas }) {
+  if (!loja.active) {
+    const destino = lojaQueAtende(lojas, loja);
+    if (!destino || destino.id === loja.id) return null;
+    return (
+      <p className="text-xs flex items-start gap-1.5 text-amber-800 dark:text-amber-300">
+        <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+        <span>Escondida: as entregas de {juntarNomes(provinciasServidas(loja))} vão para a <strong>{destino.name}</strong>.</span>
+      </p>
+    );
+  }
+  const recebe = lojas.filter((o) => !o.active && o.id !== loja.id && lojaQueAtende(lojas, o)?.id === loja.id);
+  if (!recebe.length) return null;
+  return (
+    <p className="text-xs text-muted-foreground flex items-start gap-1.5">
+      <ArrowRightLeft className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+      <span>
+        Recebe também {juntarNomes(recebe.flatMap((o) => provinciasServidas(o)))}, enquanto {recebe.length > 1 ? 'as lojas' : 'a loja'}{' '}
+        {juntarNomes(recebe.map((o) => o.name))} {recebe.length > 1 ? 'estiverem escondidas' : 'estiver escondida'}.
+      </span>
+    </p>
   );
 }

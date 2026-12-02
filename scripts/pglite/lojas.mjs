@@ -138,9 +138,11 @@ check('loja que já não existe → nenhuma', await loja(antes.lojaQueJaNaoExist
 check('entrega no Cuanza Sul → Catumbela', await loja(antes.cuanzaSul) === C);
 check('entrega no Namibe → Lubango', await loja(antes.namibe) === L);
 check('expressa para o Cunene → Lubango', await loja(antes.cunene) === L);
-check('entrega no Bié → a loja do Bié (mesmo escondida, a venda é dela)', await loja(antes.bie) === B.id);
-check('entrega no Cuando → Bié', await loja(antes.cuando) === B.id);
-check('entrega no Cubango → Bié', await loja(antes.cubango) === B.id);
+// A loja do Bié ainda não abriu: as suas entregas abertas passam ao Huambo (20261202220000_loja_fechada_passa_as_encomendas,
+// pedido do dono a 2/12). Antes, ficavam com a loja escondida.
+check('entrega no Bié → Huambo, enquanto a loja do Bié não abre', await loja(antes.bie) === H, await loja(antes.bie));
+check('entrega no Cuando → Huambo', await loja(antes.cuando) === H);
+check('entrega no Cubango → Huambo', await loja(antes.cubango) === H);
 {
   const [o] = await q(`select updated, pickup_store from public.orders where id = $1`, [antes.pickupL]);
   check('o preenchimento não acorda os outros gatilhos (a data de alteração fica)', new Date(o.updated).toISOString() === '2026-01-01T00:00:00.000Z', o.updated);

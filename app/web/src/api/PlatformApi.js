@@ -72,10 +72,26 @@ export async function getSiteSettings({ fresh = false } = {}) {
   }
 }
 
+/**
+ * As províncias que cada loja visível recebe de uma escondida (migração loja_fechada_passa_as_encomendas: enquanto a
+ * do Bié não abre, o Huambo recebe o Bié, o Cuando e o Cubango). Antes da migração, nenhuma.
+ */
+async function provinciasDeLojasFechadas() {
+  try {
+    const { data, error } = await supabase.rpc('provincias_de_lojas_fechadas');
+    return error || !Array.isArray(data) ? [] : data;
+  } catch {
+    return [];
+  }
+}
+
 /** Lojas activas (a RLS só mostra lojas activas ao público). */
 export async function getPhysicalStores() {
   try {
-    const records = await pb.collection('physical_stores').getFullList({ filter: 'active = true', sort: 'sort_order,name' });
+    const [records, emprestadas] = await Promise.all([
+      pb.collection('physical_stores').getFullList({ filter: 'active = true', sort: 'sort_order,name' }),
+      provinciasDeLojasFechadas(),
+    ]);
     return records.map((r) => ({
       id: r.id,
       name: r.name,
@@ -93,6 +109,10 @@ export async function getPhysicalStores() {
       pickup_enabled: r.pickup_enabled !== false,
       // As províncias que a loja serve (migração lojas_donas_dos_dados); antes dela, nenhuma.
       service_provinces: Array.isArray(r.service_provinces) ? r.service_provinces : [],
+      // e as de uma loja escondida que passa as suas a esta: [{ loja: 'Livraria Adventista — Bié', provincias: […] }]
+      recebe_de: emprestadas
+        .filter((e) => e.store_id === r.id && Array.isArray(e.provincias) && e.provincias.length > 0)
+        .map((e) => ({ loja: e.de_loja || '', provincias: e.provincias })),
     }));
   } catch {
     return [];

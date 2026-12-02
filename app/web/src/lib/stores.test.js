@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   GALERIA_MAX_FOTOS, GALERIA_MAX_LEGENDA, GALERIA_MOSAICO, conflitosDeZonas, erroDaGaleria, fotoDaLoja,
-  galeriaParaGuardar, juntarNomes, lojaQueServe, lojaSrcSet, mapsUrl, mosaicoDaGaleria, provinciasServidas, storeGallery,
+  galeriaParaGuardar, juntarNomes, lojaQueAtende, lojaQueServe, lojaSrcSet, mapsUrl, mosaicoDaGaleria, provinciasQueAtende,
+  provinciasRecebidas, provinciasServidas, storeGallery,
 } from './stores';
 
 describe('mapsUrl', () => {
@@ -202,6 +203,37 @@ describe('as províncias que cada loja serve', () => {
   it('lojaQueServe: a lista ganha à província da loja', () => {
     const duas = [{ id: 'a', province: 'Benguela', service_provinces: [] }, { id: 'b', province: 'Huambo', service_provinces: ['Benguela'] }];
     expect(lojaQueServe(duas, 'Benguela').id).toBe('b');
+  });
+
+  it('lojaQueServe: com a loja do Bié escondida, o Huambo recebe o Bié, o Cuando e o Cubango', () => {
+    // o público só vê as lojas visíveis; o Huambo traz recebe_de (getPhysicalStores → provincias_de_lojas_fechadas)
+    const visiveis = [
+      { ...lojas[0], recebe_de: [{ loja: 'Livraria Adventista — Bié', provincias: ['Bié', 'Cuando', 'Cubango'] }] },
+      lojas[1], lojas[2],
+    ];
+    expect(lojaQueServe(visiveis, 'Bie').id).toBe('hua');
+    expect(lojaQueServe(visiveis, 'Cuando').id).toBe('hua');
+    expect(lojaQueServe(visiveis, 'Cubango').id).toBe('hua');
+    expect(lojaQueServe(visiveis, 'Namibe').id).toBe('lub');
+    expect(provinciasRecebidas(visiveis[0])).toEqual(['Bié', 'Cuando', 'Cubango']);
+    expect(juntarNomes(provinciasQueAtende(visiveis[0]))).toBe('Huambo, Bié, Cuando e Cubango');
+    expect(provinciasQueAtende(lojas[1])).toEqual(['Huíla', 'Namibe', 'Cunene']);
+    expect(provinciasRecebidas({})).toEqual([]);
+  });
+
+  it('lojaQueAtende: a escolhida, se visível; sem escolha, a própria (uma loja escondida também serve)', () => {
+    const todas = [
+      { id: 'hua', name: 'Huambo', active: true },
+      { id: 'lub', name: 'Lubango', active: true },
+      { id: 'bie', name: 'Bié', active: false, encomendas_para: 'hua' },
+    ];
+    expect(lojaQueAtende(todas, todas[2]).id).toBe('hua');
+    expect(lojaQueAtende(todas, { ...todas[2], encomendas_para: null }).id).toBe('bie');
+    // a escolhida escondida não conta
+    const lubEscondido = todas.map((s) => (s.id === 'lub' ? { ...s, active: false } : s));
+    expect(lojaQueAtende(lubEscondido, { ...todas[2], encomendas_para: 'lub' }).id).toBe('bie');
+    expect(lojaQueAtende(todas, todas[0]).id).toBe('hua');
+    expect(lojaQueAtende(todas, null)).toBeNull();
   });
 
   it('provinciasServidas e juntarNomes', () => {

@@ -76,9 +76,11 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // um anúncio ligado, e nada mais.
 // church_invite_peek: o link de acesso para cuidar de uma igreja (20261201140000); só com o token certo (dois uuid ao
 // acaso, guardado como SHA-256) diz o nome da igreja, o distrito e o papel, e se o link ainda serve; nada mais.
+// provincias_de_lojas_fechadas: para o carrinho (20261202220000); as províncias que cada loja visível recebe de uma
+// escondida e o nome desta, o que o carrinho já mostra das lojas; nada de clientes nem de encomendas.
 const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'church_invite_peek', 'colporteur_verify',
   'community_current_club', 'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja',
-  'support_update_thread'];
+  'provincias_de_lojas_fechadas', 'support_update_thread'];
 const abertas = (await q(`
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef

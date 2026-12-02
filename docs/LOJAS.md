@@ -22,10 +22,20 @@ pedidas pelo dono a 2026-11-14).
 - **A loja do Bié**, no Cuito, foi criada pela migração **escondida do site e sem levantamento**,
   porque ainda não abriu. Tem o telefone e o horário das outras lojas, como o dono pediu (o
   telefone da do Huambo e o horário da porta da do Lubango), e as coordenadas do centro do Cuito
-  (12°23′S, 16°56′E). Até ser activada, as encomendas do Bié, do Cuando e do Cubango já ficam com
-  ela, mas o cliente não a vê. Para a abrir: em Lojas, confirmar a morada, afinar o ponto no mapa
+  (12°23′S, 16°56′E). Para a abrir: em Lojas, confirmar a morada, afinar o ponto no mapa
   («Usar a minha localização», já na loja), juntar as fotografias e ligar «Activa» (e
   «Levantamento», se fizer).
+- **Uma loja escondida pode passar as encomendas a outra** (pedido do dono a 2/12; migração
+  `20261202220000_loja_fechada_passa_as_encomendas`). Em Lojas → a loja → «Enquanto estiver escondida», escolhe-se a loja
+  que prepara e envia as entregas da sua zona. **A do Bié passa as suas ao Huambo**: o cliente do Bié, do Cuando e do
+  Cubango vê «Compra na Livraria Adventista — Huambo» no carrinho, e o Huambo vê-as no painel e no KanGest.
+  - Ao escolher, as entregas ainda abertas passam logo; as entregues e as canceladas ficam onde estavam.
+  - Quando a loja do Bié ficar visível, as novas voltam a ser dela, sem mexer em mais nada; as que o Huambo já tem
+    ficam no Huambo.
+  - Sem escolha, fica tudo como antes: uma loja escondida também serve, e esconder uma loja por um minuto (para mudar
+    as fotografias) não lhe muda as encomendas nem as vendas.
+  - O levantamento não muda (uma loja escondida não aparece para levantar), e os colportores ficam com a loja da sua
+    província.
 - As províncias que nenhuma loja serve (Luanda, por agora, e as outras) ficam com a equipa central,
   como antes.
 

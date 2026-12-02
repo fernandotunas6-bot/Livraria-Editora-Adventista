@@ -223,9 +223,29 @@ export function provinciasServidas(store) {
 }
 
 /**
- * A loja que serve uma província — a mesma regra que private.loja_da_provincia_nome na base de
- * dados, que é quem grava a loja de cada encomenda: a que tem a província na sua lista; depois, a
- * que fica nela. Entre várias, a primeira (as lojas vêm pela ordem do painel). Sem nenhuma, null.
+ * As províncias que a loja recebe de uma loja escondida (getPhysicalStores → recebe_de; migração
+ * loja_fechada_passa_as_encomendas): enquanto a do Bié não abre, o Huambo recebe o Bié, o Cuando e o Cubango.
+ */
+export function provinciasRecebidas(store) {
+  return (Array.isArray(store?.recebe_de) ? store.recebe_de : []).flatMap((r) => (Array.isArray(r?.provincias) ? r.provincias : [])).filter(Boolean);
+}
+
+/** As províncias que a loja atende: as suas e as que recebe de uma loja escondida, sem repetir. */
+export function provinciasQueAtende(store) {
+  const vistas = new Set();
+  return [...provinciasServidas(store), ...provinciasRecebidas(store)].filter((p) => {
+    const k = semAcentos(p);
+    if (vistas.has(k)) return false;
+    vistas.add(k);
+    return true;
+  });
+}
+
+/**
+ * A loja que serve uma província — a mesma regra que private.loja_da_encomenda na base de dados, que
+ * é quem grava a loja de cada encomenda: a que tem a província na sua lista; depois, a que fica nela;
+ * depois, a que a recebe de uma loja escondida (o público só vê as lojas visíveis). Entre várias, a
+ * primeira (as lojas vêm pela ordem do painel). Sem nenhuma, null.
  */
 export function lojaQueServe(stores, province) {
   const p = semAcentos(province);
@@ -233,7 +253,20 @@ export function lojaQueServe(stores, province) {
   const lista = stores || [];
   return lista.find((s) => (s.service_provinces || []).some((sp) => semAcentos(sp) === p))
     || lista.find((s) => semAcentos(s.province) === p)
+    || lista.find((s) => provinciasRecebidas(s).some((sp) => semAcentos(sp) === p))
     || null;
+}
+
+/**
+ * Para o painel: a loja que recebe as encomendas de uma loja escondida — a mesma regra que
+ * private.loja_que_atende: a escolhida em «Enquanto estiver escondida», se estiver visível; sem escolha
+ * (ou com a escolhida também escondida), a própria. A própria, se estiver visível.
+ */
+export function lojaQueAtende(stores, store) {
+  if (!store) return null;
+  if (store.active) return store;
+  const escolhida = (stores || []).find((s) => s.active && s.id !== store.id && s.id === store.encomendas_para);
+  return escolhida || store;
 }
 
 /** «Huíla, Namibe e Cunene». */
