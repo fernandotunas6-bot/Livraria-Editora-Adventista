@@ -5,12 +5,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  BookOpen, Check, CreditCard, Library, Loader2, Package, ReceiptText, RotateCcw, ShoppingBag, Store, Truck, XCircle,
+  BookOpen, Check, CreditCard, Library, Loader2, Package, PencilLine, ReceiptText, RotateCcw, ShoppingBag, Store, Truck, XCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/useCart';
 import { getProduct } from '@/api/EcommerceApi';
 import CancelOrderDialog from '@/components/account/CancelOrderDialog';
+import AjustarEncomendaDialog from '@/components/account/AjustarEncomendaDialog';
 import { supabase, mediaUrl } from '@/lib/supabaseClient';
 import { normalizeImageUrl } from '@/lib/imageUrl';
 import { kwanza } from '@/lib/money';
@@ -19,7 +20,7 @@ import { orderItemTitle } from '@/lib/productTypes';
 import { formatOrderNumber, orderLocality, orderPaymentLabel, orderPickupStore } from '@/lib/orderUtils';
 import { downloadReceipt, receiptBrand, receiptFromOrder } from '@/lib/receipt';
 import {
-  canCustomerCancel, customerOrderStage, isOrderFinished, orderUnits, reorderLines, stageSteps, unitsLabel,
+  canCustomerCancel, customerAdjustBlock, customerOrderStage, isOrderFinished, orderUnits, reorderLines, stageSteps, unitsLabel,
 } from '@/lib/customerOrders';
 
 const dateLabel = (iso) => {
@@ -100,7 +101,7 @@ function Progress({ order, stage }) {
   );
 }
 
-function OrderCard({ order, covers, user, settings, upfront, onCancel, onReorder, reordering }) {
+function OrderCard({ order, covers, user, settings, upfront, onCancel, onAdjust, onReorder, reordering }) {
   const stage = customerOrderStage(order, { upfront });
   const units = orderUnits(order);
   const pickup = order.shipping_method === 'pickup';
@@ -165,6 +166,12 @@ function OrderCard({ order, covers, user, settings, upfront, onCancel, onReorder
                 Comprar de novo
               </Button>
             )}
+            {/* o cliente ajusta o pagamento e a entrega até a loja começar a preparar (o dono, 2/12) */}
+            {customerAdjustBlock(order) === null && order.id && (
+              <Button size="sm" variant="outline" className="h-8" onClick={() => onAdjust(order)}>
+                <PencilLine className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Ajustar
+              </Button>
+            )}
             {canCustomerCancel(order) && order.order_number && (
               <Button size="sm" variant="ghost" className="h-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onCancel(order)}>
                 <XCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Cancelar
@@ -190,6 +197,7 @@ export default function CustomerOrders({ orders, loading, user, settings, upfron
   const shownView = view || (active.length ? 'active' : 'all');
   const shown = shownView === 'active' ? active : orders;
   const [cancelling, setCancelling] = useState('');
+  const [adjusting, setAdjusting] = useState(null);
   const [reorderingId, setReorderingId] = useState('');
 
   const reorder = async (order) => {
@@ -284,6 +292,7 @@ export default function CustomerOrders({ orders, loading, user, settings, upfron
               settings={settings}
               upfront={upfrontCodes.has(o.payment_method_code)}
               onCancel={(order) => setCancelling(order.order_number)}
+              onAdjust={setAdjusting}
               onReorder={reorder}
               reordering={reorderingId === o.id}
             />
@@ -293,10 +302,12 @@ export default function CustomerOrders({ orders, loading, user, settings, upfron
 
       <CancelOrderDialog
         orderNumber={cancelling}
-        email={user?.email || ''}
+        order={orders.find((o) => o.order_number === cancelling) || null}
+        user={user}
         onClose={() => setCancelling('')}
         onCancelled={onChanged}
       />
+      {adjusting && <AjustarEncomendaDialog order={adjusting} onClose={() => setAdjusting(null)} onSaved={onChanged} />}
     </div>
   );
 }

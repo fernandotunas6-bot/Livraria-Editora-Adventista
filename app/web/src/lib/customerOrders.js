@@ -34,6 +34,28 @@ export function customerCancelBlock(order) {
 
 export const canCustomerCancel = (order) => customerCancelBlock(order) === null;
 
+/**
+ * `null` se o cliente ainda pode ajustar a encomenda (a morada, o ponto no mapa, os telefones); com `dinheiro`, também
+ * o modo de pagamento e trocar um livro, que pedem que não haja pagamento registado. Repete
+ * private.encomenda_cliente_bloqueio (migração 20261202200000), que é quem decide: mudar um lado obriga a mudar o outro.
+ * Decisão do dono (2/12): até a loja começar a preparar.
+ */
+export function customerAdjustBlock(order, { dinheiro = false } = {}) {
+  if (!order) return 'Encomenda não encontrada.';
+  const status = String(order.status || 'pending');
+  const delivery = String(order.delivery_status || 'received');
+  const payment = String(order.payment_status || 'pending');
+  if (status === 'cancelled' || delivery === 'cancelled') return 'Esta encomenda está cancelada.';
+  if (status === 'delivered' || delivery === 'delivered') return 'Esta encomenda já foi entregue.';
+  if (!['pending', 'confirmed'].includes(status) || !['received', 'confirmed'].includes(delivery)) {
+    return 'A loja já está a preparar a encomenda: para mudar alguma coisa, fale connosco.';
+  }
+  if (dinheiro && ((Number(order.amount_paid) || 0) > 0 || ['paid', 'partially_paid', 'awaiting_confirmation', 'refunded'].includes(payment))) {
+    return 'Já há um pagamento nesta encomenda: para mudar o pagamento ou os livros, fale connosco (a loja trata da diferença).';
+  }
+  return null;
+}
+
 /** Cancelada ou entregue: sai da lista "Em curso". */
 export function isOrderFinished(order) {
   const status = String(order?.status || '');

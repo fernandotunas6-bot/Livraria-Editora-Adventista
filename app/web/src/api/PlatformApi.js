@@ -170,13 +170,13 @@ async function sessionHeaders() {
 
 /**
  * O cliente cancela uma encomenda sua, enquanto não está paga nem saiu da fila de preparação
- * (regras em lib/customerOrders.js). Com sessão basta o número; sem sessão, número e email.
+ * (regras em lib/customerOrders.js). Desde 2/12, só com a conta dona da encomenda e a senha dela (decisão do dono).
  */
-export async function cancelOrder({ orderNumber, email = '', reason = '' }) {
+export async function cancelOrder({ orderNumber, reason = '', password = '' }) {
   const res = await fetch(`${APP_API_URL}/order/cancel`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await sessionHeaders()) },
-    body: JSON.stringify({ orderNumber, email, reason }),
+    body: JSON.stringify({ orderNumber, reason, password }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || 'Não foi possível cancelar a encomenda.');

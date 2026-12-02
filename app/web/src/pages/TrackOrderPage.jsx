@@ -397,7 +397,7 @@ export default function TrackOrderPage() {
                     </Button>
                   </div>
                 )}
-                <CancelOrderDialog orderNumber={cancelling} email={trackedEmail} onClose={() => setCancelling('')} onCancelled={refresh} />
+                <CancelOrderDialog orderNumber={cancelling} order={order} user={isAuthed ? user : null} onClose={() => setCancelling('')} onCancelled={refresh} />
 
                 <p className="text-center text-sm text-muted-foreground">
                   Dúvidas? <Link to="/contact" className="text-primary hover:underline">Contacte-nos</Link>

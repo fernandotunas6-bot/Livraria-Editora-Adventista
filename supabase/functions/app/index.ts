@@ -6034,24 +6034,24 @@ const sessionOwnsOrder = (auth: Auth, order: Row | null) =>
  * (número e email). Quem decide é public.order_cancel_by_customer, com a linha bloqueada: o
  * stock volta pelo gatilho da base (como num cancelamento no painel), a equipa é avisada para
  * não a preparar e o cliente recebe o aviso do costume.
+ *
+ * Desde 2/12 (decisão do dono: «se clicar em anular, o sistema deve pedir a senha»), só a conta dona da encomenda a
+ * anula, e com a senha dela, conferida no Auth (confirmarSenhaDaConta). O número e o email já não chegam: quem tem um
+ * email do rastreio não anula a encomenda de outra pessoa.
  */
-route("POST", "/order/cancel", publica("número da encomenda e email, ou a conta dona dela (customerCancel.ts); limite de pedidos"), async ({ body, ip, auth }) => {
-  if (!await checkRateLimit("order-cancel", auth?.id || ip, 10)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
+route("POST", "/order/cancel", sessao("Entre na sua conta (a do email da encomenda) para a anular."), async ({ body, auth }) => {
+  if (!await checkRateLimit("order-cancel", auth.id, 10)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
   const orderNumber = String(body.orderNumber || "").trim().slice(0, 60);
-  const email = normalizeEmail(body.email || "");
   if (!orderNumber) throw bad("Indique o número da encomenda.");
 
-  let order: Row | null = null;
-  if (auth?.id) {
-    const { data } = await db.from("orders").select("*")
-      .or(`order_number.eq.${JSON.stringify(orderNumber)},id.eq.${JSON.stringify(orderNumber)}`).limit(1);
-    if (sessionOwnsOrder(auth, data?.[0] || null)) order = data![0];
-  }
-  if (!order && email) order = await findOrderByNumberAndEmail(orderNumber, email);
+  const { data: encontradas } = await db.from("orders").select("*")
+    .or(`order_number.eq.${JSON.stringify(orderNumber)},id.eq.${JSON.stringify(orderNumber)}`).limit(1);
+  const order: Row | null = sessionOwnsOrder(auth, encontradas?.[0] || null) ? encontradas![0] : null;
   // A mesma resposta para número inexistente e encomenda de outra pessoa.
-  if (!order) throw new HttpError(404, "Encomenda não encontrada. Verifique o número e o email.");
+  if (!order) throw new HttpError(404, "Encomenda não encontrada nesta conta. Entre com a conta do email da encomenda.");
   const block = customerCancelBlock(order);
   if (block) throw bad(block);
+  await confirmarSenhaDaConta(auth.id, String(body.password || ""));
 
   const reason = cleanCancelReason(body.reason);
   const { data: result, error } = await db.rpc("order_cancel_by_customer", { p_order_id: order.id, p_reason: reason });
@@ -6084,6 +6084,45 @@ route("POST", "/order/cancel", publica("número da encomenda e email, ou a conta
   }
   return json({ ok: true, order_number: ref, message: "Encomenda cancelada. Não há nada a pagar." });
 });
+
+/**
+ * A senha da conta, conferida no Auth antes de uma acção que não se desfaz (anular uma encomenda). Abre uma sessão só
+ * para conferir e fecha-a logo (não fica um aparelho a mais na conta; o aviso de «novo acesso» só sai quando o site
+ * regista um aparelho, não daqui). Uma conta que só entra com o Google não tem senha: diz-se como a definir.
+ */
+async function confirmarSenhaDaConta(userId: string, password: string): Promise<void> {
+  if (!password) throw bad("Escreva a senha da sua conta para confirmar.");
+  if (password.length > 200) throw bad("A senha não está certa.");
+  const { data, error } = await db.auth.admin.getUserById(userId);
+  const user = data?.user;
+  if (error || !user?.email) throw new HttpError(401, "Entre outra vez na sua conta e volte a tentar.");
+  const comSenha = (user.identities || []).some((i) => i.provider === "email");
+  if (!comSenha) {
+    throw bad("A sua conta entra com o Google e não tem senha. Defina uma em «O meu perfil» → Segurança e volte a tentar, ou fale connosco.");
+  }
+  const apikey = (Deno.env.get("SUPABASE_ANON_KEY") || "").trim();
+  if (!apikey) throw new HttpError(503, "Não foi possível conferir a senha agora. Tente daqui a pouco.");
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: user.email, password }),
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => null);
+  if (!r) throw new HttpError(503, "Não foi possível conferir a senha agora. Tente daqui a pouco.");
+  const sessaoNova = await r.json().catch(() => null) as Row | null;
+  if (!r.ok) {
+    if (r.status === 429) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
+    throw bad("A senha não está certa.");
+  }
+  // a sessão aberta só para conferir fecha-se já (scope=local: só esta, as outras do cliente ficam)
+  if (sessaoNova?.access_token) {
+    await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=local`, {
+      method: "POST",
+      headers: { apikey, Authorization: `Bearer ${sessaoNova.access_token}` },
+      signal: AbortSignal.timeout(10_000),
+    }).catch(() => null);
+  }
+}
 
 /**
  * A loja da encomenda para escolher a equipa: a do levantamento (pelo id ou pelo nome, as
