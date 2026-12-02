@@ -52,7 +52,8 @@ function Vitrine() {
             <div className="relative p-3.5 text-white">
               <div className="text-[10.5px] font-semibold uppercase tracking-wider text-accent">{n.etiqueta}</div>
               <div className="mt-1 text-[15px] font-semibold leading-tight">{n.titulo}</div>
-              <div className="mt-1 text-[12px] leading-snug text-white/85">{n.texto}</div>
+              {/* abaixo de 1280 px os cartões ficam estreitos e o texto saía cortado: fica só o título */}
+              <div className="mt-1 hidden text-[12px] leading-snug text-white/85 xl:block">{n.texto}</div>
             </div>
           </article>
         ))}
@@ -127,7 +128,9 @@ export function Moldura({
             {empresa && <span className="ml-auto truncate text-[12px] text-white/70">{empresa}</span>}
           </div>
           {canto && <div className="relative hidden justify-end px-10 pt-8 md:flex">{canto}</div>}
-          <div className="relative flex flex-1 items-center justify-center px-6 py-10 md:px-12">{children}</div>
+          {/* preso ao topo, e não centrado: ao trocar entre «Utilizador e senha» e «PIN», ou quando chegam os botões do
+              Google e o estado da ligação, a altura muda e, centrado, o título saltava para cima e para baixo */}
+          <div className="relative flex flex-1 items-start justify-center px-6 pb-10 pt-[max(2rem,7vh)] md:px-12">{children}</div>
         </section>
       </div>
       <RodapeAcesso onAjuda={onAjuda} />

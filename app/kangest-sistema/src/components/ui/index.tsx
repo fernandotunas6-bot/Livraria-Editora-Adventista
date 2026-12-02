@@ -5,7 +5,9 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronRight, ChevronsUpDown, Maximize2, Minimize2, X, type LucideIcon } from "lucide-react";
 import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TdHTMLAttributes } from "react";
+import { createPortal } from "react-dom";
 import { numero } from "@/lib/format";
+import { useCamada } from "@/lib/camadas";
 
 export const cn = (...c: ClassValue[]) => twMerge(clsx(c));
 
@@ -181,11 +183,17 @@ export function Modal({
   useEffect(() => {
     if (!sujo) setASair(false);
   }, [sujo]);
+  // só esta janela recebe o teclado e o rato, e o foco entra nela (lib/camadas.ts)
+  const camada = useRef<HTMLDivElement>(null);
+  useCamada(camada, open);
   if (!open) return null;
-  return (
+  // No fim do <body>, e não onde a janela é usada: dentro de outra janela (uma confirmação na ficha do cliente), o
+  // desfoque do fundo dela prendia esta ao painel que se desloca, e no Windows (Chromium) a confirmação abria fora de
+  // vista quando a ficha estava deslocada para baixo, só com uma faixa escura no topo.
+  return createPortal(
     <FecharModal.Provider value={pedirFecho}>
-      <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim p-2 pt-3 backdrop-blur-[2px] sm:p-6 sm:pt-[6vh]" onMouseDown={pedirFecho}>
-        <div role="dialog" aria-modal="true" aria-label={title} className={cn("w-full rounded-2xl border border-line bg-surface shadow-pop", width)} onMouseDown={(e) => e.stopPropagation()}>
+      <div ref={camada} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-scrim p-2 pt-3 backdrop-blur-[2px] sm:p-6 sm:pt-[6vh]" onMouseDown={pedirFecho}>
+        <div role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={cn("w-full rounded-2xl border border-line bg-surface shadow-pop outline-none", width)} onMouseDown={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6 sm:py-4">
             <h2 className="min-w-0 text-[17px] font-semibold">{title}</h2>
             <button onClick={pedirFecho} className="rounded-md p-1 text-ink-3 hover:bg-sunken hover:text-ink" aria-label="Fechar">
@@ -223,7 +231,8 @@ export function Modal({
           )}
         </div>
       </div>
-    </FecharModal.Provider>
+    </FecharModal.Provider>,
+    document.body,
   );
 }
 
@@ -291,6 +300,9 @@ export function Atalho({ tecla }: { tecla: string }) {
  */
 export function Table({ children, className, expandir = true, titulo }: { children: ReactNode; className?: string; expandir?: boolean; titulo?: string }) {
   const [aberta, setAberta] = useState(false);
+  // expandida, tapa o ecrã: o Tab e o rato ficam nela (lib/camadas.ts)
+  const raiz = useRef<HTMLDivElement>(null);
+  useCamada(raiz, aberta);
   useEffect(() => {
     if (!aberta) return;
     const tecla = (e: KeyboardEvent) => {
@@ -303,7 +315,13 @@ export function Table({ children, className, expandir = true, titulo }: { childr
     return () => window.removeEventListener("keydown", tecla, true);
   }, [aberta]);
   return (
-    <div className={cn("group/tabela relative", aberta && "fixed inset-0 z-40 flex flex-col bg-bg p-3 sm:p-5")} role={aberta ? "dialog" : undefined} aria-label={aberta ? (titulo ?? "Lista expandida") : undefined}>
+    <div
+      ref={raiz}
+      className={cn("group/tabela relative", aberta && "fixed inset-0 z-40 flex flex-col bg-bg p-3 outline-none sm:p-5")}
+      role={aberta ? "dialog" : undefined}
+      aria-label={aberta ? (titulo ?? "Lista expandida") : undefined}
+      tabIndex={aberta ? -1 : undefined}
+    >
       {aberta && (
         <div className="mb-3 flex items-center gap-3">
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{titulo ?? "Lista"}</span>

@@ -31,6 +31,7 @@ import { modoPorId } from "@/lib/modos";
 import type { Sessao } from "@/lib/types";
 import { CentroAjuda, SinoAvisos } from "@/components/Ajuda";
 import { BarraDeActividade, LimiteDoEcra, PaginaCarregando } from "@/components/Carregamentos";
+import { useCamada } from "@/lib/camadas";
 
 const CHAVE_ABERTO = "kangest.menu.aberto";
 const CHAVE_RECOLHIDO = "kangest.menu.recolhido";
@@ -91,6 +92,9 @@ export default function AppShell() {
   const [recolhido, setRecolhido] = useState(() => lerLocal(CHAVE_RECOLHIDO, "0") === "1");
   // ecrãs estreitos (telemóvel, tablet ao alto): o menu abre por cima, como uma gaveta
   const [gaveta, setGaveta] = useState(false);
+  // aberta, só ela recebe o toque e o Tab (lib/camadas.ts)
+  const camadaGaveta = useRef<HTMLDivElement>(null);
+  useCamada(camadaGaveta, gaveta);
   const { favoritos, iniciar, alternarFavorito, registarVisita } = useNavegacao();
 
   // tipo de gestão (loja ou escola): há grupos do menu que só existem num deles
@@ -238,7 +242,7 @@ export default function AppShell() {
         )}
       </div>
       {gaveta && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div ref={camadaGaveta} tabIndex={-1} className="fixed inset-0 z-50 flex outline-none lg:hidden">
           <div className="absolute inset-0 bg-scrim backdrop-blur-[1px]" onClick={() => setGaveta(false)} />
           <div className="relative h-full shadow-pop">{menuCompleto(true)}</div>
         </div>

@@ -200,6 +200,18 @@ export default function Login({ empresa }: { empresa: string | null }) {
 
   useTecladoFisicoPin(vista === "entrar" && comPin && modo === "pin" && !retomavel, pin, setPin, () => entrar("auth.loginPin", { pin }));
 
+  // A política (o PIN) e a sessão guardada neste posto chegam em milissegundos; até lá não se mostra formulário. Antes
+  // aparecia a entrada completa, com o foco no utilizador, e um instante depois «Bem-vindo de volta» com o teclado do
+  // PIN (ou o seletor «Utilizador e senha / PIN» por cima do formulário): o ecrã saltava e o que se tinha começado a
+  // escrever perdia-se (o dono, 2/12: «a tela de login cai»).
+  if (politica.isPending || lembrada.isPending) {
+    return (
+      <Moldura empresa={empresa} onAjuda={ajuda}>
+        <div className="w-full max-w-[440px]" aria-busy="true" aria-label="A preparar a entrada" />
+      </Moldura>
+    );
+  }
+
   // quem estava neste posto e não saiu: retoma só com o PIN, ou a senha (o dono, 1/12)
   if (retomavel && lembrada.data && vista === "entrar") {
     return (

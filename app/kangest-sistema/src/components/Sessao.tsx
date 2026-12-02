@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { Button, Field, Input, cn } from "@/components/ui";
 import { BoasVindas, CampoAcesso, InputSenha, Moldura } from "@/components/Acesso";
 import { Avatar } from "@/components/MeuPerfil";
 import { useMeuPerfil } from "@/lib/perfil";
+import { useCamada } from "@/lib/camadas";
 
 const OBRIGATORIO = "Este campo é obrigatório";
 
@@ -152,6 +154,8 @@ export function EcraBloqueado() {
   const [ocupado, setOcupado] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
+  // o que está por baixo (o menu, o POS, uma janela aberta) deixa de receber o Tab e o rato (lib/camadas.ts)
+  useCamada(raiz, true);
 
   // Nada do que está por baixo recebe teclas (atalhos do POS, leitor de códigos, Esc dos diálogos…).
   // Corre antes de todos os outros (fase de captura na janela); no modo PIN é ele que lê os dígitos.
@@ -192,8 +196,14 @@ export function EcraBloqueado() {
     }
   }
 
-  return (
-    <div ref={raiz} onKeyDown={(e) => e.stopPropagation()} className="fixed inset-0 z-[200] grid place-items-center bg-brand-700/95 p-6 backdrop-blur-md">
+  // no fim do <body>, por cima das janelas que estivessem abertas (também elas no <body>)
+  return createPortal(
+    <div
+      ref={raiz}
+      tabIndex={-1}
+      onKeyDown={(e) => e.stopPropagation()}
+      className="fixed inset-0 z-[200] grid place-items-center bg-brand-700/95 p-6 outline-none backdrop-blur-md"
+    >
       <div className="w-full max-w-sm rounded-2xl bg-surface p-7 shadow-pop">
         <div className="mb-6 flex items-center gap-3">
           <Avatar nome={sessao.nome} foto={fotoPerfil} className="size-12 text-[18px]" />
@@ -245,7 +255,8 @@ export function EcraBloqueado() {
           <LogOut className="size-4" /> Trocar de utilizador
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

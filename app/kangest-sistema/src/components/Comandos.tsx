@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
@@ -35,6 +36,7 @@ import type { Artigo, DocResumo, Entidade } from "@/lib/types";
 import { useSession } from "@/store/session";
 import { bloquearSessao } from "@/components/Sessao";
 import { cn } from "@/components/ui";
+import { useCamada } from "@/lib/camadas";
 
 /** Uma parte da resposta do assistente: texto ou um valor que se formata aqui (respeita «Ocultar valores»). */
 type Parte = string | { kz: number } | { qtd: number } | { pct: number };
@@ -130,6 +132,9 @@ function Paleta({
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const lista = useRef<HTMLDivElement>(null);
+  // por cima do ecrã: o Tab e o rato ficam na pesquisa (lib/camadas.ts)
+  const camada = useRef<HTMLDivElement>(null);
+  useCamada(camada, true);
   const nav = useNavigate();
   const { pode, tem } = useSession();
   const { favoritos, recentes } = useNavegacao();
@@ -335,8 +340,9 @@ function Paleta({
   }
 
   let indice = -1;
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-scrim p-6 pt-[12vh] backdrop-blur-[2px]" onMouseDown={onFechar}>
+  // no fim do <body>, como as janelas (components/ui, Modal)
+  return createPortal(
+    <div ref={camada} className="fixed inset-0 z-50 flex items-start justify-center bg-scrim p-6 pt-[12vh] backdrop-blur-[2px]" onMouseDown={onFechar}>
       <div
         role="dialog"
         aria-modal="true"
@@ -450,6 +456,7 @@ function Paleta({
           </span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

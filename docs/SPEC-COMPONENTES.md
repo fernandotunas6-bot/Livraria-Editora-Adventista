@@ -145,6 +145,26 @@ Regras:
   com o programa parado. Ficam no arranque a entrada, a configuração inicial, a caixa e o painel.
 - **Um erro num ecrã do KanGest fica nesse ecrã** (`LimiteDoEcra`), com «Tentar outra vez».
 
+## 7d. Janelas por cima do ecrã no KanGest (o dono, 2/12: «foca fora de contexto, os modais também»)
+
+As janelas (`Modal` e `Confirmar` em `components/ui`), o ecrã bloqueado, a pesquisa (Ctrl K), a lista expandida e o
+menu dos ecrãs pequenos são **camadas** (`lib/camadas.ts`, `useCamada`). Regras:
+
+- **Abrem no fim do `<body>`** (`createPortal`), nunca dentro de quem as usa. Dentro de outra janela, o
+  `backdrop-blur` dela prendia a de dentro ao painel que se desloca: no Windows (Chromium), uma confirmação aberta com a
+  ficha deslocada para baixo ficava fora de vista, só com uma faixa escura no topo.
+- **Só a de cima recebe o teclado e o rato:** o resto da página fica `inert`, menos as notificações (sonner). O Tab não
+  sai da janela, e o leitor de códigos não escreve num campo por trás.
+- **O foco entra ao abrir:** no campo com `autoFocus`; senão, com rato, no primeiro campo de texto; senão na própria
+  janela (`tabIndex={-1}`), para não abrir o teclado do ecrã num aparelho táctil. **Ao fechar, volta** a quem o tinha.
+  No Mac isto é essencial: o WebKit não dá o foco a um botão quando se clica nele, e o foco ficava no campo de trás.
+- **O motor do Mac:** no macOS 12 e anteriores, o KanGest corre no WebKit do sistema (Safari 15.6), mesmo com o
+  Safari actualizado para a 17 (a actualização só serve o Safari). Confere-se com uma `WKWebView` (`CSS.supports`).
+
+O ecrã de entrada (`pages/Login.tsx`) também segue isto: não mostra o formulário antes de saber se há uma sessão
+guardada no posto e se o PIN está ligado (era a entrada completa e, um instante depois, «Bem-vindo de volta» com o
+teclado do PIN), e o conteúdo fica preso ao topo (`Moldura`), para o título não saltar entre «Utilizador e senha» e «PIN».
+
 ## 8. Ficha de produto
 
 Ordem, de cima para baixo, no telemóvel e no computador:

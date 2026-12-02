@@ -372,7 +372,24 @@ function DetalheEncomenda({ id, site, onFechar }: { id: string; site: string; on
       }
     >
       {!o ? (
-        <p className="text-ink-3">{d.error ? (d.error as Error).message : <Carregando texto="A carregar a encomenda…" />}</p>
+        d.error && /não encontrad/i.test((d.error as Error).message) ? (
+          // O KanGest só guarda as encomendas da loja a que está ligado: uma de outra loja (aberta por um aviso ou pelo
+          // painel) não está cá. Diz-se porquê, e abre-se no painel do site, onde estão todas.
+          <div className="space-y-3 text-[14px]">
+            <p className="font-medium text-ink">Esta encomenda não é desta loja.</p>
+            <p className="text-ink-2">
+              O KanGest só tem as encomendas da loja a que está ligado. Esta pode ser de outra loja, ou ter passado para outra loja
+              ou equipa. No painel do site vê-se onde está e quem a trata, e passa-se para esta loja, se for o caso.
+            </p>
+            {site && (
+              <Button variant="secondary" onClick={() => abrirNoSite(`${site}/admin?tab=orders&encomenda=${encodeURIComponent(id)}`)}>
+                <ExternalLink className="size-4" /> Abrir no painel do site
+              </Button>
+            )}
+          </div>
+        ) : (
+          <p className="text-ink-3">{d.error ? (d.error as Error).message : <Carregando texto="A carregar a encomenda…" />}</p>
+        )
       ) : (
         <div className="space-y-4 text-[14px]">
           {accoes.length > 0 && (
