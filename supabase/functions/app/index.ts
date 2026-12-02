@@ -4032,6 +4032,20 @@ async function arranqueDoPosto(p: Row, pedido: { tipo: TipoDoArranque; depois: n
   };
 }
 
+/**
+ * O registo de auditoria da sincronização (migração 20261202210000; o dono, 2/12: «auditorias sérias»): cada volta de
+ * cada posto e cada pedido recusado. Nunca impede a volta.
+ */
+async function registarSincKanGest(posto: string, resultado: "ok" | "recusado", extra: {
+  documentos?: number; tarefas?: number; versao?: string | null; ip?: string; detalhe?: string;
+} = {}) {
+  const { error } = await db.rpc("kangest_registar_sinc", {
+    p_posto: posto, p_resultado: resultado, p_documentos: extra.documentos ?? 0, p_tarefas: extra.tarefas ?? 0,
+    p_versao: extra.versao ?? null, p_ip: extra.ip && extra.ip !== "unknown" ? extra.ip : null, p_detalhe: extra.detalhe ?? null,
+  });
+  if (error) console.log("kangest_registar_sinc:", error.message);
+}
+
 route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest Livraria (a chave do emparelhamento), hora e nonce, conferidos no handler"), async ({ req, raw, ip }) => {
   const chaves = chavesSinc();
   const cifra = await cifraDadosKanGest();
@@ -4046,13 +4060,20 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
   const { data: p } = await db.from("kangest_postos")
     .select("id, nome, estado, chave_publica, store_id, topico, emitir_encomendas, artigo_portes, artigo_generico, pagamentos, manda_catalogo, serie_prefixo, modelo_posto_id")
     .eq("id", posto).maybeSingle();
-  if (!p || p.estado !== "activo" || !p.chave_publica) throw new HttpError(401, "Este posto não está ligado (ou foi revogado): emparelhe-o outra vez no painel.");
+  if (!p || p.estado !== "activo" || !p.chave_publica) {
+    if (p) await registarSincKanGest(posto, "recusado", { ip, detalhe: `posto ${p.estado}` });
+    throw new HttpError(401, "Este posto não está ligado (ou foi revogado): emparelhe-o outra vez no painel.");
+  }
   if (!await assinaturaPostoValida(p.chave_publica, mensagemAssinada(posto, hora, nonce, await resumoSinc(raw)), assinatura)) {
+    await registarSincKanGest(posto, "recusado", { ip, detalhe: "assinatura inválida" });
     throw new HttpError(401, "Assinatura inválida.");
   }
   const { data: novo, error: eNonce } = await db.rpc("kangest_nonce", { p_posto: posto, p_nonce: nonce });
   if (eNonce) throw new Error(eNonce.message);
-  if (novo !== true) throw new HttpError(409, "Pedido repetido.");
+  if (novo !== true) {
+    await registarSincKanGest(posto, "recusado", { ip, detalhe: "pedido repetido (nonce já usado)" });
+    throw new HttpError(409, "Pedido repetido.");
+  }
   let aberto: Awaited<ReturnType<typeof abrirPedido>>;
   try {
     aberto = await abrirPedido(JSON.parse(raw), chaves, aadDoPedido(posto, hora, nonce));
@@ -4119,6 +4140,14 @@ route("POST", "/kangest/sinc", segredo("assinatura Ed25519 do posto do KanGest L
     resultado = data;
   } else {
     await db.from("kangest_postos").update({ ultima_sinc: new Date().toISOString() }).eq("id", posto);
+  }
+  // só as voltas que trazem alguma coisa (as que só perguntam pelas novidades ficam em ultima_sinc): o que interessa à
+  // auditoria é que posto mandou que documentos, e quando
+  if (lote.length || feitas.length) {
+    await registarSincKanGest(posto, "ok", {
+      documentos: lote.length, tarefas: feitas.length, ip,
+      versao: typeof estadoComputador?.versao === "string" ? estadoComputador.versao : null,
+    });
   }
   // os dados das fichas do KanGest nos produtos do site que não os têm (KANGEST ONE, integração total; sinc/fichas.rs;
   // public.kangest_dados_dos_livros). Depois do lote, para um artigo novo já ter o rascunho. Nunca impedem o resto da

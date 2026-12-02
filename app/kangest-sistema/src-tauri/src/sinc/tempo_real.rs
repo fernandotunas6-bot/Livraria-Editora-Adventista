@@ -8,6 +8,7 @@
 //! o KanGest vai logo buscá-las pelo canal assinado e cifrado (mod.rs), e a encomenda aparece em segundos. Se a ligação
 //! cair, volta a tentar (5 s, 10 s… até 5 minutos); entretanto a sondagem de 2 em 2 minutos continua.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -18,6 +19,28 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
+
+/// A ligação ao tempo real está de pé (para o indicador do topo: «Em tempo real»).
+static LIGADO: AtomicBool = AtomicBool::new(false);
+
+/// O tempo real está ligado agora?
+pub fn ligado() -> bool {
+    LIGADO.load(Ordering::Relaxed)
+}
+
+/// Enquanto existe, o tempo real conta como ligado; ao cair (erro, fecho, outra configuração), deixa de contar.
+struct Ligado;
+impl Ligado {
+    fn marcar() -> Ligado {
+        LIGADO.store(true, Ordering::Relaxed);
+        Ligado
+    }
+}
+impl Drop for Ligado {
+    fn drop(&mut self) {
+        LIGADO.store(false, Ordering::Relaxed);
+    }
+}
 
 /// O endereço do Realtime a partir do do Supabase: `https://x.supabase.co` → `wss://x.supabase.co/realtime/v1/websocket`.
 pub fn endereco_ws(auth_url: &str, apikey: &str) -> Option<String> {
@@ -83,6 +106,10 @@ async fn ouvir(st: &AppState, c: &Config) -> AppResult<()> {
     let (ligacao, _) = tokio_tungstenite::connect_async(c.ws.as_str()).await.map_err(|e| AppError::msg(format!("Realtime: {e}")))?;
     let (mut envio, mut recepcao) = ligacao.split();
     envio.send(Message::Text(mensagem_entrar(&c.topico, 1))).await.map_err(|e| AppError::msg(e.to_string()))?;
+    let _ligado = Ligado::marcar();
+    // a ligação voltou (ou o programa abriu): o que ficou na fila segue já, e o que mudou no site entretanto vem já
+    // (o dono, 2/12: «só após a Internet devem as filas ser enviadas», sem esperar pela volta seguinte)
+    let _ = super::sincronizar_ja(st).await;
     let mut r = 2u64;
     let mut batida = tokio::time::interval(Duration::from_secs(25));
     let mut verificar = tokio::time::interval(Duration::from_secs(120));

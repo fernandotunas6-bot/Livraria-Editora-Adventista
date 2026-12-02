@@ -251,7 +251,10 @@ pub async fn ecossistema(st: &AppState) -> AppResult<Value> {
         "posto": posto,
         "loja": loja,
         "ultima_sinc": ultima_sinc,
-        "em_linha": em_linha,
+        // em linha: a última volta foi certa há menos de 10 minutos, ou o tempo real está ligado agora; sem Internet
+        // (o ciclo a recuar), não está, mesmo que a última volta tenha sido certa há pouco
+        "em_linha": (em_linha || crate::sinc::tempo_real::ligado()) && !crate::sinc::a_recuar(),
+        "tempo_real": crate::sinc::tempo_real::ligado(),
         "erro": erro.chars().take(200).collect::<String>(),
         "por_enviar": por_enviar,
         "encomendas": { "novas": novas, "por_entregar": por_entregar, "levantamento": levantamento },

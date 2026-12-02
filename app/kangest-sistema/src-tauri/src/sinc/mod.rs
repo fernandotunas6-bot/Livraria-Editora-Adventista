@@ -62,8 +62,10 @@ use crate::state::AppState;
 
 /// Documentos por lote (o centro aceita até 200).
 const LOTE: i64 = 100;
-/// Segundos entre voltas.
-pub const INTERVALO: u64 = 30;
+/// Segundos entre voltas do ciclo em segundo plano. Sem nada para enviar, a volta sai logo (só contagens locais, sem
+/// pedidos ao site) e as novidades chegam pelo tempo real ou de 2 em 2 minutos (SONDAGEM); com uma venda na fila, ela
+/// segue em segundos (o dono, 2/12: «enviar e receber em tempo real»). Eram 30 s.
+pub const INTERVALO: u64 = 3;
 /// Permissão para ligar, ver e desligar (a mesma da API e Integrações).
 const PERMISSAO: &str = "sistema.api";
 /// Sem documentos na fila, pergunta pelas novidades de 2 em 2 minutos: cada pedido é uma chamada à Edge Function, que
@@ -74,6 +76,40 @@ static ULTIMA_SONDAGEM: AtomicI64 = AtomicI64::new(0);
 
 /// Uma volta de cada vez (o ciclo e o «Sincronizar agora» podiam cruzar-se).
 static A_CORRER: AtomicBool = AtomicBool::new(false);
+
+/// Voltas falhadas seguidas (sem Internet, o site em baixo) e quando o ciclo volta a tentar (segundos Unix). Sem
+/// Internet trabalha-se com a cópia local, sem pedidos nem avisos a interromper: o ciclo só recua, e tudo o que ficou na
+/// fila segue sozinho quando a ligação volta (o tempo real, ao voltar a ligar, sincroniza logo).
+static FALHAS: AtomicI64 = AtomicI64::new(0);
+static PROXIMA: AtomicI64 = AtomicI64::new(0);
+
+/// Quanto esperar depois de `falhas` voltas falhadas seguidas: 5 s, 10 s, 20 s… até 2 minutos.
+pub(crate) fn espera_depois_de_falhas(falhas: i64) -> i64 {
+    if falhas <= 0 {
+        return 0;
+    }
+    (5i64 << (falhas - 1).min(5)).min(120)
+}
+
+/// Regista como correu uma volta: uma falha empurra a próxima tentativa do ciclo; um sucesso solta-a.
+fn registar_volta(r: &AppResult<Value>) {
+    let falhou = match r {
+        Ok(v) => v.get("erro").is_some(),
+        Err(_) => true,
+    };
+    if falhou {
+        let n = FALHAS.fetch_add(1, Ordering::Relaxed) + 1;
+        PROXIMA.store(agora_s() + espera_depois_de_falhas(n), Ordering::Relaxed);
+    } else {
+        FALHAS.store(0, Ordering::Relaxed);
+        PROXIMA.store(0, Ordering::Relaxed);
+    }
+}
+
+/// O ciclo está a recuar depois de falhas (para o indicador do topo: «sem Internet», com a fila à espera).
+pub fn a_recuar() -> bool {
+    agora_s() < PROXIMA.load(Ordering::Relaxed)
+}
 
 /// A vez de correr: enquanto existir, ninguém mais entra; ao sair (mesmo com erro), solta.
 struct Vez(&'static AtomicBool);
@@ -599,8 +635,14 @@ fn avisar_encomendas_novas(novas: &[(String, String)]) {
 }
 
 /// Uma volta do ciclo em segundo plano: os documentos saem logo; sem documentos, as novidades de 2 em 2 minutos.
+/// Depois de falhas seguidas espera (espera_depois_de_falhas), em vez de tentar de 3 em 3 segundos sem Internet.
 pub async fn ciclo(st: &AppState) -> AppResult<Value> {
-    ciclo_com(st, false).await
+    if a_recuar() {
+        return Ok(json!({ "ligada": true, "enviados": 0, "em_espera": true, "a_recuar": true }));
+    }
+    let r = ciclo_com(st, false).await;
+    registar_volta(&r);
+    r
 }
 
 /// Uma volta: até 10 pedidos seguidos, enquanto houver documentos na fila ou novidades no site. `forcar` (o
@@ -652,9 +694,12 @@ async fn ciclo_com(st: &AppState, forcar: bool) -> AppResult<Value> {
     Ok(json!({ "ligada": true, "enviados": enviados, "catalogo": cat, "encomendas": encomendas, "produtos": produtos, "comandos": comandos, "resultado": resultado }))
 }
 
-/// Sincroniza já, mesmo sem documentos na fila (depois de uma alteração a uma encomenda, para a cópia local a ter).
+/// Sincroniza já, mesmo sem documentos na fila (depois de uma alteração a uma encomenda, para a cópia local a ter; um
+/// sinal do tempo real; o tempo real a voltar a ligar). Não espera pelo recuo: é sinal de que há ligação.
 pub(crate) async fn sincronizar_ja(st: &AppState) -> AppResult<Value> {
-    ciclo_com(st, true).await
+    let r = ciclo_com(st, true).await;
+    registar_volta(&r);
+    r
 }
 
 /// O ciclo em segundo plano, como os avisos da API (webhooks.rs): só no servidor da loja.
@@ -999,6 +1044,28 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn sem_internet_o_ciclo_recua_ate_dois_minutos() {
+        assert_eq!(espera_depois_de_falhas(0), 0);
+        assert_eq!(espera_depois_de_falhas(1), 5);
+        assert_eq!(espera_depois_de_falhas(2), 10);
+        assert_eq!(espera_depois_de_falhas(3), 20);
+        assert_eq!(espera_depois_de_falhas(5), 80);
+        assert_eq!(espera_depois_de_falhas(6), 120);
+        assert_eq!(espera_depois_de_falhas(50), 120);
+        // a volta seguinte, com uma venda na fila, sai em segundos (não espera pelos 30 de antes); verificado ao compilar
+        const { assert!(INTERVALO <= 5) };
+    }
+
+    #[test]
+    fn uma_volta_falhada_recua_e_uma_certa_solta() {
+        registar_volta(&Ok(json!({ "ligada": true, "erro": "sem Internet" })));
+        assert!(a_recuar());
+        registar_volta(&Ok(json!({ "ligada": true, "enviados": 1 })));
+        assert!(!a_recuar());
+        assert_eq!(FALHAS.load(Ordering::Relaxed), 0);
+    }
 
     #[test]
     fn o_site_por_omissao_e_um_endereco_valido() {
