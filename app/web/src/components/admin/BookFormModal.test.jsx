@@ -43,6 +43,7 @@ vi.mock('@/components/admin/RichTextEditor', () => ({
 
 const { default: BookFormModal } = await import('./BookFormModal');
 
+// a janela abre num portal, no fim da página (JanelaNoTopo): procura-se em document.body
 let host;
 let root;
 
@@ -70,8 +71,8 @@ const livro = (extra = {}) => ({
   active: true, sales_count: 3, views_count: 40, ...extra,
 });
 
-const separadores = () => [...host.querySelectorAll('[role="tab"]')];
-const campoVideo = () => host.querySelector('#campo-video');
+const separadores = () => [...document.body.querySelectorAll('[role="tab"]')];
+const campoVideo = () => document.body.querySelector('#campo-video');
 
 /**
  * Abre um separador. Um `click()` não chega: os separadores do Radix mudam no `mousedown`,
@@ -91,20 +92,20 @@ const abrirSeparador = async (nome) => {
 describe('BookFormModal', () => {
   it('abre para criar um livro novo', async () => {
     await montar();
-    expect(host.textContent).toContain('Publicar Livro');
+    expect(document.body.textContent).toContain('Publicar Livro');
     expect(separadores().length).toBeGreaterThan(3);
   });
 
   it('abre para editar e traz os valores do livro', async () => {
     await montar({ editing: livro() });
-    expect(host.textContent).toContain('Guardar Alterações');
-    expect(host.querySelector('input[value="O Grande Conflito"]')).not.toBeNull();
+    expect(document.body.textContent).toContain('Guardar Alterações');
+    expect(document.body.querySelector('input[value="O Grande Conflito"]')).not.toBeNull();
   });
 
   it('abre para duplicar, com o título marcado e sem os códigos únicos', async () => {
     // É o caminho que estava partido em produção (achado 18).
     await montar({ template: livro() });
-    expect(host.querySelector('input[value="O Grande Conflito (cópia)"]')).not.toBeNull();
+    expect(document.body.querySelector('input[value="O Grande Conflito (cópia)"]')).not.toBeNull();
   });
 
   it('percorre todos os separadores sem rebentar, e cada um abre mesmo', async () => {
@@ -136,19 +137,19 @@ describe('BookFormModal', () => {
 
     await escrever('https://vimeo.com/123');
     expect(campoVideo().getAttribute('aria-invalid')).toBe('true');
-    expect(host.textContent).toContain('Não parece um endereço do YouTube');
+    expect(document.body.textContent).toContain('Não parece um endereço do YouTube');
 
     await escrever('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     expect(campoVideo().getAttribute('aria-invalid')).toBeNull();
     // Com um endereço válido mostra a pré-visualização, com a moldura ainda por carregar.
-    expect(host.textContent).toContain('Como fica na ficha');
-    expect(host.querySelector('iframe')).toBeNull();
+    expect(document.body.textContent).toContain('Como fica na ficha');
+    expect(document.body.querySelector('iframe')).toBeNull();
   });
 
   it('o que sai no onSave é o que lá está, com o vídeo incluído', async () => {
     const onSave = vi.fn();
     await montar({ editing: livro({ video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }), onSave });
-    const submeter = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Guardar Alterações'));
+    const submeter = [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Guardar Alterações'));
     await act(async () => submeter.click());
     expect(onSave).toHaveBeenCalledTimes(1);
     const payload = onSave.mock.calls[0][0];
@@ -168,6 +169,6 @@ describe('BookFormModal', () => {
 
   it('fechado, não desenha nada', async () => {
     await act(async () => root.render(<BookFormModal open={false} onClose={() => {}} onSave={() => {}} />));
-    expect(host.textContent).toBe('');
+    expect(document.body.textContent).toBe('');
   });
 });

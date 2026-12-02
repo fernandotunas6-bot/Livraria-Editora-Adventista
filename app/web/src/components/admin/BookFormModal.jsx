@@ -7,6 +7,7 @@ import {
   X, Loader2, BookOpen, Hash, Barcode, ImageIcon, Sparkles, Copy, Check,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -114,7 +115,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 safe-overlay">
+    <JanelaNoTopo onFechar={onClose} bloqueada={saving} fecharAoClicarFora={false} papel={false} className="bg-black/60 backdrop-blur-xs">
       <motion.div
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -613,6 +614,6 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
           </div>
         </form>
       </motion.div>
-    </div>
+    </JanelaNoTopo>
   );
 }

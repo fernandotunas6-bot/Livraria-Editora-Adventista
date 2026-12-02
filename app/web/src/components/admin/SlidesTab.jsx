@@ -8,6 +8,7 @@ import {
 import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
+import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -408,7 +409,7 @@ export default function SlidesTab({ onChange }) {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 safe-overlay">
+        <JanelaNoTopo onFechar={() => setShowForm(false)} bloqueada={saving} fecharAoClicarFora={false} rotulo={editing ? 'Editar slide' : 'Novo slide'}>
           <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[min(92vh,100%)] overflow-y-auto shadow-xl">
             <div className="sticky top-0 bg-background border-b px-6 py-4 flex justify-between items-center z-10">
               <h2 className="text-xl font-bold">{editing ? 'Editar slide' : 'Novo slide'}</h2>
@@ -669,7 +670,7 @@ export default function SlidesTab({ onChange }) {
               </div>
             </form>
           </div>
-        </div>
+        </JanelaNoTopo>
       )}
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

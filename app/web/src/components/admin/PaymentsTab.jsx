@@ -11,6 +11,7 @@ import pb from '@/lib/dataClient';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
+import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -389,7 +390,7 @@ export default function PaymentsTab() {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 safe-overlay" onClick={() => !saving && setShowForm(false)}>
+        <JanelaNoTopo onFechar={() => setShowForm(false)} bloqueada={saving} rotulo={editing ? 'Editar método de pagamento' : 'Novo método de pagamento'}>
           <div className="bg-background rounded-2xl w-full max-w-lg max-h-[min(90vh,100%)] overflow-y-auto p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-xl font-bold mb-4">{editing ? 'Editar' : 'Novo'} método de pagamento</h3>
             <form onSubmit={handleSave} className="space-y-4">
@@ -514,7 +515,7 @@ export default function PaymentsTab() {
               </div>
             </form>
           </div>
-        </div>
+        </JanelaNoTopo>
       )}
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
