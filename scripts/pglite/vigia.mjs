@@ -104,6 +104,27 @@ await q(`update net._http_response set status_code = 200 where id = 1`);
 await vigia();
 check('a resposta certa volta a zero', (await q(`select falhas, respondeu_em is not null as ok from private.vigia_site`))[0]?.ok === true);
 
+// --- 7. um canal de avisos que só falha (20261203040000) -----------------------------------------------------------
+const erro190 = '400 {"error":{"message":"Expected 1 \'.\' in the input between the postcard and the payload","type":"OAuthException","code":190}}';
+for (let i = 0; i < 2; i++) await q(`insert into public.notification_logs (type, context, status, detail) values ('whatsapp', 'staff_alert', 'failed', $1)`, [erro190]);
+await vigia();
+check('duas falhas ainda não avisam', !(await avisos()).some((x) => /WhatsApp/.test(x.title)));
+await q(`insert into public.notification_logs (type, context, status, detail) values ('whatsapp', 'staff_alert', 'failed', $1)`, [erro190]);
+r = await vigia();
+a = (await avisos()).filter((x) => /WhatsApp/.test(x.title));
+check('três falhas sem nenhum envio certo avisam os administradores, com o que fazer no erro 190', a.length === 2
+  && a[0].title === 'WhatsApp: os avisos não estão a sair' && /3 envios falharam/.test(a[0].body)
+  && /erro 190/.test(a[0].body) && /Integrações → WhatsApp Business/.test(a[0].body), a);
+await vigia();
+check('e só uma vez por dia', (await avisos()).filter((x) => /WhatsApp/.test(x.title)).length === 2);
+for (let i = 0; i < 3; i++) await q(`insert into public.notification_logs (type, context, status, detail) values ('email', 'staff_alert', 'failed', 'timeout')`);
+await q(`insert into public.notification_logs (type, context, status) values ('email', 'staff_alert', 'sent')`);
+await vigia();
+check('um canal que também entrega (um email saiu) não avisa', !(await avisos()).some((x) => x.title === 'Email: os avisos não estão a sair'));
+for (let i = 0; i < 5; i++) await q(`insert into public.notification_logs (type, context, status) values ('sms', 'staff_alert', 'skipped')`);
+await vigia();
+check('os «sem canal configurado» (skipped) não contam como falha', !(await avisos()).some((x) => /^SMS/.test(x.title)));
+
 // --- só o servidor chama o vigia ------------------------------------------------------------------------------------
 await recusa('um administrador pela API não chama o vigia', () => como(admin1, `select private.vigia_do_sistema()`), /permission denied/);
 await recusa('nem lê o que já se avisou', () => como(admin1, `select * from private.vigia_avisos`), /permission denied/);
