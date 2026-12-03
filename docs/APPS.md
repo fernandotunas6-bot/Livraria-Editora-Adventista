@@ -293,6 +293,20 @@ Antes de carregar em «Adicionar para revisão», confirmar:
    `GOOGLE_SERVICES_JSON` no GitHub (o conteúdo inteiro). Definições do projecto → Contas de serviço →
    Gerar nova chave privada → o JSON vai para o segredo `FCM_SERVICE_ACCOUNT` das **Edge Functions do
    Supabase** (não do GitHub).
+
+   **Com o script (3/12),** em vez de pôr os segredos à mão:
+   ```
+   node scripts/firebase/ligar-notificacoes.mjs google-services.json chave-da-conta.json            # só confere
+   node scripts/firebase/ligar-notificacoes.mjs google-services.json chave-da-conta.json --aplicar  # e grava
+   ```
+   O script confere:
+   - que o `google-services.json` traz a app `ao.livrariaadventista.app`;
+   - que a chave é do mesmo projecto;
+   - na própria Google, com um envio de ensaio que não chega a nenhum telemóvel, que a chave serve e que a API
+     «Firebase Cloud Messaging API (V1)» está ligada.
+
+   Só depois grava cada segredo no seu sítio, sem mostrar os valores. A seguir, «App Android» → Run workflow faz o APK
+   novo com as notificações.
 5. **Ligações do site no app**: Play Console → Integridade da app → Assinatura de apps: copiar as duas
    impressões **SHA-256** (a da chave de assinatura da app e a da chave de envio) → variável
    `ANDROID_CERT_SHA256` no GitHub, separadas por vírgulas. O próximo deploy do site publica
