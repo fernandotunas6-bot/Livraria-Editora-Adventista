@@ -16,7 +16,7 @@
 //  - O texto do cliente e da base de dados é informação, não instruções (injecção de prompt):
 //    vai delimitado, e a resposta da IA é filtrada (ligações, livros e tamanho).
 
-import { type Knowledge, faqAnswers, kz, knowledgeText, shippingText } from "./chatKnowledge.ts";
+import { type Knowledge, faqAnswers, kz, knowledgeText, nasCidadesComLoja, shippingText } from "./chatKnowledge.ts";
 import { orderStage } from "./orderWatch.ts";
 
 type Row = Record<string, any>;
@@ -455,7 +455,7 @@ export function ruleReply(ctx: ChatContext): EngineReply {
       break;
 
     case "return_refund":
-      out.reply = "Aceitamos devoluções até 30 dias a contar da entrega, com o livro em bom estado e na embalagem original. "
+      out.reply = `Aceitamos devoluções até ${k.prazos.devolucao} a contar da entrega, com o livro em bom estado e na embalagem original. `
         + "Combinamos consigo a recolha ou a entrega numa das lojas, e o reembolso é feito depois de recebermos e conferirmos o livro."
         + (loggedIn ? " Quer que a equipa trate disto consigo?" : ` ${guestHandoffText(k)}`);
       out.links = [LINKS.shipping];
@@ -486,14 +486,16 @@ export function ruleReply(ctx: ChatContext): EngineReply {
       break;
 
     case "shipping_time":
-      out.reply = "Luanda: 5 a 7 dias úteis. Outras províncias: 7 a 14 dias úteis. Entrega expressa: 24 a 48 horas em Luanda. Os prazos contam a partir da confirmação da encomenda.";
+      // os prazos e as cidades da configuração (chatKnowledge.prazosDeEntrega); antes dizia «Luanda»
+      out.reply = `A entrega ao domicílio demora ${k.prazos.local.texto} ${nasCidadesComLoja(k.cidades)} e ${k.prazos.outras.texto} nas outras províncias. `
+        + `A entrega expressa demora ${k.prazos.expressa.texto}, nas mesmas cidades. Os prazos contam a partir da confirmação da encomenda.`;
       out.links = [LINKS.shipping];
       break;
 
     case "shipping_cost":
       out.reply = k.shippingCost > 0
-        ? `Entrega ao domicílio: ${kz(k.shippingCost)} por encomenda (grátis a partir de ${kz(k.freeThreshold)}). Entrega expressa: ${shippingText(k.expressCost)}, 24 a 48 horas em Luanda. Levantamento na loja: grátis.`
-        : `A entrega ao domicílio é grátis. Entrega expressa: ${shippingText(k.expressCost)}, 24 a 48 horas em Luanda. Levantamento na loja: grátis.`;
+        ? `Entrega ao domicílio: ${kz(k.shippingCost)} por encomenda (grátis a partir de ${kz(k.freeThreshold)}). Entrega expressa: ${shippingText(k.expressCost)}, ${k.prazos.expressa.texto} nas cidades com loja. Levantamento na loja: grátis.`
+        : `A entrega ao domicílio é grátis. Entrega expressa: ${shippingText(k.expressCost)}, ${k.prazos.expressa.texto} nas cidades com loja. Levantamento na loja: grátis.`;
       out.links = [LINKS.shipping];
       break;
 

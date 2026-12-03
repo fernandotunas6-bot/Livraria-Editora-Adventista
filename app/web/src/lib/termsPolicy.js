@@ -11,6 +11,7 @@
  */
 
 import { privacyContacts } from '@/lib/privacyPolicy';
+import { prazosDeEntrega } from '@/lib/informacaoDaLoja';
 
 export const TERMS_UPDATED = '17 de Novembro de 2026';
 export const TERMS_PATH = '/termos';
@@ -103,7 +104,7 @@ export function termsSections(settings = {}) {
       title: 'Devoluções e reembolsos de livros impressos',
       blocks: [
         { list: [
-          'Tem 30 dias a contar da entrega para devolver um livro em bom estado e na embalagem original. O pedido faz-se em [Falar connosco](/contact), com o número da encomenda.',
+          `Tem ${prazosDeEntrega(settings).devolucao} a contar da entrega para devolver um livro em bom estado e na embalagem original. O pedido faz-se em [Falar connosco](/contact), com o número da encomenda.`,
           'Se o livro chegou danificado, incompleto ou não corresponde ao que encomendou, o reenvio é por nossa conta. Nas restantes devoluções, combinamos consigo no momento do pedido.',
           'O reembolso é feito depois de recebermos e conferirmos o livro, sempre que possível pelo mesmo meio de pagamento.',
         ] },

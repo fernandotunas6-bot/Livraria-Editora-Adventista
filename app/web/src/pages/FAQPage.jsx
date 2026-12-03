@@ -12,16 +12,22 @@ import { pageTitle } from '@/lib/brand';
 
 import { FAQ_SECTIONS } from '@/lib/faqData';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { useContextoDaLoja } from '@/hooks/useContextoDaLoja';
+import { preencherTexto } from '@/lib/informacaoDaLoja';
+import { shippingRules } from '@/lib/shipping';
+import { formatCurrency } from '@/api/EcommerceApi';
 import PageBannerSlider from '@/components/PageBannerSlider';
 
 const FAQPage = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { settings } = useSiteSettings();
-  // O limite do envio grátis vem das Configurações, para a resposta não ficar desactualizada.
-  const freeThreshold = `${(Number(settings.shipping_free_threshold) || 20000).toLocaleString('pt-AO')} Kz`;
+  // As respostas vêm da configuração (lib/informacaoDaLoja.js): o envio grátis, os prazos, as cidades com loja, os
+  // métodos de pagamento ligados e o prazo das devoluções. Com as mesmas regras do checkout: 0 é um valor válido.
+  const ctx = useContextoDaLoja();
+  const freeThreshold = formatCurrency(shippingRules(settings).freeThresholdCents);
   const faqs = FAQ_SECTIONS.map((section) => ({
     ...section,
-    questions: section.questions.map((q) => ({ ...q, answer: q.answer.replace('{free_threshold}', freeThreshold) })),
+    questions: section.questions.map((q) => ({ ...q, answer: preencherTexto(q.answer.replaceAll('{free_threshold}', freeThreshold), ctx) })),
   }));
 
   return (

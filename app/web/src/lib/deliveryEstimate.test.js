@@ -22,20 +22,27 @@ describe('addBusinessDays', () => {
 });
 
 describe('deliveryWindow / formatWindow', () => {
-  it('Luanda: 5 a 7 dias úteis', () => {
-    const w = deliveryWindow('luanda', segunda);
+  it('nas cidades com loja: 5 a 7 dias úteis por omissão', () => {
+    const w = deliveryWindow('local', segunda);
     expect(w.from).toEqual(new Date(2026, 10, 16));
     expect(w.to).toEqual(new Date(2026, 10, 18));
     expect(formatWindow(w)).toBe('16–18 nov.');
   });
 
-  it('províncias: 7 a 14 dias úteis, a passar de mês', () => {
-    expect(formatWindow(deliveryWindow('provincias', new Date(2026, 10, 20)))).toBe('1–10 dez.');
-    expect(formatWindow(deliveryWindow('provincias', new Date(2026, 10, 16)))).toBe('25 nov. – 4 dez.');
+  it('outras províncias: 7 a 14 dias úteis, a passar de mês', () => {
+    expect(formatWindow(deliveryWindow('outras', new Date(2026, 10, 20)))).toBe('1–10 dez.');
+    expect(formatWindow(deliveryWindow('outras', new Date(2026, 10, 16)))).toBe('25 nov. – 4 dez.');
   });
 
-  it('tipo desconhecido usa o de Luanda; um só dia diz-se uma vez', () => {
-    expect(deliveryWindow('marte', segunda)).toEqual(deliveryWindow('luanda', segunda));
+  it('os prazos das Configurações mudam as datas; os nomes antigos continuam a valer', () => {
+    const settings = { shipping_days: { local: [1, 3] } };
+    expect(formatWindow(deliveryWindow('local', segunda, settings))).toBe('10–12 nov.');
+    expect(deliveryWindow('luanda', segunda)).toEqual(deliveryWindow('local', segunda));
+    expect(deliveryWindow('provincias', segunda)).toEqual(deliveryWindow('outras', segunda));
+  });
+
+  it('tipo desconhecido usa o das cidades com loja; um só dia diz-se uma vez', () => {
+    expect(deliveryWindow('marte', segunda)).toEqual(deliveryWindow('local', segunda));
     expect(formatWindow({ from: new Date(2026, 0, 5), to: new Date(2026, 0, 5) })).toBe('5 jan.');
   });
 });

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { FAQ_SECTIONS as SITE_FAQ } from "../../../app/web/src/lib/faqData.js";
-import { FAQ_SECTIONS, buildKnowledge, knowledgeText, kz } from "./chatKnowledge.ts";
+import { FAQ_SECTIONS, buildKnowledge, knowledgeText, kz, prazosDeEntrega } from "./chatKnowledge.ts";
 
 describe("chatKnowledge", () => {
   it("as perguntas frequentes do assistente são as mesmas do site (se mudar uma, copie para chatKnowledge.ts)", () => {
@@ -32,6 +32,27 @@ describe("chatKnowledge", () => {
     expect(text).toContain("Loja Huambo");
     expect(text).not.toContain("Cartão");
     expect(text).not.toContain("{free_threshold}");
+  });
+
+  it("os prazos, as cidades com loja e os métodos ligados vêm da configuração; nada de Luanda nem de Multicaixa", () => {
+    const k = buildKnowledge({ shipping_days: { local: [1, 3] }, returns_days: 15 },
+      [{ name: "Transferência Bancária", enabled: true }, { name: "Multicaixa Express", enabled: false }, { name: "Pagar no Balcão", enabled: true, shipping_methods: ["pickup"] }],
+      [{ name: "Livraria Adventista — Huambo", active: true, province: "Huambo" }, { name: "Livraria Adventista — Lubango", active: true, province: "Huíla" }, { name: "Livraria Adventista — Bié", active: false }]);
+    const text = knowledgeText(k);
+    expect(text).not.toMatch(/Luanda|Multicaixa|\{[a-z_]+\}/);
+    expect(text).toContain("1 a 3 dias úteis nas cidades com loja (Huambo e Lubango)");
+    expect(text).toContain("Transferência Bancária e Pagar no Balcão (no levantamento na loja)");
+    expect(text).toContain("até 15 dias a contar da entrega");
+    expect(text).toContain("7 a 14 dias úteis nas outras províncias");
+  });
+
+  it("os prazos são as mesmas regras do site (informacaoDaLoja.js)", async () => {
+    const site = await import("../../../app/web/src/lib/informacaoDaLoja.js");
+    for (const settings of [{}, { shipping_days: { local: [1, 3], expressa: [0, 1] }, returns_days: 1 }, { shipping_days: { outras: [9, 4] }, returns_days: 0 }]) {
+      const a = prazosDeEntrega(settings);
+      const b = site.prazosDeEntrega(settings);
+      expect([a.local, a.outras, a.expressa, a.devolucao]).toEqual([b.local, b.outras, b.expressa, b.devolucao]);
+    }
   });
 
   it("formata kwanzas sem depender do runtime", () => {

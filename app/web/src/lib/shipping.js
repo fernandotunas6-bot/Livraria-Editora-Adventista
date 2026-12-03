@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { Truck, MapPin, Zap, Library } from 'lucide-react';
+import { prazosDeEntrega } from '@/lib/informacaoDaLoja';
 
 export const SHIPPING_METHODS = {
   delivery: {
@@ -19,7 +20,8 @@ export const SHIPPING_METHODS = {
   express: {
     id: 'express',
     label: 'Entrega expressa',
-    description: 'Prioridade — 24-48h em Luanda',
+    // o prazo vem das Configurações → Envio (descricaoDoEnvio); a livraria não tem loja em Luanda
+    description: 'Prioridade — 24 a 48 horas nas cidades com loja',
     icon: Zap,
   },
 };
@@ -70,6 +72,12 @@ export function calcShippingCents(method, subtotalCents, settings = {}) {
   if (method === 'express') return expressCents;
   if (subtotalCents >= freeThresholdCents) return 0;
   return standardCents;
+}
+
+/** A descrição de uma forma de entrega no checkout, com o prazo da configuração na expressa. */
+export function descricaoDoEnvio(opt, settings = {}) {
+  if (opt?.id === 'express') return `Prioridade — ${prazosDeEntrega(settings).expressa.texto} nas cidades com loja`;
+  return opt?.description || '';
 }
 
 export function getShippingLabel(method) {

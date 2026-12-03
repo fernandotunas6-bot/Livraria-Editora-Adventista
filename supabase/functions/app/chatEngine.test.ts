@@ -147,6 +147,11 @@ describe("passar à equipa", () => {
     expect(cancel.handoff_reason).toBe("sensitive");
     expect(cancel.reply).toContain("ENC-K3J9XA4F2");
     expect(ruleReply(ctx("o livro veio danificado", { loggedIn: true })).reply).toContain("30 dias");
+    // os prazos e as cidades da configuração: nada de «Luanda» (20261203010000)
+    const prazo = ruleReply(ctx("Quanto tempo demora a entrega para Benguela?")).reply;
+    expect(prazo).toContain("5 a 7 dias úteis nas cidades com loja");
+    expect(prazo).toContain("24 a 48 horas");
+    expect(`${prazo} ${ruleReply(ctx("quanto custa a entrega expressa")).reply}`).not.toContain("Luanda");
     expect(ruleReply(ctx("Fui cobrado duas vezes", { loggedIn: true })).offer_handoff).toBe(true);
   });
 

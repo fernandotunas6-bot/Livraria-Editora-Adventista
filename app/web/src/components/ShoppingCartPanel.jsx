@@ -27,7 +27,7 @@ import { useIntegrations } from '@/hooks/useIntegrations';
 import { getPaymentMethods, getPhysicalStores } from '@/api/PlatformApi';
 import { formatCurrency } from '@/api/EcommerceApi';
 import { openWhatsAppOrder } from '@/lib/whatsapp';
-import { calcShippingCents, DIGITAL_SHIPPING, SHIPPING_METHODS, getShippingLabel, shippingRules } from '@/lib/shipping';
+import { calcShippingCents, DIGITAL_SHIPPING, SHIPPING_METHODS, getShippingLabel, shippingRules, descricaoDoEnvio } from '@/lib/shipping';
 import { isDigitalCartItem, titleList } from '@/lib/digitalEditions';
 import { accuracyLabel, betterFix } from '@/lib/deliveryTracking';
 import { cartItemTitle, cartVariantLabel } from '@/lib/productTypes';
@@ -845,7 +845,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                               <span className="font-medium flex items-center gap-1.5">
                                 <Icon className="h-4 w-4 text-primary" /> {opt.label}
                               </span>
-                              <span className="block text-xs text-muted-foreground">{opt.description}</span>
+                              <span className="block text-xs text-muted-foreground">{descricaoDoEnvio(opt, settings)}</span>
                               <span className={`block text-xs font-semibold mt-0.5 ${cost === 0 ? 'text-green-600' : 'text-primary'}`}>
                                 {cost === 0 ? 'Grátis' : formatCurrency(cost)}
                               </span>

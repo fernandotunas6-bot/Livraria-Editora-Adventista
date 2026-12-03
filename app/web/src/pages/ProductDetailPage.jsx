@@ -50,6 +50,8 @@ import ProductDownloads from '@/components/downloads/ProductDownloads';
 import StoreAvailability from '@/components/StoreAvailability';
 import { DIGITAL_FORA_DA_APP, variantIndexOf } from '@/lib/digitalEditions';
 import { loadMyLibrary } from '@/lib/digitalLibrary';
+import { useContextoDaLoja } from '@/hooks/useContextoDaLoja';
+import { nasCidadesComLoja } from '@/lib/informacaoDaLoja';
 
 // Star rating helper component
 const StarRating = ({ rating, size = 16, interactive = false, onChange }) => {
@@ -122,6 +124,8 @@ function ProductDetailPage() {
   const { addToCart } = useCart();
   const { toast } = useToast();
   const { settings } = useSiteSettings();
+  // Os prazos das Configurações e as cidades das lojas activas (lib/informacaoDaLoja.js); antes dizia «em Luanda».
+  const { cidades } = useContextoDaLoja();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isWish = product ? isInWishlist(product.id) : false;
 
@@ -376,8 +380,8 @@ function ProductDetailPage() {
     ? `Grátis a partir de ${formatCurrency(freeThresholdCents)}.`
     : 'Grátis em todas as encomendas.';
   // Quando chega, em datas (os prazos de "Envios e devoluções"), só para o que está em stock.
-  const arrivesLuanda = availability.ok ? formatWindow(deliveryWindow('luanda')) : '';
-  const arrivesProvinces = availability.ok ? formatWindow(deliveryWindow('provincias')) : '';
+  const arrivesLocal = availability.ok ? formatWindow(deliveryWindow('local', new Date(), settings)) : '';
+  const arrivesProvinces = availability.ok ? formatWindow(deliveryWindow('outras', new Date(), settings)) : '';
 
   // Ficha técnica: o que se compara entre edições e se pergunta ao telefone.
   const specs = [
@@ -705,9 +709,9 @@ function ProductDetailPage() {
                 <Truck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>
                   <strong className="font-medium text-foreground">Entrega em todo o país.</strong> <span className="text-muted-foreground">{shippingLine}</span>
-                  {arrivesLuanda && (
+                  {arrivesLocal && (
                     <span className="mt-0.5 block text-muted-foreground">
-                      Chegada estimada: <strong className="font-medium text-foreground">{arrivesLuanda}</strong> em Luanda,{' '}
+                      Chegada estimada: <strong className="font-medium text-foreground">{arrivesLocal}</strong> {nasCidadesComLoja(cidades)},{' '}
                       {arrivesProvinces} nas outras províncias. <Link to="/shipping-returns" className="text-primary underline underline-offset-2 hover:no-underline">Prazos</Link>
                     </span>
                   )}

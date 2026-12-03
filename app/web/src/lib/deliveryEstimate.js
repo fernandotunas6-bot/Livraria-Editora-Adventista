@@ -6,12 +6,14 @@
 // do que "5 a 7 dias úteis", que obriga a pessoa a fazer a conta (e a saltar os fins de semana).
 //
 // Dias úteis de segunda a sexta. Os feriados não contam: por isso a página diz "estimada".
+//
+// Os dias vêm da configuração (Configurações → Envio), pelos mesmos números que dão o texto das outras páginas
+// (lib/informacaoDaLoja.js): «nas cidades com loja», «nas outras províncias» e a expressa.
 
-export const DELIVERY_DAYS = Object.freeze({
-  luanda: [5, 7],
-  provincias: [7, 14],
-  expressa: [1, 2],
-});
+import { prazosDeEntrega } from '@/lib/informacaoDaLoja';
+
+// Os nomes antigos ('luanda', 'provincias') continuam a valer: eram os das cidades com loja e das outras províncias.
+const TIPOS = { local: 'local', luanda: 'local', outras: 'outras', provincias: 'outras', expressa: 'expressa' };
 
 const MESES = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
 
@@ -27,9 +29,9 @@ export function addBusinessDays(date, days) {
   return d;
 }
 
-/** Janela de entrega para `kind` ('luanda' | 'provincias' | 'expressa'), a contar de `now`. */
-export function deliveryWindow(kind = 'luanda', now = new Date()) {
-  const [min, max] = DELIVERY_DAYS[kind] || DELIVERY_DAYS.luanda;
+/** Janela de entrega para `kind` ('local' | 'outras' | 'expressa'), a contar de `now`, com os prazos de `settings`. */
+export function deliveryWindow(kind = 'local', now = new Date(), settings = {}) {
+  const [min, max] = prazosDeEntrega(settings)[TIPOS[kind] || 'local'].dias;
   return { from: addBusinessDays(now, min), to: addBusinessDays(now, max) };
 }
 
