@@ -70,7 +70,9 @@ await as(livraria, `select public.colportagem_missao_definir($1, $2)`, [mS.id, s
 // ---------------------------------------------------------------------------
 // 1. Campanhas
 // ---------------------------------------------------------------------------
-const camp = { nome: 'Campanha de Férias 2026', descricao: 'Estudantes no Huambo', inicio: '2026-11-01', fim: '2027-01-31', meta_horas: 500 };
+// datas relativas a hoje: a campanha está sempre a decorrer quando o cenário corre
+const dia = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
+const camp = { nome: 'Campanha de Férias', descricao: 'Estudantes no Huambo', inicio: dia(-30), fim: dia(60), meta_horas: 500 };
 await raises('um colportor não cria campanhas', () => as(contas.ana, `select public.colportagem_campanha_gravar($1::jsonb)`, [JSON.stringify(camp)]), /Só a livraria/);
 await raises('a missão não cria campanhas para todas as missões', () => as(centro, `select public.colportagem_campanha_gravar($1::jsonb)`, [JSON.stringify(camp)]), /Só a livraria/);
 await raises('a Missão Sul não cria campanhas do Centro', () => as(sul, `select public.colportagem_campanha_gravar($1::jsonb)`, [JSON.stringify({ ...camp, field_id: mC.id })]), /Só a livraria/);
@@ -80,7 +82,7 @@ check('a missão cria as suas; a livraria cria para todas', !!campC && !!campGer
 check('os colportores do Centro vêem a do Centro e a geral', (await as(contas.ana, `select nome from public.colportagem_campanhas order by nome`)).length === 2);
 check('um colportor do Sul só vê a geral', (await as(contas.davi, `select nome from public.colportagem_campanhas`)).map((r) => r.nome).join() === 'Semana do Livro');
 check('a Missão Sul não vê a do Centro', (await as(sul, `select id from public.colportagem_campanhas`)).length === 0);
-await raises('fim antes do início', () => as(centro, `select public.colportagem_campanha_gravar($1::jsonb)`, [JSON.stringify({ ...camp, field_id: mC.id, fim: '2026-10-01' })]));
+await raises('fim antes do início', () => as(centro, `select public.colportagem_campanha_gravar($1::jsonb)`, [JSON.stringify({ ...camp, field_id: mC.id, fim: dia(-31) })]));
 
 // ---------------------------------------------------------------------------
 // 2. Grupos: o líder gere
@@ -108,6 +110,20 @@ const lista = await one(contas.ana, `select public.colportagem_campanhas_lista()
 check('a lista da aplicação: as campanhas e o grupo com os membros e «sou líder»', lista.campanhas.length === 2 && lista.grupos.length === 1
   && lista.grupos[0].sou_lider === true && lista.grupos[0].membros.length === 3 && !!lista.grupos[0].conversa_id, lista);
 await raises('um cliente não abre a lista', () => as(cliente, `select public.colportagem_campanhas_lista()`), /Só para colportores/);
+
+// Só o necessário aos colegas (20261203020000): as horas de cada um e os totais; as vendas, só o próprio e quem gere.
+await q(`insert into public.colporteur_reports (colporteur_id, week_start, hours, visits, bible_studies, sales_value, status)
+         values ($1, date_trunc('week', current_date)::date, 12, 30, 2, 25000, 'validado')`, [B]);
+const daAna = (await one(contas.ana, `select public.colportagem_campanhas_lista()`)).grupos[0];
+const bentoParaAna = daAna.membros.find((m) => m.id === B);
+check('a Ana vê as horas do Bento, mas não as vendas, as visitas nem os estudos dele',
+  Number(bentoParaAna.horas_relatorio) === 12 && !('vendas' in bentoParaAna) && !('visitas' in bentoParaAna) && !('estudos' in bentoParaAna), bentoParaAna);
+check('e vê os totais do grupo', Number(daAna.totais.vendas) === 25000 && Number(daAna.totais.horas) >= 12 && daAna.totais.membros === 3, daAna.totais);
+const doBento = (await one(contas.bento, `select public.colportagem_campanhas_lista()`)).grupos[0].membros.find((m) => m.id === B);
+check('o Bento vê os seus números', Number(doBento.vendas) === 25000 && Number(doBento.estudos) === 2, doBento);
+const daMissao = (await one(centro, `select public.colportagem_campanhas_lista()`)).grupos[0].membros.find((m) => m.id === B);
+check('a missão do grupo vê os números de cada um', Number(daMissao.vendas) === 25000, daMissao);
+await raises('ninguém chama a função dos números directamente', () => as(contas.ana, `select * from private.colportagem_numeros_do_grupo($1, null)`, [daAna.id]), /permission denied/);
 const colegas = await as(contas.ana, `select code from public.colportagem_colegas() order by code`);
 check('os colegas da Ana: os da missão e os dos grupos (o Davi, do Sul, está no grupo)', colegas.map((c) => c.code).join() === 'CPT-0002,CPT-0003,CPT-0004', colegas);
 

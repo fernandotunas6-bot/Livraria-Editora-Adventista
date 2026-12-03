@@ -49,7 +49,16 @@ export function diasParaAcabar(c, hoje = new Date(Date.now() + 3600000).toISOStr
 export function progressoDoGrupo(grupo, campanha = null, gruposDaCampanha = 1) {
   const membros = grupo?.membros || [];
   const horasDe = (m) => Math.max(Number(m.horas_relatorio) || 0, (Number(m.minutos) || 0) / 60);
-  const t = {
+  // Os totais vêm da base (20261203020000): aos colegas não chegam as vendas, as visitas nem os estudos de cada um, e
+  // somá-los aqui dava zero. Sem `totais` (antes da migração), soma-se o que veio.
+  const tot = grupo?.totais;
+  const t = tot ? {
+    horas: Number(tot.horas) || 0,
+    visitas: Number(tot.visitas) || 0,
+    estudos: Number(tot.estudos) || 0,
+    vendas: Number(tot.vendas) || 0,
+    membros: Number(tot.membros) || membros.length,
+  } : {
     horas: Math.round(membros.reduce((s, m) => s + horasDe(m), 0) * 10) / 10,
     visitas: membros.reduce((s, m) => s + Math.max(Number(m.visitas) || 0, Number(m.visitas_contadas) || 0), 0),
     estudos: membros.reduce((s, m) => s + (Number(m.estudos) || 0), 0),

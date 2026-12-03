@@ -32,6 +32,11 @@ describe('o progresso do grupo', () => {
     expect(progressoDoGrupo(grupo).percentagem).toBeNull();
     expect(progressoDoGrupo({ membros: [] }, { meta_horas: 10 }).percentagem).toBe(0);
   });
+  it('com os totais da base (os colegas não recebem as vendas de cada um), usa-os', () => {
+    const g = { membros: [{ id: 'a', minutos: 60 }, { id: 'b', minutos: 120 }], totais: { horas: 3, visitas: 9, estudos: 1, vendas: 5000, membros: 2 } };
+    expect(progressoDoGrupo(g, { meta_horas: 6 })).toMatchObject({ horas: 3, visitas: 9, estudos: 1, vendas: 5000, membros: 2, percentagem: 50 });
+  });
+
   it('o ranking pelas horas', () => {
     expect(ranking(grupo).map((m) => m.id)).toEqual(['a', 'b']);
     expect(ranking({ membros: [{ id: 'x', full_name: 'X', minutos: 60 }, { id: 'y', full_name: 'Y', minutos: 120 }] }).map((m) => m.id)).toEqual(['y', 'x']);
