@@ -3324,6 +3324,7 @@ route("GET", "/admin/kangest/postos", permissao("manage_settings"), async () => 
     postos.push({
       ...p, documentos: await conta(false), partidas: await conta(true), fichas, importados: importados ?? 0,
       configuracoes: cfg ? { id: cfg.id, recebido_em: cfg.recebido_em } : null, sessoes: [] as Row[], livro: null as Row | null,
+      recusas: null as { n: number; ultima: string; detalhe: string } | null,
     });
   }
   // o livro único de stock (KANGEST ONE, B1): os movimentos e as diferenças com a fotografia, por posto
@@ -3343,6 +3344,18 @@ route("GET", "/admin/kangest/postos", permissao("manage_settings"), async () => 
   if (eSessoes) console.error("KanGest: sessões dos postos", eSessoes.message);
   const porPosto = new Map(postos.map((p) => [p.id, p]));
   for (const s of sessoes || []) porPosto.get(s.posto_id)?.sessoes.push(s);
+  // os pedidos recusados nas últimas 24 horas (o registo da sincronização, 20261202210000). A 3/12, um computador com a
+  // chave antiga de um posto emparelhado outra vez noutro bateu 100 vezes numa hora, e o painel só dizia «sem contacto».
+  const { data: recusas, error: eRecusas } = await db.from("kangest_sinc_registos")
+    .select("posto_id, at, detalhe").eq("resultado", "recusado").gte("at", new Date(Date.now() - 86_400_000).toISOString())
+    .order("at", { ascending: false }).limit(5000);
+  if (eRecusas) console.error("KanGest: pedidos recusados", eRecusas.message);
+  for (const r of recusas || []) {
+    const p = porPosto.get(r.posto_id);
+    if (!p) continue;
+    if (!p.recusas) p.recusas = { n: 0, ultima: String(r.at), detalhe: String(r.detalhe || "") };
+    p.recusas.n++;
+  }
   // as reservas das encomendas do site no livro de stock (KANGEST ONE, B2)
   const { data: site, error: eSite } = await db.rpc("stock_livro_site_resumo");
   if (eSite) console.error("KanGest: reservas do site no livro de stock", eSite.message);

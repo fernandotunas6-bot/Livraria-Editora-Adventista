@@ -12,7 +12,7 @@ import {
 import { resumoDasConfiguracoes } from '@/lib/kangestConfiguracoes';
 import { enderecoManualValido } from '@/lib/kangestServidor';
 import { cn } from '@/lib/utils';
-import { problemasDoComputador, tamanho } from '@/lib/kangestComputadores';
+import { avisoDasRecusas, problemasDoComputador, tamanho } from '@/lib/kangestComputadores';
 
 const ESTADOS = {
   activo: ['Ligado', 'bg-estado-ok-fundo text-estado-ok'],
@@ -197,7 +197,7 @@ export default function KanGestPostos({ lojas = [] }) {
       {codigo && <CodigoNovo codigo={codigo.codigo} endereco={codigo.endereco} expira={codigo.expira_em} onFechar={() => setCodigo(null)} />}
       {(() => {
         // os computadores que precisam de atenção (o estado que cada KanGest manda: lib/kangestComputadores.js)
-        const comProblemas = postos.filter((p) => p.estado === 'activo' && problemasDoComputador(p).some((x) => x.grave));
+        const comProblemas = postos.filter((p) => p.estado === 'activo' && (problemasDoComputador(p).some((x) => x.grave) || avisoDasRecusas(p)));
         return comProblemas.length > 0 ? (
           <p className="flex items-center gap-2 rounded-lg border border-estado-erro/30 bg-estado-erro-fundo px-3 py-2 text-sm text-estado-erro">
             <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -241,6 +241,12 @@ export default function KanGestPostos({ lojas = [] }) {
                   {(p.estado_computador?.versao || p.versao_programa) ? ` · ${p.estado_computador?.versao || p.versao_programa}` : ''}
                 </p>
                 {p.ultimo_erro && <p className="w-full text-xs text-estado-erro">{p.ultimo_erro}</p>}
+                {avisoDasRecusas(p) && (
+                  <p className="flex w-full items-start gap-1.5 text-xs text-estado-erro" data-recusas>
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>{avisoDasRecusas(p)} Último às {dataHora(p.recusas.ultima)}.</span>
+                  </p>
+                )}
                 {p.estado !== 'revogado' && <Computador p={p} />}
                 {p.estado !== 'revogado' && <SessoesDoPosto p={p} onTerminada={carregar} />}
                 {p.estado === 'activo' && <LivroDoPosto p={p} />}

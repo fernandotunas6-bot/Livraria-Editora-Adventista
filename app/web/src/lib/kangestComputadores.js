@@ -19,6 +19,27 @@ export function tamanho(b) {
 }
 
 /**
+ * Os pedidos de um posto recusados nas últimas 24 horas (`recusas` da rota /admin/kangest/postos: quantos, o último e o
+ * motivo do último): o que é e o que fazer, ou null (3/12). O caso de 3/12: um posto emparelhado outra vez num computador
+ * e um outro, com a chave antiga, a bater de minuto a minuto.
+ */
+export function avisoDasRecusas(p) {
+  const r = p?.recusas;
+  if (!r?.n) return null;
+  const motivo = String(r.detalhe || '');
+  const base = `${r.n} pedido(s) recusado(s) nas últimas 24 horas (${motivo || 'sem motivo'})`;
+  if (/assinatura/i.test(motivo)) {
+    return `${base}: outro computador está a usar a chave antiga deste posto, que foi emparelhado de novo. Se é um computador `
+      + 'da loja, dê-lhe um código novo («Rodar a chave») e escreva-o lá; se não é, revogue este posto.';
+  }
+  if (/^posto (revogado|por_emparelhar)/i.test(motivo)) {
+    return `${base}: um computador ainda usa este posto. Dê-lhe um código novo, ou desinstale lá o KanGest.`;
+  }
+  if (/nonce|repetido/i.test(motivo)) return `${base}: pedidos repetidos, pela rede ou pelo relógio desse computador.`;
+  return `${base}.`;
+}
+
+/**
  * Os problemas do computador de um posto, do mais grave para o menos: `{ grave: bool, texto }`. Um posto sem estado
  * (versão antiga do KanGest, ou nunca sincronizou) não tem problemas aqui: o painel diz só que ainda não há estado.
  */

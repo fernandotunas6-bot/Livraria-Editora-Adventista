@@ -75,6 +75,15 @@ KanGest em Rust tem de chegar aos mesmos bytes.
 
 **Revogar** um posto corta-o já: o pedido seguinte é recusado. As facturas que já chegaram ficam.
 
+**Os pedidos recusados no painel (3/12).** Cada pedido recusado fica no registo da sincronização
+(`kangest_sinc_registos`, com o motivo). O painel (Sistema → KanGest → Postos) mostra em cada posto quantos houve nas
+últimas 24 horas e o que fazer, e o posto conta no aviso «precisa de atenção».
+
+Por exemplo, a 3/12 um posto foi emparelhado de novo noutro computador. O computador antigo, com a chave velha, bateu
+100 vezes numa hora com «assinatura inválida», e o painel só dizia «sem contacto». A resposta:
+- se esse computador é da loja, dar-lhe um código novo (**Rodar a chave**) e escrevê-lo lá;
+- se não é, **Revogar** o posto.
+
 ## 3. O que fica na base
 
 | Tabela | O quê |

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { problemasDoComputador, tamanho } from './kangestComputadores';
+import { avisoDasRecusas, problemasDoComputador, tamanho } from './kangestComputadores';
 
 const AGORA = Date.parse('2026-11-26T12:00:00Z');
 const GB = 1024 ** 3;
@@ -47,3 +47,26 @@ describe('tamanho', () => {
     expect(tamanho(null)).toBe('—');
   });
 });
+
+describe('os pedidos recusados de um posto (3/12)', () => {
+  it('a chave antiga de um posto emparelhado de novo: diz o que é e o que fazer', () => {
+    const t = avisoDasRecusas({ recusas: { n: 102, ultima: '2026-12-03T13:53:00Z', detalhe: 'assinatura inválida' } });
+    expect(t).toMatch(/^102 pedido\(s\) recusado\(s\) nas últimas 24 horas \(assinatura inválida\): outro computador está a usar a chave antiga/);
+    expect(t).toContain('«Rodar a chave»');
+    expect(t).toContain('revogue este posto');
+  });
+
+  it('um posto revogado ainda em uso, pedidos repetidos, ou outro motivo', () => {
+    expect(avisoDasRecusas({ recusas: { n: 3, detalhe: 'posto revogado' } })).toContain('um computador ainda usa este posto');
+    expect(avisoDasRecusas({ recusas: { n: 2, detalhe: 'pedido repetido (nonce já usado)' } })).toContain('pedidos repetidos');
+    expect(avisoDasRecusas({ recusas: { n: 1, detalhe: '' } })).toBe('1 pedido(s) recusado(s) nas últimas 24 horas (sem motivo).');
+  });
+
+  it('sem recusas, nada', () => {
+    expect(avisoDasRecusas({})).toBeNull();
+    expect(avisoDasRecusas({ recusas: null })).toBeNull();
+    expect(avisoDasRecusas({ recusas: { n: 0 } })).toBeNull();
+    expect(avisoDasRecusas(null)).toBeNull();
+  });
+});
+

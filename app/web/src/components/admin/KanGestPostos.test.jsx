@@ -16,7 +16,7 @@ vi.mock('@/api/PlatformApi', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const { EnderecoDoPosto, LivroDoPosto, LivroDoSite, ModeloDoPosto, SeriesDoPosto, SessoesDoPosto } = await import('./KanGestPostos');
+const { default: KanGestPostos, EnderecoDoPosto, LivroDoPosto, LivroDoSite, ModeloDoPosto, SeriesDoPosto, SessoesDoPosto } = await import('./KanGestPostos');
 const api = await import('@/api/PlatformApi');
 
 let root;
@@ -206,3 +206,23 @@ describe('de onde vêm as configurações iniciais de um posto', () => {
     expect(api.kangestPostoConfigurar).toHaveBeenCalledWith('p2', { modelo_posto_id: 'p1' });
   });
 });
+
+describe('o painel dos postos: os pedidos recusados (3/12)', () => {
+  it('um posto com a chave antiga noutro computador: a linha diz o que fazer, e conta no aviso do topo', async () => {
+    api.kangestPostos.mockResolvedValue({
+      configurado: true,
+      postos: [
+        { id: 'a', nome: 'Loja do Huambo', estado: 'activo', documentos: 0, partidas: 0, sessoes: [], ultima_sinc: '2026-12-03T00:41:00Z',
+          recusas: { n: 102, ultima: '2026-12-03T13:53:00Z', detalhe: 'assinatura inválida' } },
+        { id: 'b', nome: 'KanGest — Huambo', estado: 'activo', documentos: 3, partidas: 0, sessoes: [], ultima_sinc: '2026-12-03T13:52:00Z', recusas: null },
+      ],
+    });
+    await mount(<KanGestPostos lojas={[]} />);
+    const linhas = host.querySelectorAll('[data-recusas]');
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0].textContent).toContain('outro computador está a usar a chave antiga deste posto');
+    expect(linhas[0].textContent).toContain('Último às');
+    expect(host.textContent).toContain('O computador de «Loja do Huambo» precisa de atenção.');
+  });
+});
+
