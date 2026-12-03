@@ -9,6 +9,8 @@
 // versão com a de /version.json — ao abrir, ao voltar ao ecrã e de 30 em 30 minutos com a app à
 // vista. Em desenvolvimento não há version.json e nada disto corre.
 
+import { desvioDoRelogio, registarDesvio } from '@/lib/relogio';
+
 /** A versão deste build; `dev` em desenvolvimento e nos testes. */
 export const CURRENT_VERSION = typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_VERSION__ : 'dev';
 
@@ -31,7 +33,10 @@ export function isNewerVersion(published, current = CURRENT_VERSION) {
 /** A versão publicada, ou `null` (sem rede, ficheiro em falta ou estranho). */
 export async function fetchPublishedVersion(fetchImpl = globalThis.fetch) {
   try {
+    const inicio = Date.now();
     const res = await fetchImpl('/version.json', { cache: 'no-store', headers: { Accept: 'application/json' } });
+    // A hora do servidor vem com a resposta: com ela se vê se a deste aparelho está certa (lib/relogio.js).
+    registarDesvio(desvioDoRelogio(res?.headers?.get?.('date'), inicio, Date.now()));
     if (!res?.ok) return null;
     const data = await res.json();
     return typeof data?.version === 'string' ? data.version : null;

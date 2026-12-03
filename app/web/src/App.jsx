@@ -77,6 +77,8 @@ const KanGestEntrarComOSitePage = lazy(() => import('@/pages/KanGestEntrarComOSi
 const PwaInstallBanner = lazy(() => moduloOuNada(() => import('@/components/PwaInstallBanner.jsx')));
 // "Nova versão disponível — Actualizar" e "App actualizada" (lib/appVersion.js).
 const AppUpdateNotice = lazy(() => moduloOuNada(() => import('@/components/AppUpdateNotice.jsx')));
+// A hora do aparelho comparada com a do servidor (lib/relogio.js): com ela errada, a sessão cai sem aviso.
+const AvisoDoRelogio = lazy(() => moduloOuNada(() => import('@/components/AvisoDoRelogio.jsx')));
 // Só dentro do app iOS (lib/nativeApp.js): ligações que abrem o app, barra de estado, login.
 const NativeAppBridge = lazy(() => moduloOuNada(() => import('@/components/NativeAppBridge.jsx')));
 // Só na aplicação: o colportor abre na sua área, e o aviso do APK novo (a parte nativa).
@@ -244,7 +246,7 @@ function GlobalWidgets() {
   const { pathname } = useLocation();
   // O Painel de Gestão (e a TV da sede) ocupa o ecrã todo: sem o assistente, a barra de baixo nem os avisos da app.
   if (EM_GESTAO || pathname.startsWith('/gestao')) {
-    return <Suspense fallback={null}><AppUpdateNotice /></Suspense>;
+    return <Suspense fallback={null}><AppUpdateNotice /><AvisoDoRelogio /></Suspense>;
   }
   return <GlobalWidgetsDaLoja pathname={pathname} />;
 }
@@ -261,6 +263,7 @@ function GlobalWidgetsDaLoja({ pathname }) {
   return (
     <Suspense fallback={null}>
       <AppUpdateNotice />
+      <AvisoDoRelogio />
       <PwaInstallBanner />
       {NO_APP && <NativeAppBridge />}
       {NO_APP && afterLoad && <AppDoColportor />}
