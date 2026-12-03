@@ -43,16 +43,18 @@ const text = (v) => (v == null ? '' : String(v));
 
 /** Tudo o que os ecrãs da produção mostram. Os pagamentos só vêm para quem os pode ler. */
 export async function loadProduction() {
-  const [orders, stages, costs, suppliers, payments, staff, books] = await Promise.all([
+  const [orders, stages, costs, suppliers, payments, staff, books, stores] = await Promise.all([
     all(() => supabase.from('production_orders').select('*').order('created', { ascending: false })),
     all(() => supabase.from('production_stages').select('*').order('order_id').order('position')),
     all(() => supabase.from('production_costs').select('*').order('incurred_on', { ascending: false })),
     all(() => supabase.from('suppliers').select('*').order('name')),
     all(() => supabase.from('supplier_payments').select('*').order('paid_on', { ascending: false }).order('created', { ascending: false })),
     all(() => supabase.from('staff_members').select('id, code, full_name, job_title, department, status, profile_id').order('full_name')),
-    all(() => supabase.from('stock_books').select('id, title, book_code, stock, product_type').order('title')),
+    // kigest_ref: um produto do KanGest recebe a tiragem pela entrada no KanGest de uma loja (20261203030000)
+    all(() => supabase.from('stock_books').select('id, title, book_code, stock, product_type, kigest_ref').order('title')),
+    all(() => supabase.from('physical_stores').select('id, name, active').order('sort_order').order('name')),
   ]);
-  return { orders, stages, costs, suppliers, payments, staff, books };
+  return { orders, stages, costs, suppliers, payments, staff, books, stores };
 }
 
 /**
@@ -98,8 +100,10 @@ export async function saveOrder(data) {
 export async function deleteOrder(id) {
   must(await supabase.from('production_orders').delete().eq('id', id));
 }
-export async function completeOrder(id, received) {
-  return must(await supabase.rpc('production_complete', { p_order_id: id, p_received: received == null || received === '' ? null : Number(received) }));
+export async function completeOrder(id, received, storeId = null) {
+  return must(await supabase.rpc('production_complete', {
+    p_order_id: id, p_received: received == null || received === '' ? null : Number(received), p_store_id: storeId || null,
+  }));
 }
 export async function cancelOrder(id, reason) {
   must(await supabase.rpc('production_cancel', { p_order_id: id, p_reason: reason }));

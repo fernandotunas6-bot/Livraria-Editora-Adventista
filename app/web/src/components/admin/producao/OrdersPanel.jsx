@@ -249,6 +249,10 @@ function OrderDialog({ order, stages, costs, payments, data, canEdit, canPay, ru
   const progress = orderProgress(stages, today);
   const totals = orderCost(order, costs);
   const book = data.books.find((b) => b.id === order.book_id);
+  // Um produto do KanGest: o stock é o das lojas, e a tiragem entra pela entrada no KanGest da loja que a recebe.
+  const doKangest = !!String(book?.kigest_ref || '').trim();
+  const lojas = (data.stores || []).filter((l) => l.active !== false);
+  const lojaRecebeu = (data.stores || []).find((l) => l.id === order.received_store_id);
   const activeStaff = data.staff.filter((s) => s.status !== 'saiu');
   const status = ORDER_STATUS[order.status];
   const missing = stages.filter((s) => s.status !== 'concluida' && s.status !== 'nao_aplica').map((s) => s.name);
@@ -273,7 +277,9 @@ function OrderDialog({ order, stages, costs, payments, data, canEdit, canPay, ru
           </DialogTitle>
           <DialogDescription>
             {ORDER_KINDS[order.kind]} · {order.quantity} exemplares
-            {order.received_quantity != null && <> · {order.received_quantity} entraram no stock</>}
+            {order.received_quantity != null && (order.received_via === 'kangest'
+              ? <> · {order.received_quantity} para {lojaRecebeu?.name || 'a loja'} (entrada no KanGest)</>
+              : <> · {order.received_quantity} entraram no stock</>)}
             {order.status === 'cancelada' && order.cancel_reason && <> · cancelada: {order.cancel_reason}</>}
           </DialogDescription>
         </DialogHeader>
@@ -442,19 +448,37 @@ function OrderDialog({ order, stages, costs, payments, data, canEdit, canPay, ru
               </>
             ) : (
               <>
-                <p className="mt-1 text-muted-foreground">
-                  Entram no stock de <strong className="text-foreground">{book.title}</strong> (hoje {book.stock ?? 0} em stock). Fica no histórico do stock como "produção", com o código {order.code}. Não se desfaz.
-                </p>
+                {doKangest ? (
+                  <p className="mt-1 text-muted-foreground">
+                    O stock de <strong className="text-foreground">{book.title}</strong> é o do KanGest das lojas (referência {book.kigest_ref}).
+                    Escolha a loja que recebe a tiragem: a equipa dessa loja é avisada para registar a entrada no KanGest, e o stock do site
+                    actualiza-se sozinho a seguir. Não se desfaz.
+                  </p>
+                ) : (
+                  <p className="mt-1 text-muted-foreground">
+                    Entram no stock de <strong className="text-foreground">{book.title}</strong> (hoje {book.stock ?? 0} em stock). Fica no histórico do stock como "produção", com o código {order.code}. Não se desfaz.
+                  </p>
+                )}
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                   <FormField label="Exemplares recebidos" className="w-44">
                     <Input type="number" inputMode="numeric" min={0} max={1000000} value={closing.received}
                       onChange={(e) => setClosing({ ...closing, received: e.target.value })} />
                   </FormField>
-                  <Button onClick={() => run(async () => {
-                    const r = await completeOrder(order.id, closing.received);
+                  {doKangest && (
+                    <FormField label="Loja que recebe" className="min-w-[14rem]">
+                      <NativeSelect value={closing.store || ''} onChange={(v) => setClosing({ ...closing, store: v })} aria-label="Loja que recebe a tiragem">
+                        <option value="">— escolher a loja —</option>
+                        {lojas.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                      </NativeSelect>
+                    </FormField>
+                  )}
+                  <Button disabled={doKangest && !closing.store} onClick={() => run(async () => {
+                    const r = await completeOrder(order.id, closing.received, doKangest ? closing.store : null);
                     setClosing(null);
-                    return `Ordem ${r.code} concluída: ${r.received} exemplares no stock (agora ${r.stock}).`;
-                  })}><CheckCircle2 className="mr-1.5 h-4 w-4" />Concluir</Button>
+                    return r.kangest
+                      ? `Ordem ${r.code} concluída: ${r.received} exemplares para ${r.loja}. A loja foi avisada para os registar no KanGest.`
+                      : `Ordem ${r.code} concluída: ${r.received} exemplares no stock (agora ${r.stock}).`;
+                  })}><CheckCircle2 className="mr-1.5 h-4 w-4" />{doKangest ? 'Concluir e avisar a loja' : 'Concluir'}</Button>
                   <Button variant="ghost" onClick={() => setClosing(null)}>Voltar</Button>
                 </div>
               </>

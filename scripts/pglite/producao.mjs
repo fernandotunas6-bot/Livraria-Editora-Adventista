@@ -139,6 +139,7 @@ const [mov] = await q(`select reason, reference, delta, actor from public.stock_
 check('histórico do stock: "produção", com o código da ordem e quem concluiu', mov.reason === 'producao' && mov.reference === o1.code && mov.delta === 480 && mov.actor === prod, mov);
 const [o1c] = await q(`select * from public.production_orders where id = $1`, [o1.id]);
 check('ordem concluída, com a quantidade recebida e quem concluiu', o1c.status === 'concluida' && o1c.received_quantity === 480 && o1c.completed_by === prod, o1c);
+check('sem KanGest: received_via = site', o1c.received_via === 'site', o1c);
 await raises('concluir outra vez é recusado (o stock não entra duas vezes)', () => as(prod, `select public.production_complete($1)`, [o1.id]), /já foi concluída/);
 check('… e o stock não mexeu', await stockDe(livro.id) === stockAntes + 480);
 await raises('ordem concluída: as etapas não mudam', () => as(prod, `update public.production_stages set notes = 'x' where order_id = $1`, [o1.id]), /fechada/);
@@ -150,6 +151,23 @@ await raises('título novo sem produto: concluir pede para ligar ao catálogo', 
   await q(`update public.production_stages set status = 'concluida' where order_id = $1`, [novo.id]);
   await as(prod, `select public.production_complete($1)`, [novo.id]);
 }, /Ligue a ordem/);
+
+// Um produto do KanGest (20261203030000): o stock é o das lojas; concluir pede a loja, não mexe no stock do site e
+// avisa a loja para registar a entrada no KanGest.
+const [livroK] = await q(`insert into public.stock_books (title, price, stock, kigest_ref) values ('Lição da Escola Sabatina', 1500, 40, 'LES-2027-1') returning id`);
+const [lojaK] = await q(`insert into public.physical_stores (name, province, address, active) values ('Loja de ensaio da Editora', 'Huambo', 'Rua de ensaio', true) returning id`);
+const [oK] = await as(prod, `insert into public.production_orders (title, book_id, kind, quantity) values ('Lição 1.º trimestre', $1, 'reimpressao', 300) returning id, code`, [livroK.id]);
+await q(`update public.production_stages set status = 'concluida' where order_id = $1`, [oK.id]);
+await raises('produto do KanGest: concluir pede a loja que recebe', () => as(prod, `select public.production_complete($1, 300)`, [oK.id]), /Escolha a loja que recebe a tiragem/);
+await raises('… uma loja que existe', () => as(prod, `select public.production_complete($1, 300, 'nao-existe')`, [oK.id]), /Loja desconhecida/);
+const [fimK] = await as(prod, `select public.production_complete($1, 300, $2) as r`, [oK.id, lojaK.id]);
+check('produto do KanGest: o stock do site não muda (chega pela sincronização da loja)', await stockDe(livroK.id) === 40 && fimK.r.kangest === true && fimK.r.stock === null && fimK.r.referencia === 'LES-2027-1', fimK.r);
+const [oKc] = await q(`select status, received_quantity, received_store_id, received_via from public.production_orders where id = $1`, [oK.id]);
+check('a ordem guarda a loja e o caminho (kangest)', oKc.status === 'concluida' && oKc.received_quantity === 300 && oKc.received_store_id === lojaK.id && oKc.received_via === 'kangest', oKc);
+await as(prod, `update public.production_orders set received_via = 'site', received_store_id = null where id = $1`, [oK.id]);
+check('ninguém muda à mão para onde foi a tiragem', (await q(`select received_via, received_store_id from public.production_orders where id = $1`, [oK.id]))[0].received_via === 'kangest');
+const [oAberta] = await as(prod, `insert into public.production_orders (title, quantity, received_via, received_store_id) values ('Aberta', 10, 'site', $1) returning received_via, received_store_id`, [lojaK.id]);
+check('uma ordem nova não traz a loja nem o caminho', oAberta.received_via === null && oAberta.received_store_id === null, oAberta);
 
 // Cancelar e apagar.
 await raises('cancelar pede o motivo', () => as(prod, `select public.production_cancel($1, '')`, [novo.id]), /porque se cancela/);

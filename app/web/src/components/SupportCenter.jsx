@@ -106,6 +106,7 @@ const NOTIFICATION_KINDS = {
   colporteur_report: 'Relatório de colportor',
   colporteur_message: 'Mensagem de colportor',
   colporteur_delivery: 'Entrega por colportor',
+  production_receipt: 'Tiragem da Editora para receber',
   order_cancelled: 'Cancelada pelo cliente',
 };
 

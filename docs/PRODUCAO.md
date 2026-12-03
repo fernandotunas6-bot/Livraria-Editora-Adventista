@@ -47,8 +47,17 @@ com o código `PRD-`.
 - **Custos:** o que se gasta em cada ordem (impressão, papel, capa…), com o fornecedor. O custo por
   exemplar é o total a dividir pela tiragem, ou pelo que entrou no stock depois de concluída.
 - **Concluir:** só com as etapas todas feitas (ou "não se aplica") e a ordem ligada a um produto do
-  catálogo. A quantidade recebida entra no stock **uma só vez** (`production_complete`). No
-  histórico do stock fica o motivo "Produção", com o código da ordem e quem concluiu.
+  catálogo, **uma só vez** (`production_complete`). O que acontece ao stock depende do produto
+  (migração `20261203030000_producao_com_o_kangest`):
+  - **produto do KanGest** (com `kigest_ref`): o stock é o das lojas, e o site recalcula-o a partir
+    delas a cada sincronização. Por isso pede a **loja que recebe a tiragem**, não mexe no stock do
+    site e avisa quem prepara as encomendas nessa loja (aviso «Tiragem da Editora para receber»)
+    para registar a entrada no KanGest. O stock do site actualiza-se sozinho a seguir. A ordem
+    guarda a loja e `received_via = 'kangest'`. Antes, a tiragem somada ao site desaparecia na
+    sincronização seguinte;
+  - **produto sem KanGest:** a quantidade recebida entra no stock do site, como antes. No
+    histórico do stock fica o motivo "Produção", com o código da ordem e quem concluiu
+    (`received_via = 'site'`).
 - **Ordem fechada** (concluída ou cancelada): só as notas mudam. Cancelar pede o motivo. Só se
   apaga uma ordem ainda planeada.
 - **Fornecedores** (`FOR-`): gráfica, papel, design, revisão, tradução, transporte. Cada um tem
