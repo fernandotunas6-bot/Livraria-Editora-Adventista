@@ -59,9 +59,9 @@ export default function KanGestDescarregar() {
             Versão {instalador.versao}
             {instalador.data ? ` · ${data(instalador.data)}` : ''}
           </p>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {lista.map((i) => (
-              <div key={i.sistema} className={`space-y-2 rounded-lg border p-3 ${destaque(i) ? 'border-primary/60 bg-primary/5' : ''}`}>
+              <div key={i.sistema} className={`min-w-0 space-y-2 rounded-lg border p-3 ${destaque(i) ? 'border-primary/60 bg-primary/5' : ''}`}>
                 <div className="flex items-center gap-2 font-medium">
                   {i.sistema.startsWith('macos') ? <Apple className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
                   {i.rotulo}
