@@ -1254,8 +1254,9 @@ const AdminPage = () => {
                         </>
                       )}
                     </p>
-                    <div className="flex flex-wrap gap-2 items-center">
-                      <div className="relative">
+                    {/* no telemóvel, a pesquisa e o filtro ocupam a largura toda (cortavam o texto do campo) */}
+                    <div className="flex w-full flex-wrap gap-2 items-center sm:w-auto">
+                      <div className="relative min-w-0 flex-1 sm:flex-none">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                         <Input
                           type="search"
@@ -1263,11 +1264,11 @@ const AdminPage = () => {
                           onChange={(e) => setOrderSearch(e.target.value)}
                           placeholder="Cliente, email, nº, telefone ou código… (tecla /)"
                           aria-label="Procurar encomendas"
-                          className="h-9 w-64 pl-8"
+                          className="h-9 w-full pl-8 sm:w-64"
                         />
                       </div>
                       <Select value={paymentFilter} onValueChange={setPaymentFilter}>
-                      <SelectTrigger className="w-[190px]" aria-label="Pagamento"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="w-full sm:w-[190px]" aria-label="Pagamento"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">Todos os pagamentos</SelectItem>
                         {['awaiting_confirmation', 'pending', 'partially_paid', 'paid', 'failed', 'refunded'].map((ps) => (
