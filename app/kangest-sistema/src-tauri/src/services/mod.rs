@@ -18,7 +18,7 @@ pub(crate) mod caixa_fechos;
 mod comissoes;
 pub(crate) mod catalogo;
 mod contas;
-mod documentos;
+pub(crate) mod documentos;
 mod entidades;
 mod equipa_conta;
 mod escola;

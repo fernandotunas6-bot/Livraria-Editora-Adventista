@@ -61,6 +61,8 @@ const TABELA: Record<string, Regra> = {
   "relatorios-lojas": () => ({ rota: "/relatorios" }),
   "vendas-huambo": () => ({ rota: "/relatorios" }),
   "painel-gestao": () => ({ rota: "/" }),
+  // Colportagem: as guias emitem-se na loja (Loja online → Colportores); o resto fica no painel do site
+  colportagem: (p) => (p.get("vista") === "guias" ? { rota: "/loja-online?aba=colportores" } : null),
   // Igreja
   igreja: () => ({ rota: "/loja-online?aba=igrejas" }),
   // Sistema
