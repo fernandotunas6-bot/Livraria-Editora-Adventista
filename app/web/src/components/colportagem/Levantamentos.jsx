@@ -16,6 +16,8 @@ import {
   saldoTexto,
 } from '@/lib/colporteurLevantamentos';
 import { accountTopic, subscribeSignal } from '@/lib/realtimeSignals';
+import { carregarLivrosProprios } from '@/lib/livrosProprios';
+import { ResumoDosProprios } from './LivrosProprios';
 import { cn } from '@/lib/utils';
 
 const dataCurta = (v) => {
@@ -84,6 +86,8 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
   const { user } = useAuth() || {};
   const [periodoId, setPeriodoId] = useState('mes');
   const [dados, setDados] = useState(null);
+  // Os livros próprios (comprados à livraria): de sempre, não do período. Sem a migração, a secção não aparece.
+  const [proprios, setProprios] = useState(null);
   const [erro, setErro] = useState('');
   const [aCarregar, setACarregar] = useState(true);
 
@@ -92,7 +96,12 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
     setErro('');
     try {
       const p = periodo(periodoId);
-      setDados(await loadLevantamentos({ colporteurId, desde: p.desde, ate: p.ate }));
+      const [l, pr] = await Promise.all([
+        loadLevantamentos({ colporteurId, desde: p.desde, ate: p.ate }),
+        carregarLivrosProprios(colporteurId).catch(() => null),
+      ]);
+      setDados(l);
+      setProprios(pr);
     } catch (e) {
       setErro(e.message);
     } finally {
@@ -177,6 +186,16 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
               ))}
             </ul>
           </Seccao>
+
+          {proprios && (
+            <section className="overflow-hidden rounded-2xl border bg-card shadow-sm" data-levantamentos-proprios>
+              <h3 className="flex items-center justify-between border-b px-4 py-3 text-sm font-bold">
+                Livros próprios
+                <span className="text-[11px] font-normal text-muted-foreground">comprados à livraria · desde o início</span>
+              </h3>
+              <div className="p-3"><ResumoDosProprios dados={proprios} /></div>
+            </section>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Seccao titulo="Guias" contagem={dados.guias.length} vazio="Sem guias neste período.">

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // O relatório de levantamentos na área do colportor e no painel.
 
-const chamadas = vi.hoisted(() => ({ load: [], sinais: [] }));
+const chamadas = vi.hoisted(() => ({ load: [], sinais: [], proprios: [] }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'conta-1' } }) }));
 vi.mock('@/lib/realtimeSignals', () => ({
   accountTopic: (id) => `conta:${id}`,
@@ -32,6 +32,18 @@ vi.mock('@/lib/colporteurLevantamentos', async (orig) => {
   };
 });
 
+vi.mock('@/lib/livrosProprios', () => ({
+  carregarLivrosProprios: vi.fn(async (id) => {
+    chamadas.proprios.push(id);
+    if (id === 'sem-migracao') throw new Error('migração por aplicar');
+    return {
+      livros: [{ book_id: 'b2', title: 'Vida de Jesus', book_code: 'LIV-2', comprados: 10, vendidos: 4, por_validar: 1, em_mao: 5, a_mais: 0, unit_price: 3000, custo_medio: 2100 }],
+      totais: { titulos: 1, comprados: 10, vendidos: 4, por_validar: 1, em_mao: 5, valor_em_mao: 15000, vendido_valor: 12000, ganho: 3600, gasto: 21000, compras: 1 },
+      compras: [{ id: 'g9', number: 'GUI-000009', created: '2026-12-01T10:00:00Z', qtd: 10, amount: 21000, discount_value: 9000, store: 'Huambo' }],
+    };
+  }),
+}));
+
 const { default: Levantamentos } = await import('./Levantamentos');
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -45,7 +57,7 @@ async function render(el) {
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
   return host;
 }
-beforeEach(() => { chamadas.load = []; chamadas.sinais = []; });
+beforeEach(() => { chamadas.load = []; chamadas.sinais = []; chamadas.proprios = []; });
 afterEach(() => { act(() => root?.unmount()); host?.remove(); });
 
 describe('Levantamentos', () => {
@@ -75,5 +87,22 @@ describe('Levantamentos', () => {
     const ano = [...el.querySelectorAll('[role="radio"]')].find((b) => b.textContent === 'Este ano');
     await act(async () => { ano.click(); await new Promise((r) => setTimeout(r, 0)); });
     expect(chamadas.load.at(-1).desde).toMatch(/-01-01$/);
+  });
+
+  it('mostra os livros próprios à parte, com o que tem em mão, o vendido e as compras', async () => {
+    const el = await render(<Levantamentos colporteurId="c-9" />);
+    expect(chamadas.proprios).toEqual(['c-9']);
+    const sec = el.querySelector('[data-levantamentos-proprios]');
+    expect(sec.textContent).toContain('Livros próprios');
+    expect(sec.querySelector('[data-proprios="em-mao"]').textContent).toContain('5 livros');
+    expect(sec.querySelector('[data-proprios="vendidos"]').textContent).toContain('1 por validar');
+    expect(sec.querySelector('[data-livro-proprio="b2"]').textContent).toContain('Vida de Jesus');
+    expect(sec.textContent).toContain('GUI-000009');
+  });
+
+  it('sem a migração dos livros próprios, o resto aparece na mesma', async () => {
+    const el = await render(<Levantamentos colporteurId="sem-migracao" />);
+    expect(el.querySelector('[data-levantamentos-proprios]')).toBeNull();
+    expect(el.textContent).toContain('O Grande Conflito');
   });
 });
