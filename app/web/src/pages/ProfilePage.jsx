@@ -16,6 +16,9 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ColporteurProfileLink from '@/components/colportagem/ColporteurProfileLink';
 import AreaBreadcrumb from '@/components/AreaBreadcrumb';
+import CabecalhoDaApp from '@/components/colportagem/CabecalhoDaApp';
+import { useModoColportor } from '@/hooks/useModoColportor';
+import { CONTA_DO_COLPORTOR } from '@/lib/portaDaApp';
 import ReaderLevelCard from '@/components/account/ReaderLevelCard';
 import { useReaderStatus } from '@/hooks/useReader';
 import { useSignal } from '@/hooks/useSignal';
@@ -143,13 +146,16 @@ const ProfilePage = () => {
   // directamente do rodapé e do menu, e sobrevive a um recarregamento.
   const [searchParams, setSearchParams] = useSearchParams();
   // As vistas da conta vêm de lib/siteAreas.js; as da equipa (Workspace, CRM) só para quem pode.
-  const views = accountViews({ canAccessAdmin, canManageContacts });
+  // Na app, o colportor (modo colportor) só tem na conta os avisos, os dados pessoais e a segurança: a loja não está lá.
+  const modoColportor = useModoColportor();
+  const views = accountViews({ canAccessAdmin, canManageContacts }).filter((v) => !modoColportor || CONTA_DO_COLPORTOR.includes(v.id));
   const PROFILE_TABS = views.map((v) => v.id);
   // `?tab=pdfs` (ligações antigas) abre a Biblioteca.
   const requestedTab = ACCOUNT_VIEW_ALIASES[searchParams.get('tab')] || searchParams.get('tab') || '';
   const tabFromUrl = PROFILE_TABS.includes(requestedTab) ? requestedTab : '';
   // O separador vem sempre do endereço: o «voltar» do navegador regressa ao anterior.
-  const activeTab = resolveAccountView(tabFromUrl || location.state?.tab || DEFAULT_ACCOUNT_VIEW, { canAccessAdmin, canManageContacts });
+  const resolvida = resolveAccountView(tabFromUrl || location.state?.tab || (modoColportor ? CONTA_DO_COLPORTOR[0] : DEFAULT_ACCOUNT_VIEW), { canAccessAdmin, canManageContacts });
+  const activeTab = views.some((v) => v.id === resolvida) ? resolvida : views[0]?.id;
   const activeView = views.find((v) => v.id === activeTab);
   // Os separadores da equipa com a Google (Workspace, contactos) precisam dos scripts da Google, que
   // a política da loja bloqueia (lib/storeCsp.js). Vindo de uma página da loja, recarrega-se uma vez:
@@ -451,12 +457,18 @@ const ProfilePage = () => {
   return (
     <>
       <Helmet><title>{pageTitle(`${activeView ? `${activeView.label} · ` : ''}A minha conta`)}</title></Helmet>
-      <Header pinned onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+      {modoColportor ? (
+        <CabecalhoDaApp titulo={activeView?.label || 'A minha conta'} subtitulo="A minha conta" voltar="/colportor" />
+      ) : (
+        <>
+          <Header pinned onCartOpen={() => setIsCartOpen(true)} />
+          <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+        </>
+      )}
 
       <main className="min-h-screen bg-muted/20">
-        <div className="container-custom py-6 md:py-10">
-          <AreaBreadcrumb items={[{ label: 'A minha conta', to: '/profile' }, activeView && { label: activeView.label }]} />
+        <div className={modoColportor ? 'container-custom pb-6 pt-4' : 'container-custom py-6 md:py-10'}>
+          {!modoColportor && <AreaBreadcrumb items={[{ label: 'A minha conta', to: '/profile' }, activeView && { label: activeView.label }]} />}
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
             {/* Cabeçalho do perfil: compacto no telemóvel, para as encomendas aparecerem cedo. */}
             <div className="mb-5 rounded-2xl border bg-linear-to-br from-marca/10 via-background to-background p-4 sm:p-6 md:mb-6 md:p-8">
@@ -498,7 +510,8 @@ const ProfilePage = () => {
               )}
             </div>
 
-            {/* Resumo: o que precisa de si primeiro. */}
+            {/* Resumo: o que precisa de si primeiro. No modo colportor não há loja: sem o resumo das compras. */}
+            {!modoColportor && (<>
             <div className="mb-6 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 md:mb-8">
               <SummaryTile icon={ShoppingBag} value={summary.active} label="em curso" hint={`${orders.length} ${orders.length === 1 ? 'encomenda' : 'encomendas'} no total`} onClick={() => openTab('orders')} />
               <SummaryTile icon={Wallet} value={summary.toPay} label="por pagar" hint={summary.toPay ? 'Pague e indique a referência' : 'Nada pendente'} tone={summary.toPay ? 'action' : 'default'} onClick={() => openTab('orders')} />
@@ -507,6 +520,7 @@ const ProfilePage = () => {
             </div>
             <ReaderLevelCard status={reader} className="mb-6 md:mb-8" />
             <div className="mb-6 empty:hidden md:mb-8 [&>a]:max-w-md"><ColporteurProfileLink /></div>
+            </>)}
 
             {/* Tabs principais */}
             {/* Tabs principais. No computador, o menu da conta à esquerda (a conta, as ferramentas
@@ -817,7 +831,7 @@ const ProfilePage = () => {
           </motion.div>
         </div>
       </main>
-      <Footer />
+      {!modoColportor && <Footer />}
     </>
   );
 };
