@@ -60,6 +60,43 @@ compilada à parte pelo `vite build` (segundo servidor no `playwright.config.js`
 se prova é o build: em Novembro de 2026 o painel parou em produção porque o tree-shaking tirou o
 `.transition()` do d3, com todos os testes unitários verdes.
 
+## Um spec por função (`e2e/funcoes/`)
+
+Cada função que envia alguma coisa tem o seu ecrã, com o seu endereço, e o seu ficheiro de teste. O teste abre o
+endereço (como quem chega por um aviso ou por um link), preenche como uma pessoa, carrega no botão de enviar e prova
+duas coisas: que o pedido chegou ao servidor com o que ele espera, e que quem enviou vê a resposta.
+
+O servidor é a loja falsa com uma camada por cima (`funcoes/servidor.js`): as funções da base de dados
+(`/rest/v1/rpc/…`), as tabelas da colportagem e da conta, a Auth e as rotas da Edge Function dos formulários. Cada
+pedido fica em `servidor.pedidos`; `servidor.esperar('nome')` espera por ele e devolve o corpo. Um teste muda
+`servidor.rpc`, `servidor.tabelas` ou `servidor.rotas` antes de abrir a página para pôr os dados de que precisa.
+`servidor.entrarComo(page, conta)` entra com a colportora (`COLPORTORA`), uma cliente (`CLIENTE`) ou o
+administrador (`ADMIN`).
+
+| Ficheiro | Endereço | O que envia |
+|---|---|---|
+| `cliente-contacto` | `/contact` | POST `/contact-message` |
+| `cliente-candidatura` | `/colportor/candidatura` | POST `/colportores/candidatura` (e nada sem o consentimento) |
+| `cliente-newsletter` | rodapé do computador | POST `/newsletter` (no telemóvel o rodapé é o curto, sem ela) |
+| `cliente-verificar-colportor` | `/colportor/verificar` | `colporteur_verify` |
+| `cliente-recuperar-palavra-passe` | `/forgot-password` | Auth `recover` |
+| `cliente-rastrear` | `/rastrear` | POST `/track` |
+| `conta-avisos` | `/profile?tab=notifications` | `customer_mark_all_notifications_read` |
+| `colportor-relatorio` | `/colportor?tab=relatorio` | `colporteur_report_save` (enviar e rascunho) |
+| `colportor-trabalho` | `/colportor?tab=trabalho` | `colporteur_work_save` |
+| `colportor-entregas` | `/colportor?tab=entregas` | `colporteur_set_accepts_deliveries` |
+| `colportor-conversas` | `/colportor?tab=conversas` | `colportagem_conversa_equipa` e `colportagem_enviar` |
+| `colportor-levantamentos` | `/colportor?tab=levantamentos` | `colporteur_levantamentos` (de novo ao mudar o período) |
+| `painel-guias` | `/admin?tab=colportagem&vista=guias` | `colporteur_issue_document` |
+| `painel-validar-relatorio` | `/admin?tab=colportagem&vista=relatorios` | `colporteur_report_validate` |
+| `painel-levantamentos` | `/admin?tab=colportagem&vista=levantamentos` | `colporteur_levantamentos_resumo` e, ao abrir um, `colporteur_levantamentos` |
+
+Correm nos dois tamanhos, como os outros. No telemóvel apanham o que só lá acontece: foi assim que se viu a janela
+do relatório no painel mais larga do que o ecrã (o «Validar» ficava fora de alcance) e o texto escondido de um número
+na barra das vistas a alargar a página inteira.
+
+Uma função nova que envia alguma coisa leva o seu ficheiro aqui.
+
 ## Ao mudar o fluxo de compra
 
 - Uma rota nova da API usada na compra tem de existir em `lojaFalsa.js`. Sem ela o teste falha no
