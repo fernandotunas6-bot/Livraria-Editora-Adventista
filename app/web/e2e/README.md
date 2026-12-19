@@ -68,7 +68,7 @@ duas coisas: que o pedido chegou ao servidor com o que ele espera, e que quem en
 
 O servidor é a loja falsa com uma camada por cima (`funcoes/servidor.js`): as funções da base de dados
 (`/rest/v1/rpc/…`), as tabelas da colportagem e da conta, a Auth e as rotas da Edge Function dos formulários. Cada
-pedido fica em `servidor.pedidos`; `servidor.esperar('nome')` espera por ele e devolve o corpo. Um teste muda
+pedido fica em `servidor.pedidos` (as fotografias das conversas também: `carregar` e `assinar`, no balde); `servidor.esperar('nome')` espera por ele e devolve o corpo. Um teste muda
 `servidor.rpc`, `servidor.tabelas` ou `servidor.rotas` antes de abrir a página para pôr os dados de que precisa.
 `servidor.entrarComo(page, conta)` entra com a colportora (`COLPORTORA`), uma cliente (`CLIENTE`) ou o
 administrador (`ADMIN`).
@@ -85,10 +85,13 @@ administrador (`ADMIN`).
 | `colportor-relatorio` | `/colportor?tab=relatorio` | `colporteur_report_save` (enviar e rascunho) |
 | `colportor-trabalho` | `/colportor?tab=trabalho` | `colporteur_work_save` |
 | `colportor-entregas` | `/colportor?tab=entregas` | `colporteur_set_accepts_deliveries` |
-| `colportor-conversas` | `/colportor?tab=conversas` | `colportagem_conversa_equipa` e `colportagem_enviar` |
+| `colportor-conversas` | `/colportor?tab=conversas` | `colportagem_conversa_equipa` e `colportagem_enviar` (com `p_responde_a` ao responder; com a fotografia da galeria carregada no balde e `p_anexo`; as mensagens rápidas); `colportagem_procurar` |
+| `colportor-pontos` | `/colportor?tab=pontos` e o cartão do Início | `colportagem_classificacao` (de novo ao mudar de mês ou para o ano) |
+| `colportor-livros-proprios` | `/colportor?tab=livros`, `?tab=relatorio` e `?tab=historico` | `colporteur_livros_proprios`; no relatório, `colporteur_report_save` com os livros próprios (`source: 'proprio'`) |
 | `colportor-levantamentos` | `/colportor?tab=levantamentos` | `colporteur_levantamentos` (de novo ao mudar o período) |
 | `painel-guias` | `/admin?tab=colportagem&vista=guias` | `colporteur_issue_document` |
 | `painel-validar-relatorio` | `/admin?tab=colportagem&vista=relatorios` | `colporteur_report_validate` |
+| `painel-pontuacao` | `/admin?tab=colportagem&vista=pontuacao` | `colportagem_classificacao`; «Gravar as regras» muda `colporteur_settings.pontuacao` |
 | `painel-levantamentos` | `/admin?tab=colportagem&vista=levantamentos` | `colporteur_levantamentos_resumo` e, ao abrir um, `colporteur_levantamentos` |
 
 Correm nos dois tamanhos, como os outros. No telemóvel apanham o que só lá acontece: foi assim que se viu a janela

@@ -104,6 +104,48 @@ export const AVISOS = [
   { id: 'n3', kind: 'order', title: 'Pagamento confirmado: LA-E2E0031', body: 'A sua encomenda segue para preparação.', href: '/profile', read_at: dia(2, 9), created_at: dia(2, 8) },
 ];
 
+/** Os livros próprios da colportora (`colporteur_livros_proprios`): comprou 6 de «Vida de Jesus», vendeu 2. */
+export const PROPRIOS = {
+  colporteur_id: 'cpt-1',
+  livros: [{
+    book_id: 'livro-vida-jesus', title: 'Vida de Jesus', book_code: 'LIV-0042', product_type: 'livro', unit_price: 4000,
+    comprados: 6, vendidos: 2, por_validar: 0, em_mao: 4, a_mais: 0, valor_em_mao: 16000, custo_medio: 2600, vendido_valor: 8000,
+    ultima_compra: dia(10, 10), ultima_venda: dia(3, 10),
+  }],
+  totais: { titulos: 1, comprados: 6, vendidos: 2, por_validar: 0, em_mao: 4, valor_em_mao: 16000, vendido_valor: 8000, ganho: 2800, gasto: 15600, compras: 1 },
+  compras: [{ id: 'doc-compra-1', number: 'GUI-000131', created: dia(10, 10), qtd: 6, total_value: 24000, discount_value: 8400, amount: 15600, store: 'Loja do Huambo' }],
+};
+
+/** A classificação do mês (`colportagem_classificacao`): a colportora em 2.º, com 2 estrelas. */
+export function classificacao({ p_periodo: periodo = 'mes', p_ref: ref = null } = {}) {
+  const hoje = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
+  const base = (ref || hoje).slice(0, 7);
+  const inicio = periodo === 'ano' ? `${base.slice(0, 4)}-01-01` : `${base}-01`;
+  const eu = {
+    id: 'cpt-1', code: 'CPT-0007', nome: 'Ana Domingos', foto: null, loja: 'Loja do Huambo', missao: 'Missão do Centro',
+    pontos: 340, estrelas: 2, posicao: 2, eu: true, insignias: { horas: 1, pontual: 1 },
+    detalhe: {
+      vendas: { valor: 120000, pontos: 120 }, horas: { valor: 40, pontos: 160 },
+      trabalho: { visitas: 30, estudos: 1, interessados: 2, baptismos: 0, pontos: 50 },
+      disciplina: { a_tempo: 0, pagamentos: 20000, entregas: 0, pontos: 10 }, avaliacoes: { quatro: 0, cinco: 0, pontos: 0 },
+    },
+    vida: { horas: 150, vendas: 500000, estudos: 3, baptismos: 0, pontual: 5, entregas: 2, avaliacoes: 1, media: 5, anos: 1 },
+  };
+  const outro = {
+    id: 'cpt-2', code: 'CPT-0008', nome: 'Bento Sapalo', foto: null, loja: 'Loja do Lubango', missao: 'Missão do Sul',
+    pontos: 910, estrelas: 4, posicao: 1, eu: false, insignias: { vendas: 2, horas: 2 },
+  };
+  const [ano, mes] = inicio.split('-').map(Number);
+  return {
+    periodo, inicio, fim: periodo === 'ano' ? `${ano}-12-31` : new Date(Date.UTC(ano, mes, 0)).toISOString().slice(0, 10), meses: 1,
+    regras: { vendas_1000: 1, hora: 4, visita: 1, estudo: 10, interessado: 5, baptismo: 50, relatorio_a_tempo: 20, pagamento_2000: 1, entrega: 15, avaliacao_4: 10, avaliacao_5: 15, estrelas: [100, 300, 600, 900, 1300] },
+    limiares: [100, 300, 600, 900, 1300],
+    metas: { horas: [100, 500, 1000, 2000], vendas: [1e6, 5e6, 1e7], estudos: [10, 50, 100], baptismos: [1, 10, 25], pontual: [4, 12, 52], entregas: [10, 50, 100], anos: [1, 5, 10], avaliacao: [1, 2] },
+    lista: [{ ...outro, ...(this?.conta?.role === 'admin' ? { detalhe: { vendas: { valor: 400000, pontos: 400 }, horas: { valor: 100, pontos: 400 }, trabalho: { pontos: 70 }, disciplina: { pontos: 40 }, avaliacoes: { pontos: 0 } } } : {}) }, eu],
+    eu,
+  };
+}
+
 /**
  * O servidor das funções. `rpc`, `tabelas` e `rotas` dizem o que responder (um valor, ou uma função do corpo do
  * pedido); um teste muda-os antes de abrir a página. `pedidos` regista tudo o que chegou.
@@ -125,6 +167,9 @@ export class Servidor {
       colportagem_conversas_minhas: [],
       colportagem_mensagens_ler: [],
       colportagem_missoes_painel: null,
+      colportagem_procurar: [],
+      colporteur_livros_proprios: PROPRIOS,
+      colportagem_classificacao: (corpo) => classificacao.call(this, corpo),
       staff_mfa_status: null,
     };
     /** Tabelas do PostgREST (leituras): nome → linhas. As que faltam seguem para a loja falsa (lista vazia). */
@@ -182,6 +227,19 @@ export class Servidor {
       },
       body: JSON.stringify(corpo),
     });
+    // As fotografias das conversas (balde privado «colportagem»): carregar e assinar. O GET do endereço assinado
+    // segue para a loja falsa, que responde com uma imagem.
+    if (url.pathname.startsWith('/storage/v1/object/') && metodo === 'POST') {
+      const resto = decodeURIComponent(url.pathname.slice('/storage/v1/object/'.length));
+      if (resto.startsWith('sign/')) {
+        const caminho = resto.slice('sign/'.length);
+        this.pedidos.push({ tipo: 'storage', nome: 'assinar', metodo, corpo: { caminho }, url: url.href });
+        return json({ signedURL: `/object/sign/${caminho}?token=e2e` });
+      }
+      this.pedidos.push({ tipo: 'storage', nome: 'carregar', metodo, corpo: { caminho: resto, tipo: request.headers()['content-type'] || '' }, url: url.href });
+      return json({ Key: resto, Id: 'objeto-e2e' });
+    }
+
     let corpo = null;
     try { corpo = request.postDataJSON(); } catch { corpo = request.postData(); }
     const responder = (resposta) => (typeof resposta === 'function' ? resposta(corpo ?? {}) : resposta);
