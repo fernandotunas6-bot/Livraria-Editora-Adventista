@@ -32,7 +32,7 @@ export default function CabecalhoDaApp({ titulo = 'Área do colportor', subtitul
   return (
     <header
       data-cabecalho-da-app
-      className={cn('safe-top glass-topbar sticky top-0 z-40 border-b border-border text-white shadow-xs', className)}
+      className={cn('safe-top sticky top-0 z-40 bg-foreground border-b border-border text-white shadow-xs', className)}
     >
       <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-3">
         {voltar ? (
