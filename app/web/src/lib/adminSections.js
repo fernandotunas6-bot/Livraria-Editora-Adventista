@@ -19,7 +19,7 @@ import {
   Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, Flag, HandCoins, Hash, IdCard, Image, Inbox, KeyRound, Landmark,
   LayoutDashboard, LayoutTemplate, Layers, Link2, Mail, Map as MapIcon, Megaphone,
   MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageCheck, PackageSearch, Palette, PanelTop, Percent, Phone, Plug, ReceiptText,
-  Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Star, Store, TrendingUp, Truck, UserCheck,
+  Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Star, Store, TrendingUp, Trophy, Truck, UserCheck,
   UserCog, UserPlus, UserRound, Users, UsersRound, Wallet,
   PackageOpen,
 } from 'lucide-react';
@@ -293,6 +293,7 @@ export const ADMIN_SECTIONS = {
       { id: 'contas', label: 'Contas', icon: Scale, keywords: 'conta corrente saldo extracto acertos pagamentos', description: 'O saldo de cada colportor, o extracto, os pagamentos e as correcções.', allowed: (p) => p.colporteurs },
       { id: 'reclassificacao', label: 'Reclassificação', icon: TrendingUp, keywords: 'categoria anual subir', description: 'A sugestão anual de categoria de cada colportor; a equipa aplica uma a uma.', allowed: (p) => p.colporteurs },
       { id: 'avaliacoes', label: 'Avaliações', icon: Star, keywords: 'estrelas clientes comentarios moderar ocultar livros colportor cartao', description: 'Os colportores pela média das avaliações dos clientes, as avaliações recentes (ocultar com motivo) e as avaliações dos livros.', allowed: (p) => p.colporteurs },
+      { id: 'pontuacao', label: 'Pontuação', icon: Trophy, keywords: 'pontos estrelas insignias classificacao ranking melhores colportores mes ano regras', description: 'Os pontos de cada colportor no mês ou no ano (vendas, horas, trabalho missionário, disciplina e avaliações), as estrelas, as insígnias e as regras.' },
       { id: 'percentagens', label: 'Percentagens', icon: Percent, keywords: 'comissoes regras simular', description: 'As percentagens por categoria e modo de venda, as regras por tipo de produto e uma simulação.', allowed: (p) => p.colporteurs },
       { id: 'links', label: 'Links', icon: Link2, keywords: 'candidatura convite igreja', description: 'O link de candidatura geral e um por igreja, com a igreja já escolhida.', allowed: (p) => p.colporteurs },
       { id: 'missoes', label: 'Missões', icon: Landmark, keywords: 'missao director publicacoes confirmar equipa centro litoral sul', description: 'Quem responde por cada missão: vê os colportores dela e confirma ou devolve os relatórios antes de a livraria validar.', allowed: (p) => p.colporteurs },

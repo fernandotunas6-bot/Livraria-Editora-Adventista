@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, ClipboardList, Globe, Home, IdCard, Loader2, MessagesSquare, PackageOpen, Printer, Scale, Send, Timer, Truck, Users } from 'lucide-react';
+import { BookMarked, BookOpen, ClipboardList, Globe, Home, IdCard, Loader2, MessagesSquare, PackageOpen, Printer, Scale, Send, Timer, Trophy, Truck, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -31,6 +31,10 @@ import GruposDoColportor from './GruposDoColportor';
 import ConversasColportagem from './ConversasColportagem';
 import Levantamentos from './Levantamentos';
 import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
+import { carregarLivrosProprios, disponiveisNoRelatorio } from '@/lib/livrosProprios';
+import { ResumoDosProprios } from './LivrosProprios';
+import RelatoriosPorMes from './RelatoriosPorMes';
+import PontuacaoDoColportor, { CartaoDosPontos } from './Pontuacao';
 
 const DRAFT_KEY = (id) => `livraria_colportor_rascunho_${id}`;
 const readDraft = (id) => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY(id)) || 'null'); } catch { return null; } };
@@ -113,6 +117,8 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
   const { toast } = useToast();
   const [ops, setOps] = useState(null);
   const [books, setBooks] = useState([]);
+  // Os livros próprios (comprados à livraria): sem a migração 20261219130000, ficam de fora sem estragar o resto.
+  const [proprios, setProprios] = useState(null);
   const [error, setError] = useState('');
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -146,9 +152,10 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
 
   const load = useCallback(async () => {
     try {
-      const [o, b] = await Promise.all([loadMyOperations(), loadBooksForColportage()]);
+      const [o, b, p] = await Promise.all([loadMyOperations(), loadBooksForColportage(), carregarLivrosProprios().catch(() => null)]);
       setOps(o);
       setBooks(b);
+      setProprios(p);
       setError('');
       return o;
     } catch (err) {
@@ -235,6 +242,12 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch { /* sem janela */ }
   };
   const livrosNaMao = ov.in_hand.reduce((s, b) => s + b.qty, 0);
+  const propriosEmMao = Number(proprios?.totais?.em_mao || 0);
+  // No relatório: os livros próprios que comprou, com quantos pode pôr nesta semana.
+  const disponiveis = disponiveisNoRelatorio(proprios?.livros, current);
+  const ownBooks = (proprios?.livros || [])
+    .filter((l) => (disponiveis.get(l.book_id) || 0) > 0 || form.sales.some((x) => x.source === 'proprio' && x.book_id === l.book_id))
+    .map((l) => ({ ...l, disponivel: disponiveis.get(l.book_id) || 0 }));
   const separador = 'rounded-full px-3.5 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm';
 
   return (
@@ -252,8 +265,9 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
             <MessagesSquare className="mr-1.5 h-4 w-4" />Conversas
             {naoLidas > 0 && <span className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">{naoLidas}</span>}
           </TabsTrigger>
+          <TabsTrigger value="pontos" className={separador}><Trophy className="mr-1.5 h-4 w-4" />Pontos</TabsTrigger>
           <TabsTrigger value="entregas" className={separador}><Truck className="mr-1.5 h-4 w-4" />Entregas</TabsTrigger>
-          <TabsTrigger value="livros" className={separador}><BookOpen className="mr-1.5 h-4 w-4" />Livros ({livrosNaMao})</TabsTrigger>
+          <TabsTrigger value="livros" className={separador}><BookOpen className="mr-1.5 h-4 w-4" />Livros ({livrosNaMao + propriosEmMao})</TabsTrigger>
           <TabsTrigger value="historico" className={separador}><ClipboardList className="mr-1.5 h-4 w-4" />Relatórios</TabsTrigger>
           <TabsTrigger value="levantamentos" className={separador}><PackageOpen className="mr-1.5 h-4 w-4" />Levantamentos</TabsTrigger>
           <TabsTrigger value="site" className={separador}><Globe className="mr-1.5 h-4 w-4" />No site ({siteSales.length})</TabsTrigger>
@@ -265,6 +279,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
           <InicioDoColportor
             me={me} ov={ov} reports={ops.reports} books={books} sessoes={sessoesComFila} rascunho={form} siteSales={siteSales}
             naoLidas={naoLidas} link={link} shareText={shareText} onIr={irPara} onCopiar={copiar}
+            pontos={<CartaoDosPontos onAbrir={() => irPara('pontos')} />} propriosEmMao={propriosEmMao}
           />
         </TabsContent>
 
@@ -295,7 +310,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
             </div>
           ) : (
             <>
-              <ReportForm value={form} onChange={change} inHand={ov.in_hand} books={books} weeks={weeks} />
+              <ReportForm value={form} onChange={change} inHand={ov.in_hand} books={books} ownBooks={ownBooks} weeks={weeks} />
               <div className="sticky z-10 -mx-4 mt-6 flex flex-wrap gap-2 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-xs" style={{ bottom: 'calc(var(--barra-colportor, 0px) + env(safe-area-inset-bottom, 0px))' }} ref={setBarraEnviar} data-enviar-relatorio>
                 <Button className="min-w-40 flex-1 sm:flex-none" disabled={busy || !form.week_start} onClick={() => submit(true)}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar relatório</Button>
                 <Button variant="outline" disabled={busy || !form.week_start} onClick={() => submit(false)}>Guardar rascunho</Button>
@@ -313,34 +328,54 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
           <ConversasColportagem modo="colportor" aberta={conversa} onAbrir={abrirConversa} onNaoLidas={setNaoLidas} />
         </TabsContent>
 
+        <TabsContent value="pontos" className="mt-0">
+          {tab === 'pontos' && <PontuacaoDoColportor />}
+        </TabsContent>
+
         <TabsContent value="entregas" className="mt-0 rounded-2xl border border-border bg-card p-4">
           <ColporteurDeliveries onChanged={load} />
         </TabsContent>
 
-        <TabsContent value="livros" className="mt-0 rounded-2xl border border-border bg-card p-4">
-          {ov.in_hand.length === 0 ? <p className="text-sm text-muted-foreground">Não tem livros à consignação.</p> : (
-            <ul className="divide-y divide-border text-sm">
-              {ov.in_hand.map((b) => (
-                <li key={b.book_id} className="flex justify-between gap-2 py-2">
-                  <span><span className="font-medium">{b.title}</span><span className="block text-xs text-muted-foreground">{b.book_code} · {kz(b.unit_price)}</span></span>
-                  <span className="font-bold tabular-nums">{b.qty}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {ops.documents.length > 0 && (
-            <>
-              <h4 className="mb-2 mt-4 font-semibold">Guias</h4>
-              <ul className="space-y-1 text-sm">
-                {ops.documents.map((d) => (
-                  <li key={d.id} className="flex items-center justify-between gap-2">
-                    <span>{d.number} · {new Date(d.created).toLocaleDateString('pt-AO')} · {kz(Math.abs(d.amount))}</span>
-                    <Button size="sm" variant="ghost" aria-label="Imprimir guia" onClick={() => openPrint(documentHtml({ doc: d, colporteur: me }))}><Printer className="h-4 w-4" /></Button>
+        <TabsContent value="livros" className="mt-0 space-y-4">
+          <section className="rounded-2xl border border-border bg-card p-4" aria-labelledby="livros-consignacao" data-livros-consignacao>
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <h3 id="livros-consignacao" className="flex items-center gap-2 font-semibold"><BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />À consignação</h3>
+              <span className="text-xs text-muted-foreground tabular-nums">{livrosNaMao} livros · {kz(ov.in_hand_value)}</span>
+            </div>
+            <p className="mb-2 text-xs text-muted-foreground">Da livraria: paga-os quando os vende, ou devolve-os.</p>
+            {ov.in_hand.length === 0 ? <p className="text-sm text-muted-foreground">Não tem livros à consignação.</p> : (
+              <ul className="divide-y divide-border text-sm">
+                {ov.in_hand.map((b) => (
+                  <li key={b.book_id} className="flex justify-between gap-2 py-2">
+                    <span><span className="font-medium">{b.title}</span><span className="block text-xs text-muted-foreground">{b.book_code} · {kz(b.unit_price)}</span></span>
+                    <span className="font-bold tabular-nums">{b.qty}</span>
                   </li>
                 ))}
               </ul>
-            </>
-          )}
+            )}
+            {ops.documents.length > 0 && (
+              <>
+                <h4 className="mb-2 mt-4 font-semibold">Guias</h4>
+                <ul className="space-y-1 text-sm">
+                  {ops.documents.map((d) => (
+                    <li key={d.id} className="flex items-center justify-between gap-2">
+                      <span>{d.number} · {new Date(d.created).toLocaleDateString('pt-AO')} · {kz(Math.abs(d.amount))}</span>
+                      <Button size="sm" variant="ghost" aria-label={`Imprimir a guia ${d.number}`} onClick={() => openPrint(documentHtml({ doc: d, colporteur: me }))}><Printer className="h-4 w-4" /></Button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+          <section className="rounded-2xl border border-border bg-card p-4" aria-labelledby="livros-proprios">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <h3 id="livros-proprios" className="flex items-center gap-2 font-semibold"><BookMarked className="h-4 w-4 text-primary" aria-hidden="true" />Livros próprios</h3>
+              {proprios && <span className="text-xs text-muted-foreground tabular-nums">{propriosEmMao} em mão</span>}
+            </div>
+            <p className="mb-3 text-xs text-muted-foreground">Os que comprou à livraria com desconto: já são seus. Os vendidos contam quando a equipa valida o relatório.</p>
+            {proprios ? <ResumoDosProprios dados={proprios} />
+              : <p className="text-sm text-muted-foreground">Os livros próprios ainda não estão disponíveis. Tente mais tarde.</p>}
+          </section>
         </TabsContent>
 
         <TabsContent value="historico" className="mt-0 rounded-2xl border border-border bg-card p-4">
@@ -353,19 +388,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
             ))}
           </div>
           <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">Este ano, nos relatórios validados pela livraria.</p>
-          {ops.reports.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não enviou relatórios.</p> : (
-            <ul className="divide-y divide-border text-sm">
-              {[...ops.reports].sort((a, b) => String(b.week_start).localeCompare(String(a.week_start))).map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span>{weekLabel(r.week_start)} · {Number(r.hours)} h · {r.visits} visitas</span>
-                  <span className="flex items-center gap-2">
-                    {r.status === 'validado' && <span className="tabular-nums">{kz(r.commission_value)}</span>}
-                    <Pill tone={REPORT_STATUSES[r.status].tone}>{REPORT_STATUSES[r.status].label}</Pill>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <RelatoriosPorMes reports={ops.reports} onAbrir={(semana) => irPara('relatorio', semana)} />
         </TabsContent>
 
         <TabsContent value="site" className="mt-0 rounded-2xl border border-border bg-card p-4">
@@ -414,7 +437,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
         </TabsContent>
       </Tabs>
 
-      <BarraDoColportor tab={tab} onTab={changeTab} naoLidas={naoLidas} contadores={{ livros: livrosNaMao, site: siteSales.length }} />
+      <BarraDoColportor tab={tab} onTab={changeTab} naoLidas={naoLidas} contadores={{ livros: livrosNaMao + propriosEmMao, site: siteSales.length }} />
     </div>
   );
 }

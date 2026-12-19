@@ -26,6 +26,7 @@ import ReviewsPanel from './ReviewsPanel';
 import MissoesPanel from './MissoesPanel';
 import CampanhasPanel from './CampanhasPanel';
 import LevantamentosPanel from './LevantamentosPanel';
+import PontuacaoPanel from './PontuacaoPanel';
 import ConversasColportagem from '@/components/colportagem/ConversasColportagem';
 import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
 
@@ -168,6 +169,7 @@ export default function ColportagemTab() {
       {view === 'contas' && needsOps(<AccountsPanel {...opsProps} />)}
       {view === 'reclassificacao' && needsOps(<ReclassPanel {...opsProps} />)}
       {view === 'avaliacoes' && <ReviewsPanel data={data} run={run} />}
+      {view === 'pontuacao' && <PontuacaoPanel soMissao={soMissao} />}
       {view === 'percentagens' && <CommissionPanel data={data} run={run} />}
       {view === 'links' && <LinksPanel reg={reg} idx={idx} />}
       {view === 'definicoes' && <SettingsPanel data={data} run={run} />}
