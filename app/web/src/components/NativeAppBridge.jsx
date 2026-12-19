@@ -49,6 +49,31 @@ export function podePuxarAqui(alvo, { doc = document, win = window } = {}) {
 }
 
 /**
+ * Avisos ao app que têm de chegar pela ordem em que se dão (o «pode puxar»). Pedir o plugin a
+ * cada aviso deixava um passar à frente do outro: o primeiro pedido ainda espera pelos blocos que
+ * o Vite pré-carrega, os seguintes já não. Um «não» (com a porta da app aberta) chegava depois do
+ * «sim» que se lhe seguiu, e o app ficava sem puxar para actualizar até abrir e fechar uma janela.
+ * Aqui o plugin pede-se uma vez e cada aviso sai depois do anterior. Só se espera pelo plugin,
+ * não pela resposta: um aviso que o app não conheça (versão antiga) não trava os seguintes.
+ */
+export function filaDeAvisos(obterPlugin) {
+  let plugin = null;
+  let fila = Promise.resolve();
+  return (enviar) => {
+    fila = fila
+      .then(() => plugin || (plugin = Promise.resolve(obterPlugin())))
+      .then((p) => {
+        if (!p) return;
+        Promise.resolve(enviar(p)).catch(() => {
+          // Versão do app sem este método: nada a dizer.
+        });
+      })
+      .catch(() => {});
+    return fila;
+  };
+}
+
+/**
  * Puxar para actualizar (MainViewController.swift no iPhone, MainActivity.java no Android):
  * recarrega a página, a não ser que se perca alguma coisa — alterações por gravar
  * (lib/unsavedWork.js) — ou que o gesto fosse só deslizar (podePuxarAqui). Devolve o que fazer:
@@ -134,14 +159,13 @@ export default function NativeAppBridge() {
     if (!eAppAndroid()) return undefined;
     let ultimo = null;
     let agendado = 0;
+    const avisar = filaDeAvisos(pluginAparelho);
     const dizer = () => {
       agendado = 0;
       const pode = podePuxarAqui(ultimoToque.current);
       if (pode === ultimo) return;
       ultimo = pode;
-      pluginAparelho().then((a) => a?.podePuxar({ sim: pode })).catch(() => {
-        // Versão do app sem o puxar para actualizar: nada a dizer.
-      });
+      avisar((a) => a.podePuxar({ sim: pode }));
     };
     const agendar = () => { if (!agendado) agendado = requestAnimationFrame(dizer); };
     // Ao tocar diz-se logo, sem esperar: o app decide quando o dedo começa a andar.
