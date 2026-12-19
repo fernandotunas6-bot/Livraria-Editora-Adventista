@@ -632,8 +632,8 @@ const ProfilePage = () => {
                           <Input id="profile-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                          <Label>Telefone</Label>
-                          <PhoneInput value={phone} onChange={setPhone} />
+                          <Label htmlFor="profile-phone">Telefone</Label>
+                          <PhoneInput id="profile-phone" value={phone} onChange={setPhone} />
                           <PhoneVerify
                             phone={phone}
                             user={user}

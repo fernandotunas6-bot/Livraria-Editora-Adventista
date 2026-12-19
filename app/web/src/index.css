@@ -200,12 +200,12 @@
 }
 
 @utility glass-topbar {
-  /* Quase opaco: a 0.82–0.88 lia-se o texto da página por trás do cabeçalho (sobretudo sobre o rodapé escuro, e
-     onde o desfoque não pega, como em algumas janelas da app). O desfoque fica como acabamento. */
+  /* Opaco: a 0.82–0.88, e ainda a 0.94–0.97 (auditoria visual de 19/12), lia-se o texto da página por trás do
+     cabeçalho (sobretudo sobre o rodapé escuro, e onde o desfoque não pega, como em algumas janelas da app). */
   background: linear-gradient(
     90deg,
-    hsl(var(--foreground) / 0.97),
-    hsl(var(--foreground) / 0.94)
+    hsl(var(--foreground) / 1),
+    hsl(var(--foreground) / 0.985)
   );
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);

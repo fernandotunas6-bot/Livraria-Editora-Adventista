@@ -66,7 +66,7 @@ export default function OrderFeedbackPage() {
         <title>{pageTitle('Confirmar encomenda')}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <Header onCartOpen={() => setIsCartOpen(true)} />
+      <Header pinned onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <main className="section-spacing bg-background">

@@ -546,7 +546,7 @@ function ProductDetailPage() {
             <button
               type="button"
               onClick={() => openTab('reviews')}
-              className="mb-4 flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="-my-2.5 mb-1.5 flex min-h-11 w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               <StarRating rating={Math.round(stats.average)} size={16} />
               {stats.total > 0
