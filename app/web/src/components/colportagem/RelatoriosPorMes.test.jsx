@@ -55,4 +55,17 @@ describe('RelatoriosPorMes', () => {
     const el = await render(<RelatoriosPorMes reports={[]} />);
     expect(el.textContent).toContain('Ainda não enviou relatórios.');
   });
+
+  it('«Imprimir o mês» entrega o mês escolhido', async () => {
+    const onImprimir = vi.fn();
+    const el = await render(<RelatoriosPorMes reports={REPORTS} onImprimir={onImprimir} />);
+    await act(async () => { el.querySelector('[data-imprimir-mes="2026-11"]').click(); });
+    expect(onImprimir).toHaveBeenCalledTimes(1);
+    expect(onImprimir.mock.calls[0][0]).toMatchObject({ mes: '2026-11', nome: 'Novembro de 2026' });
+  });
+
+  it('sem onImprimir não há botão', async () => {
+    const el = await render(<RelatoriosPorMes reports={REPORTS} />);
+    expect(el.querySelector('[data-imprimir-mes]')).toBeNull();
+  });
 });

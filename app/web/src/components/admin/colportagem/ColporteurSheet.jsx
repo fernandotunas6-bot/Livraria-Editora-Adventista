@@ -17,6 +17,7 @@ import {
 import { CATEGORIES, SALE_MODES, STATUSES, STATUS_FLOW, inForce, resolvePct, today } from '@/lib/colporteurCommission';
 import { FormField, NativeSelect, Pill, ProvinceMunicipality } from '@/components/admin/igreja/registryUi';
 import ColporteurExtras from './ColporteurExtras';
+import DesempenhoDoColportor from './DesempenhoDoColportor';
 import FotografiaColportor from '@/components/colportagem/FotografiaColportor';
 
 const NEEDS_REASON = ['recusado', 'suspenso', 'inactivo'];
@@ -170,6 +171,9 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
         )}
 
         {c.code && <ColporteurExtras colporteur={c} run={run} />}
+
+        {/* Os pontos do mês, as estrelas, as insígnias e os livros próprios (migrações 20261219130000 e 140000). */}
+        {c.code && <DesempenhoDoColportor colporteurId={c.id} />}
 
         <section className="space-y-3 rounded-xl border border-border p-4">
           <h3 className="font-semibold">Ficha</h3>

@@ -153,6 +153,60 @@ ${STYLE}
 }
 
 /**
+ * O relatório do mês do colportor (a app, Relatórios → um mês → «Imprimir o mês»): `mes` é um grupo de
+ * relatoriosPorMes() (lib/livrosProprios.js). Uma linha por semana, os totais, as vendas à consignação e as dos livros
+ * próprios à parte, os livros vendidos e as experiências; assinam o colportor, o pastor e o director de publicações.
+ * `livros` (o catálogo) dá o título das vendas ainda por validar, que a base de dados só preenche ao validar.
+ */
+export function relatorioDoMesHtml({ colporteur, mes, livros = [], estados = {}, brandName = 'Livraria Adventista' }) {
+  const n = (v) => Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 });
+  const dm = (w) => { const d = String(w).slice(0, 10); return `${d.slice(8, 10)}/${d.slice(5, 7)}`; };
+  const t = mes?.totais || {};
+  const semanas = [...(mes?.relatorios || [])].sort((a, b) => String(a.week_start).localeCompare(String(b.week_start)));
+  const titulo = new Map(livros.map((b) => [b.id, b.title]));
+  const vendidos = new Map();
+  for (const r of semanas) {
+    for (const v of r.sales || []) {
+      const k = v.book_id;
+      if (!vendidos.has(k)) vendidos.set(k, { titulo: v.title || titulo.get(k) || 'Livro', codigo: v.book_code || '', consignacao: 0, proprios: 0 });
+      vendidos.get(k)[v.source === 'proprio' ? 'proprios' : 'consignacao'] += Number(v.qty) || 0;
+    }
+  }
+  const qtd = (r, lado) => (r.sales || []).filter((v) => (v.source === 'proprio') === (lado === 'proprios')).reduce((s, v) => s + (Number(v.qty) || 0), 0);
+  const linha = (r) => `<tr><td>${dm(r.week_start)}</td><td class="n">${n(r.hours)}</td><td class="n">${n(r.visits)}</td><td class="n">${n(r.prayers)}</td>
+    <td class="n">${n(r.bible_studies)}</td><td class="n">${n(r.interests)}</td><td class="n">${n(r.baptisms)}</td>
+    <td class="n">${n(qtd(r, 'consignacao'))}</td><td class="n">${n(qtd(r, 'proprios'))}</td><td>${esc(estados[r.status] || r.status)}</td></tr>`;
+  const experiencias = semanas.filter((r) => String(r.notes || '').trim());
+  const lista = [...vendidos.values()].sort((a, b) => (b.consignacao + b.proprios) - (a.consignacao + a.proprios) || a.titulo.localeCompare(b.titulo, 'pt'));
+  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório do mês · ${esc(colporteur?.code)} · ${esc(mes?.nome)}</title><style>${estiloBaseImpressao()}
+${STYLE}
+@page{size:A4}body{font-size:12px}th,td{padding:5px 4px}.resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.resumo div{border:1px solid #ccc;border-radius:6px;padding:6px 8px}.resumo span{display:block;color:#666;font-size:10px;text-transform:uppercase}</style></head><body>
+  ${cabecalhoMissaoHtml()}
+  <h1>Relatório do mês · ${esc(mes?.nome)}</h1>
+  <p style="font-size:15px;font-weight:700">${esc(colporteur?.full_name)} · ${esc(colporteur?.code)}</p>
+  ${colporteur?.church?.name ? `<p>${esc(colporteur.church.name)}${colporteur.church.district ? ` · distrito de ${esc(colporteur.church.district)}` : ''}</p>` : ''}
+  <div class="resumo">
+    <div><span>Livros à consignação vendidos</span>${n(t.consignacao?.qtd)} · ${kz(t.consignacao?.valor)}</div>
+    <div><span>Livros próprios vendidos</span>${n(t.proprios?.qtd)} · ${kz(t.proprios?.valor)}</div>
+    <div><span>Comissão (relatórios validados)</span>${kz(t.comissao)}</div>
+  </div>
+  <table><thead><tr><th>Semana</th><th class="n">Horas</th><th class="n">Visitas</th><th class="n">Orações</th><th class="n">Estudos</th><th class="n">Interessados</th><th class="n">Baptismos</th><th class="n">Consignação</th><th class="n">Próprios</th><th>Estado</th></tr></thead>
+  <tbody>${semanas.length ? semanas.map(linha).join('') : '<tr><td colspan="10" class="muted">Sem relatórios neste mês.</td></tr>'}
+  <tr class="tot"><td>Total</td><td class="n">${n(t.horas)}</td><td class="n">${n(t.visitas)}</td><td class="n">${n(semanas.reduce((s, r) => s + (Number(r.prayers) || 0), 0))}</td>
+    <td class="n">${n(t.estudos)}</td><td class="n">${n(semanas.reduce((s, r) => s + (Number(r.interests) || 0), 0))}</td><td class="n">${n(t.baptismos)}</td>
+    <td class="n">${n(t.consignacao?.qtd)}</td><td class="n">${n(t.proprios?.qtd)}</td><td></td></tr></tbody></table>
+  ${t.porValidar ? `<p class="muted" style="margin-top:8px">${t.porValidar} ${t.porValidar === 1 ? 'relatório ainda está por validar: os valores dele ainda não contam' : 'relatórios ainda estão por validar: os valores deles ainda não contam'}.</p>` : ''}
+  ${lista.length ? `<h2 style="font-size:14px;margin-top:18px">Livros vendidos</h2>
+  <table><thead><tr><th>Título</th><th>Código</th><th class="n">À consignação</th><th class="n">Próprios</th></tr></thead>
+  <tbody>${lista.map((l) => `<tr><td>${esc(l.titulo)}</td><td>${esc(l.codigo)}</td><td class="n">${n(l.consignacao)}</td><td class="n">${n(l.proprios)}</td></tr>`).join('')}</tbody></table>` : ''}
+  ${experiencias.length ? `<h2 style="font-size:14px;margin-top:18px">Experiências</h2>${experiencias.map((r) => `<p><strong>${dm(r.week_start)}:</strong> ${esc(r.notes)}</p>`).join('')}` : ''}
+  <p class="muted" style="margin-top:10px">${esc(brandName)} · impresso a ${new Date().toLocaleString('pt-AO')}</p>
+  <div class="sig"><div>O Colportor</div><div>O Pastor da Igreja</div><div>O Director de Publicações</div></div>
+  </body></html>`;
+}
+
+/**
  * A folha do relatório semanal em papel, para quem prefere escrever à mão: o colportor, a semana e um QR que a
  * aplicação lê ao fotografar a folha (liga a fotografia à semana certa). As caixas dos números são grandes e separadas,
  * para a leitura automática.

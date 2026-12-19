@@ -13,7 +13,7 @@ import { loadBooksForColportage, loadMyOperations, loadMyWorkSessions, myPhoto, 
 import { lerFila } from '@/lib/trabalhoColportor';
 import { kz } from '@/lib/colporteurCommission';
 import { LEDGER_KINDS, REPORT_STATUSES, ledgerWithBalance, recentWeeks, weekLabel } from '@/lib/colporteurReports';
-import { documentHtml, openPrint, statementHtml } from '@/lib/colporteurPrint';
+import { documentHtml, openPrint, relatorioDoMesHtml, statementHtml } from '@/lib/colporteurPrint';
 import { referralLink } from '@/lib/colporteurReferral';
 import { DEFAULT_COLPORTEUR_VIEW, resolveColporteurView } from '@/lib/siteAreas';
 import { getDeliveryStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils';
@@ -388,7 +388,15 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
             ))}
           </div>
           <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">Este ano, nos relatórios validados pela livraria.</p>
-          <RelatoriosPorMes reports={ops.reports} onAbrir={(semana) => irPara('relatorio', semana)} />
+          <RelatoriosPorMes
+            reports={ops.reports} onAbrir={(semana) => irPara('relatorio', semana)}
+            onImprimir={(mes) => {
+              const estados = Object.fromEntries(Object.entries(REPORT_STATUSES).map(([k, v]) => [k, v.label]));
+              if (!openPrint(relatorioDoMesHtml({ colporteur: me, mes, livros: books, estados }))) {
+                toast({ title: 'O telemóvel bloqueou a janela', description: 'Permita as janelas deste site para imprimir.', variant: 'destructive' });
+              }
+            }}
+          />
         </TabsContent>
 
         <TabsContent value="site" className="mt-0 rounded-2xl border border-border bg-card p-4">
