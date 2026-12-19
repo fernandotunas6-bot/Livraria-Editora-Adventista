@@ -2,7 +2,10 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { diasParaAcabar, estadoDaCampanha, horaDaMensagem, mensagensPorDia, progressoDoGrupo, ranking, totalNaoLidas } from './colportagemComunidade';
+import {
+  MENSAGENS_RAPIDAS, diasParaAcabar, estadoDaCampanha, estadoDaMensagem, horaDaMensagem, mensagensPorDia, primeiraNova, progressoDoGrupo, ranking,
+  resumoDaMensagem, totalNaoLidas,
+} from './colportagemComunidade';
 
 describe('as campanhas', () => {
   const c = { inicio: '2026-11-01', fim: '2027-01-31', activa: true };
@@ -57,5 +60,29 @@ describe('as mensagens', () => {
   it('a hora e o total por ler', () => {
     expect(horaDaMensagem('2026-12-02T13:05:00Z')).toBe('14:05');
     expect(totalNaoLidas([{ nao_lidas: 2 }, { nao_lidas: 0 }, {}])).toBe(2);
+  });
+});
+
+describe('as conversas completas', () => {
+  it('✓ enviada, ✓✓ vista; num grupo diz por quantos', () => {
+    expect(estadoDaMensagem({ minha: true, vistas: 0 })).toEqual({ estado: 'enviada', texto: 'Enviada' });
+    expect(estadoDaMensagem({ minha: true, vistas: 1 }, 'directa')).toEqual({ estado: 'vista', texto: 'Vista' });
+    expect(estadoDaMensagem({ minha: true, vistas: 1 }, 'grupo').texto).toBe('Vista por 1 pessoa');
+    expect(estadoDaMensagem({ minha: true, vistas: '3' }, 'grupo').texto).toBe('Vista por 3 pessoas');
+    expect(estadoDaMensagem({ minha: false, vistas: null })).toEqual({ estado: '', texto: '' });
+  });
+  it('a linha «Mensagens novas» fica antes da primeira nova dos outros', () => {
+    expect(primeiraNova([{ id: 1, minha: true, nova: false }, { id: 2, nova: true }, { id: 3, nova: true }])).toBe(2);
+    expect(primeiraNova([{ id: 1, nova: false }])).toBeNull();
+    expect(primeiraNova(null)).toBeNull();
+  });
+  it('o resumo de uma mensagem só com a fotografia', () => {
+    expect(resumoDaMensagem({ corpo: '', anexo: { caminho: 'x' } })).toBe('Fotografia');
+    expect(resumoDaMensagem({ corpo: '  Olá ', anexo: null })).toBe('Olá');
+  });
+  it('as mensagens rápidas do colportor e da equipa são diferentes', () => {
+    expect(MENSAGENS_RAPIDAS.colportor).toContain('Preciso de mais livros.');
+    expect(MENSAGENS_RAPIDAS.equipa).toContain('Recebido, obrigado.');
+    expect(MENSAGENS_RAPIDAS.colportor.some((f) => MENSAGENS_RAPIDAS.equipa.includes(f))).toBe(false);
   });
 });

@@ -7,6 +7,7 @@
  */
 import { supabase } from '@/lib/supabaseClient';
 import { colporteurError } from '@/lib/colporteurApi';
+import { nomeDaFotografia, reduzirImagemComMedidas } from '@/lib/fotografia';
 
 async function rpc(fn, args) {
   const { data, error } = await supabase.rpc(fn, args);
@@ -22,7 +23,78 @@ export const membroDoGrupo = (grupoId, colporteurId, juntar = true) =>
 export const carregarColegas = () => rpc('colportagem_colegas');
 export const carregarConversas = () => rpc('colportagem_conversas_minhas');
 export const lerMensagens = (conversaId, antes = null) => rpc('colportagem_mensagens_ler', { p_conversa: conversaId, p_antes: antes, p_limite: 60 });
-export const enviarMensagem = (conversaId, corpo) => rpc('colportagem_enviar', { p_conversa: conversaId, p_corpo: corpo });
+/**
+ * Envia uma mensagem; `respondeA` (o id da mensagem citada) e `anexo` ({ caminho, largura, altura } da fotografia já
+ * carregada) só vão quando existem.
+ */
+export const enviarMensagem = (conversaId, corpo, { respondeA = null, anexo = null } = {}) => rpc('colportagem_enviar', {
+  p_conversa: conversaId,
+  p_corpo: corpo || '',
+  ...(respondeA ? { p_responde_a: respondeA } : {}),
+  ...(anexo ? { p_anexo: anexo } : {}),
+});
+/** Procura o texto nas minhas conversas (ou só numa): as últimas 40 mensagens que o têm. */
+export const procurarMensagens = (texto, conversaId = null) => rpc('colportagem_procurar', { p_texto: texto, p_conversa: conversaId });
+
+/**
+ * Carrega uma fotografia para a conversa: reduzida no telemóvel (lado maior 1600 px, ~200 a 400 KB) e enviada para o
+ * balde privado, na pasta da conversa e da conta. Devolve { caminho, largura, altura, blob }.
+ */
+export async function carregarFotografiaDaConversa(conversaId, contaId, ficheiro) {
+  const { blob, largura, altura } = await reduzirImagemComMedidas(ficheiro, { maxLado: 1600, qualidade: 0.82 });
+  const caminho = `conversas/${conversaId}/${contaId}/${nomeDaFotografia()}`;
+  const { error } = await supabase.storage.from('colportagem').upload(caminho, blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) {
+    throw new Error(/row-level security|not authorized|unauthorized|403/i.test(error.message || '')
+      ? 'Sem permissão para enviar fotografias nesta conversa.'
+      : 'Não foi possível enviar a fotografia. Verifique a ligação e tente outra vez.');
+  }
+  return { caminho, largura, altura, blob };
+}
+
+/** O endereço temporário (1 hora) de uma fotografia de uma conversa. */
+export async function assinarFotografia(caminho) {
+  const { data, error } = await supabase.storage.from('colportagem').createSignedUrl(caminho, 3600);
+  return error ? null : data?.signedUrl || null;
+}
+
+/** As mensagens rápidas: as do colportor e as da equipa. */
+export const MENSAGENS_RAPIDAS = {
+  colportor: [
+    'Preciso de mais livros.',
+    'Já depositei o dinheiro. Envio o talão.',
+    'Enviei o relatório da semana.',
+    'Estou no terreno, respondo mais tarde.',
+    'Pode ligar-me, por favor?',
+    'Obrigado!',
+  ],
+  equipa: [
+    'Recebido, obrigado.',
+    'O seu relatório foi validado.',
+    'Envie a fotografia do talão, por favor.',
+    'Passe na loja para levantar os livros.',
+    'Ligamos-lhe hoje.',
+    'Bom trabalho, continue assim!',
+  ],
+};
+
+/** O id da primeira mensagem nova (a linha «Mensagens novas» fica antes dela), ou null. */
+export const primeiraNova = (mensagens) => (mensagens || []).find((m) => m.nova && !m.minha)?.id ?? null;
+
+/**
+ * O estado de uma mensagem minha: 'vista' (✓✓) quando alguém do outro lado a leu, senão 'enviada' (✓). Nas dos outros,
+ * ''. Num grupo, o texto diz por quantos foi vista.
+ */
+export function estadoDaMensagem(m, tipo = 'directa') {
+  if (!m?.minha) return { estado: '', texto: '' };
+  const n = Number(m.vistas) || 0;
+  if (n === 0) return { estado: 'enviada', texto: 'Enviada' };
+  if (tipo === 'grupo') return { estado: 'vista', texto: n === 1 ? 'Vista por 1 pessoa' : `Vista por ${n} pessoas` };
+  return { estado: 'vista', texto: 'Vista' };
+}
+
+/** O texto curto de uma mensagem citada ou da última da lista: «Fotografia» quando só tem a fotografia. */
+export const resumoDaMensagem = (m) => (String(m?.corpo || '').trim() || (m?.anexo ? 'Fotografia' : ''));
 export const conversaComEquipa = (colporteurId = null) => rpc('colportagem_conversa_equipa', { p_colporteur: colporteurId });
 export const conversaDirecta = (outroId) => rpc('colportagem_conversa_directa', { p_outro: outroId });
 
