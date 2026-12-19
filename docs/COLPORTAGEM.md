@@ -128,6 +128,51 @@ Há três tipos de guia, cada uma numerada (`GUI-000001`) e imprimível, com esp
 - Produtos com tamanhos ou variantes (t-shirts, uniformes) não entram em guias.
 - **Limite em consignação:** se o saldo do colportor passar o limite (na ficha dele, ou o das Definições), a entrega é recusada. Com 0 não há limite.
 - Cada movimento fica também no histórico de stock da loja, com o número da guia.
+- **O colportor é avisado na hora** (19/12): cada guia gera um aviso na área dele e na app (o sino, em tempo real, e
+  o push/WhatsApp do canal da colportagem). «Guia GUI-000012: 15 livros à consignação», com o valor e a loja, abre os
+  Livros; a devolução e a compra abrem os Levantamentos. A guia automática de uma entrega feita não avisa (o aviso da
+  entrega já disse tudo). Um erro no aviso nunca desfaz a guia.
+
+### Guias emitidas no KanGest (19/12)
+
+A loja emite a guia no KanGest: **Livraria → Loja online → Colportores**, com a conta do site de quem está ao balcão
+(precisa da permissão «Colportagem» no site e, no KanGest, de «Saídas de stock» ou «Entradas de stock»).
+
+1. Escolhe o colportor (os da loja primeiro, com o que têm em mão e o saldo; os parados só aparecem se ainda têm livros
+   para devolver).
+2. Escolhe o tipo: consignação, devolução ou compra.
+3. Junta os livros pelo código de barras ou pela pesquisa (na devolução, diz quantos de cada livro que o colportor tem).
+4. «Emitir a guia»: a guia sai no site (o mesmo stock, conta, limite e aviso do painel) e no KanGest sai o documento de
+   stock — **SS** (Saída de Stock) na consignação e na compra, **ES** (Entrada de Stock) na devolução —, com o número da
+   guia na referência e nas observações. O stock da loja acompanha, e a sincronização leva-o ao site.
+
+- Os livros vão pela **referência do KanGest** (`stock_books.kigest_ref`): um artigo que o site não conhece é recusado,
+  e nada sai.
+- Na saída, o KanGest confirma a existência na loja **antes** de ir ao site. Se o site recusar (stock, limite, colportor
+  parado, sem permissão), nada sai em lado nenhum.
+- Se a guia sair no site e o documento de stock falhar, o KanGest diz qual guia é e pede para emitir o documento à mão
+  (a guia não se desfaz).
+- A guia fica na loja do KanGest (o nome que o site mandou ao emparelhar); sem ela, na loja do colportor.
+- Funções do site: `colporteur_guias_kangest_lista`, `colporteur_em_mao_kangest` e
+  `colporteur_issue_document_kangest` (migração 20261219110000). No KanGest: `loja.conta.colportores`,
+  `loja.conta.colportor.em_mao` e `loja.conta.colportor.guia` (`src-tauri/src/sinc/pessoa.rs`); o ecrã é
+  `src/components/GuiasColportor.tsx`. A ligação `/admin?tab=colportagem&vista=guias` do site abre este ecrã no KanGest.
+
+### Relatórios de levantamento por colportor (19/12)
+
+**Colportagem → Levantamentos** no painel e **Levantamentos** na área do colportor (no «Mais» da app). Por período
+(este mês, o mês passado, 30 ou 90 dias, este ano; até 400 dias):
+
+- **Livros levantados**: cada livro, quanto levantou, vendeu, devolveu, comprou e tem em mão, com o valor;
+- **Dinheiro**: o saldo no início e no fim, o entregue, o pago ao colportor, as comissões, os portes, o levantado e o
+  devolvido, com cada movimento da conta;
+- **Encomendas levantadas** na loja para entregar (entregas por colportor com a recolha na loja);
+- as **guias** do período, com a loja.
+
+O painel mostra o resumo de todos os colportores (filtro por loja, totais) e abre o de cada um. Os dois imprimem (com as
+assinaturas) e descarregam em Excel (CSV). Na área do colportor actualiza-se sozinho quando chega um aviso.
+Funções: `colporteur_levantamentos(p_colporteur, p_desde, p_ate)` (a equipa, ou o próprio colportor sem id) e
+`colporteur_levantamentos_resumo(p_desde, p_ate, p_store)` (só a equipa); migração 20261219100000.
 
 ### Relatório semanal
 
@@ -290,6 +335,9 @@ O painel abre no Resumo, ou nas Candidaturas quando há alguma por decidir.
 - **Avisos à equipa:** uma candidatura nova e cada relatório enviado geram um aviso no sino do painel para os administradores e para os gestores com a permissão "Colportagem". Saem também por email, WhatsApp ou push, conforme a equipa de cada pessoa em "Equipas e alertas". Abrir o aviso leva ao separador Colportagem.
 - **Rodapé do site:** "Ser colportor", na coluna "Comprar", leva à candidatura.
 - **Perfil:** quem é colportor vê o atalho "Área do colportor" no seu perfil.
+- **Avisos ao colportor (19/12):** as guias (de cada tipo) e o relatório validado ou devolvido. O devolvido traz a
+  razão e abre a semana certa no Relatório (`/colportor?tab=relatorio&semana=AAAA-MM-DD`). A área do colportor
+  recarrega-se quando chega um aviso (o sinal `avisos` do canal da conta).
 
 ## 5. Entregas por colportor
 

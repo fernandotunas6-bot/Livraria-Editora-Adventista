@@ -2,7 +2,10 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { RAZOES_DA_PORTA, abreSemSessao, esquecerPorta, lembrarPorta, portaLembrada, veredictoDaPorta } from './portaDaApp';
+import {
+  CONTA_DO_COLPORTOR, RAZOES_DA_PORTA, abreNoModoColportor, abreSemSessao, destinoNoModoColportor, esquecerPorta, lembrarModo,
+  lembrarPorta, modoColportor, modoLembrado, portaLembrada, veredictoDaPorta,
+} from './portaDaApp';
 
 const armazem = () => {
   const m = new Map();
@@ -51,5 +54,48 @@ describe('a porta lembrada', () => {
     expect(portaLembrada('u1', Date.now(), partido)).toBe(false);
     expect(() => lembrarPorta('u1', Date.now(), partido)).not.toThrow();
     expect(() => esquecerPorta(partido)).not.toThrow();
+  });
+});
+
+describe('o modo colportor', () => {
+  it('só na app, com sessão, para o colportor activo fora da equipa', () => {
+    const activo = { status: 'activo' };
+    expect(modoColportor({ nativa: true, userId: 'u1', role: 'customer', ficha: activo })).toBe(true);
+    expect(modoColportor({ nativa: false, userId: 'u1', role: 'customer', ficha: activo })).toBe(false);
+    expect(modoColportor({ nativa: true, userId: null, role: 'customer', ficha: activo })).toBe(false);
+    expect(modoColportor({ nativa: true, userId: 'u1', role: 'admin', ficha: activo })).toBe(false);
+    expect(modoColportor({ nativa: true, userId: 'u1', role: 'manager', ficha: activo })).toBe(false);
+    expect(modoColportor({ nativa: true, userId: 'u1', role: 'customer', ficha: { status: 'suspenso' } })).toBe(false);
+    expect(modoColportor()).toBe(false);
+  });
+
+  it('sem rede (ficha null) ou enquanto não se sabe, vale o que o aparelho lembra', () => {
+    expect(modoColportor({ nativa: true, userId: 'u1', ficha: null, lembrado: true })).toBe(true);
+    expect(modoColportor({ nativa: true, userId: 'u1', ficha: undefined, lembrado: false })).toBe(false);
+    // A ficha manda sobre o que estava lembrado.
+    expect(modoColportor({ nativa: true, userId: 'u1', ficha: { status: 'inactivo' }, lembrado: true })).toBe(false);
+  });
+
+  it('lembra-se por conta, e esquece-se', () => {
+    const a = armazem();
+    expect(modoLembrado('u1', a)).toBe(false);
+    lembrarModo('u1', true, a);
+    expect(modoLembrado('u1', a)).toBe(true);
+    expect(modoLembrado('u2', a)).toBe(false);
+    lembrarModo('u1', false, a);
+    expect(modoLembrado('u1', a)).toBe(false);
+    expect(modoLembrado(null, a)).toBe(false);
+  });
+
+  it('abre a área, a conta e as páginas sem sessão; o resto leva ao Início da área', () => {
+    for (const c of ['/colportor', '/colportor?tab=entregas', '/profile', '/perfil', '/login', '/termos', '/colportor/verificar/CPT-0001']) {
+      expect(abreNoModoColportor(c.split('?')[0]), c).toBe(true);
+      expect(destinoNoModoColportor(c.split('?')[0]), c).toBeNull();
+    }
+    for (const c of ['/', '/shop', '/product/1', '/comunidade', '/admin', '/colportores', '/profiles']) {
+      expect(abreNoModoColportor(c), c).toBe(false);
+      expect(destinoNoModoColportor(c), c).toBe('/colportor');
+    }
+    expect(CONTA_DO_COLPORTOR[0]).toBe('notifications');
   });
 });

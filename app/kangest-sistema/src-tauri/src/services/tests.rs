@@ -9524,3 +9524,79 @@ async fn sinc_o_pedido_cabe_no_que_o_site_aceita() {
     st.pool.close().await;
     let _ = std::fs::remove_dir_all(&pasta);
 }
+
+/// As guias do colportor emitidas na loja (sinc/pessoa.rs, `colportor_guia`): tudo o que se confirma antes de ir ao site
+/// (a permissão de stock, o tipo, o colportor, as linhas e a existência na loja) e, sem a sessão do site, nada sai.
+#[tokio::test]
+async fn guias_do_colportor_antes_do_site() {
+    let pasta = std::env::temp_dir().join(format!("kangest-guias-colportor-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&pasta);
+    std::fs::create_dir_all(&pasta).unwrap();
+    let pool = db::abrir(&pasta.join("kigest.db")).await.expect("abrir base");
+    let mut st = AppState::new(pool);
+    st.pasta_dados = pasta.clone();
+    st.pasta_exportacao = pasta.clone();
+    st.carregar_posto(1).await.expect("posto 1");
+    rpc(
+        &st,
+        "setup.inicializar",
+        json!({ "empresa": { "nome": "Livraria Teste, Lda", "nif": "5000000000" }, "admin": { "nome": "Admin", "login": "admin", "senha": "1234" } }),
+    )
+    .await;
+    rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
+    // um operador sem permissões de stock (criado antes da ligação: ligado ao site, as contas vêm do site)
+    rpc(&st, "perfis.guardar", json!({ "descricao": "Vitrine", "nivel": 1, "permissoes": ["vendas.fatura_recibo"] })).await;
+    rpc(&st, "utilizadores.guardar", json!({ "nome": "Balcão", "login": "balcao", "perfil": "VITRINE", "senha": "balcao123", "mudar_senha": false })).await;
+    sqlx::query(
+        "INSERT INTO sinc_ligacao (id, url, posto_id, chave_assinatura, centro_kid, centro_chave, emparelhado_em, auth_url, auth_apikey, loja)
+         VALUES (1, 'http://127.0.0.1:9/functions/v1/app', '00000000-0000-4000-8000-000000000001', ?, '1', ?, '2026-12-19T10:00:00',
+                 'http://127.0.0.1:9', 'chave-publica', 'Livraria Adventista — Huambo')",
+    )
+    .bind(B64.encode([0x11u8; 32]))
+    .bind(B64.encode([0x80u8; 32]))
+    .execute(&st.pool)
+    .await
+    .unwrap();
+    let livro = rpc(&st, "artigos.guardar", json!({ "descricao": "O Grande Conflito", "taxa_iva_id": 1, "preco1": 500000 })).await["id"].as_i64().unwrap();
+    let servico = rpc(&st, "artigos.guardar", json!({ "descricao": "Portes", "tipo": "S", "taxa_iva_id": 1, "preco1": 100000 })).await["id"].as_i64().unwrap();
+    rpc(&st, "documentos.emitir", json!({ "tipo": "ES", "linhas": [{ "artigo_id": livro, "quantidade": 5, "preco_unitario": 300000 }] })).await;
+    let colportor = "3f2b8c1e-5d4a-4e6b-9c7d-1a2b3c4d5e6f";
+    let guia = |tipo: &str, linhas: Value| json!({ "colportor": colportor, "tipo": tipo, "linhas": linhas, "codigo": "CPT-0007", "nome": "Ana" });
+
+    // sem a sessão do site: a lista diz porquê, sem erro
+    let lista = rpc(&st, "loja.conta.colportores", Value::Null).await;
+    assert_eq!(lista["sem_sessao"], true, "{lista}");
+    assert!(lista["erro"].as_str().unwrap().contains("Entre com a sua conta do site"), "{lista}");
+    assert_eq!(rpc(&st, "loja.conta.colportor.em_mao", json!({ "colportor": colportor })).await["sem_sessao"], true);
+    assert!(rpc_err(&st, "loja.conta.colportor.em_mao", json!({ "colportor": "x" })).await.contains("Colportor inválido"));
+
+    // o que se confirma antes de ir ao site
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("venda", json!([{ "artigo_id": livro, "quantidade": 1 }]))).await.contains("Tipo de guia inválido"));
+    let mut sem_colportor = guia("entrega", json!([{ "artigo_id": livro, "quantidade": 1 }]));
+    sem_colportor["colportor"] = json!("");
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", sem_colportor).await.contains("Escolha o colportor"));
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("entrega", json!([]))).await.contains("não tem livros"));
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("entrega", json!([{ "artigo_id": livro, "quantidade": 1.5 }]))).await.contains("inteiros"));
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("entrega", json!([{ "artigo_id": livro, "quantidade": 1 }, { "artigo_id": livro, "quantidade": 2 }])))
+        .await
+        .contains("duas vezes"));
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("entrega", json!([{ "artigo_id": servico, "quantidade": 1 }]))).await.contains("não é um artigo de stock"));
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("entrega", json!([{ "artigo_id": 99999, "quantidade": 1 }]))).await.contains("já não existe"));
+    let e = rpc_err(&st, "loja.conta.colportor.guia", guia("entrega", json!([{ "artigo_id": livro, "quantidade": 6 }]))).await;
+    assert!(e.contains("Stock insuficiente") && e.contains("existência 5"), "{e}");
+    // a devolução não olha à existência (os livros voltam)
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("devolucao", json!([{ "artigo_id": livro, "quantidade": 50 }]))).await.contains("Entre com a sua conta do site"));
+    // tudo certo, mas sem a sessão do site nada sai: nem a guia, nem o documento de stock
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("entrega", json!([{ "artigo_id": livro, "quantidade": 5 }]))).await.contains("Entre com a sua conta do site"));
+    let ss: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM documentos WHERE tipo_codigo IN ('SS', 'ES') AND observacoes LIKE 'Guia %'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!(ss, 0);
+    assert_eq!(stock(&st, livro).await, 5.0);
+
+    // quem não mexe no stock não emite guias (a permissão confere-se antes do site)
+    rpc(&st, "auth.logout", json!({})).await;
+    rpc(&st, "auth.login", json!({ "login": "balcao", "senha": "balcao123" })).await;
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("entrega", json!([{ "artigo_id": livro, "quantidade": 1 }]))).await.contains("Sem permissão"));
+    assert!(rpc_err(&st, "loja.conta.colportor.guia", guia("devolucao", json!([{ "artigo_id": livro, "quantidade": 1 }]))).await.contains("Sem permissão"));
+
+    let _ = std::fs::remove_dir_all(&pasta);
+}

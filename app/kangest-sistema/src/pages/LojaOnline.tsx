@@ -11,13 +11,14 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
-import { CheckCircle2, CloudOff, Copy, ExternalLink, Eye, EyeOff, KeyRound, Link2, Package, Pencil, Plus, Search, ShoppingBag, Store, Trash2, UserRound, Users, Wallet, Church } from "lucide-react";
+import { BookOpen, CheckCircle2, CloudOff, Copy, ExternalLink, Eye, EyeOff, KeyRound, Link2, Package, Pencil, Plus, Search, ShoppingBag, Store, Trash2, UserRound, Users, Wallet, Church } from "lucide-react";
 import { call, NA_APP } from "@/lib/api";
 import { kz } from "@/lib/format";
 import { abrirNoSite } from "@/lib/site";
 import { useSession } from "@/store/session";
 import { Badge, Button, Card, Carregando, Empty, Field, Input, LinhasCarregando, Modal, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
 import { CapasDoSite, DadosDosLivros, FamiliasEGeneros, FotosParaOSite, PromocoesParaOSite } from "@/components/CapasDoSite";
+import GuiasColportor from "@/components/GuiasColportor";
 
 type Tom = "neutral" | "brand" | "ok" | "danger" | "accent";
 
@@ -104,7 +105,7 @@ function Contador({ rotulo, n, activo, onClick, tom }: { rotulo: string; n: numb
   );
 }
 
-const ABAS = ["encomendas", "produtos", "clientes", "igrejas", "pagamentos"] as const;
+const ABAS = ["encomendas", "produtos", "colportores", "clientes", "igrejas", "pagamentos"] as const;
 type Aba = (typeof ABAS)[number];
 const abaDoEndereco = (v: string | null): Aba => (ABAS as readonly string[]).includes(v ?? "") ? (v as Aba) : "encomendas";
 
@@ -191,6 +192,7 @@ export default function LojaOnline() {
                 [
                   ["encomendas", "Encomendas", ShoppingBag],
                   ["produtos", "Produtos", Package],
+                  ["colportores", "Colportores", BookOpen],
                   ["clientes", "Clientes", Users],
                   ["igrejas", "Igrejas", Church],
                   ["pagamentos", "Pagamentos", Wallet],
@@ -212,6 +214,7 @@ export default function LojaOnline() {
           <ContaSite />
           {aba === "encomendas" && <Encomendas e={e} site={site} />}
           {aba === "produtos" && <Produtos e={e} site={site} />}
+          {aba === "colportores" && <GuiasColportor />}
           {aba === "clientes" && <Clientes onVerEncomendas={() => setAba("encomendas")} />}
           {aba === "igrejas" && <Igrejas />}
           {aba === "pagamentos" && <Pagamentos site={site} />}

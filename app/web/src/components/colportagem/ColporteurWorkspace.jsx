@@ -2,11 +2,13 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, ClipboardList, Globe, Home, IdCard, Loader2, MessagesSquare, Printer, Scale, Send, Timer, Truck, Users } from 'lucide-react';
+import { BookOpen, ClipboardList, Globe, Home, IdCard, Loader2, MessagesSquare, PackageOpen, Printer, Scale, Send, Timer, Truck, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
+import { accountTopic, subscribeSignal } from '@/lib/realtimeSignals';
 import { loadBooksForColportage, loadMyOperations, loadMyWorkSessions, myPhoto, saveReport, setMyPhoto } from '@/lib/colporteurApi';
 import { lerFila } from '@/lib/trabalhoColportor';
 import { kz } from '@/lib/colporteurCommission';
@@ -27,6 +29,7 @@ import TrabalhoDoColportor from './TrabalhoDoColportor';
 import RelatorioEmPapel from './RelatorioEmPapel';
 import GruposDoColportor from './GruposDoColportor';
 import ConversasColportagem from './ConversasColportagem';
+import Levantamentos from './Levantamentos';
 import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
 
 const DRAFT_KEY = (id) => `livraria_colportor_rascunho_${id}`;
@@ -88,6 +91,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
     if (value === DEFAULT_COLPORTEUR_VIEW) next.delete('tab');
     else next.set('tab', value);
     if (value !== 'conversas') next.delete('conversa');
+    if (value !== 'relatorio') next.delete('semana');
     return next;
   });
   // A conversa aberta fica no endereço (/colportor?tab=conversas&conversa=…): os avisos das mensagens abrem-na.
@@ -138,9 +142,24 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
     }
   }, []);
 
+  // Uma guia nova ou um relatório validado chegam como aviso no canal da conta: os livros em mão, a conta e os relatórios
+  // actualizam-se na hora, sem recarregar a página.
+  const contaId = useAuth()?.user?.id;
+  useEffect(() => {
+    if (!contaId) return undefined;
+    return subscribeSignal(accountTopic(contaId), 'avisos', () => { load(); });
+  }, [contaId, load]);
+  // O aviso de um relatório devolvido abre /colportor?tab=relatorio&semana=AAAA-MM-DD: abre essa semana.
+  const semanaPedida = /^\d{4}-\d{2}-\d{2}$/.test(params.get('semana') || '') ? params.get('semana') : '';
+
   useEffect(() => {
     load().then((o) => {
       if (!o) return;
+      if (semanaPedida) {
+        const pedida = o.reports.find((r) => r.week_start === semanaPedida);
+        setForm(pedida ? reportToForm(pedida) : { ...EMPTY_REPORT, week_start: semanaPedida });
+        return;
+      }
       const local = readDraft(me.id);
       const status = (w) => o.reports.find((r) => r.week_start === w)?.status;
       if (local?.week_start && !['enviado', 'validado'].includes(status(local.week_start))) {
@@ -151,7 +170,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
       const existing = o.reports.find((r) => r.week_start === target);
       setForm(existing ? reportToForm(existing) : { ...EMPTY_REPORT, week_start: target });
     });
-  }, [load, me.id, weeks]);
+  }, [load, me.id, weeks, semanaPedida]);
 
   const change = (v) => {
     // Mudar de semana carrega o que já existe dessa semana.
@@ -221,6 +240,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
           <TabsTrigger value="entregas" className={separador}><Truck className="mr-1.5 h-4 w-4" />Entregas</TabsTrigger>
           <TabsTrigger value="livros" className={separador}><BookOpen className="mr-1.5 h-4 w-4" />Livros ({livrosNaMao})</TabsTrigger>
           <TabsTrigger value="historico" className={separador}><ClipboardList className="mr-1.5 h-4 w-4" />Relatórios</TabsTrigger>
+          <TabsTrigger value="levantamentos" className={separador}><PackageOpen className="mr-1.5 h-4 w-4" />Levantamentos</TabsTrigger>
           <TabsTrigger value="site" className={separador}><Globe className="mr-1.5 h-4 w-4" />No site ({siteSales.length})</TabsTrigger>
           <TabsTrigger value="conta" className={separador}><Scale className="mr-1.5 h-4 w-4" />Conta</TabsTrigger>
           <TabsTrigger value="perfil" className={separador}><IdCard className="mr-1.5 h-4 w-4" />Perfil</TabsTrigger>
@@ -351,6 +371,10 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
               ))}
             </ul>
           )}
+        </TabsContent>
+
+        <TabsContent value="levantamentos" className="mt-0">
+          <Levantamentos titulo="Os meus levantamentos" />
         </TabsContent>
 
         <TabsContent value="conta" className="mt-0 rounded-2xl border border-border bg-card p-4">

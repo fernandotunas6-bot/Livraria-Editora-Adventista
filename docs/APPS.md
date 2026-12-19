@@ -82,7 +82,17 @@ nada disto acontece e nenhum código do app é descarregado.
   colportor»). Um colportor activo começa no **Trabalho** do dia (`/colportor`) em vez da loja: uma vez por
   arranque, só a partir da página inicial, e pode desligá-lo no Trabalho («Abrir a aplicação aqui»).
   - A área tem Trabalho (horas, sem Internet), Relatório (à mão, «Usar o que contei» ou a folha fotografada),
-    Grupos, Conversas, Entregas, Livros, Relatórios, No site e Conta (`components/colportagem/AppDoColportor.jsx`).
+    Grupos, Conversas, Entregas, Livros, Levantamentos, Relatórios, No site e Conta (`components/colportagem/AppDoColportor.jsx`).
+- **O modo colportor** (pedido do dono a 19/12: a app só com o que o colportor usa todos os dias). O colportor activo que
+  não é da equipa usa só a sua área (`hooks/useModoColportor.js`, `lib/portaDaApp.js`):
+  - abre sempre no Início da área, com o **cabeçalho da app** (o logótipo, a vista aberta, o sino dos avisos em tempo
+    real e a conta) em vez do da loja (`components/colportagem/CabecalhoDaApp.jsx`);
+  - sem loja: sem carrinho, pesquisa, assistente, publicidade, rodapé nem a barra de baixo da loja. Uma página da loja
+    (um aviso antigo, uma ligação partilhada) leva ao Início da área (`GuardaDoModoColportor.jsx`);
+  - a conta (`/profile`) fica com os Avisos, os Dados pessoais e a Segurança, com a seta para voltar à área;
+  - sem rede, vale o que o aparelho lembra (o colportor trabalha sem Internet);
+  - a equipa (administradores e gestores) continua a ver tudo, também quando é colportor.
+  - A app nativa passou a 1.1.0 (o ecrã sem ligação fala do Trabalho guardado no telemóvel).
 
 ## Actualizar sem instalar de novo
 

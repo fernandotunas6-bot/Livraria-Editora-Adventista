@@ -21,6 +21,7 @@ import {
   MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageCheck, PackageSearch, Palette, PanelTop, Percent, Phone, Plug, ReceiptText,
   Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Star, Store, TrendingUp, Truck, UserCheck,
   UserCog, UserPlus, UserRound, Users, UsersRound, Wallet,
+  PackageOpen,
 } from 'lucide-react';
 
 export const DEFAULT_SECTION = 'inicio';
@@ -288,6 +289,7 @@ export const ADMIN_SECTIONS = {
       { id: 'conversas', label: 'Conversas', icon: MessagesSquare, keywords: 'mensagens chat colportor equipa grupo', description: 'O que os colportores escrevem à equipa, e as conversas dos grupos.' },
       { id: 'entregas', label: 'Entregas', icon: Bike, keywords: 'domicilio ofertas preparar levantar loja', description: 'As entregas ao domicílio com colportores: o que preparar na loja, as ofertas à espera e quanto cada um fez e ganhou.', allowed: (p) => p.colporteurs },
       { id: 'guias', label: 'Guias e stock', icon: Truck, keywords: 'consignacao entrega devolucao compra', description: 'Guias de entrega, devolução e compra, com o stock da loja e o do colportor.', allowed: (p) => p.colporteurs },
+      { id: 'levantamentos', label: 'Levantamentos', icon: PackageOpen, keywords: 'levantamento livros levantados vendidos devolvidos em mao dinheiro entregue encomendas loja relatorio colportor', description: 'Por colportor: os livros que levantou, vendeu, devolveu e tem em mão, o dinheiro que entregou e as encomendas levantadas na loja, para imprimir ou Excel.', allowed: (p) => p.colporteurs },
       { id: 'contas', label: 'Contas', icon: Scale, keywords: 'conta corrente saldo extracto acertos pagamentos', description: 'O saldo de cada colportor, o extracto, os pagamentos e as correcções.', allowed: (p) => p.colporteurs },
       { id: 'reclassificacao', label: 'Reclassificação', icon: TrendingUp, keywords: 'categoria anual subir', description: 'A sugestão anual de categoria de cada colportor; a equipa aplica uma a uma.', allowed: (p) => p.colporteurs },
       { id: 'avaliacoes', label: 'Avaliações', icon: Star, keywords: 'estrelas clientes comentarios moderar ocultar livros colportor cartao', description: 'Os colportores pela média das avaliações dos clientes, as avaliações recentes (ocultar com motivo) e as avaliações dos livros.', allowed: (p) => p.colporteurs },

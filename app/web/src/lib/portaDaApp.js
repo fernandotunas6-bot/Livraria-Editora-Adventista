@@ -69,3 +69,44 @@ export function lembrarPorta(userId, agora = Date.now(), armazem = globalThis.lo
 export function esquecerPorta(armazem = globalThis.localStorage) {
   try { armazem?.removeItem(CHAVE); } catch { /* sem armazenamento */ }
 }
+
+/*
+ * O modo colportor (pedido do dono, 19/12): na app, o colportor activo que não é da equipa usa só a sua área. Abre no
+ * Início, com o cabeçalho da app em vez do da loja, e não há loja, carrinho, assistente nem publicidade. A conta
+ * (/profile) fica com os avisos, os dados pessoais e a segurança. A equipa continua a ver tudo.
+ */
+
+/** As páginas do modo colportor: a área, a conta e as que abrem sem sessão (entrar, as regras). */
+const DO_COLPORTOR = [/^\/colportor(\/|$)/, /^\/profile(\/|$)/, /^\/perfil(\/|$)/];
+export const abreNoModoColportor = (pathname = '/') => abreSemSessao(pathname) || DO_COLPORTOR.some((re) => re.test(pathname || '/'));
+
+/** Para onde vai quem está no modo colportor e abriu outra página: o Início da sua área. `null` se pode ficar. */
+export const destinoNoModoColportor = (pathname = '/') => (abreNoModoColportor(pathname) ? null : '/colportor');
+
+/** As vistas da conta no modo colportor; abre nos avisos. */
+export const CONTA_DO_COLPORTOR = ['notifications', 'settings', 'security'];
+
+/**
+ * Esta pessoa está no modo colportor? Só na app, com sessão e fora da equipa. `ficha` é a de colporteur_me: `undefined`
+ * enquanto não se sabe e `null` sem rede ou sem ficha. Nesses casos vale o que este aparelho lembra (o colportor trabalha
+ * sem Internet, e a app não pode voltar a mostrar a loja só por falta de rede).
+ */
+export function modoColportor({ nativa = false, userId = null, role = '', ficha, lembrado = false } = {}) {
+  if (!nativa || !userId || role === 'admin' || role === 'manager') return false;
+  if (ficha) return ficha.status === 'activo';
+  return !!lembrado;
+}
+
+const CHAVE_MODO = 'livraria_app_modo_colportor';
+
+export function modoLembrado(userId, armazem = globalThis.localStorage) {
+  if (!userId) return false;
+  try { return armazem?.getItem(CHAVE_MODO) === userId; } catch { return false; }
+}
+
+export function lembrarModo(userId, sim, armazem = globalThis.localStorage) {
+  try {
+    if (sim && userId) armazem?.setItem(CHAVE_MODO, userId);
+    else armazem?.removeItem(CHAVE_MODO);
+  } catch { /* sem armazenamento */ }
+}

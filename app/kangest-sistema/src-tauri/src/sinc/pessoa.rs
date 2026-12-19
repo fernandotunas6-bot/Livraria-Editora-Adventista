@@ -679,12 +679,249 @@ async fn colportor_accao(st: &AppState, i: ColportorIn) -> AppResult<Value> {
     }
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// As guias do colportor emitidas na loja (pedido do dono, 19/12)
+// ---------------------------------------------------------------------------------------------------------------
+
+/// O documento de stock do KanGest para cada tipo de guia do site: os livros saem da loja na consignação e na compra
+/// (SS, «Saída de Stock») e voltam na devolução (ES, «Entrada de Stock»).
+pub fn documento_da_guia(tipo: &str) -> Option<&'static str> {
+    match tipo {
+        "entrega" | "compra" => Some("SS"),
+        "devolucao" => Some("ES"),
+        _ => None,
+    }
+}
+
+/// O nome de cada tipo de guia, para as observações do documento e as mensagens.
+pub fn nome_da_guia(tipo: &str) -> &'static str {
+    match tipo {
+        "entrega" => "consignação",
+        "devolucao" => "devolução",
+        "compra" => "compra",
+        _ => "guia",
+    }
+}
+
+/// A linha de uma guia, como vem do ecrã: o artigo do KanGest e a quantidade (inteira: são livros).
+#[derive(Deserialize, Clone)]
+pub struct LinhaGuiaIn {
+    pub artigo_id: i64,
+    pub quantidade: f64,
+}
+
+/// As linhas antes de sair alguma coisa: pelo menos uma, no máximo 200, quantidades inteiras de 1 a 10 000 e cada artigo
+/// uma vez só (o site recusa o mesmo livro duas vezes).
+pub fn linhas_da_guia_validas(linhas: &[LinhaGuiaIn]) -> Result<(), String> {
+    if linhas.is_empty() {
+        return Err("A guia não tem livros.".into());
+    }
+    if linhas.len() > 200 {
+        return Err("Guia demasiado grande (máximo 200 linhas).".into());
+    }
+    let mut vistos = std::collections::HashSet::new();
+    for l in linhas {
+        if l.quantidade.fract() != 0.0 || l.quantidade < 1.0 || l.quantidade > 10_000.0 {
+            return Err("As quantidades são livros inteiros, de 1 a 10 000.".into());
+        }
+        if !vistos.insert(l.artigo_id) {
+            return Err("O mesmo artigo aparece duas vezes na guia.".into());
+        }
+    }
+    Ok(())
+}
+
+/// As observações do documento de stock: a guia do site, o colportor e o tipo, para se encontrar uma pela outra.
+pub fn observacoes_da_guia(numero: &str, tipo: &str, codigo: &str, nome: &str, notas: &str) -> String {
+    let mut o = format!("Guia {numero} ({}) do colportor {codigo}", nome_da_guia(tipo));
+    if !nome.trim().is_empty() {
+        o.push_str(&format!(" — {}", nome.trim()));
+    }
+    if !notas.trim().is_empty() {
+        o.push_str(&format!(". {}", notas.trim()));
+    }
+    o.chars().take(500).collect()
+}
+
+#[derive(Deserialize)]
+struct GuiaIn {
+    colportor: String,
+    tipo: String,
+    #[serde(default)]
+    linhas: Vec<LinhaGuiaIn>,
+    #[serde(default)]
+    notas: String,
+    /// o código e o nome do colportor, para as observações (vêm da lista)
+    #[serde(default)]
+    codigo: String,
+    #[serde(default)]
+    nome: String,
+}
+
+#[derive(Deserialize)]
+struct EmMaoIn {
+    colportor: String,
+}
+
+/// O token do site da pessoa, ou porquê não há (sem dar erro: o ecrã mostra «entre com a conta do site»).
+async fn token_ou_porque(st: &AppState) -> AppResult<Result<(Auth, String), String>> {
+    let s = st.sessao()?;
+    let a = auth(&st.pool).await?;
+    Ok(match token_valido(&st.pool, &a, s.id).await {
+        Ok(t) => Ok((a, t)),
+        Err(e) => Err(e.texto()),
+    })
+}
+
+/// Uma função do site (`/rest/v1/rpc/…`) com a sessão da pessoa. Só com Internet: uma guia é para agora.
+async fn rpc_do_site(st: &AppState, a: &Auth, token: &str, funcao: &str, corpo: Value) -> AppResult<Value> {
+    let (estado, v) = pedido("POST", format!("{}/rest/v1/rpc/{funcao}", a.url), cabecalhos(&a.apikey, Some(token)), Some(corpo))
+        .await
+        .map_err(|e| AppError::msg(e.texto()))?;
+    match estado {
+        200..=299 => Ok(v),
+        401 => {
+            let s = st.sessao()?;
+            apagar_sessao(&st.pool, s.id).await?;
+            Err(AppError::msg("A sessão do site não vale: entre outra vez."))
+        }
+        _ => Err(AppError::msg(mensagem(&v, estado))),
+    }
+}
+
+/// A loja deste KanGest no site (o nome que o site mandou ao emparelhar), para a guia ficar nela.
+async fn loja_do_posto(pool: &SqlitePool) -> String {
+    sqlx::query_scalar::<_, String>("SELECT loja FROM sinc_ligacao WHERE id = 1").fetch_optional(pool).await.ok().flatten().unwrap_or_default()
+}
+
+/// Os colportores a quem esta loja pode passar uma guia (os dela primeiro), com o que têm em mão e o saldo.
+async fn colportores(st: &AppState) -> AppResult<Value> {
+    super::loja::permitir(st)?;
+    let (a, token) = match token_ou_porque(st).await? {
+        Ok(x) => x,
+        Err(e) => return Ok(json!({ "sem_sessao": true, "erro": e })),
+    };
+    let loja = loja_do_posto(&st.pool).await;
+    rpc_do_site(st, &a, &token, "colporteur_guias_kangest_lista", json!({ "p_loja": loja })).await
+}
+
+/// Os livros que o colportor tem à consignação, com o artigo do KanGest de cada um (pela referência), para a devolução.
+async fn colportor_em_mao(st: &AppState, i: EmMaoIn) -> AppResult<Value> {
+    super::loja::permitir(st)?;
+    if !uuid_valido(i.colportor.trim()) {
+        return Err(AppError::msg("Colportor inválido."));
+    }
+    let (a, token) = match token_ou_porque(st).await? {
+        Ok(x) => x,
+        Err(e) => return Ok(json!({ "sem_sessao": true, "erro": e })),
+    };
+    let mut livros = rpc_do_site(st, &a, &token, "colporteur_em_mao_kangest", json!({ "p_colporteur": i.colportor.trim() })).await?;
+    if let Some(lista) = livros.as_array_mut() {
+        for l in lista.iter_mut() {
+            let referencia = l["referencia"].as_str().unwrap_or_default().to_string();
+            let artigo: Option<(i64, String)> = if referencia.is_empty() {
+                None
+            } else {
+                sqlx::query_as("SELECT id, descricao FROM artigos WHERE referencia = ?").bind(&referencia).fetch_optional(&st.pool).await?
+            };
+            l["artigo_id"] = artigo.as_ref().map(|x| json!(x.0)).unwrap_or(Value::Null);
+            l["descricao"] = artigo.map(|x| json!(x.1)).unwrap_or(Value::Null);
+        }
+    }
+    Ok(json!({ "livros": livros }))
+}
+
+/// A guia do colportor emitida na loja: primeiro no site (o stock à venda, a conta do colportor, o limite e o aviso na
+/// app, tudo como no painel), depois o documento de stock do KanGest (SS na saída, ES na devolução), com o número da
+/// guia nas observações, para o stock da loja acompanhar. Se o site recusar, nada sai. Se o documento de stock falhar
+/// depois de a guia sair no site, devolve a guia com o erro, para se emitir o documento à mão (a guia não se desfaz).
+async fn colportor_guia(st: &AppState, i: GuiaIn) -> AppResult<Value> {
+    super::loja::permitir(st)?;
+    let tipo_doc = documento_da_guia(&i.tipo).ok_or_else(|| AppError::msg("Tipo de guia inválido."))?;
+    // a permissão do documento de stock antes de ir ao site: quem não pode mexer no stock não emite a guia
+    st.exigir_perm(if tipo_doc == "SS" { "stock.saida" } else { "stock.entrada" })?;
+    let colportor = i.colportor.trim();
+    if !uuid_valido(colportor) {
+        return Err(AppError::msg("Escolha o colportor."));
+    }
+    linhas_da_guia_validas(&i.linhas).map_err(AppError::Msg)?;
+
+    // os artigos: activos, de stock (P) e com a referência que o site conhece; na saída, com existência na loja
+    let armazem = st.posto().armazem_id;
+    let politica = crate::services::documentos::politica_sem_stock(&st.pool).await?;
+    let mut para_o_site = Vec::with_capacity(i.linhas.len());
+    for l in &i.linhas {
+        let artigo: Option<(String, String, String, i64, i64)> =
+            sqlx::query_as("SELECT referencia, descricao, tipo, ativo, permite_negativo FROM artigos WHERE id = ?").bind(l.artigo_id).fetch_optional(&st.pool).await?;
+        let Some((referencia, descricao, tipo, ativo, permite_negativo)) = artigo else {
+            return Err(AppError::msg("Um dos artigos da guia já não existe."));
+        };
+        if ativo != 1 || tipo != "P" {
+            return Err(AppError::msg(format!("\"{descricao}\" não é um artigo de stock activo: não entra em guias.")));
+        }
+        if tipo_doc == "SS" {
+            let existencia: f64 = sqlx::query_scalar("SELECT COALESCE((SELECT quantidade FROM stock WHERE artigo_id = ? AND armazem_id = ?), 0.0)")
+                .bind(l.artigo_id)
+                .bind(armazem)
+                .fetch_one(&st.pool)
+                .await?;
+            let pode_negativo = politica == "artigo" && permite_negativo == 1;
+            if existencia + 1e-9 < l.quantidade && !pode_negativo {
+                return Err(AppError::msg(format!(
+                    "Stock insuficiente para \"{descricao}\" nesta loja: existência {existencia}, pedido {}.",
+                    l.quantidade
+                )));
+            }
+        }
+        para_o_site.push(json!({ "referencia": referencia, "qty": l.quantidade as i64 }));
+    }
+
+    let (a, token) = token_ou_porque(st).await?.map_err(AppError::Msg)?;
+    let loja = loja_do_posto(&st.pool).await;
+    let guia = rpc_do_site(
+        st,
+        &a,
+        &token,
+        "colporteur_issue_document_kangest",
+        json!({ "p_colporteur": colportor, "p_kind": i.tipo, "p_lines": para_o_site, "p_notes": i.notas.trim(), "p_loja": loja }),
+    )
+    .await?;
+    let numero = guia["number"].as_str().unwrap_or_default().to_string();
+
+    let linhas: Vec<Value> = i.linhas.iter().map(|l| json!({ "artigo_id": l.artigo_id, "quantidade": l.quantidade })).collect();
+    let pedido_doc = json!({
+        "tipo": tipo_doc,
+        "linhas": linhas,
+        "referencia": numero,
+        "observacoes": observacoes_da_guia(&numero, &i.tipo, &i.codigo, &i.nome, &i.notas),
+    });
+    let documento = match serde_json::from_value(pedido_doc) {
+        Ok(entrada) => crate::services::documentos::emitir(st, entrada).await,
+        Err(e) => Err(AppError::msg(e.to_string())),
+    };
+    let _ = super::sincronizar_ja(st).await;
+    Ok(match documento {
+        Ok(d) => json!({ "guia": guia, "documento": { "id": d["documento"]["id"], "numero": d["documento"]["numero_doc"] } }),
+        Err(e) => json!({
+            "guia": guia,
+            "documento": Value::Null,
+            "erro_documento": format!(
+                "A guia {numero} saiu no site, mas o documento de stock ({tipo_doc}) não: {e}. Emita-o à mão em Stock, com a referência {numero}."
+            ),
+        }),
+    })
+}
+
 /// Despachante dos métodos `loja.conta.*` (loja.rs).
 pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value> {
     match metodo {
         // as entregas por colportor de uma encomenda (ver, passar ao seguinte ou a um escolhido, retirar)
         "colportor" => colportor_estado(st, serde_json::from_value(params)?).await,
         "colportor.accao" => colportor_accao(st, serde_json::from_value(params)?).await,
+        // as guias do colportor emitidas na loja: a lista, o que tem em mão e a guia (no site e no stock da loja)
+        "colportores" => colportores(st).await,
+        "colportor.em_mao" => colportor_em_mao(st, serde_json::from_value(params)?).await,
+        "colportor.guia" => colportor_guia(st, serde_json::from_value(params)?).await,
         "abrir_no_site" => abrir_no_site(st, serde_json::from_value(params)?).await,
         "estado" => conta(st).await,
         "entrar" => entrar(st, serde_json::from_value(params)?).await,
@@ -701,6 +938,28 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn as_guias_do_colportor() {
+        assert_eq!(documento_da_guia("entrega"), Some("SS"));
+        assert_eq!(documento_da_guia("compra"), Some("SS"));
+        assert_eq!(documento_da_guia("devolucao"), Some("ES"));
+        assert_eq!(documento_da_guia("venda"), None);
+        let l = |artigo_id, quantidade| LinhaGuiaIn { artigo_id, quantidade };
+        assert!(linhas_da_guia_validas(&[l(1, 2.0), l(2, 10_000.0)]).is_ok());
+        assert!(linhas_da_guia_validas(&[]).unwrap_err().contains("não tem livros"));
+        assert!(linhas_da_guia_validas(&[l(1, 1.5)]).unwrap_err().contains("inteiros"));
+        assert!(linhas_da_guia_validas(&[l(1, 0.0)]).is_err());
+        assert!(linhas_da_guia_validas(&[l(1, 10_001.0)]).is_err());
+        assert!(linhas_da_guia_validas(&[l(1, 1.0), l(1, 2.0)]).unwrap_err().contains("duas vezes"));
+        assert!(linhas_da_guia_validas(&(0..201).map(|i| l(i, 1.0)).collect::<Vec<_>>()).unwrap_err().contains("200"));
+        assert_eq!(
+            observacoes_da_guia("GUI-000012", "entrega", "CPT-0007", " Ana ", ""),
+            "Guia GUI-000012 (consignação) do colportor CPT-0007 — Ana"
+        );
+        assert_eq!(observacoes_da_guia("GUI-1", "devolucao", "CPT-1", "", "Fim da campanha"), "Guia GUI-1 (devolução) do colportor CPT-1. Fim da campanha");
+        assert_eq!(observacoes_da_guia("GUI-1", "compra", "CPT-1", "", &"x".repeat(900)).chars().count(), 500);
+    }
 
     #[test]
     fn os_ids_das_entregas_e_dos_colportores() {

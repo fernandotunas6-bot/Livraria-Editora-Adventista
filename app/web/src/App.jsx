@@ -19,6 +19,8 @@ import MfaGate from '@/components/MfaGate.jsx';
 import StaffMfaGate from '@/components/StaffMfaGate.jsx';
 import { needsReloadForStaff } from '@/lib/storeCsp';
 import MobileBottomNav from '@/components/MobileBottomNav.jsx';
+import GuardaDoModoColportor from '@/components/colportagem/GuardaDoModoColportor.jsx';
+import { useModoColportor } from '@/hooks/useModoColportor';
 import ReaderActivity from '@/components/ReaderActivity.jsx';
 import { toast } from 'sonner';
 import { AUTH_REDIRECT_ERROR, withoutAuthError } from '@/lib/authRedirectError';
@@ -246,37 +248,40 @@ class ExtrasSemDerrubarAPagina extends React.Component {
 
 function GlobalWidgets() {
   const { pathname } = useLocation();
+  // O modo colportor (hooks/useModoColportor.js): na app, o colportor activo fora da equipa só usa a sua área.
+  const modoColportor = useModoColportor();
   // A porta da app cobre todas as páginas, o painel de gestão incluído.
-  const porta = NO_APP ? <Suspense fallback={null}><PortaDaApp /></Suspense> : null;
+  const porta = NO_APP ? <><Suspense fallback={null}><PortaDaApp /></Suspense><GuardaDoModoColportor activo={modoColportor} /></> : null;
   // O Painel de Gestão (e a TV da sede) ocupa o ecrã todo: sem o assistente, a barra de baixo nem os avisos da app.
   if (EM_GESTAO || pathname.startsWith('/gestao')) {
     return <>{porta}<Suspense fallback={null}><AppUpdateNotice /><AvisoDoRelogio /></Suspense></>;
   }
-  return <>{porta}<GlobalWidgetsDaLoja pathname={pathname} /></>;
+  return <>{porta}<GlobalWidgetsDaLoja pathname={pathname} modoColportor={modoColportor} /></>;
 }
 
-function GlobalWidgetsDaLoja({ pathname }) {
+function GlobalWidgetsDaLoja({ pathname, modoColportor = false }) {
   const { settings } = useSiteSettings();
   // O assistente só entra ao primeiro gesto ou uns segundos depois do load
   // (hooks/useAfterLoad.js): o código dele, o /chat/config e o canal em tempo real competiam
   // com a página pela rede do telemóvel.
   const afterLoad = useAfterLoad();
   // Páginas sem o assistente: escolha do painel (lib/floatingButtons.js).
-  const showAssistant = afterLoad && !isFloatingHidden('chat', pathname, settings);
+  // No modo colportor não há loja: sem o assistente da loja, a publicidade, a barra de baixo da loja nem a leitura.
+  const showAssistant = afterLoad && !modoColportor && !isFloatingHidden('chat', pathname, settings);
 
   return (
     <Suspense fallback={null}>
       <AppUpdateNotice />
       <AvisoDoRelogio />
-      <PwaInstallBanner />
+      {!modoColportor && <PwaInstallBanner />}
       {NO_APP && <NativeAppBridge />}
       {NO_APP && afterLoad && <AppDoColportor />}
       {showAssistant && <LivrariaAssistant />}
       {afterLoad && <AlertaDeEntrega />}
       {afterLoad && <LocalizacaoEmDia />}
-      {afterLoad && <PublicidadeGlobal pathname={pathname} />}
-      <MobileBottomNav />
-      <ReaderActivity />
+      {afterLoad && !modoColportor && <PublicidadeGlobal pathname={pathname} />}
+      {!modoColportor && <MobileBottomNav />}
+      {!modoColportor && <ReaderActivity />}
     </Suspense>
   );
 }

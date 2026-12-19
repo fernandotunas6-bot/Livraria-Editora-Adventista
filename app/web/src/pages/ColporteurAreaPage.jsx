@@ -20,6 +20,8 @@ import AreaBreadcrumb from '@/components/AreaBreadcrumb';
 import { forgetColporteurMe } from '@/hooks/useColporteurMe';
 import { COLPORTEUR_VIEWS, resolveColporteurView } from '@/lib/siteAreas';
 import MyCardReviews from '@/components/colportagem/MyCardReviews';
+import CabecalhoDaApp from '@/components/colportagem/CabecalhoDaApp';
+import { useModoColportor } from '@/hooks/useModoColportor';
 
 const EVENT_TEXT = {
   candidatura: () => 'Candidatura enviada',
@@ -46,6 +48,8 @@ export default function ColporteurAreaPage() {
   const [me, setMe] = useState(undefined);
   const [error, setError] = useState('');
   const claimed = useRef(false);
+  // Na app, o colportor só tem a sua área: o cabeçalho da app em vez do da loja, sem carrinho nem rodapé.
+  const modoColportor = useModoColportor();
 
   useEffect(() => {
     if (!ready || !isAuthed) return;
@@ -166,13 +170,19 @@ export default function ColporteurAreaPage() {
   return (
     <>
       <Helmet><title>{pageTitle(`${viewLabel ? `${viewLabel} · ` : ''}Área do colportor`)}</title><meta name="robots" content="noindex" /></Helmet>
-      <Header pinned onCartOpen={() => setIsCartOpen(true)} />
-      <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
-      <main className="container mx-auto max-w-3xl px-4 py-6 sm:py-10">
-        <AreaBreadcrumb items={[{ label: 'Área do colportor', to: '/colportor' }, viewLabel && { label: viewLabel }]} />
+      {modoColportor ? (
+        <CabecalhoDaApp titulo={viewLabel || 'Área do colportor'} subtitulo={me ? [me.full_name, me.code].filter(Boolean).join(' · ') : ''} />
+      ) : (
+        <>
+          <Header pinned onCartOpen={() => setIsCartOpen(true)} />
+          <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
+        </>
+      )}
+      <main className={modoColportor ? 'container mx-auto max-w-3xl px-4 pb-6 pt-4' : 'container mx-auto max-w-3xl px-4 py-6 sm:py-10'}>
+        {!modoColportor && <AreaBreadcrumb items={[{ label: 'Área do colportor', to: '/colportor' }, viewLabel && { label: viewLabel }]} />}
         {body}
       </main>
-      <Footer />
+      {!modoColportor && <Footer />}
     </>
   );
 }
