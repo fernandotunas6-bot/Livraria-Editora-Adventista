@@ -656,7 +656,7 @@
      Em classe própria e não na sintaxe arbitrária do Tailwind: `calc()` com `env()` e `var()`
      leva vírgulas, e o que saía dali não chegava a gerar regra nenhuma. */
   .float-above-bar {
-    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--barra-compra, 0px) + var(--barra-navegacao, 0px) + var(--barra-colportor, 0px) + var(--aviso-instalar, 0px) + var(--aviso-instalar-direita, 0px));
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px) + var(--barra-compra, 0px) + var(--barra-navegacao, 0px) + var(--barra-colportor, 0px) + var(--barra-enviar, 0px) + var(--aviso-instalar, 0px) + var(--aviso-instalar-direita, 0px));
     /* Acompanha a barra de baixo quando ela se esconde (300 ms, como ela). Só o `bottom` e as
        cores: a escala e a opacidade são do framer-motion, e uma transição CSS por cima delas
        atrasava cada fotograma da animação. */

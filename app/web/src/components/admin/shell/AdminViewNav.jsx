@@ -158,7 +158,7 @@ export function AdminViewNav({ state, badges = {}, variant = 'tabs', className }
 
   return (
     <nav aria-label={label} className={cn('mb-4', className)}>
-      <ul ref={listRef} className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground scrollbar-none sm:w-fit sm:flex-wrap sm:overflow-visible">
+      <ul ref={listRef} className="relative flex max-w-full gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground scrollbar-none sm:w-fit sm:flex-wrap sm:overflow-visible">
         {state.views.map((v) => (
           <li key={v.id} className="shrink-0">
             {button(v, (on) => cn('h-8 px-3', on ? 'bg-background text-foreground shadow-sm' : 'hover:text-foreground'))}
