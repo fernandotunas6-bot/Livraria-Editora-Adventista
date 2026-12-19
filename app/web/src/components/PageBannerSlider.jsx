@@ -120,7 +120,7 @@ export default function PageBannerSlider({
           <button
             type="button"
             onClick={() => navigate(-1)}
-            aria-label="Banner anterior"
+            aria-label="Faixa anterior"
             className="absolute left-3 top-1/2 z-20 hidden -translate-y-1/2 rounded-full bg-black/25 p-2 text-white transition hover:bg-black/50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white sm:block md:left-6"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -128,7 +128,7 @@ export default function PageBannerSlider({
           <button
             type="button"
             onClick={() => navigate(1)}
-            aria-label="Próximo banner"
+            aria-label="Faixa seguinte"
             className="absolute right-3 top-1/2 z-20 hidden -translate-y-1/2 rounded-full bg-black/25 p-2 text-white transition hover:bg-black/50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white sm:block md:right-6"
           >
             <ChevronRight className="h-5 w-5" />
@@ -142,7 +142,7 @@ export default function PageBannerSlider({
                 key={image}
                 type="button"
                 onClick={() => setCurrent(index)}
-                aria-label={`Mostrar banner ${index + 1}`}
+                aria-label={`Mostrar a faixa ${index + 1}`}
                 aria-pressed={activeIndex === index}
                 className="group grid h-11 place-items-center px-2 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white sm:h-6"
               >

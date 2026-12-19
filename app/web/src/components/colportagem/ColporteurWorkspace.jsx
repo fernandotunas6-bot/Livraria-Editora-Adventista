@@ -116,6 +116,21 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
   const [error, setError] = useState('');
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
+  // A barra «Enviar relatório» fica presa ao fundo; publica a altura em `--barra-enviar` para o assistente e o
+  // «voltar ao topo» subirem por cima dela em vez de taparem o botão (como `--barra-colportor`).
+  const [barraEnviar, setBarraEnviar] = useState(null);
+  useEffect(() => {
+    if (!barraEnviar) return undefined;
+    const raiz = document.documentElement;
+    const medir = () => raiz.style.setProperty('--barra-enviar', `${barraEnviar.offsetHeight}px`);
+    medir();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(medir) : null;
+    ro?.observe(barraEnviar);
+    return () => {
+      ro?.disconnect();
+      raiz.style.setProperty('--barra-enviar', '0px');
+    };
+  }, [barraEnviar]);
   const weeks = useMemo(() => recentWeeks(6), []);
   // As sessões de trabalho contadas na aplicação (as enviadas e as que esperam pela Internet), para o relatório.
   const [sessoes, setSessoes] = useState([]);
@@ -224,7 +239,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
 
   return (
     <div className="space-y-4 pb-24 md:pb-0" data-area-do-colportor={tab}>
-      <ConviteDaApp />
+      {tab === 'inicio' && <ConviteDaApp />}
 
       <Tabs value={tab} onValueChange={changeTab}>
         {/* No computador, os separadores em cima; no telemóvel, a barra de baixo (BarraDoColportor). */}
@@ -281,8 +296,8 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
           ) : (
             <>
               <ReportForm value={form} onChange={change} inHand={ov.in_hand} books={books} weeks={weeks} />
-              <div className="mt-6 flex flex-wrap gap-2">
-                <Button disabled={busy || !form.week_start} onClick={() => submit(true)}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar relatório</Button>
+              <div className="sticky z-10 -mx-4 mt-6 flex flex-wrap gap-2 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-xs" style={{ bottom: 'calc(var(--barra-colportor, 0px) + env(safe-area-inset-bottom, 0px))' }} ref={setBarraEnviar} data-enviar-relatorio>
+                <Button className="min-w-40 flex-1 sm:flex-none" disabled={busy || !form.week_start} onClick={() => submit(true)}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar relatório</Button>
                 <Button variant="outline" disabled={busy || !form.week_start} onClick={() => submit(false)}>Guardar rascunho</Button>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">O que escreve fica guardado neste telemóvel enquanto não envia. Depois de enviado, só a equipa o pode devolver para corrigir.</p>
@@ -333,7 +348,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
             {[['Horas', `${Number(ov.year_hours || 0).toLocaleString('pt-AO')} h`], ['Vendas', kz(ov.year_sales)], ['Comissão', kz(ov.year_commission)]].map(([l, v]) => (
               <div key={l} className="rounded-xl bg-muted/50 p-2.5">
                 <p className="text-[11px] text-muted-foreground">{l}</p>
-                <p className="truncate text-sm font-bold tabular-nums">{v}</p>
+                <p className="break-words text-sm font-bold leading-tight tabular-nums">{v}</p>
               </div>
             ))}
           </div>

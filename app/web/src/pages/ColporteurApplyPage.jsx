@@ -198,7 +198,7 @@ export default function ColporteurApplyPage() {
                   <div className="space-y-1.5"><Label htmlFor="cp-outra">Nome da igreja *</Label>
                     <Input id="cp-outra" value={form.church_other} onChange={(e) => set({ church_other: e.target.value })} maxLength={120} placeholder="Igreja, distrito e localidade" /></div>
                 )}
-                <button type="button" className="text-sm text-primary underline-offset-4 hover:underline" onClick={() => { setNotListed(!notListed); set({ church_id: '', pastor_id: '' }); }}>
+                <button type="button" className="-my-2 inline-flex min-h-10 items-center text-sm text-primary underline-offset-4 hover:underline" onClick={() => { setNotListed(!notListed); set({ church_id: '', pastor_id: '' }); }}>
                   {notListed ? 'Escolher da lista' : 'A minha igreja não está na lista'}
                 </button>
                 <div className="space-y-1.5"><Label htmlFor="cp-pastor">Pastor ou ancião que o recomenda</Label>

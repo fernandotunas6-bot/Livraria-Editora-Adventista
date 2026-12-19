@@ -419,7 +419,7 @@ export default function AuthForm({
 
       <p className="text-center text-sm text-muted-foreground mt-5">
         {mode === 'login' ? 'Ainda não tem conta?' : 'Já tem conta?'}{' '}
-        <button type="button" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')} className="text-primary font-medium hover:underline">
+        <button type="button" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')} className="-my-3 inline-block py-3 text-primary font-medium hover:underline">
           {mode === 'login' ? 'Criar conta' : 'Entrar'}
         </button>
       </p>

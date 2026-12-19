@@ -108,7 +108,7 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], w
             ))}
           </ul>
         )}
-        <Input value={ownQuery} onChange={(e) => setOwnQuery(e.target.value)} placeholder="Procurar livro por título ou código…" />
+        <Input value={ownQuery} onChange={(e) => setOwnQuery(e.target.value)} placeholder="Procurar livro por título ou código…" aria-label="Procurar livro por título ou código" />
         {ownResults.length > 0 && (
           <ul className="mt-1 rounded-lg border border-border text-sm">
             {ownResults.map((b) => (

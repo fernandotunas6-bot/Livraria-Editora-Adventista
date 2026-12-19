@@ -299,10 +299,10 @@ const HeroSlider = () => {
               que colida. Só o botão do assistente, preso ao fundo do ecrã, as tapava no
               telemóvel: a fila sobe o necessário para passar por cima dele (.heroi-subida,
               index.css), e num ecrã alto fica onde estava. */}
-          <button type="button" onClick={prev} className="absolute left-4 heroi-seta z-20 p-2 rounded-full bg-black/30 hover:bg-black/50 text-white transition-colors backdrop-blur-xs" aria-label="Slide anterior">
+          <button type="button" onClick={prev} className="absolute left-4 heroi-seta z-20 p-2 rounded-full bg-black/30 hover:bg-black/50 text-white transition-colors backdrop-blur-xs" aria-label="Destaque anterior">
             <ChevronLeft className="h-6 w-6" />
           </button>
-          <button type="button" onClick={next} className="absolute right-4 heroi-seta z-20 p-2 rounded-full bg-black/30 hover:bg-black/50 text-white transition-colors backdrop-blur-xs" aria-label="Próximo slide">
+          <button type="button" onClick={next} className="absolute right-4 heroi-seta z-20 p-2 rounded-full bg-black/30 hover:bg-black/50 text-white transition-colors backdrop-blur-xs" aria-label="Destaque seguinte">
             <ChevronRight className="h-6 w-6" />
           </button>
           {/* O ponto mede 8px: em vez de o engordar, o botão à volta dele passa a medir 24,
@@ -329,7 +329,7 @@ const HeroSlider = () => {
                 type="button"
                 onClick={() => goTo(i)}
                 className="group grid h-11 place-items-center px-2 sm:h-6"
-                aria-label={`Ir para slide ${i + 1}${s.is_primary ? ' (principal)' : ''}`}
+                aria-label={`Ir para o destaque ${i + 1}${s.is_primary ? ' (principal)' : ''}`}
               >
                 <span className={`block h-2 rounded-full transition-all duration-base ${i === current ? 'w-8 bg-white' : 'w-2 bg-white/40 group-hover:bg-white/60'}`} />
               </button>

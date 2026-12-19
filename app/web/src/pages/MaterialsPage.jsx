@@ -42,7 +42,7 @@ export default function MaterialsPage() {
         <title>{pageTitle('Materiais para descarregar')}</title>
         <meta name="description" content="Revistas, lições e folhetos em PDF para descarregar." />
       </Helmet>
-      <Header onCartOpen={() => setIsCartOpen(true)} />
+      <Header pinned onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
       <main className="section-spacing bg-background">
         <div className="mx-auto w-full max-w-3xl px-4">
