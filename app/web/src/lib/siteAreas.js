@@ -16,6 +16,7 @@
 import {
   Bell, BookOpen, ClipboardList, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
   MessagesSquare, ShoppingBag, Timer, Truck, Users,
+  PackageOpen,
 } from 'lucide-react';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
 
@@ -59,6 +60,7 @@ export const COLPORTEUR_VIEWS = [
   { id: 'conversas', label: 'Conversas', icon: MessagesSquare, description: 'As conversas do grupo, com a equipa da livraria e da missão, e com os colegas.' },
   { id: 'entregas', label: 'Entregas', icon: Truck, description: 'As encomendas do site para entregar, e as que aceitou.' },
   { id: 'livros', label: 'Livros', icon: BookOpen, description: 'Os livros que tem à consignação.' },
+  { id: 'levantamentos', label: 'Levantamentos', icon: PackageOpen, description: 'O que levantou na loja, vendeu, devolveu e tem em mão, o dinheiro entregue e as encomendas levantadas.' },
   { id: 'historico', label: 'Relatórios', icon: ClipboardList, description: 'Os relatórios enviados e o estado de cada um.' },
   { id: 'site', label: 'No site', icon: Globe, description: 'As vendas no site com o seu código.' },
   { id: 'conta', label: 'Conta', icon: Scale, description: 'A conta corrente: o que deve e o que lhe devem.' },

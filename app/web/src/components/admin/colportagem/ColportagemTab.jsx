@@ -25,6 +25,7 @@ import DeliveriesPanel, { countToPrepare } from './DeliveriesPanel';
 import ReviewsPanel from './ReviewsPanel';
 import MissoesPanel from './MissoesPanel';
 import CampanhasPanel from './CampanhasPanel';
+import LevantamentosPanel from './LevantamentosPanel';
 import ConversasColportagem from '@/components/colportagem/ConversasColportagem';
 import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
 
@@ -163,6 +164,7 @@ export default function ColportagemTab() {
       {view === 'interessados' && needsOps(<InterestsPanel data={data} ops={ops} idx={idx} />)}
       {view === 'entregas' && <DeliveriesPanel onCount={setToPrepare} colporteurs={data.colporteurs} provinceName={idx.provinceName} />}
       {view === 'guias' && needsOps(<GuidesPanel {...opsProps} />)}
+      {view === 'levantamentos' && <LevantamentosPanel />}
       {view === 'contas' && needsOps(<AccountsPanel {...opsProps} />)}
       {view === 'reclassificacao' && needsOps(<ReclassPanel {...opsProps} />)}
       {view === 'avaliacoes' && <ReviewsPanel data={data} run={run} />}

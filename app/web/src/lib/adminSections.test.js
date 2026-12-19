@@ -167,7 +167,7 @@ describe('vistas (sub-secções)', () => {
 
   it('mantém os identificadores que as ligações e os separadores de antes já usam', () => {
     expect(ADMIN_SECTIONS.colportagem.views.map((v) => v.id)).toEqual(
-      ['resumo', 'candidaturas', 'colportores', 'relatorios', 'interessados', 'campanhas', 'conversas', 'entregas', 'guias', 'contas', 'reclassificacao', 'avaliacoes', 'percentagens', 'links', 'missoes', 'definicoes'],
+      ['resumo', 'candidaturas', 'colportores', 'relatorios', 'interessados', 'campanhas', 'conversas', 'entregas', 'guias', 'levantamentos', 'contas', 'reclassificacao', 'avaliacoes', 'percentagens', 'links', 'missoes', 'definicoes'],
     );
     expect(ADMIN_SECTIONS.settings.views.map((v) => v.id)).toEqual(
       ['brand', 'images', 'theme', 'shop', 'shipping', 'rules', 'contact', 'messaging', 'header', 'footer', 'pwa'],
