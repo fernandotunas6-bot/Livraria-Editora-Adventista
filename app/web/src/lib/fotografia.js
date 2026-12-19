@@ -102,12 +102,19 @@ async function abrirOuExplicar(ficheiro) {
   }
 }
 
-/** Uma imagem reduzida sem cortar (as campanhas da publicidade), em JPEG, com o lado maior até `maxLado`. */
-export async function reduzirImagem(ficheiro, { maxLado = 1600, qualidade = 0.86 } = {}) {
+/** Uma imagem reduzida sem cortar, em JPEG, com o lado maior até `maxLado`, e as medidas finais: { blob, largura, altura }. */
+export async function reduzirImagemComMedidas(ficheiro, { maxLado = 1600, qualidade = 0.86 } = {}) {
   const imagem = await abrirOuExplicar(ficheiro);
   const largura = imagem.width || imagem.naturalWidth;
   const altura = imagem.height || imagem.naturalHeight;
-  return desenharJpeg(imagem, { sx: 0, sy: 0, sw: largura, sh: altura }, medidasSemCortar(largura, altura, maxLado), qualidade);
+  const medidas = medidasSemCortar(largura, altura, maxLado);
+  const blob = await desenharJpeg(imagem, { sx: 0, sy: 0, sw: largura, sh: altura }, medidas, qualidade);
+  return { blob, largura: medidas.w, altura: medidas.h };
+}
+
+/** Uma imagem reduzida sem cortar (as campanhas da publicidade), em JPEG, com o lado maior até `maxLado`. */
+export async function reduzirImagem(ficheiro, opcoes = {}) {
+  return (await reduzirImagemComMedidas(ficheiro, opcoes)).blob;
 }
 
 /**

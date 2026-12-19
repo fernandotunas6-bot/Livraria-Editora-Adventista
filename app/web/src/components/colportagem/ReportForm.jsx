@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Minus, Plus, Trash2, UserPlus } from 'lucide-react';
+import { AlertTriangle, Minus, Plus, Trash2, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,8 +30,10 @@ const NUMBERS = [
  * Relatório semanal do colportor (as perguntas do relatório de Evangelismo pela Literatura).
  * Vendas: os livros à consignação que tem em mão (não pode vender mais do que tem) e, à
  * parte, os do seu stock próprio (comprados), que contam só para as estatísticas.
+ * `ownBooks`: os livros próprios que comprou à livraria ({ book_id, title, book_code, unit_price, disponivel }), com
+ * botões − e +; passar do que tem só avisa (pode ter comprado noutro sítio). Os outros entram pela pesquisa.
  */
-export default function ReportForm({ value, onChange, inHand = [], books = [], weeks = recentWeeks(8), lockedWeek = false }) {
+export default function ReportForm({ value, onChange, inHand = [], books = [], ownBooks = [], weeks = recentWeeks(8), lockedWeek = false }) {
   const [ownQuery, setOwnQuery] = useState('');
   const set = (patch) => onChange({ ...value, ...patch });
   const qtyOf = (bookId, source) => value.sales.find((s) => s.book_id === bookId && (s.source || 'consignacao') === source)?.qty || 0;
@@ -40,7 +42,11 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], w
     set({ sales: qty > 0 ? [...others, { book_id: bookId, qty, source }] : others });
   };
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
-  const own = value.sales.filter((s) => s.source === 'proprio');
+  const ownIds = useMemo(() => new Set(ownBooks.map((b) => b.book_id)), [ownBooks]);
+  // Os livros próprios vendidos que não estão na lista dos comprados (vieram pela pesquisa).
+  const own = value.sales.filter((s) => s.source === 'proprio' && !ownIds.has(s.book_id));
+  const ownValue = value.sales.filter((s) => s.source === 'proprio')
+    .reduce((t, s) => t + (Number(s.qty) || 0) * Number(ownBooks.find((b) => b.book_id === s.book_id)?.unit_price ?? byId.get(s.book_id)?.price ?? 0), 0);
   const q = ownQuery.trim().toLowerCase();
   const ownResults = q.length >= 2 ? books.filter((b) => !b.hasVariants && `${b.book_code} ${b.title}`.toLowerCase().includes(q)).slice(0, 8) : [];
   const consignValue = inHand.reduce((s, b) => s + qtyOf(b.book_id, 'consignacao') * Number(b.unit_price || 0), 0);
@@ -95,6 +101,35 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], w
       <div>
         <h4 className="mb-1 font-semibold">Vendas de livros que comprou</h4>
         <p className="mb-2 text-xs text-muted-foreground">Só para as estatísticas: já pagou estes livros na compra.</p>
+        {ownBooks.length > 0 && (
+          <ul className="mb-2 divide-y divide-border rounded-xl border border-border" data-proprios-no-relatorio>
+            {ownBooks.map((b) => {
+              const n = qtyOf(b.book_id, 'proprio');
+              const passa = n > (Number(b.disponivel) || 0);
+              return (
+                <li key={b.book_id} className="px-3 py-2" data-proprio={b.book_id}>
+                  <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{b.title}</p>
+                      <p className="text-xs text-muted-foreground">{b.book_code ? `${b.book_code} · ` : ''}{kz(b.unit_price)} · tem {b.disponivel}</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Menos ${b.title} (próprio)`} onClick={() => setQty(b.book_id, 'proprio', Math.max(0, n - 1))}><Minus className="h-4 w-4" /></Button>
+                      <span className="w-8 text-center tabular-nums" data-testid={`qty-proprio-${b.book_id}`}>{n}</span>
+                      <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Mais ${b.title} (próprio)`} onClick={() => setQty(b.book_id, 'proprio', n + 1)}><Plus className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                  {passa && (
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300" role="note" data-passa-do-que-tem>
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Comprou à livraria só {b.disponivel}. Se os outros vieram de outro sítio, está certo.
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {own.length > 0 && (
           <ul className="mb-2 space-y-1 text-sm">
             {own.map((s) => (
@@ -108,7 +143,7 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], w
             ))}
           </ul>
         )}
-        <Input value={ownQuery} onChange={(e) => setOwnQuery(e.target.value)} placeholder="Procurar livro por título ou código…" aria-label="Procurar livro por título ou código" />
+        <Input value={ownQuery} onChange={(e) => setOwnQuery(e.target.value)} placeholder={ownBooks.length ? 'Outro livro? Procurar por título ou código…' : 'Procurar livro por título ou código…'} aria-label="Procurar livro por título ou código" />
         {ownResults.length > 0 && (
           <ul className="mt-1 rounded-lg border border-border text-sm">
             {ownResults.map((b) => (
@@ -116,6 +151,7 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], w
             ))}
           </ul>
         )}
+        {ownValue > 0 && <p className="mt-2 text-sm" data-valor-proprios>Vendido dos seus livros: <strong>{kz(ownValue)}</strong></p>}
       </div>
 
       <div>

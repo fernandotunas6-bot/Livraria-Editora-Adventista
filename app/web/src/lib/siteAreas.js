@@ -15,7 +15,7 @@
 
 import {
   Bell, BookOpen, ClipboardList, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
-  MessagesSquare, ShoppingBag, Timer, Truck, Users,
+  MessagesSquare, ShoppingBag, Timer, Trophy, Truck, Users,
   PackageOpen,
 } from 'lucide-react';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
@@ -57,11 +57,13 @@ export const COLPORTEUR_VIEWS = [
   { id: 'relatorio', label: 'Relatório', icon: Send, description: 'O relatório desta semana: horas, vendas e livros, à mão ou pela folha em papel.' },
   // Campanhas, grupos e conversas, só na área do colportor (migração colportagem_campanhas_grupos_conversas).
   { id: 'grupos', label: 'Grupos', icon: Users, description: 'As campanhas e os seus grupos: o que cada um fez, e o líder gere os membros.' },
-  { id: 'conversas', label: 'Conversas', icon: MessagesSquare, description: 'As conversas do grupo, com a equipa da livraria e da missão, e com os colegas.' },
+  { id: 'conversas', label: 'Conversas', icon: MessagesSquare, description: 'As conversas do grupo, com a equipa da livraria e da missão, e com os colegas: fotografias, respostas e mensagens rápidas.' },
+  // A pontuação (migração colportagem_pontuacao): os pontos do mês, as estrelas, as insígnias e a classificação.
+  { id: 'pontos', label: 'Pontos', icon: Trophy, description: 'Os seus pontos do mês, as estrelas, as insígnias e a classificação de todos os colportores.' },
   { id: 'entregas', label: 'Entregas', icon: Truck, description: 'As encomendas do site para entregar, e as que aceitou.' },
-  { id: 'livros', label: 'Livros', icon: BookOpen, description: 'Os livros que tem à consignação.' },
+  { id: 'livros', label: 'Livros', icon: BookOpen, description: 'Os livros à consignação e os seus livros próprios: comprados, vendidos e em mão.' },
   { id: 'levantamentos', label: 'Levantamentos', icon: PackageOpen, description: 'O que levantou na loja, vendeu, devolveu e tem em mão, o dinheiro entregue e as encomendas levantadas.' },
-  { id: 'historico', label: 'Relatórios', icon: ClipboardList, description: 'Os relatórios enviados e o estado de cada um.' },
+  { id: 'historico', label: 'Relatórios', icon: ClipboardList, description: 'Os relatórios por mês: horas, trabalho, vendas à consignação e dos livros próprios.' },
   { id: 'site', label: 'No site', icon: Globe, description: 'As vendas no site com o seu código.' },
   { id: 'conta', label: 'Conta', icon: Scale, description: 'A conta corrente: o que deve e o que lhe devem.' },
   { id: 'perfil', label: 'Perfil', icon: IdCard, description: 'A fotografia, o cartão, a igreja, as percentagens e o histórico.' },

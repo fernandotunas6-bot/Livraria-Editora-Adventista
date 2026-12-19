@@ -120,8 +120,11 @@ export const AuthProvider = ({ children }) => {
       }
     },
     logout: async () => {
+      const quemSai = user?.id;
       pb.authStore.clear();
       setUser(null);
+      // As conversas da colportagem guardadas neste telemóvel são desta conta: saem com ela.
+      if (quemSai) import('@/lib/conversasNoTelemovel').then((m) => m.esquecerConversas(quemSai)).catch(() => {});
       // Sair é sair: o navegador não volta a entrar sozinho na próxima vez que a app abrir.
       preventSilentSignIn();
       // Termina também a ligação ao Google Workspace, se existir. O Firebase só serve as

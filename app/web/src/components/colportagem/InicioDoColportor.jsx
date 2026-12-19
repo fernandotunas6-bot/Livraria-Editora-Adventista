@@ -114,6 +114,7 @@ function CartaoDoTrabalho({ me, sessoes, onIr }) {
  */
 export default function InicioDoColportor({
   me, ov, reports = [], books = [], sessoes = [], rascunho = null, siteSales = [], naoLidas = 0, link = '', shareText = '', onIr, onCopiar,
+  pontos = null, propriosEmMao = 0,
 }) {
   const [foto, setFoto] = useState(null);
   useEffect(() => {
@@ -142,7 +143,7 @@ export default function InicioDoColportor({
     { id: 'relatorio', icone: Send, rotulo: 'Registar vendas', ajuda: 'no relatório da semana' },
     { id: 'entregas', icone: Truck, rotulo: 'Entregas', ajuda: 'do site, perto de si' },
     { id: 'conversas', icone: MessagesSquare, rotulo: 'Conversas', ajuda: naoLidas ? `${naoLidas} por ler` : 'grupo e livraria', contador: naoLidas },
-    { id: 'livros', icone: BookOpen, rotulo: 'Os meus livros', ajuda: `${livros} à consignação` },
+    { id: 'livros', icone: BookOpen, rotulo: 'Os meus livros', ajuda: propriosEmMao ? `${livros} à consignação · ${propriosEmMao} seus` : `${livros} à consignação` },
     { id: 'grupos', icone: Users, rotulo: 'Grupos', ajuda: 'campanhas e colegas' },
     { id: 'conta', icone: Scale, rotulo: 'Conta', ajuda: 'o que deve e lhe devem' },
   ];
@@ -179,6 +180,9 @@ export default function InicioDoColportor({
           valor={balance ? kzCurto(Math.abs(balance)) : 'Em dia'} rodape={<span className="text-xs text-muted-foreground">{kzCurto(ov?.in_hand_value)} em livros</span>} onClick={() => onIr('conta')}
         />
       </div>
+
+      {/* Os pontos do mês, as estrelas e o lugar (o separador «Pontos»). */}
+      {pontos}
 
       {pendencias.length > 0 && (
         <section aria-labelledby="por-fazer" className="space-y-2">
