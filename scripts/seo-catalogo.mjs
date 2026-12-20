@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 // Pós-build de SEO e partilha. Corre depois do `npm run build`, igual nos dois caminhos de
 // publicação — o scripts/deploy-site.sh e o .github/workflows/deploy-cloudflare.yml:
 //
@@ -6,6 +8,10 @@
 //
 // 1. Troca o endereço de origem pelo de destino no index.html, sitemap.xml e robots.txt
 //    (canonical, og:, twitter:): o mesmo commit pode ir para o projecto novo ou para o .ao.
+//    Escreve também as páginas fixas do sitemap (shop.html, faq.html…), cada uma com o seu
+//    canonical, título e descrição (FIXED_PAGES em seo-paginas.mjs).
+//    E põe no manifesto e no título da app no iPhone o nome e a cor do painel (PWA, ver
+//    pwa-manifesto.mjs) — sem resposta das definições, ficam os do repositório.
 // 2. Junta ao sitemap os livros e as colecções activos.
 // 3. Escreve product/<id>.html e colecoes/<slug>.html: o index.html com o título, a
 //    descrição e a capa de cada um. Quem partilha um livro no WhatsApp, Facebook ou Telegram
@@ -20,10 +26,14 @@
 // app/web/.env ou das variáveis de ambiente. Se a base de dados não responder, o passo 1
 // faz-se na mesma e o deploy segue só sem os passos 2 e 3.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { ROUTES, headersFor } from './partilha-comunidade.mjs';
 import path from 'node:path';
 import {
-  bookShareDescription, isSafeId, isSafeSlug, plainSummary, renderSharePage, rewriteSiteUrl, sitemapEntry, SITE_NAME,
+  FIXED_PAGES, bookShareDescription, fixedPageFile, isSafeId, isSafeSlug, plainSummary, renderSharePage, rewriteSiteUrl,
+  sitemapEntry, SITE_NAME,
 } from './seo-paginas.mjs';
+import { manifestoDaApp, tituloDaAppNoIphone } from './pwa-manifesto.mjs';
 
 const [dir, siteArg] = process.argv.slice(2);
 if (!dir || !siteArg || !/^https:\/\/[^/]+/.test(siteArg)) {
@@ -71,18 +81,55 @@ async function rows(query) {
  * quase sempre isso — um segundo depois já responde —, e sem repetição bastava esse segundo
  * para o site ir para o ar sem as páginas de partilha.
  */
-async function insistir(fn, vezes = 3) {
+async function insistir(fn, vezes = 3, oQue = 'catálogo') {
   let ultimo;
   for (let i = 1; i <= vezes; i += 1) {
     try { return await fn(); } catch (err) {
       ultimo = err;
       if (i < vezes) {
-        console.warn(`⚠ catálogo inalcançável (${err.message}) — tentativa ${i} de ${vezes}`);
+        console.warn(`⚠ ${oQue} inalcançável (${err.message}) — tentativa ${i} de ${vezes}`);
         await new Promise((r) => setTimeout(r, 1500 * i));
       }
     }
   }
   throw ultimo;
+}
+
+// 1a. A app instalada (PWA): o nome, o nome curto e a cor que estão no painel vão para o
+// manifesto e para o título da app no iPhone (ver pwa-manifesto.mjs). Antes do 1b e do 3,
+// porque as outras páginas são cópias do index.html. As definições lêem-se no mesmo endereço
+// público que o site usa. Sem resposta, ficam o manifesto e o título do repositório — a app
+// continua instalável, só com o nome de omissão —, por isso aqui não se pára o deploy.
+try {
+  if (!api) throw new Error('VITE_SUPABASE_URL em falta');
+  const definicoes = await insistir(async () => {
+    const res = await fetch(`${api}/functions/v1/app/settings`);
+    if (!res.ok) throw new Error(`settings: HTTP ${res.status}`);
+    return res.json();
+  }, 3, 'definições');
+  write('manifest.webmanifest', manifestoDaApp(read('manifest.webmanifest'), definicoes));
+  write('index.html', tituloDaAppNoIphone(read('index.html'), definicoes));
+  const m = JSON.parse(read('manifest.webmanifest'));
+  console.log(`→ app instalada: «${m.short_name}» (${m.name}), cor ${m.theme_color}`);
+} catch (err) {
+  console.warn(`⚠ app instalada com o nome do repositório (${err.message})`);
+}
+
+// 1b. As páginas fixas do sitemap com o seu próprio HTML (ver FIXED_PAGES): sem isto, todas
+// eram o index.html, com o canonical a apontar para a página inicial. Não dependem da base de
+// dados, por isso saem mesmo quando o catálogo não responde (SEO_SEM_CATALOGO=1).
+try {
+  const base = read('index.html');
+  const fixed = FIXED_PAGES.map((p) => [fixedPageFile(p.path), renderSharePage(base, {
+    title: p.title,
+    description: p.description,
+    url: `${site}${p.path}`,
+  })]);
+  for (const [name, html] of fixed) write(name, html);
+  console.log(`→ páginas fixas: ${fixed.length}, cada uma com o seu canonical`);
+} catch (err) {
+  console.error(`✘ páginas fixas não geradas (${err.message})`);
+  process.exit(1);
 }
 
 /** URL absoluto de uma imagem: as do próprio site vêm como caminho (/images/…). */
@@ -151,4 +198,18 @@ try {
   process.exit(1);
 }
 for (const [name, html] of pages) write(name, html);
+
+// 4. Partilha das publicações da comunidade: a Pages Function (functions/comunidade/p/[id].js)
+// lê a configuração deste ficheiro gerado (fora do git) e só corre em /comunidade/p/*. As
+// respostas das Functions não recebem o `_headers`, por isso os cabeçalhos de segurança vão
+// com a configuração.
+const security = headersFor(read('_headers'));
+if (!security['Content-Security-Policy']) {
+  console.error('✘ _headers sem Content-Security-Policy em /*: a Function sairia sem ela');
+  process.exit(1);
+}
+const generated = path.join(path.dirname(fileURLToPath(import.meta.url)), 'gerado');
+mkdirSync(generated, { recursive: true });
+writeFileSync(path.join(generated, 'pages-config.mjs'), `// Gerado por scripts/seo-catalogo.mjs. Não editar nem versionar.\nexport default ${JSON.stringify({ supabaseUrl: api, supabaseKey: key, headers: security }, null, 2)};\n`);
+write('_routes.json', `${JSON.stringify(ROUTES, null, 2)}\n`);
 console.log(`→ sitemap e partilha: ${bookList.length} livros e ${collectionList.length} colecções`);

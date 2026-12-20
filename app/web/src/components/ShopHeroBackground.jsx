@@ -1,15 +1,21 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useEffect, useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { getShopSlides } from '@/api/EcommerceApi';
 import { sortSlides, getTransition, getSlideDuration } from '@/lib/slideTransitions';
 import { resolveShopBgMode } from '@/lib/shopTheme';
 import ShopHeroMotion from '@/components/ShopHeroMotion';
-import PageBannerSlider, { SHOP_BANNER_IMAGES } from '@/components/PageBannerSlider';
+import PageBannerSlider, { SHOP_BANNER_IMAGES, veuDoLadoDoTexto } from '@/components/PageBannerSlider';
+import { playableVideoUrl } from '@/lib/videoUrl';
 
 function ShopSlideMedia({ slide }) {
-  if (slide.media_type === 'video' && slide.video_url) {
+  // Ver lib/videoUrl.js: um endereço de plataforma (YouTube e afins) não toca num `<video>`.
+  const videoSrc = slide.media_type === 'video' ? playableVideoUrl(slide.video_url) : '';
+  if (videoSrc) {
     return (
-      <video src={slide.video_url} className="absolute inset-0 w-full h-full object-cover" autoPlay muted loop playsInline poster={slide.image} />
+      <video src={videoSrc} className="absolute inset-0 w-full h-full object-cover" autoPlay muted loop playsInline poster={slide.image} />
     );
   }
   if (slide.image) {
@@ -68,7 +74,10 @@ export default function ShopHeroBackground({ settings, children }) {
       <PageBannerSlider
         images={[settings.shop_bg_image_url, ...SHOP_BANNER_IMAGES]}
         overlayOpacity={overlay}
-        contentClassName="text-left"
+        // o texto encostado à esquerda (a 80 px no computador, longe da seta) e os livros à direita
+        contentClassName="text-left w-full md:pl-20"
+        compactOnMobile
+        livrosADireita
       >
         {children}
       </PageBannerSlider>
@@ -90,7 +99,7 @@ export default function ShopHeroBackground({ settings, children }) {
 
   return (
     <section
-      className="text-white py-14 md:py-20 relative overflow-hidden"
+      className="text-white pt-16 pb-6 sm:pt-20 sm:pb-14 md:py-20 relative overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -101,10 +110,10 @@ export default function ShopHeroBackground({ settings, children }) {
         </>
       )}
 
-      {mode === 'video' && settings.shop_bg_video_url && (
+      {mode === 'video' && playableVideoUrl(settings.shop_bg_video_url) && (
         <>
-          <video src={settings.shop_bg_video_url} className="absolute inset-0 w-full h-full object-cover" autoPlay muted loop playsInline poster={settings.shop_bg_image_url || undefined} />
-          <div className="absolute inset-0" style={{ background: `rgba(12, 74, 110, ${overlay})` }} />
+          <video src={playableVideoUrl(settings.shop_bg_video_url)} className="absolute inset-0 w-full h-full object-cover" autoPlay muted loop playsInline poster={settings.shop_bg_image_url || undefined} />
+          <div className="absolute inset-0" style={{ background: veuDoLadoDoTexto(overlay) }} />
         </>
       )}
 
@@ -112,7 +121,7 @@ export default function ShopHeroBackground({ settings, children }) {
         <AnimatePresence mode="wait">
           <motion.div key={slide.id} className="absolute inset-0" {...(transition?.bg || {})}>
             <ShopSlideMedia slide={slide} />
-            <div className="absolute inset-0" style={{ background: `rgba(12, 74, 110, ${overlay})` }} />
+            <div className="absolute inset-0" style={{ background: veuDoLadoDoTexto(overlay) }} />
           </motion.div>
         </AnimatePresence>
       )}
@@ -122,7 +131,7 @@ export default function ShopHeroBackground({ settings, children }) {
       <div className="container-custom relative z-10">{children}</div>
 
       {mode === 'slides' && slides.length > 1 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-1.5">
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 hidden sm:flex gap-1.5">
           {slides.map((s, i) => (
             <button key={s.id} type="button" onClick={() => setCurrent(i)} className={`h-1.5 rounded-full transition-all ${i === current ? 'w-6 bg-white' : 'w-1.5 bg-white/40'}`} aria-label={`Slide ${i + 1}`} />
           ))}

@@ -1,0 +1,64 @@
+/* Portal dos encarregados (KanGest). Claro e escuro conforme o aparelho. */
+:root {
+  --fundo: #f4f6f8; --papel: #ffffff; --tinta: #17202a; --suave: #5d6b7a; --linha: #dde3e9;
+  --marca: #1d5b8c; --ok: #237a4b; --ok-fundo: #e3f3ea; --mal: #b3261e; --mal-fundo: #fbe7e5; --meio: #9a6100; --meio-fundo: #fcf1dc;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #11161c; --papel: #19212a; --tinta: #e6ebf0; --suave: #9aa8b6; --linha: #2b3641;
+    --marca: #7ab6e6; --ok: #7fd1a3; --ok-fundo: #173126; --mal: #f19a93; --mal-fundo: #3a1e1c; --meio: #f2c06b; --meio-fundo: #352a12;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--fundo); color: var(--tinta);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
+}
+main { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-size: 1.35rem; margin: 0; line-height: 1.25; }
+h2 { font-size: 1.05rem; margin: 0 0 10px; }
+h3 { font-size: .95rem; margin: 14px 0 8px; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+[hidden] { display: none !important; }
+.cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 16px; min-width: 0; }
+.entrar { max-width: 380px; margin: 8vh auto 0; width: 100%; }
+.entrar form { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+label { font-size: .85rem; font-weight: 600; color: var(--suave); margin-top: 6px; }
+input { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--linha); background: var(--fundo); color: var(--tinta); }
+input:focus, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--marca) 40%, transparent); outline-offset: 1px; }
+button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 10px 14px; background: var(--marca); color: #fff; cursor: pointer; margin-top: 10px; }
+button:disabled { opacity: .6; cursor: default; }
+.sair { background: transparent; color: var(--marca); border: 1px solid var(--linha); margin: 0; }
+.erro { color: var(--mal); min-height: 1.2em; margin: 6px 0 0; font-size: .9rem; }
+.nota { color: var(--suave); font-size: .85rem; margin: 6px 0 0; }
+.carregar { text-align: center; color: var(--suave); }
+.topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.escola { margin: 0; color: var(--suave); font-size: .9rem; }
+.texto { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--papel); border: 1px solid var(--linha); }
+.resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.numero { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; }
+.numero b { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.numero span { color: var(--suave); font-size: .85rem; }
+.numero.mal b { color: var(--mal); }
+.aluno-cab { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.aluno-cab p { margin: 0; color: var(--suave); font-size: .9rem; }
+.meses { display: flex; flex-wrap: wrap; gap: 6px; }
+.mes { border-radius: 8px; padding: 4px 8px; font-size: .8rem; border: 1px solid var(--linha); font-variant-numeric: tabular-nums; }
+.mes.PAGA { background: var(--ok-fundo); color: var(--ok); border-color: transparent; }
+.mes.DIVIDA { background: var(--mal-fundo); color: var(--mal); border-color: transparent; }
+.mes.PARCIAL { background: var(--meio-fundo); color: var(--meio); border-color: transparent; }
+.mes.BOLSA { color: var(--marca); }
+.mes.FUTURO, .mes.FORA, .mes.POR_FACTURAR, .mes.ANULADA { color: var(--suave); }
+.tabela { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+th { color: var(--suave); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.neg { color: var(--mal); font-weight: 600; }
+.pill { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: .78rem; font-weight: 600; }
+.pill.ok { background: var(--ok-fundo); color: var(--ok); }
+.pill.mal { background: var(--mal-fundo); color: var(--mal); }
+.vazio { color: var(--suave); font-size: .9rem; margin: 4px 0; }

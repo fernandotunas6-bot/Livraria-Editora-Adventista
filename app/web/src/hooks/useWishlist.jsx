@@ -1,7 +1,11 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { useState, useEffect } from 'react';
 import { useAuth } from './useAuth';
 import { supabase, mediaUrl } from '@/lib/supabaseClient';
 import { useToast } from '@/hooks/use-toast';
+import { toSiteRelativeUrl } from '@/lib/imageUrl';
 
 const LOCAL_KEY = 'local-wishlist';
 
@@ -26,9 +30,10 @@ function writeLocal(items) {
 
 function bookCoverOf(book) {
   if (!book) return '';
-  if (book.image) return book.image;
-  if (book.cover) return book.cover;
-  if (book.cover_url) return book.cover_url;
+  // Capas gravadas com o endereço do domínio antigo ficam como caminho do próprio site.
+  if (book.image) return toSiteRelativeUrl(book.image);
+  if (book.cover) return toSiteRelativeUrl(book.cover);
+  if (book.cover_url) return toSiteRelativeUrl(book.cover_url);
   if (book.cover_image) return mediaUrl('stock_books', book.id, book.cover_image);
   if (book.images?.length) return book.images[0].url || '';
   if (book.expand?.images?.length) return book.expand.images[0].url || '';
@@ -47,7 +52,18 @@ function toItem(bookId, book, addedAt) {
 }
 
 // Estado partilhado por todos os componentes (cada cartão de livro usa o hook).
-const store = { userId: undefined, items: [], loading: false, listeners: new Set() };
+const store = { userId: undefined, items: [], loading: false, listeners: new Set(), loadedAt: 0 };
+
+// Sincronizada com os outros separadores: sem sessão, pelo armazenamento local (o evento chega
+// logo); com sessão, voltando ao separador recarrega da conta (no máximo de minuto a minuto).
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === LOCAL_KEY && !store.userId) setItems(readLocal());
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && store.userId && Date.now() - store.loadedAt > 60_000) loadFor(store.userId);
+  });
+}
 
 function setStore(patch) {
   Object.assign(store, patch);
@@ -80,6 +96,7 @@ async function loadFor(userId) {
       .order('created', { ascending: false });
     if (error) throw error;
     if (store.userId === userId) {
+      store.loadedAt = Date.now();
       setItems((data || []).map((row) => toItem(row.book_id, row.stock_books, row.created)));
     }
   } catch (error) {

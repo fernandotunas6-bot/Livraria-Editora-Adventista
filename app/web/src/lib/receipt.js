@@ -1,6 +1,11 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
+import { orderItemTitle } from '@/lib/productTypes';
 import { fetchMessagingStatus, sendReceiptViaWhatsAppApi, isWhatsAppApiActive } from '@/lib/messaging';
 import { orderDeliveryAddress, orderPaymentLabel, orderPickupStore } from '@/lib/orderUtils';
+import { estiloBaseImpressao } from '@/lib/fontes';
 
 const SITE_NAME = 'Livraria Adventista';
 
@@ -75,7 +80,9 @@ export function buildReceiptText(order) {
     lines.push(`Contacto próximo: ${order.deliveryRelativeName}${order.deliveryRelativePhone ? ` (${order.deliveryRelativePhone})` : ''}`);
   }
 
-  if (order.shippingMethod === 'pickup') {
+  if (order.shippingMethod === 'digital') {
+    lines.push('Entrega: Edição digital — na biblioteca da conta, quando o pagamento for confirmado');
+  } else if (order.shippingMethod === 'pickup') {
     lines.push(`Entrega: Levantamento — ${order.pickupStore || 'Loja'}`);
   } else {
     lines.push(`Morada: ${order.address || '—'}${order.city ? `, ${order.city}` : ''}`);
@@ -86,7 +93,7 @@ export function buildReceiptText(order) {
   (order.items || []).forEach((item) => {
     const price = Number(item.price) || 0;
     const qty = Number(item.quantity) || 1;
-    lines.push(`• ${qty}× ${item.title} — ${fmtMoney(price * qty)}`);
+    lines.push(`• ${qty}× ${orderItemTitle(item)}${item.book_code ? ` [${item.book_code}]` : ''} — ${fmtMoney(price * qty)}`);
   });
 
   lines.push('');
@@ -115,14 +122,22 @@ export function buildReceiptHtml(order, brand = {}) {
     const list = Number(item.list_price) || 0;
     const old = list > price ? `<span class="old">${fmtMoney(list * qty)}</span>` : '';
     const code = item.book_code ? ` <span class="code">${e(item.book_code)}</span>` : '';
-    return `<tr><td>${qty}× ${e(item.title)}${code}</td><td class="num">${old}${fmtMoney(price * qty)}</td></tr>`;
+    return `<tr><td>${qty}× ${e(orderItemTitle(item))}${code}</td><td class="num">${old}${fmtMoney(price * qty)}</td></tr>`;
   }).join('');
   const paymentStatus = {
-    paid: 'Pago', awaiting_confirmation: 'A aguardar confirmação', pending: 'Pendente', failed: 'Falhou',
+    paid: 'Pago', awaiting_confirmation: 'A aguardar confirmação', partially_paid: 'Pago em parte', pending: 'Pendente',
+    failed: 'Não confirmado', refunded: 'Reembolsado',
   }[order.paymentStatus] || '';
+  // Um recibo prova um pagamento: antes de pago, o documento é uma nota de encomenda.
+  const docTitle = receiptTitle(order);
+  const paid = Number(order.amountPaid) || 0;
+  const due = Math.max((Number(order.total) || 0) - paid, 0);
+  const company = [brand.legalName, brand.nif ? `NIF ${brand.nif}` : ''].filter(Boolean).map(e).join(' · ');
   const contact = [brand.phone, brand.email, brand.address].filter(Boolean).map(e).join(' · ');
   const logo = /^(https:\/\/|data:image\/)/.test(brand.logo || '') ? `<img src="${e(brand.logo)}" alt="" class="logo"/>` : '';
-  const delivery = order.shippingMethod === 'pickup'
+  const delivery = order.shippingMethod === 'digital'
+    ? '<strong>Entrega:</strong> Edição digital, na biblioteca da conta'
+    : order.shippingMethod === 'pickup'
     ? `<strong>Levantamento:</strong> ${e(order.pickupStore || 'Loja física')}`
     : `<strong>Entrega:</strong> ${e(order.address || '—')}${order.city ? `, ${e(order.city)}` : ''}`;
 
@@ -131,9 +146,10 @@ export function buildReceiptHtml(order, brand = {}) {
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Recibo ${e(order.orderNumber || '')}</title>
+  <title>${docTitle} ${e(order.orderNumber || '')}</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 24px; color: #1a1a1a; }
+    ${estiloBaseImpressao()}
+    body { max-width: 640px; margin: 32px auto; padding: 24px; color: #1a1a1a; }
     header { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid #0ea5c9; padding-bottom: 14px; margin-bottom: 18px; }
     .logo { height: 52px; width: auto; }
     h1 { color: #0ea5c9; font-size: 1.4rem; margin: 0; }
@@ -166,10 +182,11 @@ export function buildReceiptHtml(order, brand = {}) {
     <div>
       <h1>${e(siteName)}</h1>
       ${contact ? `<p class="contact">${contact}</p>` : ''}
+      ${company ? `<p class="contact">${company}</p>` : ''}
     </div>
   </header>
   <div class="meta">
-    <span>Recibo <strong>${e(order.orderNumber || '—')}</strong></span>
+    <span>${docTitle} <strong>${e(order.orderNumber || '—')}</strong></span>
     <span>${e(fmtDate(order.createdAt))}</span>
   </div>
   <p><strong>Cliente:</strong> ${e(order.customerName || '—')}<br/>
@@ -182,6 +199,8 @@ export function buildReceiptHtml(order, brand = {}) {
     ${order.subtotal != null ? `<p>Subtotal: ${fmtMoney(order.subtotal)}</p>` : ''}
     ${order.shippingCost != null ? `<p>Envio: ${order.shippingCost > 0 ? fmtMoney(order.shippingCost) : 'Grátis'}</p>` : ''}
     <p class="total">Total: ${fmtMoney(order.total)}</p>
+    ${order.amountPaid != null && paid > 0 && due > 0 ? `<p>Pago: ${fmtMoney(paid)} · Em falta: ${fmtMoney(due)}</p>` : ''}
+    ${Number(order.amountRefunded) > 0 ? `<p>Reembolsado: ${fmtMoney(order.amountRefunded)}</p>` : ''}
   </div>
   ${order.paymentMethod || order.paymentReference || paymentStatus ? `<div class="payment">
     ${order.paymentMethod ? `<div><strong>Pagamento:</strong> ${e(order.paymentMethod)}${paymentStatus ? ` — ${e(paymentStatus)}` : ''}</div>` : ''}
@@ -189,7 +208,7 @@ export function buildReceiptHtml(order, brand = {}) {
     ${/^https:\/\//.test(order.paymentLink || '') && order.paymentStatus !== 'paid' ? `<div><a href="${e(order.paymentLink)}">Pagar pelo link</a></div>` : ''}
   </div>` : ''}
   ${buildSignatureHtmlBlock(order)}
-  <p class="footer">Documento gerado automaticamente. Guarde para referência.<br/>
+  <p class="footer">${docTitle === 'Recibo' ? 'Documento gerado automaticamente. Guarde para referência.' : 'Nota de encomenda: não é recibo nem factura. O recibo fica disponível quando o pagamento for confirmado.'}<br/>
     <button class="print" onclick="window.print()">Imprimir / guardar como PDF</button>
   </p>
 </body>
@@ -217,7 +236,19 @@ export function receiptBrand(settings = {}) {
     phone: settings.contact_phone || '',
     email: settings.contact_email || '',
     address: settings.contact_address || '',
+    // Configurações → Marca (migração relatorio_de_pagamentos).
+    legalName: settings.company_legal_name || '',
+    nif: settings.company_nif || '',
   };
+}
+
+/**
+ * "Recibo" só quando o pagamento está confirmado (um reembolso parcial deixa-o pago); antes
+ * disso, e sem estado conhecido, "Nota de encomenda". Um recibo prova um pagamento: emiti-lo por
+ * pagar dizia ao cliente — e a quem o recebesse — que estava pago.
+ */
+export function receiptTitle(order) {
+  return order?.paymentStatus === 'paid' ? 'Recibo' : 'Nota de encomenda';
 }
 
 /** Converte uma encomenda da base de dados no formato do recibo (para emitir no painel). */
@@ -246,6 +277,8 @@ export function receiptFromOrder(o) {
     paymentMethod: orderPaymentLabel(o),
     paymentReference: o.payment_reference || '',
     paymentStatus: o.payment_status || '',
+    amountPaid: Number(o.amount_paid) || 0,
+    amountRefunded: Number(o.amount_refunded) || 0,
     checkoutSignature: o.checkout_signature_data || '',
     signatureSignedAt: o.checkout_signature_at || o.created,
   };

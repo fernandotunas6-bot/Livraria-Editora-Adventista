@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 /**
  * Adapter de dados com uma API compatível com a lógica antiga de coleção/filtragem,
  * implementado sobre o Supabase para manter os ecrãs e integrações existentes.
@@ -7,7 +10,10 @@
  * - Ficheiros vão para o bucket "media" em <colecção>/<id>/<ficheiro>; a coluna guarda o nome.
  */
 import { supabase, mediaUrl, APP_API_URL } from '@/lib/supabaseClient';
-import { createReadyGate } from '@/lib/authSession';
+import { SIGN_OUT_KEY, authEventAction, authReturnInUrl, createReadyGate, sessionMethod, signOutReason } from '@/lib/authSession';
+import { preventSilentSignIn } from '@/lib/savedCredentials';
+import { opcoesComCaptcha } from '@/lib/captchaAuth';
+import { authErrorMessage } from '@/lib/authErrors';
 
 const TABLE_FOR = { users: 'profiles' };
 
@@ -321,31 +327,95 @@ function readStoredSession() {
   }
 }
 
+const endedListeners = new Set();
+// Um fim de sessão que chega antes de alguém ouvir (no arranque, o aviso pode vir antes de a
+// página montar) fica à espera do primeiro ouvinte.
+let pendingEnded = null;
+
+function readSignOutMark() {
+  try {
+    return localStorage.getItem(SIGN_OUT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeSignOutMark(reason) {
+  try {
+    if (reason) localStorage.setItem(SIGN_OUT_KEY, JSON.stringify({ reason, at: Date.now() }));
+    else localStorage.removeItem(SIGN_OUT_KEY);
+  } catch {
+    // armazenamento indisponível
+  }
+}
+
 const authStore = {
   token: '',
   record: null,
   get model() { return this.record; },
   get isValid() { return !!this.token && !!this.record; },
+  /** Como se entrou nesta sessão (`'email'`, `'google'` ou `''`), lido do token. */
+  get method() { return sessionMethod(this.token); },
+  /** `true` enquanto a conta fica à vista com a sessão por renovar (sem rede ao abrir). */
+  get offline() { return keptOffline; },
   onChange(callback, fireImmediately = false) {
     listeners.add(callback);
     if (fireImmediately) callback(this.token, this.record);
     return () => listeners.delete(callback);
   },
   clear() {
+    // Um perfil ainda a caminho (de uma entrada ou renovação de há instantes) já não é desta sessão.
+    authGeneration += 1;
+    // Antes do `signOut`: os outros separadores recebem o `SIGNED_OUT` e têm de saber que foi a
+    // pessoa a sair, e não o servidor a terminar a sessão.
+    writeSignOutMark('user');
     setAuth('', null);
-    supabase.auth.signOut().catch(() => {});
+    // Só este aparelho. `signOut()` sem argumento é `scope: 'global'` no supabase-js (auth-js
+    // 2.118.0): carregar em "Sair" no telemóvel terminava a sessão em todos os aparelhos da conta.
+    // Terminar em todo o lado é o `logoutEverywhere` (Perfil → Segurança). Ideia do PR #3.
+    supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+  },
+  /** Marca a saída como pedida pela pessoa (para quem chama o `signOut` directamente). */
+  noteUserSignOut() { writeSignOutMark('user'); },
+  /** Como acabou a última sessão neste aparelho (`lib/authSession.js`, `readSignOut`). */
+  get lastSignOut() { return readSignOutMark(); },
+  /**
+   * Avisa quando o servidor termina a sessão sem a pessoa ter saído (terminada noutro aparelho,
+   * palavra-passe mudada, conta suspensa). Recebe o perfil que estava à vista.
+   */
+  onSessionEnded(callback) {
+    endedListeners.add(callback);
+    if (pendingEnded) {
+      const shown = pendingEnded;
+      pendingEnded = null;
+      setTimeout(() => callback(shown), 0);
+    }
+    return () => endedListeners.delete(callback);
   },
   /** `true` quando o arranque já determinou se existe sessão (com ou sem utilizador). */
   get isReady() { return authGate.ready; },
   onReady(callback) { return authGate.onReady(callback); },
 };
 
-function setAuth(token, record) {
+// Cada mudança de sessão tem um número. O perfil é lido depois do aviso do Auth (fora do callback):
+// se entretanto a pessoa saiu, ou chegou um aviso mais recente, a resposta antiga não escreve por
+// cima. Antes, carregar em "Sair" logo depois de entrar (ou de voltar à app) podia devolver a
+// conta à vista com o token já revogado.
+let authGeneration = 0;
+
+/**
+ * `cache: false` para um perfil incompleto (a leitura falhou): fica à vista nesta visita, mas não
+ * substitui o perfil guardado — sem papel nem permissões, a equipa ficava sem painel até a rede
+ * voltar e o perfil ser lido outra vez.
+ */
+function setAuth(token, record, { cache = true } = {}) {
   const changed = authStore.token !== token || JSON.stringify(authStore.record) !== JSON.stringify(record);
   authStore.token = token;
   authStore.record = record;
   try {
-    if (record) localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(record));
+    if (record && !cache) {
+      // nada: fica o perfil completo que já estava guardado
+    } else if (record) localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(record));
     else localStorage.removeItem(PROFILE_CACHE_KEY);
   } catch {
     // armazenamento indisponível
@@ -353,15 +423,37 @@ function setAuth(token, record) {
   if (changed) listeners.forEach((cb) => cb(token, record));
 }
 
+/**
+ * O perfil da conta. Lança quando a leitura falha: o supabase-js não lança, devolve `{ error }`,
+ * e esse erro era ignorado — uma falha de rede numa renovação do token passava por "conta sem
+ * perfil" (sem nome, papel `member`) e ficava guardada.
+ */
 async function loadProfile(user) {
-  const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (error) throw toDataError(error);
   return decorate('users', { ...(data || { id: user.id, name: '', role: 'member' }), email: user.email || data?.email || '' });
+}
+
+/** Perfil mínimo de uma conta, quando o da base de dados ainda não existe ou não se leu. */
+function minimalProfile(user) {
+  return decorate('users', { id: user.id, name: '', role: 'member', email: user.email || '' });
+}
+
+/** O perfil, com uma segunda tentativa: na rede móvel, a primeira falha muitas vezes sozinha. */
+async function loadProfileRetry(user) {
+  try {
+    return await loadProfile(user);
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return loadProfile(user);
+  }
 }
 
 // Sessão guardada: disponível de imediato (o papel vem do perfil em cache até ser confirmado).
 const stored = readStoredSession();
 const cachedProfile = readCachedProfile();
-if (stored?.access_token && stored?.user && cachedProfile?.id === stored.user.id) {
+const cachedSession = !!(stored?.access_token && stored?.user && cachedProfile?.id === stored.user.id);
+if (cachedSession) {
   authStore.token = stored.access_token;
   authStore.record = cachedProfile;
 }
@@ -372,30 +464,99 @@ if (stored?.access_token && stored?.user && cachedProfile?.id === stored.user.id
 // que o login com a Google acabava de volta no ecrã de entrada.
 const authGate = createReadyGate();
 
-supabase.auth.onAuthStateChange((_event, session) => {
-  if (!session?.user) {
-    setAuth('', null);
+// Com a sessão e o perfil da mesma conta já guardados neste aparelho, a conta aparece logo, sem
+// esperar pela rede: no telemóvel com rede fraca, abrir a app na conta ficava até 8 segundos em
+// "A verificar a sua sessão…" (o supabase-js insiste na renovação até meio minuto). Se a sessão
+// tiver sido terminada noutro sítio, o `SIGNED_OUT` chega a seguir e a conta sai, com o aviso.
+// Não com o regresso de uma entrada no endereço: aí a sessão que vai ficar pode ser outra.
+if (cachedSession && typeof window !== 'undefined' && !authReturnInUrl(window.location.href)) authGate.resolve();
+
+// Sem rede ao abrir a app, a conta fica à vista com a sessão por renovar (`authEventAction`,
+// caso `keep`). O supabase-js volta a tentar sozinho de minuto a minuto com a página à vista;
+// quando a rede volta, tenta-se logo, para a pessoa não esperar por esse minuto.
+let keptOffline = false;
+
+supabase.auth.onAuthStateChange((event, session) => {
+  const action = authEventAction(event, session, readStoredSession());
+  if (action === 'keep') {
+    keptOffline = true;
     authGate.resolve();
     return;
   }
+  keptOffline = false;
+  const generation = ++authGeneration;
+  if (action === 'signed-out') {
+    const shown = authStore.record;
+    setAuth('', null);
+    // A conta estava à vista e ninguém carregou em "Sair": foi o servidor que a terminou.
+    if (event === 'SIGNED_OUT' && shown && signOutReason(readSignOutMark()) === 'ended') {
+      writeSignOutMark('ended');
+      // O navegador deixa de entrar sozinho com a palavra-passe guardada: sem isto, "Terminar
+      // sessão em todos os aparelhos" para um telemóvel perdido não servia de nada, se lá
+      // estivesse a palavra-passe.
+      preventSilentSignIn();
+      if (!endedListeners.size) pendingEnded = shown;
+      endedListeners.forEach((cb) => {
+        try {
+          cb(shown);
+        } catch {
+          // um ouvinte partido não impede os outros
+        }
+      });
+    }
+    authGate.resolve();
+    return;
+  }
+  writeSignOutMark(null);
   // Fora do callback: o supabase-js não permite chamadas ao cliente dentro dele.
   setTimeout(async () => {
-    const record = await loadProfile(session.user).catch(() => authStore.record);
-    setAuth(session.access_token, record);
+    let record;
+    let complete = true;
+    try {
+      record = await loadProfileRetry(session.user);
+    } catch {
+      // Sem perfil novo: fica o que estava à vista, se for desta conta; senão, um mínimo que não
+      // vai para a cache (a próxima renovação lê-o outra vez).
+      complete = authStore.record?.id === session.user.id;
+      record = complete ? authStore.record : minimalProfile(session.user);
+    }
+    if (generation === authGeneration) setAuth(session.access_token, record, { cache: complete });
     authGate.resolve();
   }, 0);
 });
 
+/**
+ * Tenta renovar a sessão já. O supabase-js guarda a última falha de renovação durante um minuto e
+ * responde com ela a quem pedir de novo (para não insistir durante uma falha da rede): com a rede
+ * de volta, ficava até um minuto sem sessão válida, e o perfil mostrava as encomendas vazias.
+ * Quando a rede volta, ou a pessoa volta à app, essa falha já não diz nada e esquece-se — como o
+ * próprio supabase-js faz quando outro separador renova. (`lastRefreshFailure` é interno do
+ * auth-js 2.11x: se mudar de nome, fica a tentativa normal dele, de minuto a minuto.)
+ */
+function retryRefreshNow() {
+  try {
+    if (supabase.auth && 'lastRefreshFailure' in supabase.auth) supabase.auth.lastRefreshFailure = null;
+  } catch {
+    // sem acesso: fica a tentativa normal do supabase-js
+  }
+  supabase.auth.getSession().catch(() => {});
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    if (keptOffline) retryRefreshNow();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (keptOffline && document.visibilityState === 'visible' && navigator.onLine !== false) retryRefreshNow();
+  });
+}
+
+/** O erro do Auth em português (lib/authErrors.js). `linkGone`: o link de recuperação já não vale. */
 function translateAuthError(error) {
-  const msg = String(error?.message || '');
-  const lower = msg.toLowerCase();
-  if (lower.includes('invalid login credentials')) return new DataError('Email ou palavra-passe incorrectos.', 400);
-  if (lower.includes('email not confirmed')) return new DataError('Confirme o seu email (enviámos um link) antes de entrar.', 400);
-  if (lower.includes('already registered')) return new DataError('Já existe uma conta com este email.', 400);
-  if (lower.includes('password should be')) return new DataError('A palavra-passe deve ter pelo menos 6 caracteres.', 400);
-  if (lower.includes('rate limit')) return new DataError('Demasiados pedidos. Tente novamente dentro de alguns minutos.', 429);
-  if (lower.includes('failed to fetch')) return new DataError('Servidor indisponível. Verifique a ligação à internet.', 0);
-  return new DataError(msg || 'Não foi possível autenticar.', Number(error?.status) || 400);
+  const { message, status, linkGone } = authErrorMessage(error);
+  const translated = new DataError(message, status);
+  if (linkGone) translated.linkGone = true;
+  return translated;
 }
 
 // ---------------------------------------------------------------------------
@@ -486,17 +647,27 @@ function collection(name) {
 
     // --- Equivalentes da colecção "users" para a camada compatível ---
     async authWithPassword(email, password) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      // «não sou um robô» (lib/captchaAuth.js): serve a entrada à mão, a automática e a confirmação da senha actual
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: await opcoesComCaptcha('entrar') });
       if (error) throw translateAuthError(error);
-      const record = await loadProfile(data.user);
-      setAuth(data.session.access_token, record);
+      // A entrada já valeu: uma falha a ler o perfil não a desfaz. O `SIGNED_IN` que o Auth manda a
+      // seguir volta a ler o perfil e acerta o papel e as permissões.
+      let record;
+      let complete = true;
+      try {
+        record = await loadProfile(data.user);
+      } catch {
+        complete = false;
+        record = minimalProfile(data.user);
+      }
+      setAuth(data.session.access_token, record, { cache: complete });
       return { token: data.session.access_token, record };
     },
 
     async requestPasswordReset(email, redirectTo) {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, await opcoesComCaptcha('recuperar', {
         redirectTo: redirectTo || `${window.location.origin}/reset-password`,
-      });
+      }));
       if (error) throw translateAuthError(error);
       return true;
     },
@@ -516,10 +687,17 @@ async function createUser(data) {
   const { data: result, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { name: name || '' }, emailRedirectTo: `${window.location.origin}/login` },
+    options: await opcoesComCaptcha('registo', { data: { name: name || '' }, emailRedirectTo: `${window.location.origin}/login` }),
   });
   if (error) throw translateAuthError(error);
   if (!result.user) throw new DataError('Não foi possível criar a conta.');
+  // Email que já tem conta confirmada: com a confirmação de email activa, o Supabase não dá erro
+  // (para não revelar quem tem conta) e devolve um utilizador sem identidades, sem enviar email
+  // nenhum. Antes a pessoa lia "enviámos um link de confirmação" e ficava à espera de um email
+  // que nunca chegava; agora o formulário passa a "Entrar" com o email preenchido.
+  if (!result.session && Array.isArray(result.user.identities) && result.user.identities.length === 0) {
+    return { alreadyRegistered: true, email };
+  }
   // Com a confirmação de email activa, o Supabase cria a conta mas não abre sessão.
   if (!result.session) return { needsConfirmation: true, email };
   const record = await loadProfile(result.user);
@@ -573,6 +751,24 @@ const files = {
 };
 files.getUrl = files.getURL;
 
+/**
+ * Cabeçalho `Authorization` com o token válido da sessão, para os `fetch` à Edge Function.
+ *
+ * Não usar `pb.authStore.token`: é o último token conhecido, e ao voltar a um separador parado
+ * mais de uma hora (o supabase-js pára a renovação com a página escondida), ou ao abrir a app com
+ * a sessão guardada, está caducado. A Edge Function trata um token inválido como visitante, sem
+ * erro: a visita não ficava no histórico da conta, as sugestões não eram "para si" e o
+ * assistente respondia como a um anónimo. O `getSession()` renova primeiro, se for preciso.
+ */
+export async function authHeaders() {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 /** Equivalente a pb.send('/api/app/...') — chama a Edge Function "app". */
 async function send(path, options = {}) {
   const { data: { session } } = await supabase.auth.getSession();
@@ -587,7 +783,8 @@ async function send(path, options = {}) {
     body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body,
   });
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new DataError(out.message || `Erro ${res.status}`, res.status, out);
+  // a API v1 manda os erros em { error: { status, message } }; as rotas antigas, em { message }
+  if (!res.ok) throw new DataError(out.message || out.error?.message || `Erro ${res.status}`, res.status, out);
   return out;
 }
 

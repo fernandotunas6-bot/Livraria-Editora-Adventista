@@ -1,9 +1,13 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import {
   X, Loader2, BookOpen, Hash, Barcode, ImageIcon, Sparkles, Copy, Check,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,12 +15,17 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BOOK_GENRES, BOOK_LANGUAGES, emptyBookForm, bookToForm } from '@/lib/bookConstants';
+import { PRODUCT_TYPES, isBookType, productType } from '@/lib/productTypes';
 import pb from '@/lib/dataClient';
 import { Megaphone, User, BookMarked, Layers, TrendingUp } from 'lucide-react';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import ImageField from '@/components/admin/ImageField';
 import StockHistory from '@/components/admin/StockHistory';
 import { useIntegrations } from '@/hooks/useIntegrations';
+import { isYoutubeUrl } from '@/lib/youtube';
+import { normalizeVersions } from '@/lib/pricing';
+import { versionIsDigital } from '@/lib/digitalEditions';
+import ProductVideo from '@/components/ProductVideo';
 import { isUploadPending } from '@/lib/mediaUpload';
 
 const PLACEHOLDER_COVER = '/images/site/capa-por-definir.webp';
@@ -24,7 +33,7 @@ const PLACEHOLDER_COVER = '/images/site/capa-por-definir.webp';
 // Código por atribuir: a base de dados gera o seguinte da numeração ao gravar (ex.: LIV-101).
 const AUTO_CODE = '(automático)';
 
-export default function BookFormModal({ open, onClose, onSave, editing, template, saving }) {
+export default function BookFormModal({ open, onClose, onSave, editing, template, saving, initialType = 'livro' }) {
   const [form, setForm] = useState(emptyBookForm);
   const [copied, setCopied] = useState(false);
   const [collections, setCollections] = useState([]);
@@ -39,9 +48,13 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
       // Duplicar: copia tudo menos os códigos únicos; o ID e as métricas são novos.
       // Código vazio: a base de dados gera o seguinte da numeração (ex.: LIV-101).
       else if (template) setForm({ ...bookToForm(template), title: `${template.title} (cópia)`, book_code: '', sku: '' });
-      else setForm({ ...emptyBookForm, book_code: '' });
+      else {
+        // Novo produto do tipo escolhido em "Adicionar": a categoria começa no nome do tipo.
+        const t = productType(initialType);
+        setForm({ ...emptyBookForm, book_code: '', product_type: t.value, genre: t.isBook ? emptyBookForm.genre : t.plural, publisher: t.isBook ? emptyBookForm.publisher : '' });
+      }
     }
-  }, [open, editing, template]);
+  }, [open, editing, template, initialType]);
 
   if (!open) return null;
 
@@ -60,12 +73,16 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
     return { ...f, sample_pages: pages };
   });
   const uploadPending = isUploadPending(form.cover, form.author_photo, samplePages);
+  // Autor, ISBN, páginas, idioma e amostra só fazem sentido em livros, Bíblias e revistas.
+  const isBook = isBookType(form.product_type);
+  const type = productType(form.product_type);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (uploadPending) return;
     onSave({
       ...form,
+      product_type: form.product_type || 'livro',
       price: Number(form.price) || 0,
       stock: Number(form.stock) || 0,
       pages: Number(form.pages) || 0,
@@ -77,8 +94,16 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
         ? form.benefit_bullets
         : (form.benefit_bullets || '').split('\n').map((s) => s.trim()).filter(Boolean),
       sample_pages: samplePages.filter(Boolean),
-      versions: Array.isArray(form.versions) ? form.versions : [],
+      // Preço e stock das variantes em número (ou null = os do produto): lib/pricing.js.
+      versions: normalizeVersions(form.versions),
+      // Produto digital, só sem variantes (com elas, marca-se a edição). Vai quando está ligado
+      // ou quando o produto já tem a coluna: antes da migração edicoes_digitais, gravar um
+      // produto com uma coluna que não existe falhava.
+      ...(form.digital || (editing && 'digital' in editing)
+        ? { digital: !!form.digital && !(form.versions || []).length }
+        : {}),
       preview_enabled: !!form.preview_enabled,
+      video_url: (form.video_url || '').trim(),
     });
   };
 
@@ -90,23 +115,26 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <JanelaNoTopo onFechar={onClose} bloqueada={saving} fecharAoClicarFora={false} papel={false} className="bg-black/60 backdrop-blur-xs">
       <motion.div
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="bg-background rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-hidden shadow-2xl border border-border flex flex-col"
+        className="bg-background rounded-2xl w-full max-w-4xl max-h-[min(92vh,100%)] overflow-hidden shadow-2xl border border-border flex flex-col"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="formulario-produto-titulo"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b bg-gradient-to-r from-[#0ea5c9]/10 to-transparent">
+        <div className="flex items-center justify-between px-6 py-4 border-b bg-linear-to-r from-marca/10 to-transparent">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[#0ea5c9]/15 flex items-center justify-center">
+            <div className="h-10 w-10 rounded-xl bg-marca/15 flex items-center justify-center">
               <Sparkles className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h2 className="text-xl font-bold">{editing ? 'Editar Livro' : template ? 'Duplicar Livro' : 'Adicionar Livro Premium'}</h2>
+              <h2 id="formulario-produto-titulo" className="text-xl font-bold">{editing ? `Editar ${type.label.toLowerCase()}` : template ? `Duplicar ${type.label.toLowerCase()}` : `Adicionar ${type.label.toLowerCase()}`}</h2>
               <p className="text-sm text-muted-foreground">Catálogo profissional com ID e código único</p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose}><X className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fechar o formulário"><X className="h-5 w-5" aria-hidden="true" /></Button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
@@ -114,7 +142,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
             {/* Preview lateral */}
             <div className="lg:col-span-2 bg-muted/30 p-6 border-b lg:border-b-0 lg:border-r border-border">
               <div className="sticky top-0 space-y-4">
-                <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border shadow-inner">
+                <div className="aspect-3/4 rounded-xl overflow-hidden bg-muted border shadow-inner">
                   <img
                     src={form.cover || PLACEHOLDER_COVER}
                     alt="Preview"
@@ -123,8 +151,8 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                   />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="font-bold text-lg line-clamp-2">{form.title || 'Título do livro'}</h3>
-                  <p className="text-sm text-muted-foreground">{form.author || 'Autor'}</p>
+                  <h3 className="font-bold text-lg line-clamp-2">{form.title || (isBook ? 'Título do livro' : 'Nome do produto')}</h3>
+                  <p className="text-sm text-muted-foreground">{isBook ? (form.author || 'Autor') : type.label}</p>
                   {form.price && (
                     Number(form.sale_price) > 0 && Number(form.sale_price) < Number(form.price) ? (
                       <p className="font-bold text-xl">
@@ -172,47 +200,67 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                   <TabsTrigger value="info" className="flex-1 min-w-[70px]"><BookOpen className="h-4 w-4 mr-1 hidden sm:inline" />Info</TabsTrigger>
                   <TabsTrigger value="codes" className="flex-1 min-w-[70px]"><Hash className="h-4 w-4 mr-1 hidden sm:inline" />Códigos</TabsTrigger>
                   <TabsTrigger value="marketing" className="flex-1 min-w-[70px]"><Megaphone className="h-4 w-4 mr-1 hidden sm:inline" />Marketing</TabsTrigger>
-                  <TabsTrigger value="author" className="flex-1 min-w-[70px]"><User className="h-4 w-4 mr-1 hidden sm:inline" />Autor</TabsTrigger>
+                  {isBook && <TabsTrigger value="author" className="flex-1 min-w-[70px]"><User className="h-4 w-4 mr-1 hidden sm:inline" />Autor</TabsTrigger>}
                   <TabsTrigger value="stats" className="flex-1 min-w-[70px]"><TrendingUp className="h-4 w-4 mr-1 hidden sm:inline" />Métricas</TabsTrigger>
-                  <TabsTrigger value="preview" className="flex-1 min-w-[70px]"><BookMarked className="h-4 w-4 mr-1 hidden sm:inline" />Preview</TabsTrigger>
-                  <TabsTrigger value="versions" className="flex-1 min-w-[70px]"><Layers className="h-4 w-4 mr-1 hidden sm:inline" />Versões</TabsTrigger>
+                  {isBook && <TabsTrigger value="preview" className="flex-1 min-w-[70px]"><BookMarked className="h-4 w-4 mr-1 hidden sm:inline" />Preview</TabsTrigger>}
+                  <TabsTrigger value="versions" className="flex-1 min-w-[70px]"><Layers className="h-4 w-4 mr-1 hidden sm:inline" />{type.sized ? 'Tamanhos' : 'Versões'}</TabsTrigger>
                   <TabsTrigger value="media" className="flex-1 min-w-[70px]"><ImageIcon className="h-4 w-4 mr-1 hidden sm:inline" />Mídia</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="info" className="space-y-4 mt-0">
                   <div className="space-y-2">
-                    <Label>Título *</Label>
-                    <Input value={form.title} onChange={(e) => set('title', e.target.value)} required placeholder="Ex: Caminho a Cristo" />
+                    <Label>Tipo de produto *</Label>
+                    <Select value={form.product_type || 'livro'} onValueChange={(v) => set('product_type', v)}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {PRODUCT_TYPES.map((t) => (
+                          <SelectItem key={t.value} value={t.value}>{t.label} ({t.prefix}-…)</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {!editing?.id && <p className="text-xs text-muted-foreground">O código é gerado com o prefixo do tipo ({type.prefix}-001, {type.prefix}-002…).</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{isBook ? 'Título *' : 'Nome do produto *'}</Label>
+                    <Input value={form.title} onChange={(e) => set('title', e.target.value)} required placeholder={isBook ? 'Ex: Caminho a Cristo' : type.sized ? 'Ex: Uniforme do Colégio Adventista — camisa' : 'Ex: Caderno de lições'} />
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {isBook && (
+                      <div className="space-y-2">
+                        <Label>Autor</Label>
+                        <Input value={form.author} onChange={(e) => set('author', e.target.value)} placeholder="Ex: Ellen G. White" />
+                      </div>
+                    )}
+                    <div className="space-y-2">
+                      <Label>{isBook ? 'Género' : 'Categoria'}</Label>
+                      {isBook ? (
+                        <Select value={form.genre} onValueChange={(v) => set('genre', v)}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {BOOK_GENRES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input value={form.genre === 'Catálogo Geral' ? '' : form.genre} onChange={(e) => set('genre', e.target.value)} placeholder={type.plural} />
+                      )}
+                    </div>
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label>Autor</Label>
-                      <Input value={form.author} onChange={(e) => set('author', e.target.value)} placeholder="Ex: Ellen G. White" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Género</Label>
-                      <Select value={form.genre} onValueChange={(v) => set('genre', v)}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {BOOK_GENRES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Editora</Label>
+                      <Label>{isBook ? 'Editora' : 'Marca / Fornecedor'}</Label>
                       <Input value={form.publisher} onChange={(e) => set('publisher', e.target.value)} />
                     </div>
-                    <div className="space-y-2">
-                      <Label>Idioma</Label>
-                      <Select value={form.language} onValueChange={(v) => set('language', v)}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {BOOK_LANGUAGES.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    {isBook && (
+                      <div className="space-y-2">
+                        <Label>Idioma</Label>
+                        <Select value={form.language} onValueChange={(v) => set('language', v)}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {BOOK_LANGUAGES.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                   </div>
                   <div className="grid sm:grid-cols-3 gap-4">
                     <div className="space-y-2">
@@ -220,23 +268,38 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                       <Input type="number" min="0" step="0.01" value={form.price} onChange={(e) => set('price', e.target.value)} required />
                     </div>
                     <div className="space-y-2">
-                      <Label>Stock *</Label>
-                      <Input type="number" min="0" value={form.stock} onChange={(e) => set('stock', e.target.value)} required />
+                      <Label>Stock {form.digital && !(form.versions || []).length ? <span className="font-normal text-muted-foreground">(sem stock: digital)</span> : '*'}</Label>
+                      <Input type="number" min="0" value={form.stock} onChange={(e) => set('stock', e.target.value)} required={!(form.digital && !(form.versions || []).length)} disabled={!!form.digital && !(form.versions || []).length} />
                     </div>
                     <div className="space-y-2">
                       <Label>Ano</Label>
                       <Input type="number" value={form.year} onChange={(e) => set('year', e.target.value)} />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Páginas</Label>
-                    <Input type="number" min="0" value={form.pages} onChange={(e) => set('pages', e.target.value)} />
-                  </div>
+                  {isBook && (
+                    <div className="space-y-2">
+                      <Label>Páginas</Label>
+                      <Input type="number" min="0" value={form.pages} onChange={(e) => set('pages', e.target.value)} />
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <Label>Descrição</Label>
-                    <RichTextEditor value={form.description} onChange={(v) => set('description', v)} placeholder="Sinopse do livro..." />
+                    <RichTextEditor value={form.description} onChange={(v) => set('description', v)} placeholder={isBook ? 'Sinopse do livro...' : 'Descrição, materiais, medidas, cuidados...'} />
                   </div>
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-[#0ea5c9]/5 border border-[#0ea5c9]/20">
+                  {!(form.versions || []).length && (
+                    <div className="flex items-start gap-3 p-3 rounded-lg border border-primary/30 bg-primary/5" data-produto-digital>
+                      <Switch id="produto-digital" checked={!!form.digital} onCheckedChange={(v) => set('digital', v)} />
+                      <div>
+                        <Label htmlFor="produto-digital" className="cursor-pointer">Produto digital (PDF): sem stock nem envio</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Vende-se uma vez por conta, sem portes nem morada, e abre na biblioteca do cliente quando o pagamento é confirmado.
+                          Carregue o PDF em Catálogo → Materiais (PDF), «Para quem comprou», ligado a este produto. Com uma edição impressa
+                          e outra digital, marque a digital em {type.sized ? 'Tamanhos' : 'Versões'}.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-marca/5 border border-marca/20">
                     <Switch checked={form.featured} onCheckedChange={(v) => set('featured', v)} />
                     <Label className="cursor-pointer">Destacar na homepage</Label>
                   </div>
@@ -251,6 +314,11 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                     <div>
                       <p className="text-sm font-semibold">Promoção</p>
                       <p className="text-xs text-muted-foreground">O checkout cobra o preço promocional entre as datas indicadas (vazias = sem limite). Deixe o preço vazio para não haver promoção.</p>
+                      {editing?.kangest_promocao && (
+                        <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">
+                          Esta promoção veio do KanGest da loja. Se a alterar aqui, passa a ser do painel e o KanGest deixa de lhe tocar.
+                        </p>
+                      )}
                     </div>
                     <div className="grid sm:grid-cols-3 gap-3">
                       <div className="space-y-1.5">
@@ -294,10 +362,12 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                     <Label>SKU / Código de Barras</Label>
                     <Input value={form.sku} onChange={(e) => set('sku', e.target.value)} placeholder="Igual ao código ou ISBN" className="font-mono" />
                   </div>
-                  <div className="space-y-2">
-                    <Label>ISBN</Label>
-                    <Input value={form.isbn} onChange={(e) => set('isbn', e.target.value)} placeholder="978-..." className="font-mono" />
-                  </div>
+                  {isBook && (
+                    <div className="space-y-2">
+                      <Label>ISBN</Label>
+                      <Input value={form.isbn} onChange={(e) => set('isbn', e.target.value)} placeholder="978-..." className="font-mono" />
+                    </div>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="marketing" className="space-y-4 mt-0">
@@ -376,7 +446,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                           value={url}
                           onChange={(v) => setSamplePage(i, v)}
                           aspect="3:4"
-                          previewClassName="h-24 w-[4.5rem]"
+                          previewClassName="h-24 w-18"
                           driveConfig={driveImageConfig}
                           uploadFolder="stock_books"
                         />
@@ -394,11 +464,21 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                 </TabsContent>
 
                 <TabsContent value="versions" className="space-y-4 mt-0">
-                  <p className="text-sm text-muted-foreground">Defina edições alternativas (capa dura, pocket, ebook, etc.)</p>
+                  <p className="text-sm text-muted-foreground">
+                    {type.sized
+                      ? 'Um tamanho por linha (ex.: S, M, L, XL, ou 6 anos, 8 anos), cada um com o seu stock e, se mudar, o seu preço. Em "Formato" pode pôr a cor.'
+                      : isBook ? 'Defina edições alternativas (capa dura, pocket, ebook, etc.)' : 'Defina variantes (cor, modelo, tamanho), cada uma com o seu stock.'}
+                  </p>
+                  {!type.sized && (
+                    <p className="text-xs text-muted-foreground">
+                      Edição digital: ligue «Edição digital» nessa edição (fica sem stock nem envio) e carregue o PDF em Catálogo → Materiais (PDF),
+                      «Para quem comprou», ligado a este produto e a essa edição. Sem o PDF publicado, a loja não a deixa comprar.
+                    </p>
+                  )}
                   {(form.versions || []).map((v, i) => (
                     <div key={i} className="p-3 rounded-xl border space-y-2 bg-muted/20">
                       <div className="grid sm:grid-cols-2 gap-2">
-                        <Input placeholder="Nome da edição" value={v.label || ''} onChange={(e) => {
+                        <Input placeholder={type.sized ? 'Tamanho (ex.: M)' : isBook ? 'Nome da edição' : 'Variante'} value={v.label || ''} onChange={(e) => {
                           const versions = [...(form.versions || [])];
                           versions[i] = { ...versions[i], label: e.target.value };
                           set('versions', versions);
@@ -415,7 +495,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                           versions[i] = { ...versions[i], price: e.target.value };
                           set('versions', versions);
                         }} />
-                        <Input type="number" placeholder="Stock" value={v.stock ?? ''} onChange={(e) => {
+                        <Input type="number" placeholder={versionIsDigital(v) ? 'Sem stock (digital)' : 'Stock'} value={versionIsDigital(v) ? '' : v.stock ?? ''} disabled={versionIsDigital(v)} onChange={(e) => {
                           const versions = [...(form.versions || [])];
                           versions[i] = { ...versions[i], stock: e.target.value };
                           set('versions', versions);
@@ -426,6 +506,20 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                           set('versions', versions);
                         }} className="font-mono text-sm" />
                       </div>
+                      {!type.sized && (
+                        <label className="flex items-center gap-2 text-xs cursor-pointer" data-edicao-digital={versionIsDigital(v) ? 'sim' : 'nao'}>
+                          <Switch
+                            checked={versionIsDigital(v)}
+                            aria-label="Edição digital"
+                            onCheckedChange={(on) => {
+                              const versions = [...(form.versions || [])];
+                              versions[i] = { ...versions[i], digital: on, ...(on ? { stock: '' } : {}) };
+                              set('versions', versions);
+                            }}
+                          />
+                          Edição digital (PDF): sem stock nem envio, abre na biblioteca de quem a compra
+                        </label>
+                      )}
                       <Button type="button" variant="ghost" size="sm" className="text-destructive h-7" onClick={() => {
                         set('versions', (form.versions || []).filter((_, j) => j !== i));
                       }}>Remover edição</Button>
@@ -436,7 +530,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                   </Button>
                 </TabsContent>
 
-                <TabsContent value="media" className="space-y-4 mt-0">
+                <TabsContent value="media" className="space-y-6 mt-0">
                   <ImageField
                     label="Capa do Livro"
                     gallery="capa"
@@ -448,11 +542,45 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                     driveConfig={driveImageConfig}
                     uploadFolder="stock_books"
                   />
+
+                  {/* Vídeo de apresentação. Fica aqui, ao lado da capa, porque é a outra
+                      imagem que o produto tem. Só YouTube: é onde estão os vídeos da
+                      livraria, e a loja mostra-os sem cookies e sem custo para quem não os
+                      abre (ver lib/youtube.js). */}
+                  <div className="space-y-2">
+                    <Label htmlFor="campo-video">Vídeo de apresentação (YouTube)</Label>
+                    <Input
+                      id="campo-video"
+                      value={form.video_url || ''}
+                      onChange={(e) => set('video_url', e.target.value)}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      aria-describedby="ajuda-video"
+                      aria-invalid={!!form.video_url?.trim() && !isYoutubeUrl(form.video_url) ? 'true' : undefined}
+                    />
+                    {form.video_url?.trim() && !isYoutubeUrl(form.video_url) ? (
+                      <p id="ajuda-video" className="text-sm text-destructive">
+                        Não parece um endereço do YouTube. Cole o link da barra de endereço do
+                        vídeo, ou o do botão «Partilhar». Se gravar assim, o produto fica sem vídeo.
+                      </p>
+                    ) : (
+                      <p id="ajuda-video" className="text-xs text-muted-foreground">
+                        Aceita os endereços normais, os de <code>youtu.be</code> e os dos Shorts.
+                        Na ficha do produto aparece a miniatura com «play»; o vídeo só é
+                        descarregado quando o cliente o abre. Deixe vazio para não ter vídeo.
+                      </p>
+                    )}
+                    {isYoutubeUrl(form.video_url) && (
+                      <div className="pt-1">
+                        <p className="mb-2 text-xs font-medium text-muted-foreground">Como fica na ficha:</p>
+                        <ProductVideo url={form.video_url} title={form.title || 'Vídeo do produto'} className="max-w-md" />
+                      </div>
+                    )}
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="stats" className="space-y-4 mt-0">
-                  <div className="rounded-xl bg-gradient-to-r from-[#0ea5c9]/10 to-[#0ea5c9]/5 border border-[#0ea5c9]/20 p-4 text-sm text-foreground">
-                    <h4 className="font-semibold text-primary mb-1">Métricas reais</h4>
+                  <div className="rounded-xl bg-linear-to-r from-marca/10 to-marca/5 border border-marca/20 p-4 text-sm text-foreground">
+                    <h4 className="text-base font-semibold text-primary mb-1">Métricas reais</h4>
                     <p className="text-muted-foreground">Contadas automaticamente: vendas quando uma encomenda é registada e visualizações quando alguém abre a página do livro.</p>
                   </div>
                   {editing ? (
@@ -477,7 +605,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
             </div>
           </div>
 
-          <div className="sticky bottom-0 flex gap-3 px-6 py-4 border-t bg-background/95 backdrop-blur">
+          <div className="sticky bottom-0 flex gap-3 px-6 py-4 border-t bg-background/95 backdrop-blur-sm">
             <Button type="button" variant="outline" className="flex-1" onClick={onClose}>Cancelar</Button>
             <Button type="submit" className="flex-1 btn-primary py-6 text-base" disabled={saving || uploadPending}>
               {(saving || uploadPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -486,6 +614,6 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
           </div>
         </form>
       </motion.div>
-    </div>
+    </JanelaNoTopo>
   );
 }

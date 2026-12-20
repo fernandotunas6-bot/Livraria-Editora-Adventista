@@ -2,7 +2,11 @@
 <html lang="pt">
 	<head>
 		<meta charset="UTF-8" />
-		<link rel="icon" type="image/svg+xml" href="/logo-icon.svg" />
+		<!-- A ligação ao Supabase (os dados e as capas) abre-se já, em paralelo com o código: de Angola, abrir uma ligação
+		     segura até lá custa cerca de 1,2 s (análise de 28/11). Duas, porque os pedidos de dados vão com CORS e as imagens não. -->
+		<link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
+		<link rel="preconnect" href="%VITE_SUPABASE_URL%" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 		<meta name="theme-color" content="#0c4a6e" />
@@ -10,15 +14,19 @@
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<meta name="apple-mobile-web-app-title" content="Livraria Adventista" />
 		<link rel="apple-touch-icon" href="/icons/icon-192.png" />
-		<!-- Fontes: pedidas aqui, e não com @import dentro do CSS. Com o @import o browser só as
-		     descobria depois de descarregar e ler o CSS da loja, e fazia mais dois pedidos em série
-		     (0,2–0,4 s cada a partir de Angola). O preconnect abre já as ligações. -->
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&amp;family=Inter:wght@300;400;500;600&amp;display=swap" />
+		<!-- Os tipos de letra (Inter e Source Serif 4) são servidos pela própria loja (@fontsource-variable,
+		     importados no main.jsx). Vinham da Google: um CSS que bloqueava o primeiro desenho e duas
+		     origens a mais (DNS e TLS de cada uma), o que no telemóvel, a partir de Angola, pesava
+		     centenas de milissegundos antes de a página aparecer. -->
 		<meta name="description" content="Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio." />
 		<title>Livraria Adventista</title>
-		<link rel="canonical" href="https://livraria-adventista.pages.dev/" />
+		<style>
+			.arranque{min-height:100vh;background:#fcfdfd;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+			.arranque-barra{display:flex;align-items:center;gap:10px;box-sizing:content-box;height:56px;padding:env(safe-area-inset-top) 16px 0;background:#363d47;color:#fff;font-weight:700;font-size:17px}
+			.arranque-txt{margin:28vh 0 0;text-align:center;color:#5b6573;font-size:14px}
+			@media (min-width:640px){.arranque-barra{height:64px;padding-left:24px;padding-right:24px}}
+		</style>
+		<link rel="canonical" href="https://livrariaadventista.ao/" />
 
 		<!-- Partilha no WhatsApp, Facebook e X. As páginas de livro e de colecção reescrevem
 		     estas etiquetas com o react-helmet; isto é o que vale para a raiz e para quem
@@ -28,18 +36,29 @@
 		<meta property="og:locale" content="pt_AO" />
 		<meta property="og:title" content="Livraria Adventista" />
 		<meta property="og:description" content="Literatura cristã, educação e inspiração. Compre online com entrega em todo o país." />
-		<meta property="og:url" content="https://livraria-adventista.pages.dev/" />
-		<meta property="og:image" content="https://livraria-adventista.pages.dev/og-image.png" />
+		<meta property="og:url" content="https://livrariaadventista.ao/" />
+		<meta property="og:image" content="https://livrariaadventista.ao/og-image.png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta property="og:image:alt" content="Livraria &amp; Editora Adventista S.A" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content="Livraria Adventista" />
 		<meta name="twitter:description" content="Literatura cristã, educação e inspiração. Compre online com entrega em todo o país." />
-		<meta name="twitter:image" content="https://livraria-adventista.pages.dev/og-image.png" />
+		<meta name="twitter:image" content="https://livrariaadventista.ao/og-image.png" />
+
+		<!-- Quem é a loja, para os motores de busca (schema.org: o nome do site e o logótipo nos
+		     resultados). É um bloco de dados e não um script: o navegador não o executa, e o CSP
+		     (`script-src` sem 'unsafe-inline') não o bloqueia. A ficha de cada livro acrescenta o
+		     seu (lib/structuredData.js). Numa pré-visualização o pós-build troca os endereços. -->
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://livrariaadventista.ao/#organizacao","name":"Livraria Adventista","url":"https://livrariaadventista.ao/","logo":"https://livrariaadventista.ao/icons/icon-512.png"},{"@type":"WebSite","@id":"https://livrariaadventista.ao/#site","name":"Livraria Adventista","url":"https://livrariaadventista.ao/","inLanguage":"pt-AO","publisher":{"@id":"https://livrariaadventista.ao/#organizacao"}}]}</script>
 	</head>
 	<body>
-		<div id="root"></div>
+		<!-- O esqueleto da página, enquanto o JavaScript chega. O HTML vinha vazio e nada aparecia antes
+		     de ~280 kB comprimidos de código serem descarregados e executados: num telemóvel em 4G
+		     lento, 3,8 s de ecrã branco (medido; ver docs/DESEMPENHO-BASELINE.md). Isto é só HTML e
+		     CSS embutido, desenha-se com o primeiro byte de CSS, e o React substitui-o ao arrancar
+		     (createRoot().render limpa o #root). Sem scripts: o CSP não os deixaria correr aqui. -->
+		<div id="root"><div class="arranque"><div class="arranque-barra"><img src="/logo-icon-light.svg" alt="" width="25" height="28"><span>Livraria Adventista</span></div><p class="arranque-txt" role="status">A carregar…</p></div></div>
 		<script type="module" src="/src/main.jsx"></script>
 		<script src="/sw-register.js" defer></script>
 	</body>

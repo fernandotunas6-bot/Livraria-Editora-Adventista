@@ -1,16 +1,22 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { displayPrice } from '@/lib/productSort';
+import { AnimatePresence, m as motion } from 'framer-motion';
 import {
   ChevronDown, BookOpen, Star, PackageCheck, Layers, Truck, Search, Info, Mail, HelpCircle,
-  RotateCcw, MessageCircle, MapPin, ShoppingBag, Image as ImageIcon, Settings,
-  Users, CreditCard, Plug, BarChart3, ArrowRight,
+  RotateCcw, MessageCircle, MapPin, ArrowRight,
 } from 'lucide-react';
 import { getFeaturedProducts, getProducts } from '@/api/EcommerceApi';
 import { getCollections, getPhysicalStores } from '@/api/PlatformApi';
+import { fotoDaLoja, lojaSrcSet } from '@/lib/stores';
 import { SHOWCASE_CATEGORIES, CATEGORY_SHOP_FILTERS } from '@/lib/catalogCategories';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useAuth } from '@/hooks/useAuth';
+import { adminPermissions } from '@/lib/adminSections';
+import { staffShortcuts } from '@/lib/siteAreas';
 import { MOTION } from '@/lib/motion';
 
 const OPEN_DELAY = 90;
@@ -46,17 +52,19 @@ function useMegaData(enabled) {
   return data;
 }
 
-function ImageCard({ to, image, title, subtitle, onNavigate, tall = false }) {
+function ImageCard({ to, image, title, subtitle, onNavigate, tall = false, srcSet = '', sizes = '' }) {
   return (
     <Link
       to={to}
       onClick={onNavigate}
-      className="group/card block rounded-xl overflow-hidden border border-border bg-muted/30 hover:border-[#0ea5c9]/50 hover:shadow-md transition-all"
+      className="group/card block rounded-xl overflow-hidden border border-border bg-muted/30 hover:border-marca/50 hover:shadow-md transition-all"
     >
-      <div className={`${tall ? 'aspect-[3/4]' : 'aspect-[4/3]'} bg-muted overflow-hidden`}>
+      <div className={`${tall ? 'aspect-3/4' : 'aspect-4/3'} bg-muted overflow-hidden`}>
         {image ? (
           <img
             src={image}
+            srcSet={srcSet || undefined}
+            sizes={srcSet ? (sizes || undefined) : undefined}
             alt=""
             loading="lazy"
             className="w-full h-full object-cover transition-transform duration-slow group-hover/card:scale-105"
@@ -77,12 +85,12 @@ function ImageCard({ to, image, title, subtitle, onNavigate, tall = false }) {
 function ShortcutList({ title, items, onNavigate }) {
   return (
     <div>
-      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-3">{title}</p>
+      <p className="rotulo text-muted-foreground mb-3">{title}</p>
       <ul className="space-y-1">
         {items.map(({ to, href, label, description, icon: Icon }) => {
           const content = (
             <>
-              <span className="mt-0.5 h-8 w-8 shrink-0 rounded-lg bg-[#0ea5c9]/10 text-primary flex items-center justify-center">
+              <span className="mt-0.5 h-8 w-8 shrink-0 rounded-lg bg-marca/10 text-primary flex items-center justify-center">
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">
@@ -109,7 +117,7 @@ function ShortcutList({ title, items, onNavigate }) {
 
 function PanelLayout({ heading, lead, footerLink, children, aside }) {
   return (
-    <div className="grid lg:grid-cols-[1fr_300px] gap-0">
+    <div className={`grid gap-0 ${aside ? 'lg:grid-cols-[1fr_300px]' : ''}`}>
       <div className="p-6 min-w-0">
         <div className="flex items-end justify-between gap-4 mb-4">
           <div>
@@ -120,7 +128,7 @@ function PanelLayout({ heading, lead, footerLink, children, aside }) {
         </div>
         {children}
       </div>
-      <aside className="p-6 bg-muted/40 border-l border-border">{aside}</aside>
+      {aside && <aside className="p-6 bg-muted/40 border-l border-border">{aside}</aside>}
     </div>
   );
 }
@@ -134,7 +142,7 @@ const SeeAll = ({ to, label, onNavigate }) => (
 export default function MegaMenu() {
   const location = useLocation();
   const { settings } = useSiteSettings();
-  const { canAccessAdmin } = useAuth();
+  const { canAccessAdmin, isAdmin, hasPermission } = useAuth();
   const [open, setOpen] = useState(null);
   const [everOpened, setEverOpened] = useState(false);
   const timer = useRef(null);
@@ -185,14 +193,14 @@ export default function MegaMenu() {
             <div className="grid grid-cols-4 gap-4">
               {(data.books.length ? data.books : Array.from({ length: 4 }, () => null)).slice(0, 4).map((p, i) => (
                 p ? (
-                  <ImageCard key={p.id} to={`/product/${p.id}`} image={p.image} title={p.title} subtitle={p.variants?.[0]?.price_formatted} onNavigate={close} tall />
+                  <ImageCard key={p.id} to={`/product/${p.id}`} image={p.image} title={p.title} subtitle={displayPrice(p).price} onNavigate={close} tall />
                 ) : (
-                  <div key={i} className="aspect-[3/4] rounded-xl bg-muted animate-pulse" />
+                  <div key={i} className="aspect-3/4 rounded-xl bg-muted animate-pulse" />
                 )
               ))}
             </div>
             <div className="border-l border-border pl-5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Categorias</p>
+              <p className="rotulo text-muted-foreground mb-2">Categorias</p>
               <ul className="space-y-0.5">
                 {SHOWCASE_CATEGORIES.filter((c) => !['stock', 'destaques'].includes(c.id)).map((c) => (
                   <li key={c.id}>
@@ -234,7 +242,7 @@ export default function MegaMenu() {
               c ? (
                 <ImageCard key={c.id} to={`/colecoes/${c.slug || c.id}`} image={c.cover} title={c.title} subtitle={c.marketing_tagline} onNavigate={close} />
               ) : (
-                <div key={i} className="aspect-[4/3] rounded-xl bg-muted animate-pulse" />
+                <div key={i} className="aspect-4/3 rounded-xl bg-muted animate-pulse" />
               )
             ))}
           </div>
@@ -268,13 +276,13 @@ export default function MegaMenu() {
           {data.stores.length ? (
             <div className="grid grid-cols-3 gap-4">
               {data.stores.slice(0, 3).map((s) => (
-                <ImageCard key={s.id} to={`/lojas#${s.id}`} image={s.image_url} title={s.name} subtitle={[s.address, s.province].filter(Boolean).join(' · ')} onNavigate={close} />
+                <ImageCard key={s.id} to={`/lojas#${s.id}`} image={fotoDaLoja(s)} srcSet={lojaSrcSet(fotoDaLoja(s))} sizes="240px" title={s.name} subtitle={[s.address, s.province].filter(Boolean).join(' · ')} onNavigate={close} />
               ))}
               {data.stores.length < 3 && (
                 <Link
                   to="/track"
                   onClick={close}
-                  className="rounded-xl border border-border bg-gradient-to-br from-[#0ea5c9]/15 to-transparent p-5 flex flex-col justify-between hover:border-[#0ea5c9]/50 hover:shadow-md transition-all"
+                  className="rounded-xl border border-border bg-linear-to-br from-marca/15 to-transparent p-5 flex flex-col justify-between hover:border-marca/50 hover:shadow-md transition-all"
                 >
                   <span className="h-10 w-10 rounded-lg bg-primary text-white flex items-center justify-center"><Truck className="h-5 w-5" /></span>
                   <span>
@@ -296,12 +304,12 @@ export default function MegaMenu() {
   ];
 
   if (canAccessAdmin) {
-    const tiles = [
-      { tab: 'books', label: 'Livros', icon: BookOpen },
-      { tab: 'orders', label: 'Encomendas', icon: ShoppingBag },
-      { tab: 'slides', label: 'Slider', icon: ImageIcon },
-      { tab: 'collections', label: 'Coleções', icon: Layers },
-    ];
+    // Os atalhos do painel que esta pessoa pode abrir (lib/siteAreas.js), pela ordem de uso:
+    // os quatro primeiros em destaque, os seguintes ao lado. Antes eram sempre os mesmos —
+    // Integrações e Utilizadores também para quem não lhes tinha acesso.
+    const shortcuts = staffShortcuts(adminPermissions({ isAdmin, hasPermission }), 9);
+    const tiles = shortcuts.slice(0, 4);
+    const more = shortcuts.slice(4);
     menus.push({
       id: 'gestao',
       label: 'Gestão',
@@ -309,29 +317,23 @@ export default function MegaMenu() {
       panel: (
         <PanelLayout
           heading="Gestão da livraria"
-          lead="Acesso rápido às áreas do painel"
+          lead="As suas áreas do painel"
           footerLink={<SeeAll to="/admin" label="Abrir painel" onNavigate={close} />}
-          aside={(
+          aside={more.length > 0 ? (
             <ShortcutList
-              title="Sistema"
+              title="Mais áreas"
               onNavigate={close}
-              items={[
-                { to: '/admin?tab=settings', label: 'Configurações', description: 'Marca, loja, email e PWA', icon: Settings },
-                { to: '/admin?tab=users', label: 'Utilizadores', description: 'Papéis e permissões', icon: Users },
-                { to: '/admin?tab=payments', label: 'Pagamentos', description: 'Métodos e instruções', icon: CreditCard },
-                { to: '/admin?tab=apps', label: 'Integrações', description: 'WhatsApp, Drive, SMTP', icon: Plug },
-                { to: '/admin?tab=vendas-huambo', label: 'Painel de Vendas', description: 'Vendas de cada loja', icon: BarChart3 },
-              ]}
+              items={more.map((i) => ({ to: i.to, label: i.label, description: i.group, icon: i.icon }))}
             />
-          )}
+          ) : null}
         >
           <div className="grid grid-cols-4 gap-4">
-            {tiles.map(({ tab, label, icon: Icon }) => (
+            {tiles.map(({ id, to, label, icon: Icon }) => (
               <Link
-                key={tab}
-                to={`/admin?tab=${tab}`}
+                key={id}
+                to={to}
                 onClick={close}
-                className="group/tile rounded-xl border border-border p-4 bg-gradient-to-br from-[#0ea5c9]/10 to-transparent hover:border-[#0ea5c9]/50 hover:shadow-md transition-all"
+                className="group/tile rounded-xl border border-border p-4 bg-linear-to-br from-marca/10 to-transparent hover:border-marca/50 hover:shadow-md transition-all"
               >
                 <span className="h-10 w-10 rounded-lg bg-primary text-white flex items-center justify-center mb-6 transition-transform group-hover/tile:scale-110">
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -368,9 +370,11 @@ export default function MegaMenu() {
               >
                 {m.label}
               </Link>
+              {/* `min-w-6`: a seta media 22px de largura, abaixo dos 24 da WCAG 2.5.8 (o axe
+                  apanhou-o na ficha do livro, onde o cabeçalho está sempre à vista). */}
               <button
                 type="button"
-                className="pr-2 py-2 text-white/60 hover:text-[#22d3ee]"
+                className="inline-flex min-h-6 min-w-6 items-center justify-center pr-2 py-2 text-white/60 hover:text-[#22d3ee]"
                 aria-expanded={open === m.id}
                 aria-controls="mega-menu-panel"
                 aria-label={`${open === m.id ? 'Fechar' : 'Abrir'} menu ${m.label}`}
@@ -381,7 +385,17 @@ export default function MegaMenu() {
             </div>
           );
         })}
-        {/* Link simples, como o "Início": a página Sobre não precisa de painel. */}
+        {/* Links simples, como o "Início": Comunidade, Materiais e Sobre não precisam de painel. */}
+        {[{ to: '/comunidade', label: 'Comunidade' }, { to: '/materiais', label: 'Materiais' }].map(({ to, label }) => (
+          <Link
+            key={to}
+            to={to}
+            className={`px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === to ? 'text-[#22d3ee]' : 'text-white/80'}`}
+            onMouseEnter={() => schedule(null, CLOSE_DELAY)}
+          >
+            {label}
+          </Link>
+        ))}
         <Link
           to="/about"
           className={`px-3 py-2 rounded-full text-sm font-semibold transition-colors hover:text-[#22d3ee] ${location.pathname === '/about' ? 'text-[#22d3ee]' : 'text-white/80'}`}

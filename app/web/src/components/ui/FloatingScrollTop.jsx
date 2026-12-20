@@ -1,5 +1,8 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -14,7 +17,7 @@ export function FloatingScrollTop({
   threshold = 300,
   label = 'Voltar ao Topo',
   className,
-  positionClass = 'fixed right-6 z-50 float-above-bar',
+  positionClass = 'fixed z-50 float-above-bar float-right-edge',
 }) {
   const [visible, setVisible] = useState(false);
 
@@ -60,7 +63,7 @@ export function FloatingScrollTop({
           className={cn(
             'flex items-center gap-2 pl-4 pr-3.5 py-3.5 bg-primary hover:bg-[#0c90b0] text-white rounded-full',
             'shadow-[0_4px_20px_rgba(14,165,201,0.4)] hover:shadow-[0_6px_24px_rgba(14,165,201,0.5)]',
-            'transition-all border border-[#22d3ee]/30 focus:outline-none focus:ring-2 focus:ring-[#0ea5c9] focus:ring-offset-2 group',
+            'transition-all border border-[#22d3ee]/30 focus:outline-hidden focus:ring-2 focus:ring-marca focus:ring-offset-2 group',
             positionClass,
             className,
           )}

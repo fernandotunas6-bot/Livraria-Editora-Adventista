@@ -1,3 +1,8 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
+import { inStock } from '@/lib/productSort';
+
 /**
  * Categorias estratégicas para vitrine — um livro pode aparecer em várias faixas.
  */
@@ -72,7 +77,9 @@ export const SHOWCASE_CATEGORIES = [
     description: 'Prontos para envio imediato',
     accent: '#22c55e',
     minBooks: 3,
-    filter: (p) => p.purchasable && (p.variants?.[0]?.inventory_quantity ?? 0) > 0,
+    // `inStock` olha para todas as variantes: um uniforme com o tamanho S esgotado mas o M
+    // disponível vende-se, e com `variants[0]` ficava de fora dos "Disponíveis Agora".
+    filter: inStock,
   },
   {
     id: 'destaques',
@@ -111,32 +118,4 @@ export function buildShowcaseCategories(products) {
       return { ...cat, books };
     })
     .filter((cat) => cat.books.length >= cat.minBooks);
-}
-
-/** Cópias do track para loop infinito sem salto visível */
-export const MARQUEE_LOOP_COPIES = 4;
-
-/**
- * Títulos distintos que entram na faixa.
- *
- * A faixa anda devagar e volta ao início ao fim de uma cópia: ninguém chega a ver mais do
- * que uma dúzia de livros diferentes. Dar-lhe a lista toda era construir 360 cartões (90
- * títulos × 4 cópias), com 2520 elementos e 360 imagens — 63% do DOM da página, a competir
- * pela rede no arranque e a custar centenas de milissegundos a desmontar quando alguém
- * aplica um filtro.
- *
- * Os restantes títulos não se perdem: a grelha do mesmo componente mostra-os em "Ver mais".
- */
-export const MARQUEE_MAX_ITEMS = 16;
-
-export function buildMarqueeTrack(products, copies = MARQUEE_LOOP_COPIES, maxItems = MARQUEE_MAX_ITEMS) {
-  if (!products.length) return [];
-  const visiveis = maxItems > 0 ? products.slice(0, maxItems) : products;
-  const track = [];
-  for (let c = 0; c < copies; c++) {
-    for (const product of visiveis) {
-      track.push({ product, copy: c });
-    }
-  }
-  return track;
 }

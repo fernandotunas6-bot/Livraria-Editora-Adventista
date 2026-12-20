@@ -1,19 +1,38 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { Suspense, lazy, useEffect } from 'react';
 import { ThemeProvider } from '@/hooks/useTheme';
 import { Navigate, Route, Routes, BrowserRouter as Router, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CartProvider } from '@/hooks/useCart';
 import { AuthProvider } from '@/hooks/useAuth';
-import { SiteSettingsProvider } from '@/hooks/useSiteSettings';
+import { AuthDialogProvider } from '@/hooks/useAuthDialog';
+import { SiteSettingsProvider, useSiteSettings } from '@/hooks/useSiteSettings';
 import { IntegrationsProvider } from '@/hooks/useIntegrations';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { LazyMotion, MotionConfig } from 'framer-motion';
 import ScrollToTop from '@/components/ScrollToTop.jsx';
+import { isFloatingHidden } from '@/lib/floatingButtons';
 import { BookLoader } from '@/components/ui/book-loader';
 import MfaGate from '@/components/MfaGate.jsx';
+import StaffMfaGate from '@/components/StaffMfaGate.jsx';
+import { needsReloadForStaff } from '@/lib/storeCsp';
 import MobileBottomNav from '@/components/MobileBottomNav.jsx';
+import GuardaDoModoColportor from '@/components/colportagem/GuardaDoModoColportor.jsx';
+import { useModoColportor } from '@/hooks/useModoColportor';
+import ReaderActivity from '@/components/ReaderActivity.jsx';
 import { toast } from 'sonner';
 import { AUTH_REDIRECT_ERROR, withoutAuthError } from '@/lib/authRedirectError';
+import { useRouteRemountKey } from '@/hooks/useRouteRemountKey';
+import { useAfterLoad } from '@/hooks/useAfterLoad';
+import { captureReferral } from '@/lib/colporteurReferral';
+import { eAppNativa } from '@/lib/nativeApp';
+import { EM_GESTAO } from '@/lib/gestaoHost';
+import { moduloOuNada } from '@/lib/carregarOpcional';
 
+// a publicidade das laterais e do cartão flutuante (components/anuncios/PublicidadeGlobal.jsx), depois do load
+const PublicidadeGlobal = lazy(() => import('@/components/anuncios/PublicidadeGlobal.jsx'));
 const HomePage = lazy(() => import('@/pages/HomePage.jsx'));
 const ShopPage = lazy(() => import('@/pages/ShopPage.jsx'));
 
@@ -24,6 +43,13 @@ const AboutPage = lazy(() => import('@/pages/AboutPage.jsx'));
 const StoresPage = lazy(() => import('@/pages/StoresPage.jsx'));
 const ContactPage = lazy(() => import('@/pages/ContactPage.jsx'));
 const FAQPage = lazy(() => import('@/pages/FAQPage.jsx'));
+const NotFoundPage = lazy(() => import('@/pages/NotFoundPage.jsx'));
+const CommunityPage = lazy(() => import('@/pages/CommunityPage.jsx'));
+const PrivacyPage = lazy(() => import('@/pages/PrivacyPage.jsx'));
+const TermsPage = lazy(() => import('@/pages/TermsPage.jsx'));
+const CommunityPostPage = lazy(() => import('@/pages/CommunityPostPage.jsx'));
+const ReaderProfilePage = lazy(() => import('@/pages/ReaderProfilePage.jsx'));
+const MaterialsPage = lazy(() => import('@/pages/MaterialsPage.jsx'));
 const ShippingReturnsPage = lazy(() => import('@/pages/ShippingReturnsPage.jsx'));
 const SuccessPage = lazy(() => import('@/pages/SuccessPage.jsx'));
 const LoginPage = lazy(() => import('@/pages/LoginPage.jsx'));
@@ -31,12 +57,40 @@ const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage.jsx'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage.jsx'));
 const TrackOrderPage = lazy(() => import('@/pages/TrackOrderPage.jsx'));
 const AdminPage = lazy(() => import('@/pages/AdminPage.jsx'));
+const PainelGestaoPage = lazy(() => import('@/pages/PainelGestaoPage.jsx'));
 const ProfilePage = lazy(() => import('@/pages/ProfilePage.jsx'));
 const CollectionsPage = lazy(() => import('@/pages/CollectionsPage.jsx'));
 const UnsubscribePage = lazy(() => import('@/pages/UnsubscribePage.jsx'));
+const NewsletterConfirmPage = lazy(() => import('@/pages/NewsletterConfirmPage.jsx'));
+const SuggestionsPage = lazy(() => import('@/pages/SuggestionsPage.jsx'));
+const OrderFeedbackPage = lazy(() => import('@/pages/OrderFeedbackPage.jsx'));
+const ColporteurApplyPage = lazy(() => import('@/pages/ColporteurApplyPage.jsx'));
+const ColporteurVerifyPage = lazy(() => import('@/pages/ColporteurVerifyPage.jsx'));
+const ColporteurAreaPage = lazy(() => import('@/pages/ColporteurAreaPage.jsx'));
+// O espaço de cada igreja, para quem cuida dela (e o link de acesso: /igreja?convite=…)
+const ChurchSpacePage = lazy(() => import('@/pages/ChurchSpacePage.jsx'));
+const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
+const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
+const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
+const KanGestEntrarComOSitePage = lazy(() => import('@/pages/KanGestEntrarComOSitePage.jsx'));
 
-const PwaInstallBanner = lazy(() => import('@/components/PwaInstallBanner.jsx'));
-const LivrariaAssistant = lazy(() => import('@/components/LivrariaAssistant.jsx'));
+// Os extras: se o código de um não chegar (uma publicação nova com a página aberta), não aparece,
+// em vez de deitar a página abaixo (lib/carregarOpcional.js).
+const PwaInstallBanner = lazy(() => moduloOuNada(() => import('@/components/PwaInstallBanner.jsx')));
+// "Nova versão disponível — Actualizar" e "App actualizada" (lib/appVersion.js).
+const AppUpdateNotice = lazy(() => moduloOuNada(() => import('@/components/AppUpdateNotice.jsx')));
+// A hora do aparelho comparada com a do servidor (lib/relogio.js): com ela errada, a sessão cai sem aviso.
+const AvisoDoRelogio = lazy(() => moduloOuNada(() => import('@/components/AvisoDoRelogio.jsx')));
+// Só dentro do app iOS (lib/nativeApp.js): ligações que abrem o app, barra de estado, login.
+const NativeAppBridge = lazy(() => moduloOuNada(() => import('@/components/NativeAppBridge.jsx')));
+// Só na aplicação: o colportor abre na sua área, e o aviso do APK novo (a parte nativa).
+const AppDoColportor = lazy(() => moduloOuNada(() => import('@/components/colportagem/AppDoColportor.jsx')));
+// Dentro da app: a app é só dos colportores e da equipa (lib/portaDaApp.js). Não entra no pacote do site.
+const PortaDaApp = lazy(() => moduloOuNada(() => import('@/components/PortaDaApp.jsx')));
+const LivrariaAssistant = lazy(() => moduloOuNada(() => import('@/components/LivrariaAssistant.jsx')));
+// As entregas oferecidas a um colportor, em qualquer página (a janela com «Aceitar» e «Recusar»)
+const AlertaDeEntrega = lazy(() => moduloOuNada(() => import('@/components/colportagem/AlertaDeEntrega.jsx')));
+const LocalizacaoEmDia = lazy(() => moduloOuNada(() => import('@/components/colportagem/LocalizacaoEmDia.jsx')));
 
 function PageLoader() {
   return (
@@ -76,6 +130,15 @@ class RouteErrorBoundaryView extends React.Component {
     return { hasError: true };
   }
 
+  // Uma página que rebentou volta a tentar em **qualquer** navegação, mesmo nas que já não
+  // remontam a página (ver `useRouteRemountKey`): é o `resetKey`, que é sempre a
+  // `location.key`, que o garante.
+  componentDidUpdate(prevProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
   componentDidCatch(error, errorInfo) {
     console.error('RouteErrorBoundary caught an error:', error, errorInfo);
   }
@@ -87,9 +150,14 @@ class RouteErrorBoundaryView extends React.Component {
           <div className="max-w-md text-center">
             <h1 className="text-4xl font-bold text-foreground mb-4">Algo correu mal</h1>
             <p className="text-muted-foreground mb-6">A página não pôde ser carregada. Tente recarregar ou voltar à loja.</p>
-            <a href="/" className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
-              Voltar ao Início
-            </a>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={() => window.location.reload()} className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
+                Recarregar a página
+              </button>
+              <a href="/" className="inline-flex items-center justify-center rounded-md border border-input px-4 py-2 text-sm font-medium text-foreground hover:bg-muted">
+                Voltar ao Início
+              </a>
+            </div>
           </div>
         </div>
       );
@@ -99,9 +167,20 @@ class RouteErrorBoundaryView extends React.Component {
   }
 }
 
+/**
+ * Fronteira de erros das rotas. A chave já não é a `location.key`: essa muda também quando a
+ * própria página reescreve o endereço (filtros, ordenação, separadores), e cada escrita
+ * desmontava a página inteira — na loja, no telemóvel, o painel de filtros fechava-se a cada
+ * toque. Ver `hooks/useRouteRemountKey.js`.
+ */
 function RouteErrorBoundary({ children }) {
   const location = useLocation();
-  return <RouteErrorBoundaryView key={location.key}>{children}</RouteErrorBoundaryView>;
+  const remountKey = useRouteRemountKey();
+  return (
+    <RouteErrorBoundaryView key={remountKey} resetKey={location.key}>
+      {children}
+    </RouteErrorBoundaryView>
+  );
 }
 
 /**
@@ -124,15 +203,85 @@ function AuthRedirectNotice() {
   return null;
 }
 
+/** Guarda o código do colportor que vem no link (?c=CPT-0007) para o checkout. */
+function ColporteurReferralCapture() {
+  const { search } = useLocation();
+  useEffect(() => { captureReferral(search); }, [search]);
+  return null;
+}
+
+const NO_APP = eAppNativa();
+const loadMotionFeatures = () => import('@/lib/motionFeatures').then((mod) => mod.default);
+
+// A política de scripts da loja (lib/storeCsp.js) não sai sem recarregar: quem entra no painel vindo
+// da loja recarrega uma vez, para o painel poder usar os scripts da Google (Workspace, Drive).
+function StaffScriptPolicy() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (needsReloadForStaff(pathname, { emGestao: EM_GESTAO })) window.location.reload();
+  }, [pathname]);
+  return null;
+}
+
+/**
+ * Os extras ficam fora do limite de erro das páginas (RouteErrorBoundary): um erro num deles não
+ * pode levar a página consigo. Fica sem esse extra até à próxima visita, e o erro fica na consola.
+ */
+class ExtrasSemDerrubarAPagina extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { falhou: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { falhou: true };
+  }
+
+  componentDidCatch(error) {
+    console.error('Um extra da página falhou e ficou de fora:', error);
+  }
+
+  render() {
+    return this.state.falhou ? null : this.props.children;
+  }
+}
+
 function GlobalWidgets() {
   const { pathname } = useLocation();
-  const showAssistant = pathname !== '/login';
+  // O modo colportor (hooks/useModoColportor.js): na app, o colportor activo fora da equipa só usa a sua área.
+  const modoColportor = useModoColportor();
+  // A porta da app cobre todas as páginas, o painel de gestão incluído.
+  const porta = NO_APP ? <><Suspense fallback={null}><PortaDaApp /></Suspense><GuardaDoModoColportor activo={modoColportor} /></> : null;
+  // O Painel de Gestão (e a TV da sede) ocupa o ecrã todo: sem o assistente, a barra de baixo nem os avisos da app.
+  if (EM_GESTAO || pathname.startsWith('/gestao')) {
+    return <>{porta}<Suspense fallback={null}><AppUpdateNotice /><AvisoDoRelogio /></Suspense></>;
+  }
+  return <>{porta}<GlobalWidgetsDaLoja pathname={pathname} modoColportor={modoColportor} /></>;
+}
+
+function GlobalWidgetsDaLoja({ pathname, modoColportor = false }) {
+  const { settings } = useSiteSettings();
+  // O assistente só entra ao primeiro gesto ou uns segundos depois do load
+  // (hooks/useAfterLoad.js): o código dele, o /chat/config e o canal em tempo real competiam
+  // com a página pela rede do telemóvel.
+  const afterLoad = useAfterLoad();
+  // Páginas sem o assistente: escolha do painel (lib/floatingButtons.js).
+  // No modo colportor não há loja: sem o assistente da loja, a publicidade, a barra de baixo da loja nem a leitura.
+  const showAssistant = afterLoad && !modoColportor && !isFloatingHidden('chat', pathname, settings);
 
   return (
     <Suspense fallback={null}>
-      <PwaInstallBanner />
+      <AppUpdateNotice />
+      <AvisoDoRelogio />
+      {!modoColportor && <PwaInstallBanner />}
+      {NO_APP && <NativeAppBridge />}
+      {NO_APP && afterLoad && <AppDoColportor />}
       {showAssistant && <LivrariaAssistant />}
-      <MobileBottomNav />
+      {afterLoad && <AlertaDeEntrega />}
+      {afterLoad && <LocalizacaoEmDia />}
+      {afterLoad && !modoColportor && <PublicidadeGlobal pathname={pathname} />}
+      {!modoColportor && <MobileBottomNav />}
+      {!modoColportor && <ReaderActivity />}
     </Suspense>
   );
 }
@@ -140,18 +289,30 @@ function GlobalWidgets() {
 function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} storageKey="livraria-theme">
+    {/* "Reduzir movimento" do sistema também nas animações do framer-motion (o CSS já o
+        respeitava): sem isto, as entradas e as transições corriam na mesma. Não custa bytes — o
+        vendor-motion já é pré-carregado em todas as páginas (FloatingScrollTop). */}
+    <MotionConfig reducedMotion="user">
+    {/* O motor das animações chega depois da primeira pintura (lib/motionFeatures.js). */}
+    <LazyMotion features={loadMotionFeatures}>
     <TooltipProvider>
     <SiteSettingsProvider>
     <IntegrationsProvider>
     <AuthProvider>
     <CartProvider>
       <Router>
+        <AuthDialogProvider>
         <ScrollToTop />
         <AuthRedirectNotice />
+        <ColporteurReferralCapture />
         <RouteErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              <Route path="/" element={<HomePage />} />
+              {/* Em gestao.livrariaadventista.ao a página inicial é o Painel de Gestão (lib/gestaoHost.js). */}
+              {/* A equipa só entra com a verificação em dois passos (StaffMfaGate; a regra está no servidor).
+                  No Painel de Gestão sem o aviso flutuante: pode estar numa TV. */}
+              <Route path="/" element={EM_GESTAO ? <StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate> : <HomePage />} />
+              <Route path="/gestao" element={<StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate>} />
 
               <Route path="/shop" element={<ShopPage />} />
               <Route path="/loja" element={<Navigate to="/shop" replace />} />
@@ -179,13 +340,48 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/track" element={<TrackOrderPage />} />
+              <Route path="/sugestoes" element={<SuggestionsPage />} />
+              <Route path="/comunidade" element={<CommunityPage />} />
+              <Route path="/privacidade" element={<PrivacyPage />} />
+              <Route path="/privacy" element={<Navigate to="/privacidade" replace />} />
+              <Route path="/politica-de-privacidade" element={<Navigate to="/privacidade" replace />} />
+              <Route path="/termos" element={<TermsPage />} />
+              <Route path="/terms" element={<Navigate to="/termos" replace />} />
+              <Route path="/termos-e-condicoes" element={<Navigate to="/termos" replace />} />
+              <Route path="/comunidade/p/:id" element={<CommunityPostPage />} />
+              <Route path="/comunidade/leitor/:key" element={<ReaderProfilePage />} />
+              <Route path="/materiais" element={<MaterialsPage />} />
+              <Route path="/novidades" element={<NovidadesPage />} />
+              <Route path="/versoes" element={<Navigate to="/novidades" replace />} />
+              <Route path="/app" element={<AppDownloadPage />} />
+              <Route path="/descarregar" element={<Navigate to="/app" replace />} />
+              <Route path="/download" element={<Navigate to="/app" replace />} />
+              <Route path="/aplicacao" element={<Navigate to="/app" replace />} />
+              <Route path="/confirmar-encomenda" element={<OrderFeedbackPage />} />
+              <Route path="/para-si" element={<Navigate to="/sugestoes" replace />} />
               <Route path="/unsubscribe" element={<UnsubscribePage />} />
+              <Route path="/newsletter/confirmar" element={<NewsletterConfirmPage />} />
               <Route path="/cancelar-subscricao" element={<UnsubscribeAliasRedirect />} />
               <Route path="/rastreio" element={<Navigate to="/track" replace />} />
+              <Route path="/rastrear" element={<Navigate to="/track" replace />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/perfil" element={<Navigate to="/profile" replace />} />
 
-              <Route path="/admin" element={<AdminPage />} />
+              {/* Colportagem: o link de candidatura é próprio, para quem se quer tornar colportor. */}
+              <Route path="/colportor" element={<ColporteurAreaPage />} />
+              <Route path="/colportor/candidatura" element={<ColporteurApplyPage />} />
+              <Route path="/igreja" element={<ChurchSpacePage />} />
+              {/* O QR do cartão de colportor abre aqui (verificação pública, sem dados de contacto). */}
+              <Route path="/colportor/verificar" element={<ColporteurVerifyPage />} />
+              <Route path="/colportor/verificar/:codigo" element={<ColporteurVerifyPage />} />
+              <Route path="/ser-colportor" element={<Navigate to="/colportor/candidatura" replace />} />
+              <Route path="/colportores" element={<Navigate to="/colportor/candidatura" replace />} />
+
+              {/* a entrada nos dois sentidos com o KanGest (pedido do dono a 27/11) */}
+              <Route path="/kangest/abrir" element={<KanGestAbrirPage />} />
+              <Route path="/kangest/entrar-com-o-site" element={<KanGestEntrarComOSitePage />} />
+
+              <Route path="/admin" element={<StaffMfaGate><AdminPage /></StaffMfaGate>} />
               <Route path="/admin.html" element={<Navigate to="/admin" replace />} />
               <Route path="/painel" element={<Navigate to="/admin" replace />} />
               <Route path="/painel-admin" element={<Navigate to="/admin" replace />} />
@@ -194,27 +390,25 @@ function App() {
               <Route path="/painel-vendas-huambo.html" element={<Navigate to="/admin?tab=vendas-huambo" replace />} />
               <Route path="/painel-vendas-huambo" element={<Navigate to="/admin?tab=vendas-huambo" replace />} />
 
-              <Route path="*" element={
-                <div className="min-h-screen flex items-center justify-center bg-background">
-                  <div className="text-center">
-                    <h1 className="text-6xl font-bold text-foreground mb-4">404</h1>
-                    <p className="text-xl text-muted-foreground mb-8">Página não encontrada</p>
-                    <a href="/" className="inline-block px-4 py-3 text-primary hover:underline font-medium">Voltar ao Início</a>
-                  </div>
-                </div>
-              } />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </RouteErrorBoundary>
         <Toaster />
         <MfaGate />
-        <GlobalWidgets />
+        <StaffScriptPolicy />
+        <ExtrasSemDerrubarAPagina>
+          <GlobalWidgets />
+        </ExtrasSemDerrubarAPagina>
+        </AuthDialogProvider>
       </Router>
     </CartProvider>
     </AuthProvider>
     </IntegrationsProvider>
     </SiteSettingsProvider>
     </TooltipProvider>
+    </LazyMotion>
+    </MotionConfig>
     </ThemeProvider>
   );
 }

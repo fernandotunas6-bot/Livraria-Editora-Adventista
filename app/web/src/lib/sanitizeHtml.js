@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 /**
  * Sanitização de HTML com lista branca (DOMPurify).
  *
@@ -56,8 +59,5 @@ export function sanitizeHtml(html) {
   return DOMPurify.sanitize(html, CONFIG);
 }
 
-/** Escapa valores para filtros da camada compatível (evita injecção em filter strings). */
-export function escapeFilterValue(value) {
-  if (value == null) return '';
-  return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-}
+// Reexportado para quem já o importava daqui; o código novo importa de `filterValue.js`.
+export { escapeFilterValue } from './filterValue';

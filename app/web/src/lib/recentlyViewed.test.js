@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { describe, expect, it } from 'vitest';
 import {
   MAX_RECENT,
@@ -149,5 +152,22 @@ describe('recentExcluding', () => {
   it('aguenta lista em falta', () => {
     expect(recentExcluding(null, 'a1')).toEqual([]);
     expect(recentExcluding(undefined, 'a1')).toEqual([]);
+  });
+});
+
+describe('armazenamento bloqueado', () => {
+  it('ler e registar não lançam quando o localStorage lança SecurityError', () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('bloqueado', 'SecurityError'); },
+    });
+    try {
+      expect(getRecentlyViewed()).toEqual([]);
+      expect(() => addRecentlyViewed(livro('b1'))).not.toThrow();
+      expect(clearRecentlyViewed()).toEqual([]);
+    } finally {
+      Object.defineProperty(window, 'localStorage', original);
+    }
   });
 });

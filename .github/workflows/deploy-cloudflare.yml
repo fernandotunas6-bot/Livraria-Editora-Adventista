@@ -15,6 +15,8 @@ jobs:
     permissions:
       contents: read
       deployments: write
+      # ler o artefacto da publicação anterior (os ficheiros que ficam, em baixo)
+      actions: read
     steps:
       - name: Confirmar segredos e variáveis
         env:
@@ -33,9 +35,8 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -52,30 +53,95 @@ jobs:
       # públicos do destino, livros e colecções no sitemap, e uma página de partilha por livro
       # (capa e título no WhatsApp). Sem ele, uma publicação pelo Actions saía com o endereço
       # do projecto antigo no canonical e sem as páginas dos livros.
+      # As ligações do site abrem nos apps iOS e Android (docs/APPS.md). Sem as variáveis
+      # APPLE_TEAM_ID e ANDROID_CERT_SHA256 não escreve o ficheiro de cada um e o deploy segue.
+      - name: Ligação aos apps
+        run: node scripts/ligacoes-app.mjs dist/app/web
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          # Por omissão, a impressão (pública) da chave de envio guardada no Vault do Supabase
+          # (android.yml, passo «Chave de envio»). Com a Play Store, juntar a da chave da Google
+          # na variável, separadas por vírgulas (docs/APPS.md).
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 || 'BE:E1:ED:98:5B:ED:0C:71:B7:AD:80:0A:4A:1E:60:5F:7A:7C:61:29:15:A8:4D:39:F5:93:92:02:E5:FE:23:A7' }}
+
+      # A app Android já não se publica aqui: é só para os colportores e para a equipa, e vive no balde privado «apps»
+      # do Supabase (android.yml, job «apk»; migração 20261203060000). As ligações antigas para
+      # /downloads/livraria-adventista.apk levam à página /app (public/_redirects).
+
+      # O KanGest Livraria (kangest-livraria.yml, «publicar no site»): o instalador do Windows e o manifesto das
+      # actualizações vivem numa Release «kangest-livraria-v…». Vão para /kangest/actualizacoes/: o painel dá-o a
+      # descarregar (Sistema → Ligação ao KanGest) e o programa vai lá buscar as versões novas. Uma versão de ensaio
+      # (sem a AGT, marcada como pré-lançamento) só serve enquanto não houver nenhuma certificada: nunca passa à
+      # frente de uma que factura a sério. Sem nenhuma Release, segue sem ele.
+      - name: KanGest Livraria para descarregar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.tagName | startswith("kangest-livraria-v"))] | ((map(select(.isPrerelease | not))[0] // .[0]) | .tagName) // empty')"
+          if [ -z "$tag" ]; then
+            echo "Ainda não há instalador do KanGest Livraria publicado: /kangest/actualizacoes/ fica vazio."
+            exit 0
+          fi
+          d=dist/app/web/kangest/actualizacoes
+          mkdir -p "$d"
+          # e os pacotes do ecrã sem instalador (o «publicar só o ecrã» do kangest-livraria.yml), se a Release os tiver
+          gh release download "$tag" --pattern '*_x64-setup.exe' --pattern '*_aarch64.dmg' --pattern '*_x64.dmg' --pattern kangest-atualizacao.json --pattern SHA256SUMS.txt --pattern 'kangest-interface-*' --dir "$d" --clobber
+          ls -la "$d"
+          echo "KanGest Livraria de $tag em /kangest/actualizacoes/" >> "$GITHUB_STEP_SUMMARY"
+
       - name: SEO e partilha do catálogo
         run: node scripts/seo-catalogo.mjs dist/app/web "$SITE_URL"
         env:
           # Não se deriva do nome do projecto: o endereço .pages.dev deste tem o sufixo -ben.
-          SITE_URL: ${{ vars.SITE_URL || 'https://livrariaadventista.com' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://livrariaadventista.ao' }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
+      # Os ficheiros das publicações anteriores ficam (análise crítica de 28/11): 23 dos 25 erros de 14 dias eram código
+      # que já não existia, pedido por páginas abertas antes de uma publicação. Os nomes levam o resumo do conteúdo, por
+      # isso um antigo nunca tapa um novo; ficam os de até 7 dias (scripts/assets-anteriores.mjs).
+      - name: Juntar os ficheiros das publicações anteriores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          anterior=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-cloudflare.yml --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)
+          if [ -n "$anterior" ] && gh run download "$anterior" --repo "$GITHUB_REPOSITORY" -n assets-anteriores -D .assets-anteriores 2>/dev/null; then
+            echo "Os ficheiros da publicação $anterior."
+          else
+            echo "Sem os ficheiros da publicação anterior: esta começa a lista."
+            mkdir -p .assets-anteriores
+          fi
+          node scripts/assets-anteriores.mjs dist/app/web/assets .assets-anteriores assets-proximas 7 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar os ficheiros desta publicação para a seguinte
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assets-anteriores
+          # sem ponto no nome: o upload-artifact ignora as pastas escondidas (a publicação de 28/11 parou aqui)
+          path: assets-proximas
+          retention-days: 10
+          if-no-files-found: error
+
       # Cria o projecto no Cloudflare Pages na primeira vez; se já existir, não faz nada.
+      # O wrangler tem a versão fixa, como as acções (fixadas por SHA): este passo corre com o token
+      # da Cloudflare no ambiente, e `wrangler@3` descarregava a versão 3.x que estivesse no npm
+      # nesse dia. Para actualizar, mudar aqui e no `wranglerVersion` do passo seguinte.
       - name: Garantir que o projecto Pages existe
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
         run: |
-          if npx --yes wrangler@3 pages project list 2>/dev/null | grep -qw -- "$PROJECT"; then
+          if npx --yes wrangler@3.114.17 pages project list 2>/dev/null | grep -qw -- "$PROJECT"; then
             echo "Projecto $PROJECT já existe."
           else
-            npx --yes wrangler@3 pages project create "$PROJECT" --production-branch=main
+            npx --yes wrangler@3.114.17 pages project create "$PROJECT" --production-branch=main
           fi
 
       - name: Publicar no Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v3 (v3.15.0)
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '3.114.17'
           command: pages deploy dist/app/web --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=main

@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 // @vitest-environment node
 /**
  * Cada `.from('tabela').select('campos')` com campos escritos à mão tem de pedir colunas que
@@ -20,7 +23,9 @@ const NOT_COLUMNS = new Set(['constraint', 'primary', 'unique', 'check', 'foreig
 export function columnsFromMigrations(files) {
   const cols = new Map();
   const set = (t) => { if (!cols.has(t)) cols.set(t, new Set()); return cols.get(t); };
-  for (const sql of files) {
+  for (const original of files) {
+    // Sem os comentários: um «-- Reverter: alter table … drop column x» não apaga a coluna x.
+    const sql = original.replace(/--[^\n]*/g, '');
     for (const m of sql.matchAll(/create table (?:if not exists )?(?:public\.)?"?(\w+)"?\s*\(([\s\S]*?)\n\);/gi)) {
       const t = set(m[1]);
       for (const line of m[2].split('\n')) {
@@ -37,8 +42,32 @@ export function columnsFromMigrations(files) {
     for (const m of sql.matchAll(/alter table (?:if exists )?(?:public\.)?(\w+)\s+drop column (?:if exists )?(\w+)/gi)) {
       set(m[1]).delete(m[2]);
     }
+    // Vistas: as colunas são o nome depois de `as`, ou a coluna simples (`c.id` → id).
+    for (const m of sql.matchAll(/create (?:or replace )?view (?:public\.)?"?(\w+)"?(?:\s+with\s*\([^)]*\))?\s+as\s+select\s+([\s\S]*?)\sfrom\s/gi)) {
+      const t = new Set();
+      cols.set(m[1], t);
+      for (const item of splitTopLevel(m[2])) {
+        const alias = item.match(/\bas\s+"?([a-z_][a-z0-9_]*)"?\s*$/i);
+        const plain = item.trim().match(/^(?:\w+\.)?"?([a-z_][a-z0-9_]*)"?$/i);
+        if (alias) t.add(alias[1]); else if (plain) t.add(plain[1]);
+      }
+    }
   }
   return cols;
+}
+
+/** Separa a lista do `select` pelas vírgulas de fora dos parênteses. */
+function splitTopLevel(list) {
+  const out = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of list) {
+    if (ch === '(') depth += 1;
+    if (ch === ')') depth -= 1;
+    if (ch === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur);
+  return out;
 }
 
 /** Pares [tabela, campos] das consultas com campos explícitos num ficheiro. */
@@ -102,6 +131,13 @@ describe('analisador', () => {
       'alter table public.t drop column if exists c;',
     ]).get('t');
     expect([...c].sort()).toEqual(['a2', 'b', 'id']);
+  });
+
+  it('lê as colunas de uma vista (alias e coluna simples)', () => {
+    const c = columnsFromMigrations([
+      "create or replace view public.v as\nselect c.id, c.body, left(coalesce(p.name, 'x'), 100) as author_name,\n  (c.user_id = auth.uid()) as mine\nfrom public.t c;",
+    ]).get('v');
+    expect([...c].sort()).toEqual(['author_name', 'body', 'id', 'mine']);
   });
 
   it('ignora relações embutidas e aliases', () => {

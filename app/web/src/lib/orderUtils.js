@@ -1,8 +1,13 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 export const ORDER_STATUS = {
   pending: { label: 'Pendente', color: 'bg-amber-500/10 text-amber-700' },
   confirmed: { label: 'Confirmada', color: 'bg-blue-500/10 text-blue-700' },
-  shipped: { label: 'Enviada', color: 'bg-[#0ea5c9]/10 text-[#0ea5c9]' },
-  cancelled: { label: 'Cancelada', color: 'bg-destructive/10 text-destructive' },
+  shipped: { label: 'Enviada', color: 'bg-[#0ea5c9]/10 text-[#0e7490]' },
+  // Gravado pela base quando a entrega fica "Entregue" (migração estado_geral_acompanha_a_entrega).
+  delivered: { label: 'Concluída', color: 'bg-emerald-500/10 text-emerald-700' },
+  cancelled: { label: 'Cancelada', color: 'bg-destructive/10 text-red-700 dark:text-red-400' },
 };
 
 export const PAYMENT_METHODS = {
@@ -13,19 +18,21 @@ export const PAYMENT_METHODS = {
 export const PAYMENT_STATUS = {
   pending: { label: 'Pendente', color: 'bg-amber-500/10 text-amber-700' },
   awaiting_confirmation: { label: 'Aguarda confirmação', color: 'bg-orange-500/10 text-orange-700' },
+  partially_paid: { label: 'Pago em parte', color: 'bg-yellow-500/10 text-yellow-800' },
   paid: { label: 'Pago', color: 'bg-green-500/10 text-green-700' },
   failed: { label: 'Falhou', color: 'bg-destructive/10 text-destructive' },
+  refunded: { label: 'Reembolsado', color: 'bg-violet-500/10 text-violet-700' },
 };
 
 export const DELIVERY_STATUS = {
   received: { label: 'Recebida', color: 'bg-slate-500/10 text-slate-700' },
   confirmed: { label: 'Confirmada', color: 'bg-blue-500/10 text-blue-700' },
   preparing: { label: 'A preparar', color: 'bg-indigo-500/10 text-indigo-700' },
-  shipped: { label: 'Enviada', color: 'bg-[#0ea5c9]/10 text-[#0ea5c9]' },
-  in_transit: { label: 'Em trânsito', color: 'bg-[#0ea5c9]/10 text-[#0ea5c9]' },
+  shipped: { label: 'Enviada', color: 'bg-[#0ea5c9]/10 text-[#0e7490]' },
+  in_transit: { label: 'Em trânsito', color: 'bg-[#0ea5c9]/10 text-[#0e7490]' },
   out_for_delivery: { label: 'Saiu para entrega', color: 'bg-amber-500/10 text-amber-700' },
   delivered: { label: 'Entregue', color: 'bg-green-500/10 text-green-700' },
-  cancelled: { label: 'Cancelada', color: 'bg-destructive/10 text-destructive' },
+  cancelled: { label: 'Cancelada', color: 'bg-destructive/10 text-red-700 dark:text-red-400' },
 };
 
 export function getPaymentStatusLabel(status) {
@@ -61,15 +68,18 @@ export function orderPaymentLabel(order) {
 
 export const isPickupOrder = (order) => String(order?.shipping_method || '') === 'pickup';
 
+/** Encomenda só de edições digitais (migração edicoes_digitais): sem envio, abre na biblioteca. */
+export const isDigitalOrder = (order) => String(order?.shipping_method || '') === 'digital';
+
 /** Loja do levantamento. As encomendas antigas só a tinham em `address` ("Levantamento: …"). */
 export function orderPickupStore(order) {
   if (!isPickupOrder(order)) return '';
   return String(order?.pickup_store || String(order?.address || '').replace(/^Levantamento:\s*/i, '') || '');
 }
 
-/** Morada de entrega numa linha; vazia nos levantamentos. */
+/** Morada de entrega numa linha; vazia nos levantamentos e nas edições digitais. */
 export function orderDeliveryAddress(order) {
-  if (!order || isPickupOrder(order)) return '';
+  if (!order || isPickupOrder(order) || isDigitalOrder(order)) return '';
   if (order.delivery_address_full) return String(order.delivery_address_full);
   return [order.address, order.city].filter(Boolean).join(', ');
 }

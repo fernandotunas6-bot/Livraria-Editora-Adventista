@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { describe, expect, it } from 'vitest';
 import { REVEAL_AT, shouldReveal } from '@/hooks/useHeaderReveal';
 
@@ -28,6 +31,11 @@ describe('shouldReveal', () => {
     // Sem isto uma página curta — um erro, um carrinho vazio — ficava sem navegação
     // nenhuma, porque nunca haveria deslocamento que o fizesse aparecer.
     expect(shouldReveal({ scrollY: 0, scrollable: false })).toBe(true);
+  });
+
+  it('no computador o menu está sempre à vista, também no topo', () => {
+    expect(shouldReveal({ scrollY: 0, wide: true })).toBe(true);
+    expect(shouldReveal({ scrollY: 0, wide: false })).toBe(false);
   });
 
   it('assume os valores por omissão quando não recebe nada', () => {

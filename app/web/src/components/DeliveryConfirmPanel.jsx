@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useRef, useState } from 'react';
 import { CheckCircle2, Loader2, PenLine } from 'lucide-react';
 import { confirmDelivery } from '@/api/PlatformApi';
@@ -97,7 +100,7 @@ export default function DeliveryConfirmPanel({ orderNumber, email, order, onConf
       <SignaturePad
         ref={signatureRef}
         label="Assinatura *"
-        hint="Assine com o dedo ou caneta ao receber a encomenda."
+        hint="Quem recebe assina como está no Bilhete de Identidade, com o dedo ou caneta."
       />
 
       <Button type="submit" className="w-full btn-primary" disabled={submitting}>

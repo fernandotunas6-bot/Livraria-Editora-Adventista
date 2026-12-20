@@ -1,16 +1,23 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Plus, Loader2, Pencil, Trash2, CreditCard, ArrowUp, ArrowDown, AlertTriangle, RefreshCw, Banknote, Landmark, QrCode,
+  Copy, Zap, CircleAlert, Info, ListChecks,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import pb from '@/lib/dataClient';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
+import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -19,8 +26,22 @@ import {
 import ImageField from '@/components/admin/ImageField';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { pbErrorMessage, saveRecordWithMedia } from '@/lib/mediaSave';
+import { useAuth } from '@/hooks/useAuth';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { adminHref } from '@/lib/adminSections';
+import { paymentSetupChecks } from '@/lib/paymentSetup';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
-const empty = { name: '', code: '', type: 'p2p', enabled: true, instructions: '', account_info: '', payment_link: '', qr_url: '', icon: '', sort_order: 0 };
+const empty = { name: '', code: '', type: 'p2p', enabled: true, instructions: '', account_info: '', payment_link: '', qr_url: '', icon: '', sort_order: 0, shipping_methods: [], gateway_provider: '' };
+
+// Envios em que cada método aparece no checkout (payment_methods.shipping_methods). Nenhum marcado = todos.
+const SHIPPING_OPTIONS = [
+  { value: 'delivery', label: 'Entrega ao domicílio' },
+  { value: 'express', label: 'Entrega expressa' },
+  { value: 'pickup', label: 'Levantamento na loja' },
+  // Encomenda só de edições digitais (migração edicoes_digitais): sem envio.
+  { value: 'digital', label: 'Edição digital (sem envio)' },
+];
 
 const TYPE_LABELS = {
   p2p: { label: 'P2P (referência/QR)', icon: QrCode },
@@ -56,6 +77,27 @@ export default function PaymentsTab() {
   const [busyId, setBusyId] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const { driveImageConfig } = useIntegrations();
+  // Estado do gateway de pagamentos (Edge Function): ligado, fornecedor, endereço do webhook.
+  const [gateway, setGateway] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    pb.send('/admin/payments/gateway').then((g) => { if (alive) setGateway(g); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  // O que falta para os clientes pagarem (lib/paymentSetup.js): as definições públicas e, para quem
+  // gere as configurações, as regras da loja (o prazo das encomendas por pagar; o RLS só as deixa
+  // ler a essas pessoas).
+  const { settings: publicSettings } = useSiteSettings();
+  const { isAdmin, hasPermission } = useAuth();
+  const canReadRules = isAdmin || hasPermission('manage_settings');
+  const [rules, setRules] = useState(null);
+  useEffect(() => {
+    if (!canReadRules) return undefined;
+    let alive = true;
+    supabase.from('site_settings').select('unpaid_cancel_days').limit(1).maybeSingle()
+      .then(({ data }) => { if (alive && data) setRules(data); }, () => {});
+    return () => { alive = false; };
+  }, [canReadRules]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -97,6 +139,8 @@ export default function PaymentsTab() {
       payment_link: m.payment_link || '',
       qr_url: m.qr_url || (m.qr_code ? pb.files.getURL(m, m.qr_code) : ''),
       icon: m.icon || '', sort_order: m.sort_order ?? 0,
+      shipping_methods: Array.isArray(m.shipping_methods) ? m.shipping_methods : [],
+      gateway_provider: m.gateway_provider || '',
     });
     setShowForm(true);
   };
@@ -120,7 +164,7 @@ export default function PaymentsTab() {
       toast({
         variant: 'destructive',
         title: 'Código reservado',
-        description: `O código "${editing.code}" é usado pelo checkout e não pode ser alterado. Desactive o método em vez disso.`,
+        description: `O código "${editing.code}" é usado pela finalização da compra e não pode ser alterado. Desactive o método em vez disso.`,
       });
       return;
     }
@@ -139,7 +183,13 @@ export default function PaymentsTab() {
         payment_link: form.payment_link.trim(),
         sort_order: Number(form.sort_order) || 0,
         enabled: !!form.enabled,
+        // Nenhum envio marcado = serve para todos (null na base de dados).
+        shipping_methods: form.shipping_methods?.length ? form.shipping_methods : null,
+        // Confirmado pelo gateway (webhook) ou pela equipa. Só letras, algarismos e _ (regra da base).
+        gateway_provider: String(form.gateway_provider || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 30),
       };
+      // A coluna só existe depois da migração 20261106050000; antes, enviá-la partia a gravação.
+      if (!methods.some((m) => 'shipping_methods' in m)) delete data.shipping_methods;
       await saveRecordWithMedia({
         collection: 'payment_methods',
         recordId: editing?.id,
@@ -164,7 +214,7 @@ export default function PaymentsTab() {
     if (!enabled && m.enabled && activeCount === 1) {
       toast({
         title: 'Último método activo',
-        description: 'Sem métodos activos, o checkout aceita apenas "Pagamento na entrega".',
+        description: 'Sem métodos activos, a finalização da compra aceita apenas "Pagamento na entrega".',
       });
     }
     setBusyId(m.id);
@@ -237,7 +287,7 @@ export default function PaymentsTab() {
     if (m) await toggleEnabled(m, false);
   };
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (loading) return <SeccaoCarregando />;
 
   const codePreview = normalizeCode(form.code || form.name);
 
@@ -263,9 +313,13 @@ export default function PaymentsTab() {
       {!loadError && methods.length > 0 && activeCount === 0 && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-          <span>Nenhum método está activo. O checkout aceita apenas "Pagamento na entrega" até activar um método.</span>
+          <span>Nenhum método está activo. A finalização da compra aceita apenas "Pagamento na entrega" até activar um método.</span>
         </div>
       )}
+
+      {!loadError && <PaymentSetupCard items={paymentSetupChecks({ settings: publicSettings || {}, rules, methods, gateway })} />}
+
+      <GatewayCard gateway={gateway} />
 
       {duplicateCodes.size > 0 && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">
@@ -290,7 +344,7 @@ export default function PaymentsTab() {
                   <ArrowDown className="h-3.5 w-3.5" />
                 </Button>
               </div>
-              <div className="h-10 w-10 rounded-lg bg-[#0ea5c9]/10 flex items-center justify-center shrink-0">
+              <div className="h-10 w-10 rounded-lg bg-marca/10 flex items-center justify-center shrink-0">
                 <TypeIcon className="h-5 w-5 text-primary" />
               </div>
               <div className="flex-1 min-w-0">
@@ -303,8 +357,12 @@ export default function PaymentsTab() {
                 <p className="text-xs text-muted-foreground truncate">
                   {TYPE_LABELS[m.type]?.label || m.type}
                   {m.account_info ? ` · ${m.account_info}` : ''}
+                  {Array.isArray(m.shipping_methods) && m.shipping_methods.length
+                    ? ` · só ${m.shipping_methods.map((v) => SHIPPING_OPTIONS.find((o) => o.value === v)?.label.toLowerCase() || v).join(', ')}`
+                    : ''}
                   {(m.qr_url || m.qr_code) ? ' · com QR' : ''}
                   {m.payment_link ? ' · com link de pagamento' : ''}
+                  {m.gateway_provider ? ' · confirmação automática (gateway)' : ' · a equipa confirma'}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -326,14 +384,14 @@ export default function PaymentsTab() {
         {!loadError && methods.length === 0 && (
           <div className="text-center text-muted-foreground py-10 border border-dashed rounded-xl">
             <p>Nenhum método configurado.</p>
-            <p className="text-xs mt-1">Sem métodos, o checkout aceita apenas "Pagamento na entrega".</p>
+            <p className="text-xs mt-1">Sem métodos, a finalização da compra aceita apenas "Pagamento na entrega".</p>
           </div>
         )}
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => !saving && setShowForm(false)}>
-          <div className="bg-background rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <JanelaNoTopo onFechar={() => setShowForm(false)} bloqueada={saving} rotulo={editing ? 'Editar método de pagamento' : 'Novo método de pagamento'}>
+          <div className="bg-background rounded-2xl w-full max-w-lg max-h-[min(90vh,100%)] overflow-y-auto p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-xl font-bold mb-4">{editing ? 'Editar' : 'Novo'} método de pagamento</h3>
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -373,6 +431,21 @@ export default function PaymentsTab() {
                 <Input value={form.account_info} onChange={(e) => setForm({ ...form, account_info: e.target.value })} maxLength={200} />
               </div>
               <div className="space-y-2">
+                <Label>Quem confirma o pagamento</Label>
+                <Select value={form.gateway_provider ? 'gateway' : 'equipa'}
+                  onValueChange={(v) => setForm({ ...form, gateway_provider: v === 'gateway' ? (gateway?.provider || 'generico') : '' })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="equipa">A equipa (quem tem "Confirmar pagamentos")</SelectItem>
+                    <SelectItem value="gateway">O gateway de pagamentos, automaticamente (webhook)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-[11px] text-muted-foreground">
+                  Com gateway, o cliente não indica referência: o pagamento fica confirmado quando o gateway avisa a loja.
+                  {form.gateway_provider && gateway && !gateway.configured && ' O gateway ainda não está ligado (falta o segredo do webhook): até lá, ninguém confirma estes pagamentos automaticamente.'}
+                </p>
+              </div>
+              <div className="space-y-2">
                 <Label>Link de pagamento (opcional)</Label>
                 <Input
                   type="url"
@@ -383,14 +456,42 @@ export default function PaymentsTab() {
                   className="font-mono text-xs"
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Ex.: link do Multicaixa Express. Aparece como botão "Pagar agora" no checkout, na página de sucesso, no email de confirmação e nos recibos, para qualquer livro. Deixe vazio para retirar.
+                  Ex.: link do Multicaixa Express. Aparece como botão de pagamento na página de sucesso e no rastreio (o cliente paga depois de encomendar), no email de confirmação e nos recibos. Deixe vazio para retirar.
                 </p>
               </div>
               <div className="space-y-2">
                 <Label>Instruções para o cliente</Label>
-                <Textarea rows={3} value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} maxLength={1000} placeholder="Envie o comprovativo para…" />
-                <p className="text-[11px] text-muted-foreground">Aparecem no checkout e no recibo.</p>
+                <Textarea rows={3} value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} maxLength={1000} placeholder="Ex.: Transfira o total com o número da encomenda no descritivo…" />
+                <p className="text-[11px] text-muted-foreground">Aparecem no checkout, na página de sucesso, no rastreio e no recibo.</p>
               </div>
+              {methods.some((m) => 'shipping_methods' in m) && (
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium">Disponível para</legend>
+                  <div className="flex flex-wrap gap-x-4 gap-y-2">
+                    {SHIPPING_OPTIONS.map((o) => {
+                      const checked = (form.shipping_methods || []).includes(o.value);
+                      return (
+                        <label key={o.value} className="flex items-center gap-2 text-sm cursor-pointer">
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={(v) => setForm({
+                              ...form,
+                              shipping_methods: v
+                                ? [...(form.shipping_methods || []), o.value]
+                                : (form.shipping_methods || []).filter((x) => x !== o.value),
+                            })}
+                          />
+                          {o.label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Nenhum marcado = aparece nas entregas e no levantamento; na edição digital só se for pago antes (transferência,
+                    Multicaixa) ou pelo gateway. Ex.: "Pagar no Balcão" só no levantamento; marque "Edição digital" para o aceitar também num livro digital.
+                  </p>
+                </fieldset>
+              )}
               <ImageField
                 label="QR code de pagamento"
                 value={form.qr_url}
@@ -404,7 +505,7 @@ export default function PaymentsTab() {
               />
               <div className="flex items-center gap-3">
                 <Switch checked={form.enabled} onCheckedChange={(v) => setForm({ ...form, enabled: v })} />
-                <Label>Activo no checkout</Label>
+                <Label>Activo na finalização da compra</Label>
               </div>
               <div className="flex gap-2">
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setShowForm(false)} disabled={saving}>Cancelar</Button>
@@ -414,7 +515,7 @@ export default function PaymentsTab() {
               </div>
             </form>
           </div>
-        </div>
+        </JanelaNoTopo>
       )}
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
@@ -423,10 +524,10 @@ export default function PaymentsTab() {
             <AlertDialogTitle>Eliminar "{toDelete?.method?.name}"?</AlertDialogTitle>
             <AlertDialogDescription>
               {toDelete?.usedIn > 0
-                ? `Este método aparece em ${toDelete.usedIn} encomenda(s). Recomendamos desactivá-lo: deixa de aparecer no checkout e o histórico fica intacto.`
+                ? `Este método aparece em ${toDelete.usedIn} encomenda(s). Recomendamos desactivá-lo: deixa de aparecer na finalização da compra e o histórico fica intacto.`
                 : RESERVED_CODES[toDelete?.method?.code]
                   ? 'Este é um método do sistema. Recomendamos desactivá-lo em vez de o eliminar.'
-                  : 'O método deixa de aparecer no checkout. Esta acção não pode ser desfeita.'}
+                  : 'O método deixa de aparecer na finalização da compra. Esta acção não pode ser desfeita.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -440,6 +541,74 @@ export default function PaymentsTab() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+/** O que falta configurar para os clientes pagarem sem dúvidas, com o caminho para cada coisa. */
+function PaymentSetupCard({ items }) {
+  if (!items.length) return null;
+  const ICONS = { critical: CircleAlert, warning: AlertTriangle, info: Info };
+  const TONE = {
+    critical: 'text-destructive',
+    warning: 'text-amber-700 dark:text-amber-400',
+    info: 'text-sky-700 dark:text-sky-400',
+  };
+  return (
+    <section className="rounded-xl border border-border bg-card p-4 text-sm" aria-labelledby="pagamentos-falta">
+      <h4 id="pagamentos-falta" className="flex items-center gap-2 font-sans text-sm font-semibold">
+        <ListChecks className="h-4 w-4" aria-hidden="true" />
+        Para os clientes pagarem sem dúvidas ({items.length})
+      </h4>
+      <ul className="mt-2 divide-y divide-border">
+        {items.map((item) => {
+          const Icon = ICONS[item.severity];
+          return (
+            <li key={item.id} className="flex gap-2 py-2">
+              <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${TONE[item.severity]}`} aria-label={item.severity === 'critical' ? 'Urgente' : item.severity === 'warning' ? 'Importante' : 'A considerar'} />
+              <div>
+                <p className="font-medium">{item.title}</p>
+                <p className="text-muted-foreground">{item.detail}</p>
+                {item.action && (
+                  <Link to={adminHref(item.action.section, item.action.view)} className="mt-0.5 inline-block text-sm font-medium text-primary underline-offset-2 hover:underline">
+                    {item.action.label} →
+                  </Link>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * O gateway de pagamentos: se está ligado e o endereço do webhook a dar ao fornecedor. Regra do
+ * dono: os pagamentos confirmam-se pelo gateway; à mão, só quem tem "Confirmar pagamentos".
+ */
+function GatewayCard({ gateway }) {
+  const { toast } = useToast();
+  if (!gateway) return null;
+  const copy = () => navigator.clipboard?.writeText(gateway.webhook_url).then(() => toast({ title: 'Endereço copiado' })).catch(() => {});
+  return (
+    <div className={`rounded-xl border p-4 text-sm space-y-2 ${gateway.configured ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-amber-500/30 bg-amber-500/10'}`}>
+      <p className="font-semibold flex items-center gap-2">
+        <Zap className="h-4 w-4" aria-hidden="true" />
+        Gateway de pagamentos: {gateway.configured ? `ligado (${gateway.provider})` : 'por ligar'}
+      </p>
+      <p className="text-muted-foreground">
+        {gateway.configured
+          ? 'Os métodos marcados com "O gateway" ficam pagos quando o gateway avisa a loja; cada aviso fica em Relatórios → Pagamentos e caixa.'
+          : 'Para ligar: o gateway (ProxyPay, EMIS, AppyPay…) tem de enviar os avisos de pagamento para o endereço abaixo, assinados com um segredo partilhado. O segredo fica nos segredos da Edge Function (PAYMENT_WEBHOOK_SECRET).'}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <code className="rounded bg-background border px-2 py-1 text-xs break-all">{gateway.webhook_url}</code>
+        <Button type="button" size="sm" variant="outline" className="h-8 text-xs" onClick={copy}>
+          <Copy className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Copiar
+        </Button>
+      </div>
+      <p className="text-[11px] text-muted-foreground">Assinatura no cabeçalho {gateway.signature_header}: HMAC-SHA256 do corpo. Contrato em docs/PAGAMENTOS.md.</p>
     </div>
   );
 }

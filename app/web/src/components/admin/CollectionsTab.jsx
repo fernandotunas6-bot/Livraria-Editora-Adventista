@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Loader2, Plus, Pencil, Trash2, BookOpen, Layers, ArrowUp, ArrowDown, Star, Eye, EyeOff, Search, X, ExternalLink, RefreshCw,
@@ -7,6 +10,7 @@ import pb from '@/lib/dataClient';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
+import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,6 +23,7 @@ import ImageField from '@/components/admin/ImageField';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { pbErrorMessage, saveRecordWithMedia } from '@/lib/mediaSave';
 import { isBookVisible } from '@/lib/pricing';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 const emptyCollection = {
   title: '',
@@ -246,20 +251,13 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
   const otherCollectionName = (id) => collections.find((c) => c.id === id)?.title;
 
   if (loading) {
-    return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <SeccaoCarregando />;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4">
-        <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
-            <Layers className="h-6 w-6 text-primary" /> Coleções do catálogo
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Agrupe livros em coleções temáticas. A ordem aqui é a ordem na página Coleções.
-          </p>
-        </div>
+      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui as acções. */}
+      <div className="flex justify-end">
         <Button className="btn-primary shrink-0" onClick={openCreate}>
           <Plus className="h-4 w-4 mr-2" /> Nova coleção
         </Button>
@@ -280,7 +278,7 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
               <div
                 key={c.id}
                 className={`flex gap-3 bg-card border rounded-xl p-3 sm:p-4 items-center cursor-pointer transition-colors ${
-                  selectedCollection === c.id ? 'ring-2 ring-[#0ea5c9]/40 border-[#0ea5c9]/30' : 'hover:bg-muted/20'
+                  selectedCollection === c.id ? 'ring-2 ring-marca/40 border-marca/30' : 'hover:bg-muted/20'
                 } ${c.active ? '' : 'opacity-70'}`}
                 onClick={() => { setSelectedCollection(c.id); setBookQuery(''); }}
               >
@@ -295,12 +293,12 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
                 {cover ? (
                   <img src={cover} alt={c.title} className="w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-lg shrink-0" />
                 ) : (
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg bg-[#0ea5c9]/10 flex items-center justify-center shrink-0">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg bg-marca/10 flex items-center justify-center shrink-0">
                     <Layers className="h-6 w-6 text-primary" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold truncate">{c.title}</h3>
+                  <h3 className="text-base font-semibold truncate">{c.title}</h3>
                   <p className="text-xs text-muted-foreground truncate">{c.marketing_tagline || `/colecoes/${c.slug || c.id}`}</p>
                   <div className="flex flex-wrap gap-2 mt-1 items-center">
                     <span className={`text-[10px] px-1.5 py-0.5 rounded ${c.active ? 'bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-muted text-muted-foreground'}`}>
@@ -346,7 +344,7 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
             <>
               <div className="flex items-start justify-between gap-2 mb-4">
                 <div className="min-w-0">
-                  <h3 className="font-bold truncate">{selected.title}</h3>
+                  <h3 className="text-base font-bold truncate">{selected.title}</h3>
                   <p className="text-sm text-muted-foreground">{collectionBooks.length} livro(s) nesta coleção</p>
                 </div>
                 {selected.active && (
@@ -423,8 +421,8 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => !saving && setShowForm(false)}>
-          <div className="bg-background rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <JanelaNoTopo onFechar={() => setShowForm(false)} bloqueada={saving} rotulo={editing ? 'Editar coleção' : 'Nova coleção'}>
+          <div className="bg-background rounded-2xl w-full max-w-lg max-h-[min(90vh,100%)] overflow-y-auto p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-xl font-bold mb-6">{editing ? 'Editar coleção' : 'Nova coleção'}</h2>
             <form onSubmit={handleSave} className="space-y-4">
               <div className="space-y-2">
@@ -486,7 +484,7 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
               </div>
             </form>
           </div>
-        </div>
+        </JanelaNoTopo>
       )}
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>

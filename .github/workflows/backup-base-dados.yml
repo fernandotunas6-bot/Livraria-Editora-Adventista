@@ -43,9 +43,8 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
-
-      - uses: supabase/setup-cli@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v1 (v1.7.3)
         with:
           version: 2.121.0
 
@@ -67,6 +66,15 @@ jobs:
             echo "$f.sql: $size bytes"
             [ "$size" -gt 100 ] || { echo "::error::$f.sql veio vazio"; exit 1; }
           done
+          # A lista das migrações aplicadas, para o ensaio do restauro saber quais faltam (ensaio-restauro.yml). Se falhar,
+          # a cópia sai na mesma: o ensaio usa então a hora da cópia.
+          if supabase db dump --linked -f "backup-$stamp/migracoes.sql" --data-only --use-copy --schema supabase_migrations; then
+            awk '/^COPY .*schema_migrations/ {dentro=1; next} /^\\\.$/ {dentro=0} dentro {split($0, c, "\t"); print c[1]}' \
+              "backup-$stamp/migracoes.sql" > "backup-$stamp/migracoes.txt"
+            echo "migracoes.txt: $(wc -l < "backup-$stamp/migracoes.txt") migrações"
+          else
+            echo "::warning::Sem a lista das migrações nesta cópia."
+          fi
           ( cd "backup-$stamp" && sha256sum *.sql > SHA256SUMS )
 
       - name: Comprimir e cifrar
@@ -80,7 +88,7 @@ jobs:
           rm -rf "backup-$STAMP" "backup-$STAMP.tar.gz"
           ls -la backup-*
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backup-${{ env.STAMP }}
           path: |

@@ -1,3 +1,7 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
+import { playableVideoUrl } from '@/lib/videoUrl';
 export function hexToRgb(hex) {
   const h = (hex || '#1b365d').replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
@@ -107,7 +111,8 @@ export function applyShopTheme(settings = {}) {
   root.style.setProperty('--brand-primary-rgb', `${r}, ${g}, ${b}`);
   // A cor viva da marca fica para decoração: barras, bordas, fundos de áreas grandes.
   root.style.setProperty('--brand-primary-hsl', hexToHsl(primary));
-  root.style.setProperty('--brand-accent-hsl', hexToHsl(settings.accent_color || primary));
+  // A cor de destaque é o fundo do hover dos botões, com texto branco: também tem de se ler.
+  root.style.setProperty('--brand-accent-hsl', hexToHsl(ensureContrastOnWhite(settings.accent_color || primary)));
   root.style.setProperty('--brand-dark', dark);
 
   // `--brand-ink` é a variante legível, e é o `index.css` que decide onde ela entra: no tema
@@ -133,7 +138,9 @@ export function applyShopTheme(settings = {}) {
 export function resolveShopBgMode(settings = {}) {
   const mode = settings.shop_bg_mode || 'gradient';
   if (mode === 'image' && !settings.shop_bg_image_url) return 'gradient';
-  if (mode === 'video' && !settings.shop_bg_video_url) return 'gradient';
+  // Sem vídeo, ou com um endereço que o `<video>` não toca (um link do YouTube, por
+  // exemplo): o fundo cai no gradiente em vez de ficar um rectângulo preto.
+  if (mode === 'video' && !playableVideoUrl(settings.shop_bg_video_url)) return 'gradient';
   if (!['gradient', 'image', 'video', 'slides'].includes(mode)) return 'gradient';
   return mode;
 }
@@ -141,7 +148,7 @@ export function resolveShopBgMode(settings = {}) {
 export const shopDefaults = {
   shop_hero_title: 'Todos os Livros',
   shop_hero_subtitle: 'O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.',
-  shop_hero_badge: 'Catálogo Premium',
+  shop_hero_badge: 'Catálogo da livraria',
   shop_default_sort: 'featured',
   shop_per_page: 24,
   shop_show_featured: true,

@@ -1,7 +1,10 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Loader2, Mail, MessageSquare, RotateCw, Terminal, CheckCircle2, XCircle, MinusCircle,
-  Trash2, RefreshCw, Search, Play, Activity, Smartphone, BookOpen
+  Trash2, RefreshCw, Search, Play, BookOpen
 } from 'lucide-react';
 import pb from '@/lib/dataClient';
 import EmailTemplatesPanel from '@/components/admin/EmailTemplatesPanel.jsx';
@@ -16,6 +19,9 @@ import { Switch } from '@/components/ui/switch';
 import { testWhatsAppApi, testEmailApi } from '@/lib/messaging';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import PhoneInput from '@/components/PhoneInput';
+import Pro2SmsConfigForm from '@/components/admin/Pro2SmsConfigForm';
+import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
+import { AreaCarregando, SeccaoCarregando } from '@/components/ui/carregando';
 
 // Estado de cada envio, tal como a Edge Function "app" o grava em notification_logs.
 const LOG_STATUS = {
@@ -33,7 +39,14 @@ const LOG_CONTEXT = {
   contact: 'Contacto',
   campaign: 'Campanha',
   account: 'Conta',
+  otp: 'Código de confirmação',
   welcome: 'Boas-vindas',
+  thanks: 'Agradecimento',
+  support_reply: 'Resposta do atendimento',
+  support_notice: 'Aviso do atendimento',
+  staff_alert: 'Aviso à equipa',
+  staff_summary: 'Resumo diário da equipa',
+  staff_report: 'Relatório semanal',
 };
 
 // Integrações com efeito real no site (lidas pela Edge Function ou pelo painel).
@@ -51,6 +64,13 @@ const DEFAULT_APPS = [
     description: 'Envio automático de confirmações e recibos pela Meta Cloud API.',
     icon: '💬',
     config: { phone_number_id: '', access_token: '', template_name: 'order_confirmation', template_language: 'pt_PT', use_template: false, auto_send: true },
+  },
+  {
+    name: 'PRO2SMS (SMS)',
+    code: 'pro2sms',
+    description: 'SMS em Angola: códigos para confirmar o telefone e avisos quando o WhatsApp não chega.',
+    icon: '📲',
+    config: { sender: '', otp: true, orders: false, colporteurs: false, staff: false, daily_limit: 200 },
   },
 ];
 const ACTIVE_CODES = DEFAULT_APPS.map((a) => a.code);
@@ -74,6 +94,7 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
   const [templateLang, setTemplateLang] = useState(cfg.template_language || 'pt_PT');
   const [useTemplate, setUseTemplate] = useState(!!cfg.use_template);
   const [autoSend, setAutoSend] = useState(cfg.auto_send !== false);
+  const [staffTemplate, setStaffTemplate] = useState(cfg.staff_template_name || '');
   const [testPhone, setTestPhone] = useState('');
   const [testing, setTesting] = useState(false);
 
@@ -84,7 +105,8 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
     setTemplateLang(cfg.template_language || 'pt_PT');
     setUseTemplate(!!cfg.use_template);
     setAutoSend(cfg.auto_send !== false);
-  }, [app.id, cfg.phone_number_id, cfg.access_token, cfg.template_name, cfg.template_language, cfg.use_template, cfg.auto_send]);
+    setStaffTemplate(cfg.staff_template_name || '');
+  }, [app.id, cfg.phone_number_id, cfg.access_token, cfg.template_name, cfg.template_language, cfg.use_template, cfg.auto_send, cfg.staff_template_name]);
 
   const buildConfig = () => ({
     phone_number_id: phoneId.trim(),
@@ -93,6 +115,7 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
     template_language: templateLang.trim() || 'pt_PT',
     use_template: useTemplate,
     auto_send: autoSend,
+    staff_template_name: staffTemplate.trim(),
   });
 
   const handleTest = async () => {
@@ -107,7 +130,7 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
     setTesting(true);
     try {
       await onSave(app, buildConfig());
-      await testWhatsAppApi(testPhone.trim(), pb.authStore.token);
+      await testWhatsAppApi(testPhone.trim());
       toast({ title: 'Teste enviado', description: `Mensagem enviada para ${testPhone}` });
     } catch (err) {
       toast({ variant: 'destructive', title: 'Teste falhou', description: err.message });
@@ -150,6 +173,15 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
           </div>
         </div>
       )}
+      <div className="space-y-2">
+        <Label className="text-xs">Template dos avisos à equipa e aos colportores (opcional)</Label>
+        <Input value={staffTemplate} onChange={(e) => setStaffTemplate(e.target.value)} placeholder="alerta_equipa" className="font-mono text-xs" />
+        <p className="text-[11px] text-muted-foreground">
+          O WhatsApp só aceita texto livre até 24 h depois da última mensagem da pessoa. Para os avisos à equipa
+          (encomendas novas, alertas) e aos colportores (entregas para aceitar) chegarem sempre, aprove na Meta um template de categoria «Utility» com duas
+          variáveis no corpo — {'{{1}}'} o título e {'{{2}}'} o detalhe — e escreva aqui o nome.
+        </p>
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="secondary" onClick={() => onSave(app, buildConfig())}>
           Guardar WhatsApp Business
@@ -215,7 +247,10 @@ export default function AppsTab() {
   const [apps, setApps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [activeSubTab, setActiveSubTab] = useState('apps'); // 'apps', 'templates', 'logs'
+  // As vistas (Serviços, Modelos de email, Registo de envios) vêm do registo do painel e a
+  // aberta do endereço (/admin?tab=apps&vista=logs).
+  const sv = useSectionView('apps');
+  const activeSubTab = sv.view;
   const [resendingId, setResendingId] = useState(null);
   
   // Notification logs state
@@ -348,8 +383,8 @@ export default function AppsTab() {
     setTestingType(type);
     try {
       const result = isEmail
-        ? await testEmailApi(target.trim(), pb.authStore.token)
-        : await testWhatsAppApi(target.trim(), pb.authStore.token);
+        ? await testEmailApi(target.trim())
+        : await testWhatsAppApi(target.trim());
       toast({ title: 'Teste enviado', description: result.message });
     } catch (err) {
       toast({ variant: 'destructive', title: 'Teste falhou', description: err.message });
@@ -370,46 +405,11 @@ export default function AppsTab() {
     );
   });
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (loading) return <SeccaoCarregando />;
 
   return (
     <div className="space-y-6">
-      {/* Sub Tabs Toggle */}
-      <div className="flex border-b border-border pb-1 gap-2">
-        <button
-          onClick={() => setActiveSubTab('apps')}
-          className={`px-4 py-2 text-sm font-bold border-b-2 transition-all flex items-center gap-1.5 ${
-            activeSubTab === 'apps' 
-              ? 'border-primary text-primary' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Smartphone className="h-4 w-4" />
-          Integrações
-        </button>
-        <button
-          onClick={() => setActiveSubTab('templates')}
-          className={`px-4 py-2 text-sm font-bold border-b-2 transition-all flex items-center gap-1.5 ${
-            activeSubTab === 'templates'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Mail className="h-4 w-4" />
-          Modelos de email
-        </button>
-        <button
-          onClick={() => setActiveSubTab('logs')}
-          className={`px-4 py-2 text-sm font-bold border-b-2 transition-all flex items-center gap-1.5 relative ${
-            activeSubTab === 'logs' 
-              ? 'border-primary text-primary' 
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          <Activity className="h-4 w-4" />
-          Registo de envios
-        </button>
-      </div>
+      <AdminViewNav state={sv} className="mb-0" />
 
       {activeSubTab === 'templates' && <EmailTemplatesPanel />}
 
@@ -424,7 +424,7 @@ export default function AppsTab() {
           )}
           
           {apps.map((app) => (
-            <div key={app.id} className="bg-card border rounded-xl p-5 space-y-4 shadow-xs hover:shadow-md transition-shadow duration-base">
+            <div key={app.id} className="bg-card border rounded-xl p-5 space-y-4 shadow-2xs hover:shadow-md transition-shadow duration-base">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <span className="text-3xl p-2 bg-muted rounded-xl">{app.icon || '⚙️'}</span>
@@ -446,6 +446,10 @@ export default function AppsTab() {
 
                   {app.code === 'whatsapp_business' && (
                     <WhatsAppBusinessConfigForm app={app} onSave={saveConfig} />
+                  )}
+
+                  {app.code === 'pro2sms' && (
+                    <Pro2SmsConfigForm app={app} onSave={saveConfig} />
                   )}
 
                 </div>
@@ -528,7 +532,7 @@ export default function AppsTab() {
           </div>
 
           {loadingLogs ? (
-            <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+            <AreaCarregando />
           ) : filteredLogs.length === 0 ? (
             <div className="text-center py-12 border rounded-xl bg-card">
               <Mail className="h-8 w-8 mx-auto text-muted-foreground mb-2 stroke-[1.5]" />
@@ -621,7 +625,7 @@ export default function AppsTab() {
                           </p>
                           {isEmail ? (
                             <div 
-                              className="border rounded p-3 bg-white text-black text-xs overflow-auto max-h-80 shadow-xs"
+                              className="border rounded p-3 bg-white text-black text-xs overflow-auto max-h-80 shadow-2xs"
                               dangerouslySetInnerHTML={{ __html: sanitizeHtml(log.content) }}
                             />
                           ) : (

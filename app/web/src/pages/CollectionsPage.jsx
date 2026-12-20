@@ -1,7 +1,10 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { Layers, ChevronRight, BookOpen, Filter, X } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -13,8 +16,9 @@ import CatalogInfiniteTail from '@/components/CatalogInfiniteTail';
 import QuickViewModal from '@/components/QuickViewModal';
 import { pageTitle } from '@/lib/brand';
 import { getCollections } from '@/api/PlatformApi';
-import pb from '@/lib/dataClient';
-import { escapeFilterValue } from '@/lib/sanitizeHtml';
+import { getCollectionProducts } from '@/api/EcommerceApi';
+import CatalogToolbar from '@/components/catalog/CatalogToolbar.jsx';
+import { DEFAULT_SORT, canGroupByType, groupByType, normalizeSort, sortProducts } from '@/lib/productSort';
 import { Button } from '@/components/ui/button';
 import PageBannerSlider from '@/components/PageBannerSlider';
 
@@ -30,27 +34,6 @@ const CATEGORY_MAPPINGS = {
   children: ['infantil', 'criancas', 'infanto-juvenil']
 };
 
-function bookToProduct(book) {
-  return {
-    id: book.id,
-    title: book.title,
-    subtitle: book.author,
-    price_in_cents: Math.round(Number(book.price) * 100),
-    image: book.cover,
-    category: book.genre,
-    marketing_hook: book.marketing_hook,
-    urgency_text: book.urgency_text,
-    purchasable: true,
-    variants: [
-      {
-        id: `variant_${book.id}`,
-        price_formatted: `${Number(book.price).toLocaleString('pt-AO')} Kz`,
-        inventory_quantity: book.stock || 99,
-      }
-    ],
-    description: book.description || 'Este livro é uma leitura excelente que edifica a alma.',
-  };
-}
 
 export default function CollectionsPage() {
   const { slug } = useParams();
@@ -77,11 +60,10 @@ export default function CollectionsPage() {
         if (slug) {
           const col = cols.find((c) => c.slug === slug || c.id === slug);
           if (col) {
-            const list = await pb.collection('stock_books').getFullList({
-              filter: `collection_id = "${escapeFilterValue(col.id)}" && active = true`,
-              sort: '-featured,title',
-            });
-            setBooks(list);
+            // A mesma conversão da loja e da ficha do produto (ver `getCollectionProducts`):
+            // a conversão própria que aqui estava partia o carrinho e mostrava preços e
+            // disponibilidade diferentes dos do resto do site.
+            setBooks(await getCollectionProducts(col.id));
             // Reset filters on collection change
             setSelectedCategory('all');
           }
@@ -102,7 +84,8 @@ export default function CollectionsPage() {
     let children = 0;
 
     books.forEach((book) => {
-      const g = getNormalizedGenre(book.genre);
+      // Num produto o género está em `type.value` — a conversão de sempre põe-no lá.
+      const g = getNormalizedGenre(book.type?.value);
       if (CATEGORY_MAPPINGS.educational.includes(g)) educational++;
       if (CATEGORY_MAPPINGS.inspirational.includes(g)) inspirational++;
       if (CATEGORY_MAPPINGS.children.includes(g)) children++;
@@ -116,17 +99,32 @@ export default function CollectionsPage() {
     if (selectedCategory === 'all') return books;
     const allowed = CATEGORY_MAPPINGS[selectedCategory] || [];
     return books.filter((book) => {
-      const g = getNormalizedGenre(book.genre);
+      const g = getNormalizedGenre(book.type?.value);
       return allowed.includes(g);
     });
   }, [books, selectedCategory]);
 
+  // Ordenação, a mesma da loja e das categorias (lib/productSort.js). Esta página não tinha
+  // nenhuma: ficava na ordem fixa que o servidor devolve, e quem quisesse ver a colecção pelo
+  // preço tinha de ir à loja e filtrar por colecção.
+  const [sortBy, setSortByState] = useState(DEFAULT_SORT);
+  const setSortBy = (v) => setSortByState(normalizeSort(v));
+  const [grouped, setGrouped] = useState(false);
+
+  const sortedBooks = useMemo(() => sortProducts(filteredBooks, sortBy), [filteredBooks, sortBy]);
+  const podeAgrupar = useMemo(() => canGroupByType(sortedBooks), [sortedBooks]);
+
   // Telemóvel: a coleção cresce ao deslizar, como a loja; desktop: inteira, como sempre.
   const catalog = useCatalogWindow({
-    items: filteredBooks,
+    items: sortedBooks,
     ready: !loading,
-    resetKey: `${slug || ''}|${selectedCategory}`,
+    resetKey: `${slug || ''}|${selectedCategory}|${sortBy}`,
   });
+
+  const grupos = useMemo(
+    () => (grouped && podeAgrupar ? groupByType(catalog.visible, sortBy) : []),
+    [grouped, podeAgrupar, catalog.visible, sortBy],
+  );
 
   return (
     <>
@@ -140,18 +138,20 @@ export default function CollectionsPage() {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider contentClassName="text-left">
-        <div className="mb-4 flex items-center gap-2 text-sm text-white/75">
+        <nav aria-label="Caminho" className="mb-4 flex items-center gap-2 text-sm text-white/75">
           <Link to="/" className="-my-1.5 inline-block py-1.5 hover:text-white">Início</Link>
-          <ChevronRight className="h-4 w-4" />
-          <Link to="/colecoes" className="-my-1.5 inline-block py-1.5 hover:text-white">Coleções</Link>
-          {activeCollection && (
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          {activeCollection ? (
             <>
-              <ChevronRight className="h-4 w-4" />
-              <span>{activeCollection.title}</span>
+              <Link to="/colecoes" className="-my-1.5 inline-block py-1.5 hover:text-white">Coleções</Link>
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <span className="text-white" aria-current="page">{activeCollection.title}</span>
             </>
+          ) : (
+            <span className="text-white" aria-current="page">Coleções</span>
           )}
-        </div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold leading-tight sm:gap-3 sm:text-3xl md:text-4xl">
+        </nav>
+        <h1 className="flex items-center gap-2 text-2xl font-bold leading-tight sm:gap-3 sm:text-3xl/9 md:text-4xl/10">
           <Layers className="h-6 w-6 shrink-0 sm:h-8 sm:w-8" />
           {activeCollection ? activeCollection.title : 'Coleções de Livros'}
         </h1>
@@ -183,7 +183,7 @@ export default function CollectionsPage() {
                       {col.cover ? (
                         <img src={col.cover} alt={col.title} className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-base" />
                       ) : (
-                        <div className="w-full h-44 bg-gradient-to-br from-primary/20 to-[#0c4a6e]/20 flex items-center justify-center">
+                        <div className="w-full h-44 bg-linear-to-br from-primary/20 to-[#0c4a6e]/20 flex items-center justify-center">
                           <BookOpen className="h-12 w-12 text-primary/50" />
                         </div>
                       )}
@@ -211,8 +211,8 @@ export default function CollectionsPage() {
               {/* Category Filtering Sidebar */}
               <aside className="w-full lg:w-64 shrink-0">
                 {/* Desktop Sidebar Panel */}
-                <div className="hidden lg:block bg-card border rounded-2xl p-5 shadow-sm space-y-4">
-                  <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">Filtrar Categoria</h3>
+                <div className="hidden lg:block bg-card border rounded-2xl p-5 shadow-xs space-y-4">
+                  <h3 className="rotulo text-foreground">Filtrar categoria</h3>
                   <div className="space-y-1">
                     {[
                       { id: 'all', label: 'Todos os Livros', count: books.length },
@@ -239,7 +239,7 @@ export default function CollectionsPage() {
                 </div>
 
                 {/* Mobile Filter Action Area */}
-                <div className="lg:hidden flex items-center justify-between bg-card border rounded-xl p-4 shadow-sm">
+                <div className="lg:hidden flex items-center justify-between bg-card border rounded-xl p-4 shadow-xs">
                   <div className="flex items-center gap-2">
                     <Filter className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm font-bold text-foreground">Filtro Ativo</span>
@@ -250,14 +250,14 @@ export default function CollectionsPage() {
                     onClick={() => setMobileFilterOpen(true)}
                     className="rounded-full text-xs"
                   >
-                    Filtrar ({selectedCategory === 'all' ? 'Todos' : selectedCategory === 'educational' ? 'Educativo' : selectedCategory === 'inspirational' ? 'Inspirational' : 'Infantil'})
+                    Filtrar ({selectedCategory === 'all' ? 'Todos' : selectedCategory === 'educational' ? 'Educativo' : selectedCategory === 'inspirational' ? 'Inspiracional' : 'Infantil'})
                   </Button>
                 </div>
 
                 {/* Mobile Slide-out Drawer */}
                 {mobileFilterOpen && (
                   <div className="fixed inset-0 z-50 bg-black/60 lg:hidden flex justify-end">
-                    <div className="bg-background w-80 h-full p-6 shadow-2xl flex flex-col animate-in slide-in-from-right duration-base">
+                    <div className="bg-background w-80 h-full p-6 pt-[calc(1.5rem+env(safe-area-inset-top,0px))] shadow-2xl flex flex-col animate-in slide-in-from-right duration-base">
                       <div className="flex items-center justify-between border-b pb-4 mb-6">
                         <h3 className="text-lg font-bold text-foreground">Filtrar por Categoria</h3>
                         <Button variant="ghost" size="icon" onClick={() => setMobileFilterOpen(false)}>
@@ -295,27 +295,63 @@ export default function CollectionsPage() {
                 )}
               </aside>
 
-              {/* Books Grid */}
-              <div className="flex-1">
-                {filteredBooks.length > 0 ? (
+              {/* Books Grid. `min-w-0` para a coluna poder encolher: sem isso, qualquer fila
+                  que deslize na horizontal alarga a página no telemóvel (achado 68). */}
+              <div className="flex-1 min-w-0">
+                {sortedBooks.length > 0 ? (
                   <>
-                    <div className={PRODUCT_GRID_CLASS}>
-                      {catalog.visible.map((book) => (
-                        <ProductCard
-                          key={book.id}
-                          product={bookToProduct(book)}
-                          onQuickView={setQuickView}
-                          onCartOpen={() => setIsCartOpen(true)}
-                        />
-                      ))}
-                    </div>
+                    <CatalogToolbar
+                      className="mb-6"
+                      total={sortedBooks.length}
+                      shownFrom={1}
+                      shownTo={catalog.visible.length}
+                      shownCount={catalog.visible.length}
+                      sortBy={sortBy}
+                      onSortChange={setSortBy}
+                      grouped={grouped}
+                      onGroupedChange={setGrouped}
+                      canGroup={podeAgrupar}
+                    />
+                    {grupos.length > 0 ? (
+                      <div className="space-y-10">
+                        {grupos.map((grupo) => (
+                          <section key={grupo.value} aria-labelledby={`grupo-col-${grupo.value}`}>
+                            <div className="mb-4 flex items-baseline gap-2 border-b border-border pb-2">
+                              <h2 id={`grupo-col-${grupo.value}`} className="text-lg font-semibold">{grupo.label}</h2>
+                              <span className="text-sm text-muted-foreground tabular-nums">{grupo.products.length}</span>
+                            </div>
+                            <div className={PRODUCT_GRID_CLASS}>
+                              {grupo.products.map((book) => (
+                                <ProductCard
+                                  key={book.id}
+                                  product={book}
+                                  onQuickView={setQuickView}
+                                  onCartOpen={() => setIsCartOpen(true)}
+                                />
+                              ))}
+                            </div>
+                          </section>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className={PRODUCT_GRID_CLASS}>
+                        {catalog.visible.map((book) => (
+                          <ProductCard
+                            key={book.id}
+                            product={book}
+                            onQuickView={setQuickView}
+                            onCartOpen={() => setIsCartOpen(true)}
+                          />
+                        ))}
+                      </div>
+                    )}
                     {catalog.isMobile && (
                       <CatalogInfiniteTail
                         sentinelRef={catalog.infinite.sentinelRef}
                         hasMore={catalog.infinite.hasMore}
                         loadMore={catalog.infinite.loadMore}
                         shown={catalog.visible.length}
-                        total={filteredBooks.length}
+                        total={sortedBooks.length}
                         onClearFilters={selectedCategory !== 'all' ? () => setSelectedCategory('all') : undefined}
                       />
                     )}
@@ -324,7 +360,7 @@ export default function CollectionsPage() {
                   <div className="text-center py-20 bg-card border rounded-2xl">
                     <BookOpen className="h-12 w-12 mx-auto text-muted-foreground/60 mb-3" />
                     <p className="text-muted-foreground font-medium">Nenhum livro encontrado nesta categoria.</p>
-                    <Button onClick={() => setSelectedCategory('all')} size="sm" variant="outline" className="mt-4 rounded-full">
+                    <Button onClick={() => setSelectedCategory('all')} size="sm" variant="outline" className="mt-4 rounded-md">
                       Limpar Filtros
                     </Button>
                   </div>
@@ -344,10 +380,8 @@ export default function CollectionsPage() {
         onCartOpen={() => setIsCartOpen(true)} 
       />
 
-      {/* Como na loja: no telemóvel a coleção segue sem rodapé. */}
-      <div className="hidden md:block">
-        <Footer />
-      </div>
+      {/* No telemóvel o rodapé curto, no computador o completo (ver components/Footer.jsx). */}
+      <Footer />
     </>
   );
 }

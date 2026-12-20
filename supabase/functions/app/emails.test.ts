@@ -1,6 +1,9 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { describe, expect, it } from "vitest";
 import {
-  OPTIONAL_CATEGORIES, SAFE_SYMBOLS, brandFromSettings, categoryStates, emailDocument,
+  OPTIONAL_CATEGORIES, SAFE_SYMBOLS, brandFromSettings, buttonLabelHtml, categoryStates, emailDocument,
   formatKz, isCategoryEnabled, isEmail, isRetriableFailure, retryDelaySeconds, secretsMatch, type Brand,
 } from "./emails.ts";
 import {
@@ -11,10 +14,15 @@ import {
   orderSteps,
   passwordChangedLetter,
   paymentConfirmedLetter,
+  paymentPartialLetter,
+  paymentRejectedLetter,
+  refundLetter,
   testLetter,
+  thankYouLetter,
   welcomeLetter,
   PREVIEW_TEMPLATES,
   unsubscribeUrlFor,
+  listUnsubscribeHeaders,
 } from "./emailTemplates.ts";
 
 const SETTINGS = {
@@ -200,6 +208,9 @@ describe("emailDocument", () => {
 });
 
 describe("orderCreatedLetter", () => {
+  // Com endereço do site, para os botões que levam ao rastreio existirem.
+  const brandLoja = brandFromSettings({ site_name: "Livraria Adventista" }, "https://loja.exemplo.ao");
+
   it("pede o pagamento quando ainda falta", () => {
     const l = orderCreatedLetter(brand, ORDER, "https://pagamento.exemplo.ao/abc");
     expect(l.subject).toBe("Encomenda LA-2026-0042 recebida");
@@ -207,6 +218,29 @@ describe("orderCreatedLetter", () => {
     expect(l.doc.cta?.url).toBe("https://pagamento.exemplo.ao/abc");
     // O segundo botão leva ao rastreio, para quem já pagou por outro meio.
     expect(l.doc.secondaryCta?.url).toContain("/track");
+  });
+
+  it("transferência sem link: pede o pagamento com o número e leva a indicar a referência", () => {
+    const l = orderCreatedLetter(brandLoja, ORDER, "", { payLater: true });
+    expect(l.doc.subtitle).toBe("Falta só o pagamento para a prepararmos.");
+    expect(l.doc.cta?.label).toBe("Indicar o pagamento");
+    expect(l.doc.cta?.url).toContain("/track");
+    expect(l.doc.notes?.[0]).toContain("LA-2026-0042");
+    expect(l.doc.notes?.[0]).toContain("Rastrear encomenda");
+  });
+
+  it("transferência com a referência já indicada: diz que a recebeu", () => {
+    const l = orderCreatedLetter(brandLoja, { ...ORDER, payment_reference: "REF-998" }, "", { payLater: true });
+    expect(l.doc.notes?.[0]).toBe("Recebemos a referência REF-998. Confirmamos o pagamento e avisamo-lo.");
+  });
+
+  it("pagamento na entrega ou no balcão: não pede pagamento antes de preparar", () => {
+    const entrega = orderCreatedLetter(brandLoja, ORDER, "", { payLater: false });
+    expect(entrega.doc.subtitle).toBe("Vamos prepará-la. Paga na entrega.");
+    expect(entrega.doc.cta?.label).toBe("Acompanhar a encomenda");
+    expect(entrega.doc.notes?.some((n) => n.includes("referência"))).toBe(false);
+    const balcao = orderCreatedLetter(brandLoja, { ...ORDER, shipping_method: "pickup" }, "", { payLater: false });
+    expect(balcao.doc.subtitle).toBe("Vamos prepará-la. Paga no levantamento, na loja.");
   });
 
   it("confirma quando a encomenda já está paga", () => {
@@ -252,6 +286,21 @@ describe("orderCreatedLetter", () => {
   });
 });
 
+describe("orderCreatedLetter da edição digital", () => {
+  const DIGITAL = { ...ORDER, shipping_method: "digital", shipping_cost: 0, delivery_address_full: "", total: 3000,
+    items: [{ quantity: 1, title: "O Desejado", variant_label: "Edição digital · PDF", price: 3000, digital: true }] };
+
+  it("diz que abre na biblioteca quando o pagamento for confirmado, sem envio nem morada", () => {
+    const l = orderCreatedLetter(brand, DIGITAL, "", { payLater: true });
+    expect(l.doc.subtitle).toBe("Falta só o pagamento: a edição digital abre na sua biblioteca quando for confirmado.");
+    expect(l.doc.notes?.[0]).toContain("A edição digital abre na sua biblioteca quando o pagamento for confirmado.");
+    expect(l.doc.notes?.[0]).not.toContain("Preparamos");
+    expect(l.doc.totals?.some((t) => t.label === "Envio")).toBe(false);
+    expect(l.doc.details?.find((d) => d.label === "Entrega")?.value).toBe("Edição digital, na biblioteca da sua conta");
+    expect(l.doc.steps?.map((s) => s.label)).toEqual(["Encomenda recebida", "Pagamento confirmado", "Na biblioteca"]);
+  });
+});
+
 describe("orderSteps", () => {
   it("marca o que já passou e onde está agora", () => {
     const steps = orderSteps(ORDER, "in_transit");
@@ -271,6 +320,12 @@ describe("orderSteps", () => {
     ]);
     // Nada de "em trânsito" nem "saiu para entrega" para quem levanta ao balcão.
     expect(steps.find((s) => s.current)?.label).toBe("Pronta para levantamento");
+  });
+
+  it("a edição digital não tem envio: recebida, paga, na biblioteca", () => {
+    const steps = orderSteps({ ...ORDER, shipping_method: "digital" }, "received");
+    expect(steps.map((s) => s.label)).toEqual(["Encomenda recebida", "Pagamento confirmado", "Na biblioteca"]);
+    expect(steps.find((s) => s.current)?.label).toBe("Encomenda recebida");
   });
 
   it("não marca nada como feito num estado fora da sequência", () => {
@@ -331,6 +386,34 @@ describe("paymentConfirmedLetter", () => {
     expect(l.subject).toBe("Pagamento confirmado — LA-2026-0042");
     expect(l.doc.tone).toBe("success");
     expect(l.doc.details?.some((d) => d.label === "Total pago" && d.value === "13.000,00 Kz")).toBe(true);
+    expect(l.doc.secondaryCta).toBeUndefined();
+  });
+
+  it("só livros digitais: estão na biblioteca, sem preparar nem enviar", () => {
+    const l = paymentConfirmedLetter(brand, { ...ORDER, payment_status: "paid" }, { titles: ["O Desejado (PDF)"], onlyDigital: true });
+    expect(l.doc.subtitle).toBe("O seu livro digital já está na sua biblioteca.");
+    expect(l.doc.lead?.join(" ")).toContain("O livro digital O Desejado (PDF) já está na sua biblioteca");
+    expect(l.doc.steps).toBeUndefined();
+    expect(l.doc.cta?.label).toBe("Abrir a biblioteca");
+    expect(l.doc.cta?.url).toMatch(/\/profile\?tab=biblioteca$/);
+  });
+
+  it("encomenda 'digital' (sem envio): na biblioteca, sem passos nem portes, mesmo sem os títulos", () => {
+    const digital = { ...ORDER, payment_status: "paid", shipping_method: "digital", shipping_cost: 0, delivery_address_full: "", total: 3000 };
+    const l = paymentConfirmedLetter(brand, digital);
+    expect(l.doc.subtitle).toBe("O seu livro digital já está na sua biblioteca.");
+    expect(l.doc.steps).toBeUndefined();
+    expect(l.doc.cta?.label).toBe("Abrir a biblioteca");
+    expect(l.doc.details?.find((d) => d.label === "Entrega")?.value).toBe("Edição digital, na biblioteca da sua conta");
+  });
+
+  it("encomenda mista: os digitais na biblioteca e o resto a preparar, com os dois botões", () => {
+    const l = paymentConfirmedLetter(brand, { ...ORDER, payment_status: "paid" }, { titles: ["A", "B"], onlyDigital: false });
+    expect(l.doc.subtitle).toContain("o resto da encomenda vamos preparar");
+    expect(l.doc.lead?.join(" ")).toContain("Os livros digitais A e B já estão na sua biblioteca");
+    expect(l.doc.steps?.length).toBeGreaterThan(0);
+    expect(l.doc.cta?.label).toBe("Acompanhar a encomenda");
+    expect(l.doc.secondaryCta?.label).toBe("Abrir a biblioteca");
   });
 });
 
@@ -420,6 +503,9 @@ describe("emblemas", () => {
     passwordChangedLetter(brand, "João"),
     orderCreatedLetter(brand, ORDER),
     paymentConfirmedLetter(brand, ORDER),
+    paymentPartialLetter(brand, { ...ORDER, amount_paid: 1000 }),
+    paymentRejectedLetter(brand, ORDER, "Não aparece no extracto"),
+    refundLetter(brand, ORDER),
     ...["confirmed", "preparing", "shipped", "in_transit", "out_for_delivery", "delivered", "cancelled"]
       .map((st) => orderStatusLetter(brand, ORDER, st)!),
     noticeLetter(brand, "Aviso", "Corpo."),
@@ -587,6 +673,31 @@ describe("cancelamento de subscrição", () => {
   });
 });
 
+describe("buttonLabelHtml", () => {
+  it("a seta fica colada à última palavra, e as palavras com hífen não se partem", () => {
+    expect(buttonLabelHtml("Escolher nova palavra-passe")).toBe(
+      'Escolher nova <span style="white-space:nowrap">palavra-passe&nbsp;&rarr;</span>',
+    );
+    expect(buttonLabelHtml("Pagar com Multicaixa Express")).toBe(
+      'Pagar com Multicaixa <span style="white-space:nowrap">Express&nbsp;&rarr;</span>',
+    );
+    expect(buttonLabelHtml("Não fui eu — recuperar acesso")).toContain('<span style="white-space:nowrap">acesso&nbsp;&rarr;</span>');
+  });
+
+  it("escapa o texto", () => {
+    expect(buttonLabelHtml('Ver <b>"isto"</b>')).toBe('Ver <span style="white-space:nowrap">&lt;b&gt;&quot;isto&quot;&lt;/b&gt;&nbsp;&rarr;</span>');
+  });
+
+  it("os passos usam o mesmo tamanho de sinal: feito, agora e por fazer", () => {
+    const html = emailDocument(brandFromSettings(SETTINGS), {
+      title: "T",
+      steps: [{ label: "A", done: true }, { label: "B", done: false, current: true }, { label: "C", done: false }],
+    }).html;
+    expect(html).toContain(">●</td>");
+    expect(html).not.toContain(">•</td>");
+  });
+});
+
 describe("isRetriableFailure", () => {
   it("repete quando nem houve resposta", () => {
     // Falha de ligação: a causa é a rede, e costuma passar.
@@ -711,5 +822,92 @@ describe("isEmail", () => {
   it("não rebenta com valores que não são texto", () => {
     expect(isEmail(undefined as unknown as string)).toBe(false);
     expect(isEmail(null as unknown as string)).toBe(false);
+  });
+});
+
+describe("agradecimento e linhas com variante", () => {
+  const brandSite = brandFromSettings({ site_name: "Livraria Adventista" }, "https://loja.exemplo.ao");
+  const order = {
+    id: "abc123", order_number: "LA-2026-0099", customer_name: "Ana Costa", receipt_token: "11111111-2222-3333-4444-555555555555",
+    shipping_method: "delivery",
+    items: [{ quantity: 1, title: "Uniforme — camisa", variant_label: "M · Azul", book_code: "UNI-004", price: 6000 }],
+  };
+
+  it("leva os links de confirmação com o segredo da encomenda", () => {
+    const { html, text } = emailDocument(brandSite, thankYouLetter(brandSite, order).doc);
+    expect(html).toContain("https://loja.exemplo.ao/confirmar-encomenda?e=abc123&amp;t=11111111-2222-3333-4444-555555555555&amp;r=ok");
+    expect(text).toContain("r=problema");
+    expect(html).toContain("Obrigado, Ana!");
+  });
+
+  it("sem endereço da loja ou sem segredo, não leva botões partidos", () => {
+    const semSite = brandFromSettings({ site_name: "Livraria Adventista" }, "");
+    expect(thankYouLetter(semSite, order).doc.cta).toBeUndefined();
+    expect(thankYouLetter(brandSite, { ...order, receipt_token: "" }).doc.cta).toBeUndefined();
+  });
+
+  it("mostra a variante e o código de cada produto", () => {
+    const { html, text } = emailDocument(brandSite, orderCreatedLetter(brandSite, order).doc);
+    expect(html).toContain("M · Azul · UNI-004");
+    expect(text).toContain("1x Uniforme — camisa (M · Azul · UNI-004)");
+  });
+});
+
+describe("cancelar com um clique (List-Unsubscribe)", () => {
+  const token = "a".repeat(32) + "0123456789abcdef0123456789abcdef";
+  const page = `https://livrariaadventista.ao/unsubscribe?t=${token}`;
+  const api = "https://bggqkjjqbjhbjsckzopj.supabase.co/functions/v1/app";
+
+  it("o cabeçalho aponta para a API (que cancela num POST), não para a página estática do site", () => {
+    const h = listUnsubscribeHeaders(page, api);
+    expect(h["List-Unsubscribe"]).toBe(`<${api}/unsubscribe?t=${token}>`);
+    expect(h["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    // Um só endereço https no cabeçalho (RFC 8058): é a ele que o cliente de email faz o POST.
+    expect(h["List-Unsubscribe"].match(/https:/g)).toHaveLength(1);
+    expect(h["List-Unsubscribe"]).not.toContain("livrariaadventista.ao");
+  });
+
+  it("tolera a barra no fim da API", () => {
+    expect(listUnsubscribeHeaders(page, `${api}/`)["List-Unsubscribe"]).toBe(`<${api}/unsubscribe?t=${token}>`);
+  });
+
+  it("sem API em https fica só o link da página, sem 'um clique'", () => {
+    const h = listUnsubscribeHeaders(page, "http://kong:8000/functions/v1/app");
+    expect(h).toEqual({ "List-Unsubscribe": `<${page}>` });
+  });
+
+  it("token com outra forma, ou link inválido: sem cabeçalhos (não cancelariam nada)", () => {
+    expect(listUnsubscribeHeaders("https://livrariaadventista.ao/unsubscribe?t=x", api)).toEqual({});
+    expect(listUnsubscribeHeaders("https://livrariaadventista.ao/unsubscribe", api)).toEqual({});
+    expect(listUnsubscribeHeaders("não é um endereço", api)).toEqual({});
+    expect(listUnsubscribeHeaders("", api)).toEqual({});
+  });
+
+  it("encaixa no link que as campanhas já levam no rodapé", () => {
+    const brand = brandFromSettings({ site_url: "https://livrariaadventista.ao" });
+    const h = listUnsubscribeHeaders(unsubscribeUrlFor(brand, token), api);
+    expect(h["List-Unsubscribe"]).toBe(`<${api}/unsubscribe?t=${token}>`);
+  });
+});
+
+describe("pagamentos registados", () => {
+  it("recebido em parte diz quanto entrou e quanto falta", () => {
+    const l = paymentPartialLetter(brand, { ...ORDER, total: 11500, amount_paid: 6000 });
+    const { text } = emailDocument(brand, l.doc);
+    expect(text).toContain("6.000,00");
+    expect(text).toContain("5.500,00");
+  });
+
+  it("não encontrado leva o motivo e o caminho para outra referência", () => {
+    const l = paymentRejectedLetter(brand, ORDER, "Não aparece no extracto do BAI");
+    const { text } = emailDocument(brand, l.doc);
+    expect(text).toContain("Não aparece no extracto do BAI");
+    expect(l.doc.cta?.label).toBe("Indicar outra referência");
+  });
+
+  it("reembolso de uma parte não diz que devolveu o valor todo", () => {
+    const l = refundLetter(brand, { ...ORDER, total: 10000, refund_amount: 2500 });
+    expect(l.doc.subtitle).toMatch(/Devolvemos 2\.500,00 Kz/);
+    expect(refundLetter(brand, { ...ORDER, total: 10000 }).doc.subtitle).toBe("Devolvemos o valor da sua encomenda.");
   });
 });

@@ -1,6 +1,10 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, BarChart3 } from 'lucide-react';
+import SafeLink from '@/components/SafeLink.jsx';
+import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, BadgeCheck, FileText, Church } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useHeaderReveal } from '@/hooks/useHeaderReveal';
@@ -8,20 +12,33 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/hooks/useAuth';
+import { useAuthDialog } from '@/hooks/useAuthDialog';
+import { useColporteurMe } from '@/hooks/useColporteurMe';
+import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
+import { adminPermissions } from '@/lib/adminSections';
+import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import BrandLogo from '@/components/BrandLogo';
 import MegaMenu from '@/components/header/MegaMenu';
+import { BotaoInstalarApp } from '@/components/InstalarApp';
+import NotificationBell from '@/components/NotificationBell.jsx';
 import UserAvatar from '@/components/UserAvatar';
 import { UserMenu, GuestAuthButton } from '@/components/UserMenu';
 import { getUserDisplayName, getUserFirstName } from '@/lib/userUtils';
 import { getProducts } from '@/api/EcommerceApi';
 import { buildSearchSuggestions } from '@/lib/searchUtils';
+import { addRecentSearch, clearRecentSearches, getRecentSearches } from '@/lib/recentSearches';
+import SiteNoticeBar from '@/components/SiteNoticeBar';
+import SkipToContent from '@/components/SkipToContent';
+import { useSiteNotice } from '@/hooks/useSiteNotice';
 
 // Menu do telemóvel: as mesmas secções do mega menu, em lista.
 const NAV_LINKS = [
   { to: '/', label: 'Início' },
   { to: '/shop', label: 'Livros' },
   { to: '/colecoes', label: 'Coleções' },
+  { to: '/comunidade', label: 'Comunidade' },
+  { to: '/materiais', label: 'Materiais' },
   { to: '/lojas', label: 'Lojas' },
   { to: '/about', label: 'Sobre' },
   { to: '/faq', label: 'Ajuda' },
@@ -38,15 +55,23 @@ const Header = ({ onCartOpen, pinned = false }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { cartItems } = useCart();
-  const { user, isAuthed, isAdmin, canAccessAdmin, logout } = useAuth();
+  const { user, isAuthed, isAdmin, canAccessAdmin, hasPermission, logout } = useAuth();
+  const { openAuth } = useAuthDialog();
   const { settings } = useSiteSettings();
+  const { notice, dismiss: dismissNotice } = useSiteNotice();
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // "Área do colportor" no menu do telemóvel: pergunta-se quando o menu abre.
+  const colporteur = useColporteurMe(user?.id, { enabled: isAuthed && mobileOpen });
+  // «A minha igreja» (o espaço da igreja), também só quando o menu abre
+  const igrejas = useMinhasIgrejas(user?.id, { enabled: isAuthed && mobileOpen });
   const [hasFocus, setHasFocus] = useState(false);
   const [searchCatalog, setSearchCatalog] = useState([]);
   const [searchSuggestionsOpen, setSearchSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  // O que se procurou antes, neste aparelho: aparece com o campo vazio (lib/recentSearches.js).
+  const [recentSearches, setRecentSearches] = useState(() => getRecentSearches());
   const searchInputRef = useRef(null);
   const headerRef = useRef(null);
 
@@ -76,6 +101,24 @@ const Header = ({ onCartOpen, pinned = false }) => {
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus();
   }, [searchOpen]);
+
+  // O menu fecha ao mudar de página (também pela barra de baixo, que não passa por aqui) e com
+  // a tecla Escape.
+  useEffect(() => { setMobileOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMobileOpen(false); };
+    document.addEventListener('keydown', onKey);
+    // Com o menu aberto, a página de trás fica quieta (o menu desloca-se por dentro). Isto
+    // também tira de cena o "Voltar ao topo" (ver usePageScrollLocked).
+    const body = document.body;
+    const prevOverflow = body.style.overflow;
+    body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
 
   // As barras que colam por baixo (as letras do catálogo, os filtros da loja) precisam de
   // saber onde o cabeçalho acaba, senão colam ao topo e ficam escondidas por trás dele.
@@ -128,6 +171,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
     e.preventDefault();
     const query = search.trim();
     if (!query) return;
+    setRecentSearches(addRecentSearch(query));
     navigate(`/shop?search=${encodeURIComponent(query)}`);
     setMobileOpen(false);
     setSearchOpen(false);
@@ -137,14 +181,27 @@ const Header = ({ onCartOpen, pinned = false }) => {
 
   const chooseSearchSuggestion = (suggestion) => {
     setSearch(suggestion.texto);
+    setRecentSearches(addRecentSearch(suggestion.texto));
     setSearchSuggestionsOpen(false);
     setActiveSuggestion(-1);
     if (suggestion.tipo === 'livro' && suggestion.id) {
       navigate(`/product/${suggestion.id}`);
+    } else if (suggestion.tipo === 'pagina' && suggestion.rota) {
+      navigate(suggestion.rota);
+    } else if (suggestion.tipo === 'genero') {
+      navigate(`/shop?category=${encodeURIComponent(suggestion.texto)}`);
     } else {
       navigate(`/shop?search=${encodeURIComponent(suggestion.texto)}`);
     }
     setSearchOpen(false);
+  };
+
+  const searchRecent = (term) => {
+    setSearch(term);
+    setRecentSearches(addRecentSearch(term));
+    navigate(`/shop?search=${encodeURIComponent(term)}`);
+    setSearchOpen(false);
+    setSearchSuggestionsOpen(false);
   };
 
   const closeMobile = () => setMobileOpen(false);
@@ -157,6 +214,11 @@ const Header = ({ onCartOpen, pinned = false }) => {
 
   return (
     <>
+      {/* Primeiro elemento focável da loja: salta o cabeçalho e vai ao conteúdo (WCAG 2.4.1). */}
+      <SkipToContent />
+      {/* Faixa de aviso (painel → Sistema → Faixa de aviso), no fluxo da página: empurra o
+          conteúdo em vez de o tapar e sobe com ele ao descer. */}
+      <SiteNoticeBar notice={notice} onDismiss={dismissNotice} />
       {/* Barra fina por cima do herói.
           O cabeçalho completo sai de cena no topo da página para a imagem de entrada se ver
           inteira (ver `useHeaderReveal`) — mas isso deixava quem acaba de chegar sem
@@ -165,11 +227,30 @@ const Header = ({ onCartOpen, pinned = false }) => {
           mantém legível por cima de qualquer imagem, e sai de cena quando o cabeçalho
           verdadeiro entra. Monta e desmonta em vez de ficar escondida, para não deixar
           botões invisíveis no caminho de quem navega pelo teclado. */}
+      {/* Com faixa de aviso, a barra fica logo abaixo dela (`--notice-offset`, medido pela faixa)
+          e acompanha a página em vez de ficar presa ao ecrã: só existe nos primeiros píxeis de
+          deslocamento, antes de o cabeçalho completo entrar. */}
       {!pinned && !revealed && (
-        <div className="safe-top fixed inset-x-0 top-0 z-30 bg-gradient-to-b from-black/50 via-black/25 to-transparent animate-in fade-in duration-base">
+        <div
+          className={cn(
+            'inset-x-0 z-30 bg-linear-to-b from-black/50 via-black/25 to-transparent animate-in fade-in duration-base',
+            notice ? 'absolute' : 'safe-top fixed top-0',
+          )}
+          style={notice ? { top: 'var(--notice-offset, 0px)' } : undefined}
+        >
           <div className="container-custom flex h-14 items-center justify-between gap-3">
             <BrandLogo variant="light" collapseToIcon />
             <div className="flex items-center gap-1">
+              {/* A pesquisa saiu da barra de baixo: no topo da página tem de estar à mão. */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full text-white hover:bg-white/15"
+                onClick={openHeaderSearch}
+                aria-label="Abrir pesquisa"
+              >
+                <Search className="h-5 w-5" aria-hidden="true" />
+              </Button>
               <Button
                 variant="ghost"
                 size="icon"
@@ -184,20 +265,28 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   </span>
                 )}
               </Button>
+              <NotificationBell className="text-white hover:bg-white/15" />
               {isAuthed ? (
                 <Link to="/profile" aria-label="Minha conta">
                   <UserAvatar user={user} size="sm" className="ring-2 ring-white/40" />
                 </Link>
               ) : (
-                <Link to="/login" aria-label="Entrar ou criar conta">
-                  <Button variant="ghost" size="icon" className="rounded-full text-white hover:bg-white/15">
-                    <User className="h-5 w-5" aria-hidden="true" />
-                  </Button>
-                </Link>
+                <Button variant="ghost" size="icon" className="rounded-full text-white hover:bg-white/15" aria-label="Entrar ou criar conta" onClick={() => openAuth()}>
+                  <User className="h-5 w-5" aria-hidden="true" />
+                </Button>
               )}
             </div>
           </div>
         </div>
+      )}
+      {/* Por trás do menu aberto, um véu: tocar fora fecha-o (em vez de mexer na página por
+          baixo sem se ver), e o deslizar não passa para a página. */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-48 touch-none bg-black/40 animate-in fade-in duration-base lg:hidden"
+          onClick={closeMobile}
+          aria-hidden="true"
+        />
       )}
     <header
       ref={headerRef}
@@ -206,7 +295,9 @@ const Header = ({ onCartOpen, pinned = false }) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setHasFocus(false);
       }}
       className={cn(
-        'safe-top top-0 z-40 border-b border-border shadow-sm glass-topbar text-white',
+        'safe-top top-0 border-b border-border shadow-xs glass-topbar text-white',
+        // Com o menu aberto, acima do véu e dos botões flutuantes (o chat está em z-45).
+        mobileOpen ? 'z-49' : 'z-40',
         // Onde a página abre com imagem de largura inteira, o cabeçalho sai do fluxo para
         // a poder descobrir: em `sticky` continuava a ocupar lugar, e escondê-lo deixava
         // uma faixa vazia por cima dela — exactamente o que se queria tirar.
@@ -229,17 +320,19 @@ const Header = ({ onCartOpen, pinned = false }) => {
             {(settings.header_cta_text || settings.header_cta_link) && (
               <>
                 {' · '}
-                <Link to={settings.header_cta_link || '/shop'} className="underline underline-offset-2 hover:text-white">
+                {/* `SafeLink`: o endereço vem do painel e nem o React nem o Router o filtram. */}
+                <SafeLink to={settings.header_cta_link || '/shop'} className="underline underline-offset-2 hover:text-white">
                   {settings.header_cta_text || 'Explorar novidades'}
-                </Link>
+                </SafeLink>
               </>
             )}
           </span>
         ) : (
           <span>
-            {settings.header_welcome_guest || 'Envio em todo o país · Crie a sua conta para acompanhar encomendas'}
+            {settings.header_welcome_guest || 'Envio em todo o país · Compre sem conta'}
             {' · '}
-            <Link to="/login" className="underline underline-offset-2 hover:text-white">Crie a sua conta</Link>
+            {/* Comprar não exige conta; o cliente acompanha a encomenda pelo número e email. */}
+            <Link to="/track" className="underline underline-offset-2 hover:text-white">Rastrear encomenda</Link>
           </span>
         )}
       </div>
@@ -288,6 +381,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
               <TooltipContent side="bottom">Ver Carrinho de Compras</TooltipContent>
             </Tooltip>
 
+            <NotificationBell className="text-white/80 hover:text-white hover:bg-white/10" />
+
             {isAuthed ? (
               <>
                 <UserMenu className="hidden sm:flex text-white" />
@@ -298,11 +393,9 @@ const Header = ({ onCartOpen, pinned = false }) => {
             ) : (
               <>
                 <GuestAuthButton className="hidden sm:flex text-white" />
-                <Link to="/login" className="sm:hidden" aria-label="Entrar na conta">
-                  <Button variant="ghost" size="icon" className="rounded-full text-white hover:bg-white/10">
-                    <User className="h-5 w-5" aria-hidden="true" />
-                  </Button>
-                </Link>
+                <Button variant="ghost" size="icon" className="sm:hidden rounded-full text-white hover:bg-white/10" aria-label="Entrar ou criar conta" onClick={() => openAuth()}>
+                  <User className="h-5 w-5" aria-hidden="true" />
+                </Button>
               </>
             )}
 
@@ -326,7 +419,9 @@ const Header = ({ onCartOpen, pinned = false }) => {
           onSubmit={handleSearch}
           role="search"
           aria-label="Pesquisa de livros"
-          aria-hidden={!searchOpen}
+          // Fechada, sai do caminho do teclado e dos leitores de ecrã (antes só aria-hidden,
+          // e o campo continuava a receber o foco sem se ver).
+          {...(searchOpen ? {} : { inert: '' })}
           className={`relative grid transition-[grid-template-rows,opacity] duration-base ${
             searchOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
           }`}
@@ -336,6 +431,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
               <Input
                 ref={searchInputRef}
                 type="search"
+                enterKeyHint="search"
                 placeholder="Pesquisar livros, autores..."
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setSearchSuggestionsOpen(true); }}
@@ -357,7 +453,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                     setActiveSuggestion(-1);
                   }
                 }}
-                className="min-w-0 flex-1 rounded-full bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-[#22d3ee]"
+                className="min-w-0 flex-1 rounded-md bg-white/10 border-white/10 text-white placeholder-white/50 focus-visible:ring-[#22d3ee]"
                 aria-label="Pesquisar livros, autores e coleções"
                 role="combobox"
                 aria-expanded={searchSuggestionsOpen && searchSuggestions.length > 0}
@@ -366,10 +462,32 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 aria-autocomplete="list"
                 tabIndex={searchOpen ? 0 : -1}
               />
-              <Button type="submit" className="rounded-full bg-[#22d3ee] text-neutral-950 hover:bg-[#22d3ee]/90">
+              <Button type="submit" className="rounded-md bg-[#22d3ee] text-neutral-950 hover:bg-[#22d3ee]/90">
                 Pesquisar
               </Button>
             </div>
+            {searchOpen && !search.trim() && recentSearches.length > 0 && (
+              <div className="-mt-1 flex flex-wrap items-center gap-2 pb-4" aria-label="Pesquisas recentes" role="group">
+                <span className="text-xs text-white/60">Recentes:</span>
+                {recentSearches.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => searchRecent(term)}
+                    className="inline-flex min-h-9 max-w-48 items-center truncate rounded-full border border-white/15 bg-white/10 px-3 text-xs text-white/90 hover:bg-white/15"
+                  >
+                    {term}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => { clearRecentSearches(); setRecentSearches([]); searchInputRef.current?.focus(); }}
+                  className="inline-flex min-h-9 items-center px-2 text-xs font-medium text-white/60 underline-offset-2 hover:text-white hover:underline"
+                >
+                  Limpar
+                </button>
+              </div>
+            )}
           </div>
           {searchOpen && searchSuggestionsOpen && searchSuggestions.length > 0 && (
             <ul
@@ -394,7 +512,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   >
                     <span className="min-w-0 flex-1 truncate font-medium">{suggestion.texto}</span>
                     <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
-                      {suggestion.tipo === 'livro' ? 'livro' : suggestion.tipo === 'autor' ? 'autor' : 'editora'}
+                      {({ livro: 'livro', autor: 'autor', editora: 'editora', genero: 'género', pagina: 'página' })[suggestion.tipo] || suggestion.tipo}
                     </span>
                   </button>
                 </li>
@@ -410,7 +528,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
         >
           {/* Secção de conta no mobile */}
           {isAuthed ? (
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-[#0ea5c9]/5 border border-[#0ea5c9]/15">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-marca/5 border border-marca/15">
               <UserAvatar user={user} size="lg" />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold truncate text-white">{getUserDisplayName(user)}</p>
@@ -433,7 +551,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 key={to}
                 to={to}
                 onClick={closeMobile}
-                className={`px-3 py-2.5 text-sm font-semibold rounded-lg transition-colors ${
+                className={`flex min-h-11 items-center px-3 py-2.5 text-sm font-semibold rounded-lg transition-colors ${
                   location.pathname === to
                     ? 'bg-[#22d3ee]/15 text-[#22d3ee]'
                     : 'text-white/80 hover:bg-white/5 hover:text-white'
@@ -450,57 +568,117 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 <Link
                   to="/profile"
                   onClick={closeMobile}
-                  className="flex items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                  className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
                   <User className="h-4 w-4 text-[#22d3ee]" /> Minha Conta
                 </Link>
                 <Link
-                  to="/profile"
-                  state={{ tab: 'orders' }}
+                  to={accountHref('orders')}
                   onClick={closeMobile}
-                  className="flex items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                  className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
                   <ShoppingBag className="h-4 w-4 text-[#22d3ee]" /> Encomendas
                 </Link>
+                <Link
+                  to="/profile?tab=notifications"
+                  onClick={closeMobile}
+                  className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                  tabIndex={mobileOpen ? 0 : -1}
+                >
+                  <Bell className="h-4 w-4 text-[#22d3ee]" /> Notificações
+                </Link>
+                <Link
+                  to="/profile?tab=biblioteca"
+                  onClick={closeMobile}
+                  className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                  tabIndex={mobileOpen ? 0 : -1}
+                >
+                  <Library className="h-4 w-4 text-[#22d3ee]" /> A minha biblioteca
+                </Link>
+                {colporteur && (
+                  <Link
+                    to={colporteurHref()}
+                    onClick={closeMobile}
+                    className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                    tabIndex={mobileOpen ? 0 : -1}
+                  >
+                    <BadgeCheck className="h-4 w-4 text-[#22d3ee]" /> Área do colportor
+                  </Link>
+                )}
+                {igrejas?.length > 0 && (
+                  <Link
+                    to="/igreja"
+                    onClick={closeMobile}
+                    className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                    tabIndex={mobileOpen ? 0 : -1}
+                  >
+                    <Church className="h-4 w-4 text-[#22d3ee]" /> {igrejas.length === 1 ? igrejas[0].name : 'As minhas igrejas'}
+                  </Link>
+                )}
                 {canAccessAdmin && (
                   <Link
                     to="/admin"
                     onClick={closeMobile}
-                    className="flex items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                    className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <LayoutDashboard className="h-4 w-4 text-[#22d3ee]" /> Painel Admin
+                    <LayoutDashboard className="h-4 w-4 text-[#22d3ee]" /> Painel da equipa
                   </Link>
                 )}
-                {canAccessAdmin && (
+                {/* As secções do painel que esta pessoa pode abrir (antes: "Painel de Vendas" a
+                    toda a equipa, mesmo a quem não lhe tinha acesso). */}
+                {canAccessAdmin && staffShortcuts(adminPermissions({ isAdmin, hasPermission }), 3).map(({ id, to, label, icon: Icon }) => (
                   <Link
-                    to="/admin?tab=vendas-huambo"
+                    key={id}
+                    to={to}
                     onClick={closeMobile}
-                    className="flex items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                    className="flex min-h-11 items-center gap-3 py-2.5 pl-10 pr-3 text-sm font-medium rounded-lg text-white/70 hover:bg-white/5 hover:text-white"
                     tabIndex={mobileOpen ? 0 : -1}
                   >
-                    <BarChart3 className="h-4 w-4 text-[#22d3ee]" /> Painel de Vendas
+                    <Icon className="h-4 w-4 text-[#22d3ee]/80" aria-hidden="true" /> {label}
                   </Link>
-                )}
+                ))}
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg hover:bg-destructive/10 text-destructive w-full text-left"
+                  className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg hover:bg-destructive/10 text-destructive w-full text-left"
                   tabIndex={mobileOpen ? 0 : -1}
                 >
                   <LogOut className="h-4 w-4" /> Terminar Sessão
                 </button>
               </>
             )}
+            <BotaoInstalarApp
+              variante="menu"
+              onDepois={closeMobile}
+              className="flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+              tabIndex={mobileOpen ? 0 : -1}
+            />
             <Link
               to="/track"
               onClick={() => setMobileOpen(false)}
-              className="px-3 py-2.5 text-sm font-semibold rounded-lg hover:bg-white/5 text-[#22d3ee]"
+              className="flex min-h-11 items-center px-3 py-2.5 text-sm font-semibold rounded-lg hover:bg-white/5 text-[#22d3ee]"
               tabIndex={mobileOpen ? 0 : -1}
             >
               Rastrear Encomenda
+            </Link>
+            <Link
+              to="/privacidade"
+              onClick={closeMobile}
+              className="flex min-h-11 items-center gap-2 px-3 py-2.5 text-xs font-medium rounded-lg text-white/70 hover:bg-white/5 hover:text-white"
+              tabIndex={mobileOpen ? 0 : -1}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Política de privacidade
+            </Link>
+            <Link
+              to="/termos"
+              onClick={closeMobile}
+              className="flex min-h-11 items-center gap-2 px-3 py-2.5 text-xs font-medium rounded-lg text-white/70 hover:bg-white/5 hover:text-white"
+              tabIndex={mobileOpen ? 0 : -1}
+            >
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" /> Termos e condições
             </Link>
           </nav>
         </div>

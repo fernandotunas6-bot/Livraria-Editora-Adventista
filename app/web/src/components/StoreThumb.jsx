@@ -1,9 +1,15 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useEffect, useState } from 'react';
 import { Store } from 'lucide-react';
 import { iniciaisDaLoja } from '@/lib/localizacao';
+import { fotoDaLoja, lojaSrcSet } from '@/lib/stores';
 
 /**
  * A miniatura de uma loja — ou o que fica no lugar dela.
+ *
+ * A fotografia é a miniatura escolhida ou, se não houver, a primeira da galeria (`fotoDaLoja`).
  *
  * Nenhuma das lojas tem fotografia carregada, e o que aparecia era um quadrado cinzento com
  * o mesmo ícone em todas: quatro cartões indistinguíveis à primeira vista. O lugar reservado
@@ -15,7 +21,10 @@ import { iniciaisDaLoja } from '@/lib/localizacao';
  * justamente o que ficava pior.
  */
 export default function StoreThumb({ store, className = '' }) {
-  const url = store?.image_url;
+  const url = fotoDaLoja(store);
+  // A miniatura nunca passa dos 96 px: com `srcset` o navegador fica-se pela variante de 480 px
+  // das fotografias do próprio site, em vez de descarregar a de 1280.
+  const srcSet = lojaSrcSet(url);
   const [falhou, setFalhou] = useState(false);
 
   // Trocar de loja não deve herdar a falha da anterior.
@@ -26,6 +35,8 @@ export default function StoreThumb({ store, className = '' }) {
       <div className={`overflow-hidden bg-muted ${className}`}>
         <img
           src={url}
+          srcSet={srcSet || undefined}
+          sizes={srcSet ? '96px' : undefined}
           alt=""
           loading="lazy"
           decoding="async"
@@ -38,7 +49,7 @@ export default function StoreThumb({ store, className = '' }) {
 
   return (
     <div
-      className={`flex flex-col items-center justify-center gap-1 overflow-hidden bg-gradient-to-br from-primary/15 via-primary/5 to-transparent ${className}`}
+      className={`flex flex-col items-center justify-center gap-1 overflow-hidden bg-linear-to-br from-primary/15 via-primary/5 to-transparent ${className}`}
       aria-hidden="true"
     >
       <span className="text-base font-bold leading-none tracking-wider text-primary/85">

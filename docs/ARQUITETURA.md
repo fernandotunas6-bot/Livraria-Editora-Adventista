@@ -28,6 +28,11 @@ flowchart TB
   UI -. só no painel .-> Google
 ```
 
+Os **apps iOS e Android** (`app/mobile`) não são outro frontend: são uma casca Capacitor que abre o
+site publicado e lhe junta notificações (APNs e Firebase), login nativo (Google e Apple), ligações
+universais e, no iPhone, o trajeto da entrega com o ecrã apagado. O site reconhece-os
+(`lib/nativeApp.js`) e muda só o que as lojas obrigam. Ver [APPS.md](APPS.md).
+
 ## Quem faz o quê
 
 | Dados / função | Onde | Notas |
@@ -58,7 +63,14 @@ Permissões dos gestores: `manage_catalog`, `manage_orders`, `manage_settings`, 
 A mesma regra é aplicada em três sítios:
 
 1. **Base de dados:** `private.has_permission(chave)` nas políticas RLS.
-2. **Edge Function:** `can()` e `requirePermission()`.
+2. **Edge Function:** cada rota declara quem a pode chamar no próprio registo, e o encaminhamento confere-o antes de o handler correr (`supabase/functions/app/access.ts`):
+
+   ```ts
+   route("GET", "/admin/users", permissao("manage_users"), async ({ auth, url }) => { … });
+   route("POST", "/track", publica("só com o número e o email da encomenda; limite de pedidos"), async (…) => { … });
+   ```
+
+   Os acessos são `publica(porquê)`, `segredo(porquê)` (agendador e gateway, que o handler confere), `sessao()`, `equipa()` e `permissao(chave, …)` (basta uma). Não há acesso por omissão: uma rota sem ele não compila, e o handler de uma rota com sessão recebe `auth` não nulo. O `access.test.ts` lista as rotas abertas a qualquer pessoa; abrir uma nova obriga a mudar essa lista. O que é mais fino do que a rota (ser dono da encomenda, poder gerir aquela conta) continua no handler.
 3. **Frontend:** `app/web/src/lib/permissions.js` (só para mostrar ou esconder; a segurança está nos dois primeiros).
 
 Outras regras:
@@ -73,6 +85,6 @@ As migrações estão em `supabase/migrations/`. Cada ficheiro tem de ter **a me
 
 | O quê | Como |
 |-------|------|
-| Verificação de cada PR | `.github/workflows/ci.yml`: lint, build e `deno check` |
+| Verificação de cada PR | `.github/workflows/ci.yml`: lint, testes, build, `deno check`, cenários da base de dados, migrações do zero e o fluxo de compra num navegador ([app/web/e2e](../app/web/e2e/README.md)) |
 | Site | `.github/workflows/deploy-cloudflare.yml` em cada push para `main` |
 | Migrações e Edge Function | `.github/workflows/deploy-supabase.yml` quando `supabase/` muda no `main` |

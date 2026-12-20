@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 "use client";
 import * as React from "react"
 import useEmblaCarousel from "embla-carousel-react";
@@ -104,7 +107,7 @@ const Carousel = React.forwardRef((
         onKeyDownCapture={handleKeyDown}
         className={cn("relative", className)}
         role="region"
-        aria-roledescription="carousel"
+        aria-roledescription="carrossel"
         {...props}>
         {children}
       </div>
@@ -138,7 +141,7 @@ const CarouselItem = React.forwardRef(({ className, ...props }, ref) => {
     <div
       ref={ref}
       role="group"
-      aria-roledescription="slide"
+      aria-roledescription="diapositivo"
       className={cn(
         "min-w-0 shrink-0 grow-0 basis-full",
         orientation === "horizontal" ? "pl-4" : "pt-4",
@@ -164,7 +167,7 @@ const CarouselPrevious = React.forwardRef(({ className, variant = "outline", siz
       onClick={scrollPrev}
       {...props}>
       <ArrowLeft className="h-4 w-4" />
-      <span className="sr-only">Previous slide</span>
+      <span className="sr-only">Anterior</span>
     </Button>
   );
 })
@@ -185,7 +188,7 @@ const CarouselNext = React.forwardRef(({ className, variant = "outline", size = 
       onClick={scrollNext}
       {...props}>
       <ArrowRight className="h-4 w-4" />
-      <span className="sr-only">Next slide</span>
+      <span className="sr-only">Seguinte</span>
     </Button>
   );
 })

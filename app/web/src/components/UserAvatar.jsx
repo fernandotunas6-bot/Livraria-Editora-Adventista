@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -18,7 +21,7 @@ export default function UserAvatar({ user, className, fallbackClassName, size = 
       {avatarUrl && <AvatarImage src={avatarUrl} alt={user?.name || 'Utilizador'} />}
       <AvatarFallback
         className={cn(
-          'bg-gradient-to-br from-[#0ea5c9] to-[#0c4a6e] text-white font-semibold',
+          'bg-linear-to-br from-marca to-[#0c4a6e] text-white font-semibold',
           fallbackClassName,
         )}
       >

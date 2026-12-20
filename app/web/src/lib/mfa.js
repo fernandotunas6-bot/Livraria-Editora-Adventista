@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 // Verificação em dois passos (TOTP do Supabase Auth): o que o site precisa de saber e fazer.
 //
 // A exigência a sério está no servidor: numa conta com factor verificado, as funções de
@@ -62,7 +65,34 @@ export async function startTotpEnrollment() {
     factorType: 'totp',
     friendlyName: `Autenticador ${new Date().toISOString().slice(0, 10)}`,
   }));
-  return { factorId: data.id, qrCode: data.totp?.qr_code || '', secret: data.totp?.secret || '' };
+  // `uri` (otpauth://totp/…): num telemóvel, abre a aplicação autenticadora já com a conta, sem ler o QR
+  return { factorId: data.id, qrCode: data.totp?.qr_code || '', secret: data.totp?.secret || '', uri: data.totp?.uri || '' };
+}
+
+/** A situação dos dois passos da própria conta e a política da equipa (`public.staff_mfa_status`). `null` sem ela. */
+export async function getStaffMfaStatus() {
+  const { data, error } = await supabase.rpc('staff_mfa_status');
+  return error ? null : data;
+}
+
+/**
+ * Liga (com `dias` de prazo) ou desliga a obrigação dos dois passos para a equipa. Só um administrador
+ * (`public.staff_mfa_politica_definir`); fica no registo de segurança.
+ */
+export async function setStaffMfaPolicy(obrigatoria, dias = 7) {
+  const { data, error } = await supabase.rpc('staff_mfa_politica_definir', { p_obrigatoria: obrigatoria, p_dias: dias });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * O mesmo, só para quem tem o papel de administrador (`public.staff_mfa_administradores_definir`, 20261130111000):
+ * ligada por omissão desde 30/11, com 14 dias para a activarem. Fica no registo de segurança.
+ */
+export async function setAdminMfaPolicy(obrigatoria, dias = 14) {
+  const { data, error } = await supabase.rpc('staff_mfa_administradores_definir', { p_obrigatoria: obrigatoria, p_dias: dias });
+  if (error) throw error;
+  return data;
 }
 
 /** Termina a activação com o primeiro código gerado pela aplicação. */

@@ -1,4 +1,7 @@
-import React from 'react';
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
+import React, { useId } from 'react';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -7,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { X, Layers, BookOpen, Package } from 'lucide-react';
 import { BOOK_LANGUAGES } from '@/lib/bookConstants';
+import { productType } from '@/lib/productTypes';
 
 const FilterPanel = ({
   availableFilters,
@@ -17,6 +21,8 @@ const FilterPanel = ({
   filterCount,
   bookCollections = [],
 }) => {
+  // O painel pode estar duas vezes na página (barra lateral e painel do telemóvel): ids únicos.
+  const uid = useId();
   const handleOptionToggle = (optionName, value) => {
     const currentOptions = activeFilters.options[optionName] || [];
     const updated = currentOptions.includes(value)
@@ -46,7 +52,7 @@ const FilterPanel = ({
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-foreground">Refinar catálogo</h2>
         {filterCount > 0 && (
-          <span className="bg-[rgb(var(--brand-primary-rgb)/0.1)] text-[var(--brand-primary)] text-xs font-medium px-2.5 py-0.5 rounded-full">
+          <span className="bg-[rgb(var(--brand-primary-rgb)/0.1)] text-(--brand-primary) text-xs font-medium px-2.5 py-0.5 rounded-full">
             {filterCount} activo{filterCount !== 1 ? 's' : ''}
           </span>
         )}
@@ -54,25 +60,25 @@ const FilterPanel = ({
 
       {/* Disponibilidade */}
       <div>
-        <h3 className="text-sm font-medium mb-3 text-foreground flex items-center gap-1.5">
-          <Package className="h-3.5 w-3.5 text-[var(--brand-primary)]" /> Disponibilidade
+        <h3 className="rotulo mb-3 text-foreground flex items-center gap-1.5">
+          <Package className="h-3.5 w-3.5 text-(--brand-primary)" /> Disponibilidade
         </h3>
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Checkbox
-              id="in-stock"
+              id={`${uid}-in-stock`}
               checked={activeFilters.inStockOnly}
               onCheckedChange={(v) => updateFilter('inStockOnly', !!v)}
             />
-            <Label htmlFor="in-stock" className="flex-1 py-1.5 text-sm cursor-pointer">Apenas com stock</Label>
+            <Label htmlFor={`${uid}-in-stock`} className="flex-1 py-1.5 text-sm cursor-pointer">Apenas com stock</Label>
           </div>
           <div className="flex items-center gap-2">
             <Checkbox
-              id="featured-only"
+              id={`${uid}-featured-only`}
               checked={activeFilters.featuredOnly}
               onCheckedChange={(v) => updateFilter('featuredOnly', !!v)}
             />
-            <Label htmlFor="featured-only" className="flex-1 py-1.5 text-sm cursor-pointer">Em destaque</Label>
+            <Label htmlFor={`${uid}-featured-only`} className="flex-1 py-1.5 text-sm cursor-pointer">Em destaque</Label>
           </div>
         </div>
       </div>
@@ -80,14 +86,14 @@ const FilterPanel = ({
       {/* Coleções */}
       {bookCollections.length > 0 && (
         <div>
-          <h3 className="text-sm font-medium mb-3 text-foreground flex items-center gap-1.5">
-            <Layers className="h-3.5 w-3.5 text-[var(--brand-primary)]" /> Coleção
+          <h3 className="rotulo mb-3 text-foreground flex items-center gap-1.5">
+            <Layers className="h-3.5 w-3.5 text-(--brand-primary)" /> Coleção
           </h3>
           <Select
             value={activeFilters.collection || '_all'}
             onValueChange={(v) => updateFilter('collection', v === '_all' ? '' : v)}
           >
-            <SelectTrigger className="h-9"><SelectValue placeholder="Todas as coleções" /></SelectTrigger>
+            <SelectTrigger className="h-9" aria-label="Coleção"><SelectValue placeholder="Todas as coleções" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="_all">Todas as coleções</SelectItem>
               {bookCollections.map((c) => (
@@ -101,15 +107,15 @@ const FilterPanel = ({
       {/* Géneros */}
       {genres.length > 0 && (
         <div>
-          <h3 className="text-sm font-medium mb-3 text-foreground flex items-center gap-1.5">
-            <BookOpen className="h-3.5 w-3.5 text-[var(--brand-primary)]" /> Género
+          <h3 className="rotulo mb-3 text-foreground flex items-center gap-1.5">
+            <BookOpen className="h-3.5 w-3.5 text-(--brand-primary)" /> Género
           </h3>
           <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
             {genres.map((cat) => {
               const isChecked = (activeFilters.categories || []).some(
                 (c) => c.toLowerCase() === cat.toLowerCase()
               );
-              const id = `cat-${cat}`;
+              const id = `${uid}-cat-${cat}`;
               return (
                 <div key={cat} className="flex items-center">
                   <Checkbox id={id} checked={isChecked} onCheckedChange={() => handleCategoryToggle(cat)} />
@@ -121,15 +127,34 @@ const FilterPanel = ({
         </div>
       )}
 
+      {/* Tipo de produto */}
+      {(availableFilters.productTypes?.length > 1) && (
+        <div>
+          <h3 className="rotulo mb-3 text-foreground">Tipo de produto</h3>
+          <Select
+            value={activeFilters.productType || '_all'}
+            onValueChange={(v) => updateFilter('productType', v === '_all' ? '' : v)}
+          >
+            <SelectTrigger className="h-9" aria-label="Tipo de produto"><SelectValue placeholder="Todos" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_all">Todos</SelectItem>
+              {availableFilters.productTypes.map((v) => (
+                <SelectItem key={v} value={v}>{productType(v).plural}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+
       {/* Idioma */}
       {(availableFilters.languages?.length > 0) && (
         <div>
-          <h3 className="text-sm font-medium mb-3 text-foreground">Idioma</h3>
+          <h3 className="rotulo mb-3 text-foreground">Idioma</h3>
           <Select
             value={activeFilters.language || '_all'}
             onValueChange={(v) => updateFilter('language', v === '_all' ? '' : v)}
           >
-            <SelectTrigger className="h-9"><SelectValue placeholder="Todos" /></SelectTrigger>
+            <SelectTrigger className="h-9" aria-label="Idioma"><SelectValue placeholder="Todos" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="_all">Todos</SelectItem>
               {BOOK_LANGUAGES.filter((l) => availableFilters.languages.includes(l)).map((l) => (
@@ -143,7 +168,7 @@ const FilterPanel = ({
       {/* Preço */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-medium text-foreground">Preço (Kz)</h3>
+          <h3 className="rotulo text-foreground">Preço (Kz)</h3>
           <span className="text-xs text-muted-foreground font-medium">
             {displayMinPrice.toLocaleString('pt-AO')} – {displayMaxPrice.toLocaleString('pt-AO')} Kz
           </span>
@@ -161,18 +186,22 @@ const FilterPanel = ({
         />
         <div className="flex items-center justify-between gap-3">
           <div className="flex-1">
-            <Label className="text-xs text-muted-foreground mb-1 block">Mínimo</Label>
+            <Label htmlFor={`${uid}-preco-min`} className="text-xs text-muted-foreground mb-1 block">Mínimo</Label>
             <Input
+              id={`${uid}-preco-min`}
               type="number"
+              inputMode="numeric"
               value={displayMinPrice}
               onChange={(e) => updateFilter('minPrice', parseInt(e.target.value, 10) || 0)}
               className="h-9 text-sm"
             />
           </div>
           <div className="flex-1">
-            <Label className="text-xs text-muted-foreground mb-1 block">Máximo</Label>
+            <Label htmlFor={`${uid}-preco-max`} className="text-xs text-muted-foreground mb-1 block">Máximo</Label>
             <Input
+              id={`${uid}-preco-max`}
               type="number"
+              inputMode="numeric"
               value={displayMaxPrice}
               onChange={(e) => updateFilter('maxPrice', parseInt(e.target.value, 10) || 0)}
               className="h-9 text-sm"
@@ -185,11 +214,11 @@ const FilterPanel = ({
         if (!values?.length) return null;
         return (
           <div key={optionName}>
-            <h3 className="text-sm font-medium mb-3 text-foreground">{optionName}</h3>
+            <h3 className="rotulo mb-3 text-foreground">{optionName}</h3>
             <div className="space-y-2">
               {values.map((val) => {
                 const isChecked = (activeFilters.options[optionName] || []).includes(val);
-                const id = `opt-${optionName}-${val}`;
+                const id = `${uid}-opt-${optionName}-${val}`;
                 return (
                   <div key={val} className="flex items-center">
                     <Checkbox id={id} checked={isChecked} onCheckedChange={() => handleOptionToggle(optionName, val)} />

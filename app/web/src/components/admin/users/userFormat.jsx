@@ -1,7 +1,10 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 // Formatação e etiquetas partilhadas pelo módulo de utilizadores.
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { mediaUrl } from '@/lib/supabaseClient';
+import { avatarSrc } from '@/lib/avatar';
 import { ROLES } from '@/lib/permissions';
 import { cn } from '@/lib/utils';
 
@@ -42,9 +45,31 @@ export function Pill({ className, children }) {
   );
 }
 
+/** Código de cliente (CLI-), funcionário (FUN-) ou colportor (CPT-). Pequeno, monoespaçado, sem quebras de linha. */
+const CODE_KINDS = {
+  'FUN-': { title: 'Código de funcionário', cls: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300' },
+  'CPT-': { title: 'Código de colportor', cls: 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300' },
+  'CLI-': { title: 'Código de cliente', cls: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
+};
+export function CodeChip({ code }) {
+  if (!code) return null;
+  const kind = CODE_KINDS[code.slice(0, 4)] || CODE_KINDS['CLI-'];
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-md border px-1.5 py-px font-mono text-[11px] leading-4 tabular-nums whitespace-nowrap',
+        kind.cls,
+      )}
+      title={kind.title}
+    >
+      {code}
+    </span>
+  );
+}
+
 export function PersonAvatar({ person, className }) {
   const avatar = person?.avatar || '';
-  const src = !avatar ? '' : /^https?:\/\//.test(avatar) ? avatar : person?.id ? mediaUrl('users', person.id, avatar) : '';
+  const src = avatarSrc(person?.id, avatar);
   const label = (person?.name || person?.email || '?').trim();
   const initials = label.split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?';
   return (

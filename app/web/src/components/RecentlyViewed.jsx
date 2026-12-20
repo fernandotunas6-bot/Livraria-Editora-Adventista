@@ -1,10 +1,12 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { capaGerada } from '@/lib/capaGerada';
 import { clearRecentlyViewed, getRecentlyViewed, recentExcluding } from '@/lib/recentlyViewed';
-
-const PLACEHOLDER = '/images/site/capa-indisponivel.webp';
 
 /**
  * Fila dos livros vistos há pouco.
@@ -47,21 +49,21 @@ export default function RecentlyViewed({ currentId = null, title = 'Vistos há p
         {/* Fila que desliza com o dedo. `snap` para cada capa parar alinhada em vez de ficar
             cortada a meio, e `-mx-4 px-4` para a primeira e a última encostarem à margem da
             página em vez de ficarem presas dentro do contentor. */}
-        <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin]">
+        <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 scrollbar-thin">
           {itens.map((item) => (
             <li key={item.id} className="w-28 shrink-0 snap-start sm:w-32">
               <Link
                 to={`/product/${item.id}`}
                 className="surface-raise block overflow-hidden rounded-xl border border-border bg-card"
               >
-                <div className="aspect-[3/4] overflow-hidden bg-muted">
+                <div className="aspect-3/4 overflow-hidden bg-muted">
                   <img
-                    src={item.image || PLACEHOLDER}
+                    src={item.image || capaGerada(item)}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"
                     className="media-zoom h-full w-full object-cover"
-                    onError={(e) => { e.target.onerror = null; e.target.src = PLACEHOLDER; }}
+                    onError={(e) => { e.target.onerror = null; e.target.src = capaGerada(item); }}
                   />
                 </div>
                 <div className="p-2">

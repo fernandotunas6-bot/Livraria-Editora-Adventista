@@ -90,6 +90,9 @@ flowchart LR
 - Painel `/admin` com permissões por função
 - Gestão de livros, slides, lojas e pagamentos
 - Relatórios de vendas e alertas de stock
+- **Relatórios das livrarias**: o painel de cada loja e o relatório conjunto de todas as livrarias (ranking, cada loja e cada mês, meses por registar), com vídeos lentos para análise (paisagens animadas, o livro mais vendido em 3D e uma biblioteca de imagens), Excel, PDF, CSV e JSON; os números lançam-se à mão ou a partir das vendas do sistema, com permissões e histórico no servidor ([docs/RELATORIOS.md](docs/RELATORIOS.md))
+- **Produção da Editora**: ordens de produção com etapas, responsáveis, prazos e custos; a tiragem entra no stock ao concluir
+- **Funcionários e finanças**: fichas (com ou sem conta), salários do mês, pagamentos a fornecedores e o relatório de entradas e saídas
 - Integrações (Google Drive, OAuth)
 - Definições de marca e PWA
 
@@ -207,13 +210,13 @@ Contas e papéis geram-se em **Admin → Utilizadores e Clientes**. Para dar ace
 | `npm run build` | Build de produção do frontend → `dist/app/web` |
 | `npm run start` | Preview do build de produção |
 | `npm run lint` | ESLint no frontend |
+| `npm test` | Testes unitários (Vitest) |
+| `npm run test:e2e` | Fluxo de compra num navegador (Playwright), contra um Supabase falso — ver [app/web/e2e](app/web/e2e/README.md) |
 
 ---
 
 ## API própria (Edge Function `app`)
 
-| Endpoint | Método | Descrição |
-|----------|--------|-----------|
 Base: `https://bggqkjjqbjhbjsckzopj.supabase.co/functions/v1/app`
 
 | Endpoint | Método | Descrição |
@@ -229,11 +232,13 @@ Base: `https://bggqkjjqbjhbjsckzopj.supabase.co/functions/v1/app`
 | `/chat`, `/chat/config` | POST/GET | Assistente (Gemini/DeepSeek ou FAQ) |
 | `/contacts/*` | — | CRM: sincronização, notificações e campanhas (staff) |
 | `/admin/users*` | GET/POST | Utilizadores e clientes: listar, criar, editar, suspender, link de acesso, apagar (permissão `manage_users`) |
+| `/admin/releases/notify`, `/admin/releases/devices` | POST/GET | Versões da app: avisar por push todos os aparelhos das novidades publicadas (permissão `manage_settings`) |
 
 O frontend usa uma API ao estilo `pb.collection(...)` (herdada do PocketBase), implementada sobre o Supabase em `app/web/src/lib/dataClient.js`.
 
 > Contactos e campanhas: [docs/CONTACTOS-E-CAMPANHAS.md](docs/CONTACTOS-E-CAMPANHAS.md)  
-> Guia de lançamento: [docs/LANCAMENTO.md](docs/LANCAMENTO.md) · Arquitectura: [docs/ARQUITETURA.md](docs/ARQUITETURA.md) · Passagem de trabalho: [docs/HANDOFF.md](docs/HANDOFF.md) · Migração do repositório: [docs/MIGRACAO-REPOSITORIO.md](docs/MIGRACAO-REPOSITORIO.md)  
+> KANGEST ONE (o KanGest e o site como uma só plataforma): [docs/KANGEST-ONE.md](docs/KANGEST-ONE.md) · API v1: [docs/api/README.md](docs/api/README.md) · Ambientes (staging): [docs/AMBIENTES.md](docs/AMBIENTES.md)  
+> Guia de lançamento: [docs/LANCAMENTO.md](docs/LANCAMENTO.md) · Arquitectura: [docs/ARQUITETURA.md](docs/ARQUITETURA.md) · Passagem de trabalho: [docs/HANDOFF.md](docs/HANDOFF.md) · Produção, funcionários e finanças: [docs/PRODUCAO.md](docs/PRODUCAO.md) · Migração do repositório: [docs/MIGRACAO-REPOSITORIO.md](docs/MIGRACAO-REPOSITORIO.md)  
 > O login (email e Google) é do Supabase Auth. O Firebase fica só para as ferramentas do Google Workspace no painel.
 
 ---
@@ -245,6 +250,9 @@ O frontend usa uma API ao estilo `pb.collection(...)` (herdada do PocketBase), i
 - **Selector geográfico** — províncias, municípios e localidades de Angola (com fallback offline)
 - **Tema da loja** — cores de marca, glass morphism e fundos gradiente/imagem/vídeo/slides
 - **PWA** — instalável no telemóvel com manifest e service worker
+- **Apps iOS e Android** — o próprio site dentro de uma casca nativa (Capacitor): notificações no telemóvel, login com a Google e com a Apple, ligações que abrem no app, trajeto da entrega com o ecrã apagado (iPhone); compilam-se no GitHub Actions e vão para o TestFlight e para a Play Store sem Mac nem Android Studio ([docs/APPS.md](docs/APPS.md))
+- **Livros digitais** — só abrem com a encomenda paga (pagamento confirmado pelo gateway ou pela equipa); biblioteca do cliente com o estado de cada livro e painel de acessos para a equipa ([docs/LIVROS_DIGITAIS.md](docs/LIVROS_DIGITAIS.md))
+- **Telemóvel** — a sessão não cai ao abrir sem rede, a app entra sozinha com a palavra-passe guardada no navegador (Chrome/Android), o ecrã de entrada identifica a conta lembrada, e a app avisa quando há uma versão nova; as novidades de cada versão ficam em `/novidades` e podem ser anunciadas por push a todos os aparelhos (painel → Versões da app)
 - **Permissões** — roles `admin`, `manager` e `member` com controlo granular no admin
 
 ---
@@ -255,6 +263,8 @@ Cada push para `main` publica automaticamente:
 
 - **Frontend** → Cloudflare Pages (`.github/workflows/deploy-cloudflare.yml`)
 - **Migrações e Edge Function** → Supabase (`.github/workflows/deploy-supabase.yml`, só quando `supabase/` muda)
+
+Os **apps** compilam-se à parte, à mão ou com uma etiqueta: `ios-v*` (`.github/workflows/ios.yml` → TestFlight) e `android-v*` (`.github/workflows/android.yml` → Play Store, testes internos).
 
 Configuração no GitHub (Settings → Secrets and variables → Actions). Num repositório novo isto tem de ser criado à mão — ver [docs/MIGRACAO-REPOSITORIO.md](docs/MIGRACAO-REPOSITORIO.md):
 
@@ -268,6 +278,15 @@ Configuração no GitHub (Settings → Secrets and variables → Actions). Num r
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | ID da conta Cloudflare |
 | Secret | `SUPABASE_ACCESS_TOKEN` | Token pessoal do Supabase |
 | Secret | `SUPABASE_DB_PASSWORD` | Palavra-passe da base de dados |
+| Variável | `APPLE_TEAM_ID` | Team ID da Apple: ligações do site no app iOS e build do app ([docs/APPS.md](docs/APPS.md)) |
+| Secret | `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8` | Chave da App Store Connect para enviar o app iOS ao TestFlight |
+| Variável | `ANDROID_CERT_SHA256` | Impressões SHA-256 dos certificados do app Android: ligações do site no app |
+| Secret | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Chave de envio do app Android para a Play Store |
+| Secret | `GOOGLE_SERVICES_JSON`, `PLAY_SERVICE_ACCOUNT_JSON` | Firebase (notificações do Android) e envio automático para a Play Store (opcional) |
+| Variável (ambiente `staging`) | `STAGING_SUPABASE_URL` | O projecto de staging: as migrações e a Edge Function vão lá antes da produção ([docs/AMBIENTES.md](docs/AMBIENTES.md)). Sem ela, a publicação segue sem ensaio |
+| Secret (ambiente `staging`) | `STAGING_DB_PASSWORD` | Palavra-passe da base de staging (e, opcional, `STAGING_SUPABASE_ACCESS_TOKEN`) |
+
+Na Edge Function (Supabase → Edge Functions → Secrets), além dos que já lá estão: `KANGEST_MIN_VERSION`, opcional. É a versão mínima do KanGest que o site aceita: abaixo dela, um KanGest ligado só consulta e pede para ser actualizado ([docs/KANGEST-ONE.md](docs/KANGEST-ONE.md)).
 
 O ficheiro `app/web/public/_redirects` encaminha todas as rotas para `index.html` (SPA).
 

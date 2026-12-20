@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -46,7 +49,7 @@ export default function UnsubscribePage() {
   return (
     <>
       <Helmet><title>{pageTitle('Cancelar subscrição')}</title></Helmet>
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-muted/30 to-background p-6">
+      <div className="min-h-screen flex items-center justify-center bg-linear-to-b from-muted/30 to-background p-6">
         <div className="w-full max-w-md">
           <div className="mb-6 flex justify-center"><BrandLogo linkTo="/" /></div>
 

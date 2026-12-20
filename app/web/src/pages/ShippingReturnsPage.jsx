@@ -1,6 +1,10 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { m as motion } from 'framer-motion';
 import { Truck, Package, RotateCcw, MapPin, Zap } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
@@ -9,7 +13,9 @@ import { pageTitle } from '@/lib/brand';
 import PageBannerSlider from '@/components/PageBannerSlider';
 import { MOTION } from '@/lib/motion';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
-import { calcShippingCents } from '@/lib/shipping';
+import { calcShippingCents, shippingRules } from '@/lib/shipping';
+import { useContextoDaLoja } from '@/hooks/useContextoDaLoja';
+import { listaPt } from '@/lib/informacaoDaLoja';
 import { formatCurrency } from '@/api/EcommerceApi';
 
 const ShippingReturnsPage = () => {
@@ -21,7 +27,11 @@ const ShippingReturnsPage = () => {
   // existir. O subtotal zero serve para ler a tabela — abaixo do mínimo para o envio grátis.
   const custoNormal = calcShippingCents('delivery', 0, settings);
   const custoExpresso = calcShippingCents('express', 0, settings);
-  const envioGratisAcimaDe = (Number(settings.shipping_free_threshold) || 20000) * 100;
+  // Com as mesmas regras do checkout: 0 é um valor válido (antes, `|| 20000` mostrava 20 000 Kz com o envio grátis a 0).
+  const envioGratisAcimaDe = shippingRules(settings).freeThresholdCents;
+  // Os prazos (Configurações → Envio), as cidades com loja e o prazo das devoluções (lib/informacaoDaLoja.js).
+  const { prazos, cidades } = useContextoDaLoja();
+  const ondeHaLoja = cidades.length ? `Cidades com loja (${listaPt(cidades)})` : 'Cidades com loja';
 
   const Seccao = ({ icone: Icone, titulo, atraso, children }) => (
     <motion.section
@@ -51,7 +61,7 @@ const ShippingReturnsPage = () => {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider>
-        <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">Envios e Devoluções</h1>
+        <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Envios e Devoluções</h1>
         <p className="text-base text-white/85 sm:text-lg">Tudo o que precisa saber sobre entregas e devoluções</p>
       </PageBannerSlider>
 
@@ -75,7 +85,7 @@ const ShippingReturnsPage = () => {
                 <h3 className="text-lg font-semibold mb-1 text-foreground flex items-center gap-2">
                   <Zap className="h-4 w-4 text-primary" /> Entrega expressa
                 </h3>
-                <p className="text-muted-foreground">{formatCurrency(custoExpresso)} — prioridade, 24 a 48 horas em Luanda.</p>
+                <p className="text-muted-foreground">{formatCurrency(custoExpresso)} — prioridade, {prazos.expressa.texto} nas cidades com loja.</p>
               </div>
 
               <div>
@@ -90,9 +100,9 @@ const ShippingReturnsPage = () => {
 
             <Seccao icone={Package} titulo="Prazos" atraso={0.1}>
               <ul className="space-y-2 text-muted-foreground list-disc list-inside">
-                <li><strong className="text-foreground">Luanda:</strong> 5 a 7 dias úteis.</li>
-                <li><strong className="text-foreground">Outras províncias:</strong> 7 a 14 dias úteis.</li>
-                <li><strong className="text-foreground">Expressa:</strong> 24 a 48 horas em Luanda.</li>
+                <li><strong className="text-foreground">{ondeHaLoja}:</strong> {prazos.local.texto}.</li>
+                <li><strong className="text-foreground">Outras províncias:</strong> {prazos.outras.texto}.</li>
+                <li><strong className="text-foreground">Expressa:</strong> {prazos.expressa.texto}, nas cidades com loja.</li>
               </ul>
               <p className="text-muted-foreground">
                 A contagem começa depois de a encomenda ser confirmada. Pode acompanhá-la a qualquer momento na
@@ -103,10 +113,10 @@ const ShippingReturnsPage = () => {
 
             <Seccao icone={RotateCcw} titulo="Devoluções" atraso={0.15}>
               <div className="border-b border-border pb-5">
-                <h3 className="text-lg font-semibold mb-2 text-foreground">30 dias para devolver</h3>
+                <h3 className="text-lg font-semibold mb-2 text-foreground">{prazos.devolucao} para devolver</h3>
                 <p className="text-muted-foreground">
-                  Aceitamos devoluções em até 30 dias a contar da entrega, desde que o livro esteja em bom estado e
-                  na embalagem original.
+                  Aceitamos devoluções em até {prazos.devolucao} a contar da entrega, desde que o livro esteja em
+                  bom estado e na embalagem original.
                 </p>
               </div>
 
@@ -127,6 +137,11 @@ const ShippingReturnsPage = () => {
                 </p>
               </div>
             </Seccao>
+
+            <p className="text-sm text-muted-foreground">
+              As regras completas, incluindo as das edições digitais, estão nos{' '}
+              <Link to="/termos" className="font-medium text-primary underline underline-offset-2">termos e condições</Link>.
+            </p>
           </div>
         </div>
       </main>

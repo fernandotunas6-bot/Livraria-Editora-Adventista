@@ -1,4 +1,7 @@
-import pb from '@/lib/dataClient';
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
+import { avatarSrc } from '@/lib/avatar';
 
 export function getUserDisplayName(user) {
   if (!user) return 'Visitante';
@@ -24,10 +27,6 @@ export function getUserInitials(user) {
 }
 
 export function getUserAvatarUrl(user) {
-  if (!user?.avatar) return null;
-  try {
-    return pb.files.getURL(user, user.avatar, { thumb: '100x100' });
-  } catch {
-    return null;
-  }
+  // Ficheiro do bucket ou foto da conta Google (ver lib/avatar.js).
+  return avatarSrc(user?.id, user?.avatar) || null;
 }

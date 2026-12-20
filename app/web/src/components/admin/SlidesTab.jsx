@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Loader2, Plus, Pencil, Trash2, BookOpen, Eye, EyeOff, ArrowUp, ArrowDown, Copy, Crown, CalendarClock, AlertTriangle, RefreshCw,
@@ -5,6 +8,7 @@ import {
 import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
+import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -19,7 +23,9 @@ import ImageField from '@/components/admin/ImageField';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { pbErrorMessage, sanitizeUrlField } from '@/lib/mediaSave';
 import { isUploadPending } from '@/lib/mediaUpload';
+import { embedOnlyVideoPlatform } from '@/lib/videoUrl';
 import { effectivePrice, isBookVisible, isSaleActive, toLocalInput, fromLocalInput } from '@/lib/pricing';
+import { SeccaoCarregando } from '@/components/ui/carregando';
 
 const emptySlide = {
   title: '',
@@ -306,18 +312,14 @@ export default function SlidesTab({ onChange }) {
   const liveCount = slides.filter((x) => slideStatus(x).key === 'live').length;
 
   if (loading) {
-    return <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <SeccaoCarregando />;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4">
-        <div>
-          <h2 className="text-2xl font-bold">Slides: homepage e loja</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            O slide <strong>principal</strong> aparece sempre primeiro; os outros seguem a ordem da lista. {liveCount} no ar.
-          </p>
-        </div>
+      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui o estado e as acções. */}
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+        <p className="text-sm text-muted-foreground"><strong className="font-semibold text-foreground">{liveCount}</strong> no ar agora.</p>
         <Button className="btn-primary shrink-0" onClick={openCreate}>
           <Plus className="h-4 w-4 mr-2" /> Novo slide
         </Button>
@@ -330,7 +332,9 @@ export default function SlidesTab({ onChange }) {
         </div>
       )}
 
-      <div className="grid gap-3">
+      {/* minmax(0, 1fr): sem isto a coluna não encolhia abaixo do título mais comprido (que
+          não parte), e no telemóvel cada cartão saía 60 px para fora do ecrã. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {slides.map((s, i) => {
           const status = slideStatus(s);
           const thumb = s.image || s.book_cover;
@@ -351,9 +355,9 @@ export default function SlidesTab({ onChange }) {
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-semibold truncate">{s.title}</h3>
-                  {s.is_primary && <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400 font-medium flex items-center gap-1"><Crown className="h-3 w-3" /> Principal</span>}
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0ea5c9]/10 text-primary font-medium">
+                  <h3 className="text-base font-semibold truncate">{s.title}</h3>
+                  {s.is_primary && <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 font-medium flex items-center gap-1"><Crown className="h-3 w-3" /> Principal</span>}
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-marca/10 text-primary font-medium">
                     {SLIDE_TEMPLATES.find((t) => t.id === (s.template || 'classic'))?.label || 'Clássico'}
                   </span>
                 </div>
@@ -368,7 +372,7 @@ export default function SlidesTab({ onChange }) {
                   {s.book_id && (() => {
                     const b = books.find((x) => x.id === s.book_id);
                     return b && s.promo_price != null && s.promo_price !== '' && Number(s.promo_price) !== effectivePrice(b)
-                      ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-400">Preço diferente do livro</span>
+                      ? <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300">Preço diferente do livro</span>
                       : null;
                   })()}
                 </div>
@@ -405,8 +409,8 @@ export default function SlidesTab({ onChange }) {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-xl">
+        <JanelaNoTopo onFechar={() => setShowForm(false)} bloqueada={saving} fecharAoClicarFora={false} rotulo={editing ? 'Editar slide' : 'Novo slide'}>
+          <div className="bg-background rounded-2xl w-full max-w-4xl max-h-[min(92vh,100%)] overflow-y-auto shadow-xl">
             <div className="sticky top-0 bg-background border-b px-6 py-4 flex justify-between items-center z-10">
               <h2 className="text-xl font-bold">{editing ? 'Editar slide' : 'Novo slide'}</h2>
               <Button variant="ghost" size="icon" onClick={() => setShowForm(false)} aria-label="Fechar">×</Button>
@@ -445,7 +449,7 @@ export default function SlidesTab({ onChange }) {
                 </TabsContent>
 
                 <TabsContent value="book" className="space-y-4">
-                  <div className="rounded-xl bg-[#0ea5c9]/5 border border-[#0ea5c9]/20 p-4 text-sm">
+                  <div className="rounded-xl bg-marca/5 border border-marca/20 p-4 text-sm">
                     Seleccione um livro para preencher automaticamente capa, título, autor e link do produto.
                   </div>
                   <div className="space-y-2">
@@ -489,7 +493,7 @@ export default function SlidesTab({ onChange }) {
                   )}
                   {form.book_cover && (
                     <div className="flex gap-4 items-start p-3 rounded-xl border bg-muted/20">
-                      <img src={form.book_cover} alt="" className="w-20 h-28 object-cover rounded-lg shadow" />
+                      <img src={form.book_cover} alt="" className="w-20 h-28 object-cover rounded-lg shadow-sm" />
                       <div>
                         <p className="font-semibold">{form.book_title}</p>
                         <p className="text-sm text-muted-foreground">{form.book_author}</p>
@@ -508,7 +512,7 @@ export default function SlidesTab({ onChange }) {
                           key={t.id}
                           type="button"
                           onClick={() => { set('template', t.id); setPreviewTemplate(t.id); }}
-                          className={`text-left p-4 rounded-xl border transition-all ${form.template === t.id ? 'ring-2 ring-[#0ea5c9] border-[#0ea5c9]/40 bg-[#0ea5c9]/5' : 'hover:border-[#0ea5c9]/30'}`}
+                          className={`text-left p-4 rounded-xl border transition-all ${form.template === t.id ? 'ring-2 ring-marca border-marca/40 bg-marca/5' : 'hover:border-marca/30'}`}
                         >
                           <p className="font-semibold text-sm">{t.label}</p>
                           <p className="text-xs text-muted-foreground mt-1">{t.description}</p>
@@ -559,12 +563,39 @@ export default function SlidesTab({ onChange }) {
                       />
                     </div>
                   </div>
-                  {form.media_type === 'video' && (
-                    <div className="space-y-2">
-                      <Label>URL do Vídeo (MP4/WebM)</Label>
-                      <Input value={form.video_url} onChange={(e) => set('video_url', e.target.value)} placeholder="https://...mp4" />
-                    </div>
-                  )}
+                  {form.media_type === 'video' && (() => {
+                    const plataforma = embedOnlyVideoPlatform(form.video_url);
+                    return (
+                      <div className="space-y-2">
+                        <Label htmlFor="slide-video">URL do Vídeo (MP4/WebM)</Label>
+                        <Input
+                          id="slide-video"
+                          value={form.video_url}
+                          onChange={(e) => set('video_url', e.target.value)}
+                          placeholder="https://...mp4"
+                          aria-describedby="slide-video-ajuda"
+                          aria-invalid={plataforma ? 'true' : undefined}
+                        />
+                        <div id="slide-video-ajuda">
+                          {plataforma ? (
+                            <p className="text-sm text-destructive">
+                              Isto é um link do {plataforma}. O fundo em vídeo precisa de um
+                              ficheiro (MP4 ou WebM) que o navegador saiba tocar — um link de
+                              plataforma dá um rectângulo preto, sem aviso nenhum. Para
+                              mostrar um vídeo do YouTube, use o campo «Vídeo de apresentação»
+                              na ficha do produto (Livros → Mídia). Aqui, carregue o ficheiro
+                              ou cole o endereço directo dele.
+                            </p>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              Um ficheiro que toque sozinho, sem som e em ciclo. Sem um que
+                              sirva, o slide mostra a imagem.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
                   <ImageField
                     label={form.media_type === 'video' ? 'Imagem poster do vídeo' : 'Imagem de fundo do slide'}
                     gallery="slide"
@@ -616,7 +647,7 @@ export default function SlidesTab({ onChange }) {
                   {/* Mini preview */}
                   <div className="rounded-xl border overflow-hidden">
                     <p className="text-xs font-medium text-muted-foreground px-3 py-2 border-b flex items-center gap-1"><Eye className="h-3.5 w-3.5" /> Pré-visualização</p>
-                    <div className="relative h-40 bg-gradient-to-r from-[#0c4a6e] to-[#0ea5c9] flex items-center p-4">
+                    <div className="relative h-40 bg-linear-to-r from-[#0c4a6e] to-marca flex items-center p-4">
                       {previewTemplate === 'book_promo' && form.book_cover && (
                         <img src={form.book_cover} alt="" className="w-16 h-24 object-cover rounded shadow-lg mr-4" />
                       )}
@@ -639,7 +670,7 @@ export default function SlidesTab({ onChange }) {
               </div>
             </form>
           </div>
-        </div>
+        </JanelaNoTopo>
       )}
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

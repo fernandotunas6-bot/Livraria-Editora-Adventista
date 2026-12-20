@@ -1,0 +1,88 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
+import * as React from 'react';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// As laterais e o cartão flutuante da publicidade, com os anúncios da base simulados.
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let lista = [];
+vi.mock('@/lib/anunciosApi', () => ({ anunciosPublicos: async () => lista, registarClique: vi.fn() }));
+
+const { default: PublicidadeGlobal, publicidadeEscondida } = await import('./PublicidadeGlobal');
+
+const ad = (id, posicoes) => ({ id, modelo: 'campanha', estilo: 'noite', posicoes, prioridade: 0, conteudo: { titulo: `Campanha ${id}`, link: '/shop' } });
+
+let host;
+let root;
+beforeEach(() => {
+  sessionStorage.clear();
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+const espera = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+const render = async (pathname) => {
+  // 150 ms: o bastante para a primeira verificação chegar antes do cartão, mesmo com a máquina carregada
+  await act(async () => root.render(<MemoryRouter><PublicidadeGlobal pathname={pathname} esperaMs={150} /></MemoryRouter>));
+  await espera(0);
+};
+const $ = (s) => host.querySelector(s);
+
+describe('PublicidadeGlobal', () => {
+  it('não aparece no painel, na entrada, no checkout nem no sucesso', () => {
+    for (const p of ['/admin', '/painel', '/gestao', '/login', '/checkout', '/success', '/kangest/abrir', '/colportor/verificar/CPT-1']) {
+      expect(publicidadeEscondida(p), p).toBe(true);
+    }
+    for (const p of ['/', '/shop', '/product/x', '/lojas']) expect(publicidadeEscondida(p), p).toBe(false);
+  });
+
+  it('as laterais levam anúncios diferentes de cada lado', async () => {
+    lista = [ad('a', ['lateral']), ad('b', ['lateral'])];
+    await render('/');
+    const esq = $('[data-publicidade-lateral="esquerda"]');
+    const dir = $('[data-publicidade-lateral="direita"]');
+    expect(esq).not.toBeNull();
+    expect(dir).not.toBeNull();
+    expect(esq.textContent).not.toBe(dir.textContent);
+  });
+
+  it('com um só anúncio, só a lateral esquerda', async () => {
+    lista = [ad('a', ['lateral'])];
+    await render('/shop');
+    expect($('[data-publicidade-lateral="esquerda"]')).not.toBeNull();
+    expect($('[data-publicidade-lateral="direita"]')).toBeNull();
+  });
+
+  it('o cartão flutuante aparece ao fim da espera e, fechado, não volta nesta visita', async () => {
+    lista = [ad('f', ['flutuante'])];
+    await render('/');
+    expect($('[data-publicidade-flutuante]')).toBeNull();
+    await espera(300);
+    expect($('[data-publicidade-flutuante]')).not.toBeNull();
+    await act(async () => $('[data-anuncio-fechar]').click());
+    expect($('[data-publicidade-flutuante]')).toBeNull();
+    // outra página da mesma visita
+    act(() => root.unmount());
+    root = createRoot(host);
+    await render('/shop');
+    await espera(300);
+    expect($('[data-publicidade-flutuante]')).toBeNull();
+  });
+
+  it('nas páginas sem publicidade, nada', async () => {
+    lista = [ad('a', ['lateral', 'flutuante'])];
+    await render('/checkout');
+    await espera(300);
+    expect(host.innerHTML).toBe('');
+  });
+});

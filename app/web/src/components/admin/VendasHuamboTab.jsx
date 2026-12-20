@@ -1,28 +1,30 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Store } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { createPainelApi, detectMultiStore, listStores } from '@/painel-vendas/adapter';
+import { storeGallery } from '@/lib/stores';
 import { mountPainel } from '@/painel-vendas/painel.js';
 import css from '@/painel-vendas/painel.css?inline';
 import markup from '@/painel-vendas/painel.html?raw';
-import logoUrl from '@/painel-vendas/logo-ministerio-publicacoes.png';
+// O logotipo oficial (o mesmo de public/logo.png, mais leve): no ecrã, nas imagens e nos PDFs
+// que o painel exporta. Antes era o do Ministério de Publicações.
+import logoUrl from '@/painel-vendas/logo-livraria-adventista.png';
+// A versão branca, para o topo escuro e para os vídeos (PNG transparente, sem fundo branco).
+import logoClaroUrl from '@/painel-vendas/logo-livraria-adventista-claro.png';
 
-const FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Lora:wght@600;700&display=swap';
 const STORE_KEY = 'painel-vendas:loja';
-
-// Dentro de um Shadow DOM as fontes só funcionam se forem carregadas no documento.
-function loadFonts() {
-  if (document.querySelector(`link[href="${FONTS_HREF}"]`)) return;
-  document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FONTS_HREF }));
-}
 
 const isHuambo = (s) => /huambo/i.test(`${s?.province || ''} ${s?.name || ''}`);
 
 /**
  * Separador "Vendas por loja" do Painel Admin: o painel do pacote painel-vendas-huambo com o design original.
  * Corre num Shadow DOM, para que o Tailwind do sistema não altere o painel e o CSS do painel não altere o sistema.
- * Ler exige papel de administrador ou gestor e gravar exige administrador (RLS em vendas_anos e painel_vendas_docs).
+ * Ler exige «Ver relatórios» ou «Editar relatórios de vendas»; gravar exige «Editar relatórios de vendas» ou
+ * administrador (RLS em vendas_anos e painel_vendas_docs, migração relatorios_de_todas_as_livrarias).
  * Com a migração painel_vendas_por_loja cada loja tem os seus dados; antes dela há só os da Loja do Huambo.
  */
 const VendasHuamboTab = () => {
@@ -32,6 +34,8 @@ const VendasHuamboTab = () => {
   const userId = user?.id;
   const role = user?.role;
   const canReadOrders = isAdmin || hasPermission('manage_orders');
+  const canEdit = isAdmin || hasPermission('edit_reports');
+  const canReadSales = isAdmin || hasPermission('view_reports') || hasPermission('edit_reports');
 
   const [stores, setStores] = useState(null);
   const [multi, setMulti] = useState(false);
@@ -64,14 +68,16 @@ const VendasHuamboTab = () => {
   const storeId = store?.id || '';
   useEffect(() => {
     if (!stores) return undefined;
-    loadFonts();
     const host = hostRef.current;
     const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>${css}</style>${markup.replace('__LOGO__', logoUrl)}`;
+    root.innerHTML = `<style>${css}</style>${markup.replace('__LOGO__', logoUrl).replace('__LOGO_CLARO__', logoClaroUrl)}`;
     const api = createPainelApi({ id: userId, role }, {
       lojaId: multi ? storeId || null : null,
-      store: store ? { id: store.id, name: store.name, province: store.province } : null,
+      // As fotografias da galeria da loja (separador Lojas) entram no modo apresentação.
+      store: store ? { id: store.id, name: store.name, province: store.province, fotos: storeGallery(store) } : null,
       canReadOrders,
+      canEdit,
+      canReadSales,
     });
     const unmount = mountPainel(root, api);
     return () => {
@@ -80,7 +86,7 @@ const VendasHuamboTab = () => {
     };
     // store muda sempre que storeId muda; as restantes dependências são estáveis durante a visita.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stores, multi, storeId, userId, role, canReadOrders]);
+  }, [stores, multi, storeId, userId, role, canReadOrders, canEdit, canReadSales]);
 
   return (
     <div className="space-y-3">

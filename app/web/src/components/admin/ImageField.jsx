@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link2, Upload, X, ImageIcon, Info, HardDrive, Loader2, Images, Check } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -8,6 +11,7 @@ import pb from '@/lib/dataClient';
 import { normalizeImageUrl, isPersistableImageUrl } from '@/lib/imageUrl';
 import { listDriveFolderImages, openGoogleDrivePicker } from '@/lib/googleDrivePicker';
 import { uploadPublicImage } from '@/lib/mediaUpload';
+import { ALLOWED_IMAGE_ACCEPT, ALLOWED_IMAGE_LABEL, imageFileError } from '@/lib/imageTypes';
 
 // Galeria de imagens do site (feitas com as capas reais do catálogo), em public/images/site/opcoes.
 const GALLERY_URL = '/images/site/opcoes/galeria.json';
@@ -46,7 +50,7 @@ export default function ImageField({
   const inputRef = useRef(null);
   const uploadsNow = !!uploadFolder && !onFileChange;
 
-  const defaultHint = `Formatos: PNG, JPG, WebP, SVG · Máx. ${maxSizeMB}MB · Proporção recomendada: ${aspect}`;
+  const defaultHint = `Formatos: ${ALLOWED_IMAGE_LABEL} · Máx. ${maxSizeMB} MB · Proporção recomendada: ${aspect}`;
 
   useEffect(() => {
     if (!value?.startsWith('blob:')) {
@@ -64,13 +68,11 @@ export default function ImageField({
 
   const handleFile = async (file) => {
     if (!file) return;
-    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif'];
-    if (!allowed.includes(file.type)) {
-      setError('Formato não suportado. Use PNG, JPG, WebP ou SVG.');
-      return;
-    }
-    if (file.size > maxSizeMB * 1024 * 1024) {
-      setError(`Ficheiro demasiado grande. Máximo ${maxSizeMB}MB.`);
+    // Tipo e tamanho em `lib/imageTypes.js`. O SVG saiu da lista: é um documento que pode
+    // levar `<script>` e o bucket `media` é público.
+    const problem = imageFileError(file, maxSizeMB);
+    if (problem) {
+      setError(problem);
       return;
     }
     const localUrl = URL.createObjectURL(file);
@@ -233,7 +235,7 @@ export default function ImageField({
               <input
                 ref={inputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                accept={ALLOWED_IMAGE_ACCEPT}
                 className="hidden"
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />
@@ -265,7 +267,7 @@ export default function ImageField({
                         type="button"
                         title={f.name}
                         onClick={() => selectDriveFile(f)}
-                        className="aspect-square rounded-md overflow-hidden border hover:ring-2 hover:ring-[#0ea5c9] transition-shadow"
+                        className="aspect-square rounded-md overflow-hidden border hover:ring-2 hover:ring-marca transition-shadow"
                       >
                         <img src={f.thumb} alt={f.name} className="w-full h-full object-cover" />
                       </button>
@@ -291,7 +293,7 @@ export default function ImageField({
                           type="button"
                           title={item.rotulo}
                           onClick={() => selectGalleryItem(item)}
-                          className={`relative text-left rounded-md overflow-hidden border bg-background hover:ring-2 hover:ring-[#0ea5c9] transition-shadow ${chosen ? 'ring-2 ring-[#0ea5c9]' : ''}`}
+                          className={`relative text-left rounded-md overflow-hidden border bg-background hover:ring-2 hover:ring-marca transition-shadow ${chosen ? 'ring-2 ring-marca' : ''}`}
                         >
                           <img
                             src={item.mini}
@@ -322,7 +324,7 @@ export default function ImageField({
         </div>
       </div>
 
-      <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[#0ea5c9]/5 border border-[#0ea5c9]/15 text-[11px] text-muted-foreground">
+      <div className="flex items-start gap-2 p-2.5 rounded-lg bg-marca/5 border border-marca/15 text-[11px] text-muted-foreground">
         <Info className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
         <span>{hint || defaultHint}</span>
       </div>

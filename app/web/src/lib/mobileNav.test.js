@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -16,8 +19,10 @@ describe('bottomNavVisible', () => {
       expect(bottomNavVisible(p), p).toBe(true);
   });
   it('não aparece na ficha do livro (tem a barra de compra) nem nos ecrãs de tarefa', () => {
-    for (const p of ['/product/abc', '/admin', '/admin?tab=orders', '/painel', '/login', '/forgot-password', '/reset-password', '/unsubscribe'])
+    for (const p of ['/product/abc', '/admin', '/admin?tab=orders', '/painel', '/login', '/forgot-password', '/reset-password', '/unsubscribe', '/colportor', '/colportor/'])
       expect(bottomNavVisible(p), p).toBe(false);
+    // A área do colportor tem a barra dela; a candidatura e a verificação do cartão ficam com a da loja.
+    for (const p of ['/colportor/candidatura', '/colportor/verificar/CPT-0007']) expect(bottomNavVisible(p), p).toBe(true);
   });
 });
 
@@ -27,6 +32,9 @@ describe('activeTab', () => {
     expect(activeTab('/shop')).toBe('categorias');
     expect(activeTab('/colecoes/biblias')).toBe('categorias');
     expect(activeTab('/profile')).toBe('conta');
+    expect(activeTab('/comunidade')).toBe('comunidade');
+    expect(activeTab('/comunidade/p/abc123')).toBe('comunidade');
+    expect(activeTab('/comunidades')).toBeNull();
     expect(activeTab('/about')).toBeNull();
   });
 });

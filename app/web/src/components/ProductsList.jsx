@@ -1,5 +1,8 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState, useMemo, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { Search, BookOpen, X } from 'lucide-react';
 import { ProductGrid } from '@/components/ProductCard';
 import { PRODUCT_GRID_CLASS } from '@/lib/productGrid';
@@ -24,11 +27,7 @@ const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid',
   const categories = useMemo(() => {
     const list = new Set();
     products.forEach((p) => {
-      if (p.type?.value) {
-        list.add(p.type.value);
-      } else if (p.category) {
-        list.add(p.category);
-      }
+      if (p.type?.value) list.add(p.type.value);
     });
     return ['all', ...Array.from(list)];
   }, [products]);
@@ -36,10 +35,7 @@ const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid',
   // Filter products based on search and category
   const filteredList = useMemo(() => {
     return products.filter((p) => {
-      const categoryMatch =
-        selectedCategory === 'all' ||
-        p.type?.value === selectedCategory ||
-        p.category === selectedCategory;
+      const categoryMatch = selectedCategory === 'all' || p.type?.value === selectedCategory;
 
       const title = p.title?.toLowerCase() || '';
       const subtitle = p.subtitle?.toLowerCase() || '';
@@ -74,12 +70,13 @@ const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid',
         )}
         <div
           className={viewMode === 'list' ? 'product-grid grid grid-cols-1 gap-6' : PRODUCT_GRID_CLASS}
+          role="status"
           aria-busy="true"
           aria-label="A carregar livros"
         >
           {Array.from({ length: skeletonCount }, (_, i) => (
             <div key={i} className="space-y-4">
-              <Skeleton className="aspect-[2/3] w-full rounded-xl" />
+              <Skeleton className="aspect-2/3 w-full rounded-xl" />
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-4 w-1/3" />
             </div>
@@ -92,7 +89,7 @@ const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid',
   return (
     <div className="space-y-6">
       {!embedded && (
-      <div className="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center bg-card border border-border p-4 rounded-2xl shadow-sm">
+      <div className="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center bg-card border border-border p-4 rounded-2xl shadow-xs">
         {/* Search Input */}
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -101,7 +98,7 @@ const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid',
             placeholder="Pesquisar por título, autor ou código..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 pr-10 py-5 rounded-xl border-2 border-muted focus-visible:ring-1 focus-visible:ring-[#0ea5c9] w-full bg-background"
+            className="pl-10 pr-10 py-5 rounded-xl border-2 border-muted focus-visible:ring-1 focus-visible:ring-marca w-full bg-background"
           />
           {searchQuery && (
             <button
@@ -124,7 +121,7 @@ const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid',
                 size="sm"
                 onClick={() => setSelectedCategory(category)}
                 className={`rounded-full shrink-0 text-xs px-4 h-9 ${
-                  isSelected ? 'btn-primary bg-primary text-white hover:bg-[#0ea5c9]/90' : 'hover:border-[#0ea5c9]/30 hover:bg-[#0ea5c9]/5'
+                  isSelected ? 'btn-primary bg-primary text-white hover:bg-marca/90' : 'hover:border-marca/30 hover:bg-marca/5'
                 }`}
               >
                 {category === 'all' ? 'Todos os Géneros' : category}
@@ -153,7 +150,7 @@ const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid',
                 setSearchQuery('');
                 setSelectedCategory('all');
               }}
-              className="rounded-xl border-[#0ea5c9] text-primary hover:bg-[#0ea5c9]/10"
+              className="rounded-xl border-marca text-primary hover:bg-marca/10"
             >
               Limpar Filtros
             </Button>

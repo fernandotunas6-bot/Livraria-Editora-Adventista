@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -97,6 +100,14 @@ describe('rotas da Edge Function', () => {
       '/admin/email/templates',
       '/admin/email/preview',
       '/admin/email/resend',
+      '/admin/email/template',
+      '/admin/email/template/preview',
+      '/admin/email/template/save',
+      '/admin/email/template/restore',
+      '/admin/users/end-sessions',
+      '/account/session-notice',
+      '/account/email-change-notice',
+      '/account/password-changed-notice',
     ]) {
       expect(declared.has(route), route).toBe(true);
     }

@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Users, Search, RefreshCw, Download, Send, MessageCircle, Mail,
@@ -16,7 +19,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AdminViewNav, ViewPanel, ViewPanels, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { useToast } from '@/hooks/use-toast';
 import {
   listContacts, createContact, updateContact, deleteContact,
@@ -39,7 +42,7 @@ const DEFAULT_NOTIFY_BODY = `Olá! 👋
 Temos novidades na Livraria Adventista que podem interessar-lhe.
 
 Visite a nossa loja online para descobrir os livros mais recentes:
-https://livrariaadventista.com/shop
+https://livrariaadventista.ao/shop
 
 Com carinho,
 Equipa Livraria Adventista`;
@@ -61,7 +64,9 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
   const token = googleToken || getCachedGoogleToken();
   const canUseCrm = isCrmReady() && (isAdmin || hasPermission('manage_marketing') || hasPermission('manage_users'));
 
-  const [activeTab, setActiveTab] = useState('contacts');
+  // As vistas (Contactos, Grupos, Campanhas, Histórico) vêm do registo do painel; no painel a
+  // aberta fica no endereço (vista=campaigns), no perfil (CRM) fica só nesta página.
+  const sv = useSectionView('contacts');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -565,7 +570,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
     return (
       <div className="border rounded-2xl p-8 text-center bg-muted/10 space-y-3">
         <AlertCircle className="h-10 w-10 text-amber-500 mx-auto" />
-        <h3 className="font-semibold">Sessão administrativa necessária</h3>
+        <h3 className="text-lg font-semibold">Sessão administrativa necessária</h3>
         <p className="text-sm text-muted-foreground max-w-md mx-auto">
           Precisa de permissões de administrador ou marketing para gerir contactos.
         </p>
@@ -627,7 +632,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
 
       {/* Action bar */}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={handleSyncGoogle} disabled={actionLoading || !token} className="bg-primary hover:bg-[#0ea5c9]/90 text-white">
+        <Button size="sm" onClick={handleSyncGoogle} disabled={actionLoading || !token} className="bg-primary hover:bg-marca/90 text-white">
           {actionLoading && syncProgress ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <RefreshCw className="h-3.5 w-3.5 mr-1.5" />}
           Sincronizar Google {syncProgress?.total ? `(${syncProgress.loaded || 0}/${syncProgress.total})` : syncProgress?.loaded ? `(${syncProgress.loaded})` : ''}
         </Button>
@@ -652,16 +657,19 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
         )}
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="flex-wrap h-auto gap-1">
-          <TabsTrigger value="contacts"><Users className="h-4 w-4 mr-1.5" />Contactos ({totalContacts})</TabsTrigger>
-          <TabsTrigger value="groups"><UserPlus className="h-4 w-4 mr-1.5" />Grupos ({groups.length})</TabsTrigger>
-          <TabsTrigger value="campaigns"><Megaphone className="h-4 w-4 mr-1.5" />Campanhas ({campaigns.length})</TabsTrigger>
-          <TabsTrigger value="history"><Bell className="h-4 w-4 mr-1.5" />Histórico</TabsTrigger>
-        </TabsList>
+      <AdminViewNav
+        state={sv}
+        className="mb-0"
+        badges={{
+          contacts: { count: totalContacts, tone: 'count' },
+          groups: { count: groups.length, tone: 'count' },
+          campaigns: { count: campaigns.length, tone: 'count' },
+        }}
+      />
+      <ViewPanels value={sv.view}>
 
         {/* CONTACTOS */}
-        <TabsContent value="contacts" className="mt-4">
+        <ViewPanel value="contacts" className="mt-4">
           <div className="flex flex-col lg:flex-row gap-4">
             <div className="flex-1 space-y-3">
               <div className="flex gap-2 flex-wrap">
@@ -693,14 +701,14 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
                   {contacts.map((c) => (
                     <div
                       key={c.id}
-                      className={`border rounded-xl p-3 flex items-center gap-3 cursor-pointer transition-all hover:border-[#0ea5c9]/40 ${selectedContact?.id === c.id ? 'border-[#0ea5c9] bg-[#0ea5c9]/5' : ''} ${selectedIds.includes(c.id) ? 'ring-1 ring-[#0ea5c9]/30' : ''}`}
+                      className={`border rounded-xl p-3 flex items-center gap-3 cursor-pointer transition-all hover:border-marca/40 ${selectedContact?.id === c.id ? 'border-marca bg-marca/5' : ''} ${selectedIds.includes(c.id) ? 'ring-1 ring-marca/30' : ''}`}
                       onClick={() => setSelectedContact(c)}
                     >
                       <Checkbox checked={selectedIds.includes(c.id)} onCheckedChange={() => toggleSelect(c.id)} onClick={(e) => e.stopPropagation()} />
                       {c.photo_url ? (
                         <img src={c.photo_url} alt="" className="h-9 w-9 rounded-full object-cover border shrink-0" />
                       ) : (
-                        <div className="h-9 w-9 rounded-full bg-[#0ea5c9]/10 flex items-center justify-center shrink-0">
+                        <div className="h-9 w-9 rounded-full bg-marca/10 flex items-center justify-center shrink-0">
                           <User className="h-4 w-4 text-primary" />
                         </div>
                       )}
@@ -734,11 +742,11 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
                     {selectedContact.photo_url ? (
                       <img src={selectedContact.photo_url} alt="" className="h-16 w-16 rounded-full mx-auto border object-cover" />
                     ) : (
-                      <div className="h-16 w-16 rounded-full bg-[#0ea5c9]/10 flex items-center justify-center mx-auto">
+                      <div className="h-16 w-16 rounded-full bg-marca/10 flex items-center justify-center mx-auto">
                         <User className="h-8 w-8 text-primary" />
                       </div>
                     )}
-                    <h3 className="font-bold mt-2">{selectedContact.name}</h3>
+                    <h3 className="text-lg font-bold mt-2">{selectedContact.name}</h3>
                     <Badge variant="outline" className="mt-1 text-[10px]">{SOURCE_LABELS[selectedContact.source]}</Badge>
                   </div>
 
@@ -805,10 +813,10 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
               )}
             </div>
           </div>
-        </TabsContent>
+        </ViewPanel>
 
         {/* GRUPOS */}
-        <TabsContent value="groups" className="mt-4">
+        <ViewPanel value="groups" className="mt-4">
           <div className="flex justify-between mb-4">
             <p className="text-sm text-muted-foreground">Agrupe contactos para envios periódicos automáticos.</p>
             <Button size="sm" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#0ea5c9' }); setShowGroupForm(true); }}>
@@ -856,10 +864,10 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
               })}
             </div>
           )}
-        </TabsContent>
+        </ViewPanel>
 
         {/* CAMPANHAS */}
-        <TabsContent value="campaigns" className="mt-4">
+        <ViewPanel value="campaigns" className="mt-4">
           <div className="flex justify-between mb-4">
             <p className="text-sm text-muted-foreground">Envios periódicos com novidades da loja. Quando chega a data, saem pelo agendador; "Enviar pendentes" força o envio agora.</p>
             <div className="flex gap-2 shrink-0">
@@ -949,10 +957,10 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
               })}
             </div>
           )}
-        </TabsContent>
+        </ViewPanel>
 
         {/* HISTÓRICO */}
-        <TabsContent value="history" className="mt-4">
+        <ViewPanel value="history" className="mt-4">
           {notifications.length === 0 ? (
             <div className="text-center py-16 border rounded-xl bg-muted/10">
               <Bell className="h-10 w-10 mx-auto mb-3 opacity-40" />
@@ -979,8 +987,8 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
               ))}
             </div>
           )}
-        </TabsContent>
-      </Tabs>
+        </ViewPanel>
+      </ViewPanels>
 
       {/* Dialog: Contacto */}
       <Dialog open={showContactForm} onOpenChange={setShowContactForm}>
@@ -1030,7 +1038,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowNotifyDialog(false)}>Cancelar</Button>
-            <Button onClick={handleSendNotification} disabled={actionLoading} className="bg-primary hover:bg-[#0ea5c9]/90 text-white">
+            <Button onClick={handleSendNotification} disabled={actionLoading} className="bg-primary hover:bg-marca/90 text-white">
               {actionLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
               Enviar
             </Button>

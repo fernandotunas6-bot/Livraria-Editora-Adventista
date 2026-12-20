@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { toLocalInput } from '@/lib/pricing';
 import pb from '@/lib/dataClient';
 
@@ -15,6 +18,7 @@ export const BOOK_GENRES = [
 export const BOOK_LANGUAGES = ['Português', 'Inglês', 'Francês', 'Espanhol'];
 
 export const emptyBookForm = {
+  product_type: 'livro',
   title: '',
   author: '',
   genre: 'Catálogo Geral',
@@ -42,6 +46,7 @@ export const emptyBookForm = {
   author_photo: '',
   sample_pages: [],
   versions: [],
+  video_url: '',
   active: true,
   sale_price: '',
   sale_starts_at: '',
@@ -51,6 +56,7 @@ export const emptyBookForm = {
 export function bookToForm(record) {
   const cover = record.cover || (record.cover_image ? pb.files.getURL(record, record.cover_image) : '');
   return {
+    product_type: record.product_type || 'livro',
     title: record.title || '',
     author: record.author || '',
     genre: record.genre || 'Catálogo Geral',
@@ -78,6 +84,9 @@ export function bookToForm(record) {
     author_photo: record.author_photo || '',
     sample_pages: record.sample_pages || [],
     versions: record.versions || [],
+    // Produto digital sem variantes (migração edicoes_digitais).
+    digital: record.digital === true,
+    video_url: record.video_url || '',
     active: record.active !== false,
     sale_price: record.sale_price ?? '',
     sale_starts_at: toLocalInput(record.sale_starts_at),

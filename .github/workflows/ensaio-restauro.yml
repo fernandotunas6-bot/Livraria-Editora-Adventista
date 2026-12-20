@@ -1,0 +1,190 @@
+# Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+# © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
+# O ensaio do restauro e das migrações (análise crítica de 28/11: «não há staging» e «falta o ensaio do restauro»).
+#
+# Um backup nunca restaurado é uma suposição (docs/BACKUPS.md). Este fluxo:
+#   1. traz a cópia semanal mais recente (backup-base-dados.yml), confere os SHA-256 e abre-a, só dentro do runner;
+#   2. restaura-a num Supabase local, vazio e descartável, com o comando da documentação do Supabase;
+#   3. confere o que voltou (livros, encomendas, perfis, lojas, postos);
+#   4. aplica por cima as migrações que a produção ainda não tinha quando a cópia se tirou, e as do PR. É o staging
+#      sobre os dados reais: uma migração que falhe com os dados da produção falha aqui, antes do merge.
+#
+# Nada sai do runner em claro: só os números vão para o resumo. Corre ao domingo depois da cópia, à mão, e nos PRs que
+# mexem nas migrações (não nos de forks, que não têm os segredos).
+name: Ensaio do restauro e das migrações
+
+on:
+  schedule:
+    - cron: '0 5 * * 0'   # domingo, depois da cópia das 03:30 UTC
+  workflow_dispatch:
+    inputs:
+      copia:
+        description: 'O número da execução da cópia a restaurar (vazio: a mais recente)'
+        required: false
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/workflows/ensaio-restauro.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ensaio-restauro-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ensaio:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      # as portas 553xx: a 54322 estava ocupada no runner (28/11)
+      DB: postgresql://postgres:postgres@127.0.0.1:55322/postgres
+      # o restauro corre com o superutilizador do Supabase local (o roles.sql muda definições dos papéis que o postgres não
+      # pode mudar); as migrações correm como postgres, como na produção
+      DB_ADMIN: postgresql://supabase_admin:postgres@127.0.0.1:55322/postgres
+      # o endereço e a chave pública da produção, só para ler as versões do Auth e do Storage (não é segredo)
+      PRODUCAO: https://bggqkjjqbjhbjsckzopj.supabase.co
+      CHAVE_PUBLICA: sb_publishable_5i4wd-xT_pdkDzFHNsjzPw_dcRZil_-
+    steps:
+      - name: Confirmar o segredo
+        run: |
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::Falta BACKUP_PASSPHRASE em Settings → Secrets and variables → Actions."; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v1 (v1.7.3)
+        with:
+          version: 2.121.0
+
+      - name: Trazer e abrir a cópia mais recente
+        run: |
+          set -euo pipefail
+          id="${{ github.event.inputs.copia }}"
+          [ -n "$id" ] || id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow backup-base-dados.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          [ -n "$id" ] || { echo "::error::Não há nenhuma cópia com sucesso."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/copia" "$RUNNER_TEMP/aberta"
+          gh run download "$id" --repo "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/copia"
+          cifrado=$(find "$RUNNER_TEMP/copia" -name 'backup-*.tar.gz.gpg' | head -1)
+          [ -n "$cifrado" ] || { echo "::error::A execução $id não tem a cópia cifrada."; exit 1; }
+          ( cd "$(dirname "$cifrado")" && sha256sum -c "$(basename "$cifrado").sha256" )
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 -d "$cifrado" <<< "$BACKUP_PASSPHRASE" | tar -xz -C "$RUNNER_TEMP/aberta"
+          dir=$(find "$RUNNER_TEMP/aberta" -mindepth 1 -maxdepth 1 -type d -name 'backup-*' | head -1)
+          ( cd "$dir" && sha256sum -c SHA256SUMS )
+          stamp=$(basename "$dir" | sed -E 's/^backup-([0-9]{8})T([0-9]{4})Z$/\1\200/')
+          echo "COPIA=$dir" >> "$GITHUB_ENV"
+          echo "MARCA=$stamp" >> "$GITHUB_ENV"
+          {
+            echo "## Ensaio do restauro"
+            echo
+            echo "A cópia: execução $id, $(basename "$dir")."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Um Supabase local, vazio e descartável
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/local" && cd "$RUNNER_TEMP/local"
+          printf 'n\nn\n' | supabase init
+          sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          sed -i -E 's/= 543([0-9]{2})$/= 553\1/' supabase/config.toml
+          # as mesmas versões do Auth e do Storage da produção: o data.sql traz as tabelas deles, e um Auth mais antigo
+          # não tem as colunas novas (auth.one_time_tokens.link_token_hash, a 28/11). A CLI lê-as da pasta .temp, como
+          # num projecto ligado.
+          mkdir -p supabase/.temp
+          auth=$(curl -s --max-time 20 -H "apikey: $CHAVE_PUBLICA" "$PRODUCAO/auth/v1/health" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("version",""))' || true)
+          storage=$(curl -s --max-time 20 -H "apikey: $CHAVE_PUBLICA" "$PRODUCAO/storage/v1/version" | tr -d '[:space:]' || true)
+          [ -n "$auth" ] && echo "$auth" > supabase/.temp/gotrue-version
+          [ -n "$storage" ] && echo "v${storage#v}" > supabase/.temp/storage-version
+          echo "Versões da produção: Auth ${auth:-?}, Storage ${storage:-?}." | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -nE '^(port|shadow_port|major_version)' supabase/config.toml || true
+          ss -ltnp 2>/dev/null | grep -E ':5[45]3[0-9]{2}' || echo "As portas 543xx e 553xx estão livres."
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor
+
+      - name: Restaurar a cópia (o comando da documentação do Supabase)
+        run: |
+          set -euo pipefail
+          # O registo deste fluxo é público (o repositório está público desde, pelo menos, 29/11): da falha mostra-se só a
+          # linha «ERROR:» do psql, com o valor entre aspas no fim tapado. As linhas DETAIL e CONTEXT, que trazem as
+          # linhas da base («Failing row contains (…)», «COPY …, line 5: …»), nunca saem.
+          erros_sem_dados() { grep -m "$2" -E 'ERROR:' "$1" | sed -E 's/: "[^"]*"$/: "…"/' | cut -c1-240 || true; }
+          psql "$DB_ADMIN" --single-transaction --variable ON_ERROR_STOP=1 -q \
+            --file "$COPIA/roles.sql" \
+            --file "$COPIA/schema.sql" \
+            --command 'SET session_replication_role = replica' \
+            --file "$COPIA/data.sql" > "$RUNNER_TEMP/restauro.log" 2>&1 \
+            || { echo "::error::O restauro falhou:"; erros_sem_dados "$RUNNER_TEMP/restauro.log" 20; exit 1; }
+          echo "Restaurada."
+
+      - name: Conferir o que voltou
+        run: |
+          set -euo pipefail
+          {
+            echo
+            echo "| Tabela | Linhas |"
+            echo "|---|---:|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          linhas() {
+            if [ "$(psql "$DB" -At -c "select to_regclass('public.$1') is not null")" = "t" ]; then psql "$DB" -At -c "select count(*) from public.$1"
+            else echo "— (ainda não existia)"; fi
+          }
+          for t in stock_books orders profiles physical_stores staff_members kangest_postos stock_movimentos; do
+            n=$(linhas "$t")
+            echo "| $t | $n |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$t: $n"
+          done
+          for t in stock_books profiles physical_stores; do
+            n=$(psql "$DB" -At -c "select count(*) from public.$t")
+            [ "$n" -gt 0 ] || { echo "::error::A cópia restaurada não tem $t: não serve."; exit 1; }
+          done
+          tabelas=$(psql "$DB" -At -c "select count(*) from pg_tables where schemaname = 'public'")
+          sem_rls=$(psql "$DB" -At -c "select count(*) from pg_tables where schemaname = 'public' and not rowsecurity")
+          echo "| (tabelas públicas) | $tabelas, $sem_rls sem RLS |" >> "$GITHUB_STEP_SUMMARY"
+          [ "$sem_rls" = "0" ] || { echo "::error::$sem_rls tabela(s) sem RLS depois do restauro."; exit 1; }
+
+      - name: Aplicar as migrações que a cópia ainda não tinha
+        run: |
+          set -euo pipefail
+          erros_sem_dados() { grep -m "$2" -E 'ERROR:' "$1" | sed -E 's/: "[^"]*"$/: "…"/' | cut -c1-240 || true; }  # ver o passo do restauro
+          # As que a produção já tinha: a lista da cópia (migracoes.txt, desde 29/11) ou, numa cópia antiga, as de versão
+          # até à hora da cópia.
+          if [ -f "$COPIA/migracoes.txt" ]; then
+            ja() { grep -qx "$1" "$COPIA/migracoes.txt"; }
+            echo "As migrações da produção vêm da lista da cópia."
+          else
+            ja() { [ "$1" -le "$MARCA" ]; }
+            echo "Cópia sem a lista das migrações: contam as de versão até $MARCA."
+          fi
+          aplicadas=0
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            v=$(basename "$f" | cut -d_ -f1)
+            ja "$v" && continue
+            echo "→ $(basename "$f")"
+            psql "$DB" --single-transaction --variable ON_ERROR_STOP=1 -q -f "$f" > "$RUNNER_TEMP/migracao.log" 2>&1 \
+              || { echo "::error::A migração $(basename "$f") falhou sobre a cópia da produção:"; erros_sem_dados "$RUNNER_TEMP/migracao.log" 10; exit 1; }
+            aplicadas=$((aplicadas + 1))
+            echo "- $(basename "$f")" >> "$RUNNER_TEMP/aplicadas.md"
+          done
+          {
+            echo
+            echo "Migrações aplicadas sobre a cópia: $aplicadas."
+            [ -f "$RUNNER_TEMP/aplicadas.md" ] && cat "$RUNNER_TEMP/aplicadas.md"
+            echo
+            echo "Depois das migrações:"
+            echo
+            echo "| Tabela | Linhas |"
+            echo "|---|---:|"
+            for t in stock_books orders profiles physical_stores kangest_postos stock_movimentos; do
+              echo "| $t | $(psql "$DB" -At -c "select count(*) from public.$t") |"
+            done
+            echo "| (tabelas públicas sem RLS) | $(psql "$DB" -At -c "select count(*) from pg_tables where schemaname = 'public' and not rowsecurity") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Arrumar
+        if: always()
+        run: |
+          supabase stop --no-backup --workdir "$RUNNER_TEMP/local" >/dev/null 2>&1 || true
+          rm -rf "$RUNNER_TEMP/copia" "$RUNNER_TEMP/aberta" "$RUNNER_TEMP"/*.log

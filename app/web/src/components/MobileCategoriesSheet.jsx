@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Loader2 } from 'lucide-react';
@@ -51,11 +54,20 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
             Coleções <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           </Link>
           <div className="mt-3 border-t pt-3">
-            <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ajuda e informações</p>
+            <p className="rotulo px-3 pb-1 text-muted-foreground">Mais na livraria</p>
+            <div className="grid grid-cols-2 gap-1">
+              {[
+                ['/comunidade', 'Comunidade'], ['/materiais', 'Materiais para descarregar'],
+              ].map(([to, label]) => (
+                <Link key={to} to={to} className="rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted">{label}</Link>
+              ))}
+            </div>
+            <p className="rotulo px-3 pb-1 pt-3 text-muted-foreground">Ajuda e informações</p>
             <div className="grid grid-cols-2 gap-1">
               {[
                 ['/track', 'Seguir encomenda'], ['/lojas', 'Lojas'], ['/shipping-returns', 'Envios e devoluções'],
                 ['/faq', 'Perguntas frequentes'], ['/contact', 'Contactos'], ['/about', 'Sobre nós'],
+                ['/privacidade', 'Privacidade'], ['/termos', 'Termos e condições'],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="rounded-lg px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">{label}</Link>
               ))}

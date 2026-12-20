@@ -1,6 +1,10 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 /**
  * Normaliza URLs de imagem — inclui links partilhados do Google Drive.
  */
+import SLIDE_VARIANTS from './slideVariants.json';
 export function extractDriveFileId(url) {
   if (!url || typeof url !== 'string') return null;
   const trimmed = url.trim();
@@ -19,7 +23,8 @@ export function extractDriveFileId(url) {
 // Endereços onde o próprio site já foi ou vai ser servido: os dois projectos do Cloudflare
 // Pages (e as pré-visualizações por ramo, `<ramo>.livraria-adventista.pages.dev`) — o novo
 // serve-se em `livraria-editora-adventista-ben.pages.dev`, com o sufixo que o Cloudflare lhe
-// acrescentou — e os domínios próprios, `livrariaadventista.com` (no ar) e o `.ao`. Uma imagem guardada com um destes endereços é um ficheiro do site, e tem
+// acrescentou — e os domínios próprios, o `.ao` (oficial desde 2026-11-07) e o `.com` (antigo,
+// a redireccionar para o `.ao`). Uma imagem guardada com um destes endereços é um ficheiro do site, e tem
 // de ficar como caminho relativo: com o endereço completo, a mudança de projecto ou de
 // domínio tornava-a um pedido a outra origem, que o CSP (`img-src 'self'`) bloqueia — e
 // desligar o projecto antigo apagava-a de vez.
@@ -73,4 +78,21 @@ export function withCacheBust(url, version) {
   if (!url || !version) return url || '';
   const sep = url.includes('?') ? '&' : '?';
   return `${url}${sep}v=${encodeURIComponent(version)}`;
+}
+
+// Slides com variantes de 960 e 1280 px (geradas por scripts/imagens/variantes.py, que escreve a
+// lista; as larguras são as mesmas do script).
+const SLIDES_REDUZIDOS = new Set(SLIDE_VARIANTS);
+const LARGURAS = [960, 1280];
+
+/**
+ * `srcset` de um slide do próprio site: as variantes de 960 e 1280 px para os telemóveis e o
+ * original de 1920 px para os ecrãs grandes. Vazio para o resto (imagens carregadas no painel,
+ * Drive, Supabase), que ficam só com o `src`.
+ */
+export function siteSrcSet(url) {
+  const path = toSiteRelativeUrl(url || '').split(/[?#]/)[0];
+  if (!SLIDES_REDUZIDOS.has(path)) return '';
+  const reduzidas = LARGURAS.map((w) => `${path.replace(/^\/images\/site\//, `/images/site/${w}/`)} ${w}w`);
+  return [...reduzidas, `${path} 1920w`].join(', ');
 }

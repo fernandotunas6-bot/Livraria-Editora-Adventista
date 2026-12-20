@@ -1,7 +1,12 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState, useEffect, memo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { displayPrice } from '@/lib/productSort';
+import { capaGerada } from '@/lib/capaGerada';
 import { ShoppingCart, Loader2, Eye, MessageCircle, Heart, Star, AlertTriangle, Check, ArrowRight } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/useCart';
@@ -12,8 +17,7 @@ import { shareBookOnWhatsApp } from '@/lib/whatsapp';
 import QuickViewModal from '@/components/QuickViewModal';
 import { MOTION } from '@/lib/motion';
 import { PRODUCT_GRID_CLASS, discountPercent } from '@/lib/productGrid';
-
-const PLACEHOLDER = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMzc0MTUxIi8+CiAgPHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxOCIgZmlsbD0iIzlDQTNBRiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPk5vIEltYWdlPC90ZXh0Pgo8L3N2Zz4K";
+import { needsVariantChoice, variantNames } from '@/lib/productTypes';
 
 function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuickView }) {
   const { addToCart } = useCart();
@@ -26,20 +30,27 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
   const [added, setAdded] = useState(false);
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isWish = isInWishlist(product.id);
+  const navigate = useNavigate();
+  // Com tamanhos ou edições, "Comprar" leva à página do produto: o cartão só conhece a variante
+  // `-default`, e um uniforme entrava no carrinho sem tamanho.
+  const mustChoose = needsVariantChoice(product);
+  const buyLabel = mustChoose ? 'Escolher' : 'Comprar';
+  const buyAria = mustChoose ? `${variantNames(product.product_type, product.versions).pick} de ${product.title}` : undefined;
 
   const variant = product.variants?.[0];
-  const inStock = product.purchasable && (variant?.inventory_quantity ?? 0) > 0;
+  // Com a edição digital à venda, o livro esgotado em papel não está esgotado (lib/digitalEditions.js).
+  const inStock = product.purchasable && ((variant?.inventory_quantity ?? 0) > 0 || !!product.has_digital);
   const qty = variant?.inventory_quantity ?? 0;
   // A marca vem da base de dados, com o limite definido em Configurações → Regras da loja.
   const isLowStock = inStock && !!product.stock_low;
-  const price = variant?.sale_price_formatted || variant?.price_formatted;
-  const originalPrice = variant?.sale_price_formatted ? variant?.price_formatted : null;
+  const { price, originalPrice } = displayPrice(product);
   const waPhone = settings.whatsapp || settings.contact_phone;
 
   const handleAddToCart = async (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (!variant || !inStock) return;
+    if (mustChoose) { navigate(`/product/${product.id}`); return; }
     setAdding(true);
     try {
       await addToCart(product, variant, 1, variant.inventory_quantity, { silent: true });
@@ -48,7 +59,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
         product,
         onCartOpen
       });
-      if (onCartOpen) onCartOpen();
+      // O carrinho já não abre a cada livro: interrompia quem quer juntar vários. O aviso tem "Ver".
       setAdded(true);
     } catch (err) {
       toast({ variant: 'destructive', title: 'Stock insuficiente', description: err.message });
@@ -93,7 +104,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
           <button
             type="button"
             onClick={() => toggleWishlist(product)}
-            className="tap-target h-8 w-8 rounded-full border bg-background shadow-sm hover:bg-muted control-press sm:h-10 sm:w-10"
+            className="tap-target h-8 w-8 rounded-full border bg-background shadow-xs hover:bg-muted control-press sm:h-10 sm:w-10"
             aria-label={isWish ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
           >
             <Heart className={`mx-auto h-4 w-4 transition-colors ${isWish ? 'text-red-500 fill-red-500' : 'text-muted-foreground hover:text-red-500'}`} />
@@ -108,7 +119,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
           <button
             type="button"
             onClick={handleQuickView}
-            className="tap-target h-8 w-8 rounded-full border bg-background shadow-sm hover:bg-muted control-press sm:h-10 sm:w-10"
+            className="tap-target h-8 w-8 rounded-full border bg-background shadow-xs hover:bg-muted control-press sm:h-10 sm:w-10"
             aria-label="Visualizar"
           >
             <Eye className="mx-auto h-4 w-4" />
@@ -122,7 +133,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
             <button
               type="button"
               onClick={handleShare}
-              className="tap-target h-8 w-8 rounded-full bg-green-700 text-white shadow-sm hover:bg-green-800 control-press sm:h-10 sm:w-10"
+              className="tap-target h-8 w-8 rounded-full bg-green-700 text-white shadow-xs hover:bg-green-800 control-press sm:h-10 sm:w-10"
               aria-label="Partilhar no WhatsApp"
             >
               <MessageCircle className="mx-auto h-4 w-4" />
@@ -139,10 +150,10 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
   if (isList) return (
     <div className={`group h-full flex ${isList ? 'flex-row gap-4' : 'flex-col'}`}>
       <div className={`bg-card rounded-xl overflow-hidden surface-raise border border-border h-full flex flex-1 ${isList ? 'flex-row' : 'flex-col'}`}>
-          <div className={`relative overflow-hidden bg-muted shrink-0 ${isList ? 'w-28 h-36' : 'aspect-[2/3] sm:aspect-[3/4]'}`}>
+          <div className={`relative overflow-hidden bg-muted shrink-0 ${isList ? 'w-28 h-36' : 'aspect-2/3 sm:aspect-3/4'}`}>
             <Link to={`/product/${product.id}`} onClick={handleQuickView} className="block h-full">
             <img
-              src={product.image || PLACEHOLDER}
+              src={product.image || capaGerada(product)}
               alt={product.title}
               className="media-zoom w-full h-full object-cover"
               /* As primeiras da grelha carregam já — uma delas é o maior elemento visível e
@@ -151,7 +162,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
                  ao mesmo tempo, e a maioria fica abaixo da dobra. */
               loading={index < 6 ? 'eager' : 'lazy'}
               decoding="async"
-              onError={(e) => { e.target.onerror = null; e.target.src = PLACEHOLDER; }}
+              onError={(e) => { e.target.onerror = null; e.target.src = capaGerada(product); }}
             />
             </Link>
             {/* Ícones, não autocolantes de texto: o mesmo cartão chegava a dizer o stock
@@ -162,7 +173,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
             <div className="absolute top-2 left-2 flex items-center gap-1.5 z-10 pointer-events-none">
               {product.featured && (
                 <span
-                  className="h-6 w-6 rounded-full bg-amber-400 text-amber-950 shadow-sm flex items-center justify-center"
+                  className="h-6 w-6 rounded-full bg-amber-400 text-amber-950 shadow-xs flex items-center justify-center"
                   title="Destaque"
                 >
                   <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -171,7 +182,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
               )}
               {isLowStock && (
                 <span
-                  className="h-6 w-6 rounded-full bg-rose-500 text-white shadow-sm flex items-center justify-center"
+                  className="h-6 w-6 rounded-full bg-rose-500 text-white shadow-xs flex items-center justify-center"
                   title={qty > 0 ? `Últimas ${qty} unidades` : 'Poucas unidades'}
                 >
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -183,7 +194,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
                   mesmo. "Destaque da semana" ou outro texto continua a aparecer. */}
               {product.ribbon_text && inStock && !isLowStock
                 && product.ribbon_text.trim().toLowerCase() !== 'destaque' && (
-                <span className="bg-primary text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-sm">
+                <span className="bg-primary text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-xs">
                   {product.ribbon_text}
                 </span>
               )}
@@ -195,9 +206,9 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
             )}
           </div>
           {!isList && cardActions}
-          <div className={`p-4 flex flex-col flex-grow ${isList ? 'justify-center' : ''}`}>
+          <div className={`p-4 flex flex-col grow ${isList ? 'justify-center' : ''}`}>
             {isList && cardActions}
-            <Link to={`/product/${product.id}`} onClick={handleQuickView} className="flex flex-col flex-grow">
+            <Link to={`/product/${product.id}`} onClick={handleQuickView} className="flex flex-col grow">
               {product.book_code && <code className="text-[10px] text-brand-ink font-mono mb-1">{product.book_code}</code>}
               <h3 className="font-semibold text-foreground mb-0.5 line-clamp-2 group-hover:text-primary transition-colors">
                 {product.title}
@@ -230,13 +241,14 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
             className={`h-11 sm:h-8 flex-1 rounded-lg text-xs ${added ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'border-primary/30 hover:bg-primary/10'}`}
             onClick={handleAddToCart}
             disabled={adding}
+            aria-label={buyAria}
           >
             {adding
               ? <Loader2 className="h-4 w-4 animate-spin" />
               : added
                 ? <Check className="h-4 w-4 mr-1" />
                 : <ShoppingCart className="h-4 w-4 mr-1" />}
-            {added ? 'No carrinho' : 'Comprar'}
+            {added ? 'No carrinho' : buyLabel}
           </Button>
           <Link to={`/product/${product.id}`} className="hidden sm:block flex-1">
             <Button size="sm" variant="secondary" className="h-11 sm:h-8 w-full rounded-lg text-xs hover:bg-primary/10 hover:text-primary">
@@ -264,20 +276,20 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
   // rápida, partilha no WhatsApp, comprar, ver detalhes, destaque, stock baixo, esgotado e
   // promoção.
   const discount = discountPercent(variant);
-  const iconButton = 'tap-target flex h-8 w-8 items-center justify-center rounded-full shadow-sm control-press';
+  const iconButton = 'tap-target flex h-8 w-8 items-center justify-center rounded-full shadow-xs control-press';
 
   return (
     <div className="group h-full">
       <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card surface-raise transition-shadow duration-base hover:shadow-md">
-        <div className="relative aspect-[2/3] shrink-0 overflow-hidden bg-muted">
+        <div className="relative aspect-2/3 shrink-0 overflow-hidden bg-muted">
           <Link to={`/product/${product.id}`} onClick={handleQuickView} className="block h-full" tabIndex={-1} aria-hidden="true">
             <img
-              src={product.image || PLACEHOLDER}
+              src={product.image || capaGerada(product)}
               alt=""
               className="media-zoom h-full w-full object-cover"
               loading={index < 6 ? 'eager' : 'lazy'}
               decoding="async"
-              onError={(e) => { e.target.onerror = null; e.target.src = PLACEHOLDER; }}
+              onError={(e) => { e.target.onerror = null; e.target.src = capaGerada(product); }}
             />
           </Link>
 
@@ -285,26 +297,19 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
               de passarem por baixo dela num cartão estreito. */}
           <div className="pointer-events-none absolute left-2 right-12 top-2 z-10 flex flex-wrap items-center gap-1.5">
             {product.featured && (
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow-sm" title="Destaque">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow-xs" title="Destaque">
                 <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                 <span className="sr-only">Destaque</span>
               </span>
             )}
             {discount > 0 && inStock && (
-              <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white shadow-sm tabular-nums">−{discount}%</span>
+              <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white shadow-xs tabular-nums">−{discount}%</span>
             )}
-            {isLowStock && (
-              <span
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-500 text-white shadow-sm"
-                title={qty > 0 ? `Últimas ${qty} unidades` : 'Poucas unidades'}
-              >
-                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="sr-only">{qty > 0 ? `Últimas ${qty} unidades` : 'Poucas unidades'}</span>
-              </span>
-            )}
+            {/* Com stock baixo, a etiqueta do admin (muitas vezes "Últimas unidades") repetia o
+                "Restam N" por baixo do preço. */}
             {product.ribbon_text && inStock && !isLowStock && !discount
               && product.ribbon_text.trim().toLowerCase() !== 'destaque' && (
-              <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm">
+              <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-white shadow-xs">
                 {product.ribbon_text}
               </span>
             )}
@@ -314,7 +319,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
             <button
               type="button"
               onClick={() => toggleWishlist(product)}
-              className={`${iconButton} bg-background/90 backdrop-blur-sm hover:bg-background`}
+              className={`${iconButton} bg-background/90 backdrop-blur-xs hover:bg-background`}
               aria-label={isWish ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
               title={isWish ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
             >
@@ -344,31 +349,29 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
           <button
             type="button"
             onClick={handleQuickView}
-            className="absolute inset-x-2 bottom-2 z-20 hidden items-center justify-center gap-1.5 rounded-lg bg-background/95 py-1.5 text-xs font-medium shadow-sm backdrop-blur-sm transition-opacity duration-base hover:bg-background focus-visible:opacity-100 sm:flex sm:opacity-0 sm:group-hover:opacity-100"
+            className="absolute inset-x-2 bottom-2 z-20 hidden items-center justify-center gap-1.5 rounded-lg bg-background/95 py-1.5 text-xs font-medium shadow-xs backdrop-blur-xs transition-opacity duration-base hover:bg-background focus-visible:opacity-100 sm:flex sm:opacity-0 sm:group-hover:opacity-100"
             aria-label={`Visualização rápida de ${product.title}`}
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Visualização rápida
           </button>
         </div>
 
+        {/* Ordem de qualquer livraria online: título, autor, preço, disponibilidade. Cada
+            linha tem altura reservada (título em duas, autor numa, disponibilidade numa), para
+            que os preços e os botões fiquem alinhados em toda a fila, com ou sem subtítulo.
+            O código interno (LIV-…) fica na página do livro e na pesquisa. */}
         <Link to={`/product/${product.id}`} onClick={handleQuickView} className="flex flex-1 flex-col px-2.5 pt-2 sm:px-3 sm:pt-2.5">
-          {product.book_code && <code className="mb-0.5 font-mono text-[10px] text-brand-ink/80">{product.book_code}</code>}
-          <h3 className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground transition-colors [font-family:inherit] group-hover:text-primary sm:text-sm">
+          <h3 className="line-clamp-2 min-h-[2.75em] text-[13px] font-medium leading-snug text-foreground transition-colors font-[inherit] group-hover:text-primary sm:text-sm/5">
             {product.title}
           </h3>
-          {product.subtitle && (
-            <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground sm:text-xs">{product.subtitle}</p>
-          )}
-          {product.type?.value && (
-            <p className="mt-0.5 hidden line-clamp-1 text-[11px] text-muted-foreground/80 sm:block">{product.type.value}</p>
-          )}
+          <p className="mt-0.5 line-clamp-1 min-h-[1.4em] text-xs text-muted-foreground">{product.subtitle || '\u00a0'}</p>
           <div className="mt-auto flex flex-wrap items-baseline gap-x-1.5 pt-1.5">
             <span className="text-[15px] font-bold text-brand-ink tabular-nums sm:text-base">{price}</span>
-            {originalPrice && <span className="text-[11px] text-muted-foreground line-through tabular-nums">{originalPrice}</span>}
+            {originalPrice && <span className="text-xs text-muted-foreground line-through tabular-nums">{originalPrice}</span>}
           </div>
-          {inStock && isLowStock && qty > 0 && (
-            <span className="text-[11px] font-medium text-orange-700 dark:text-orange-400">Restam {qty}</span>
-          )}
+          <p className={`text-xs font-medium ${!inStock ? 'text-muted-foreground' : isLowStock ? 'text-orange-700 dark:text-orange-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
+            {!inStock ? (product.digital_fora_da_app && product.digital_only ? 'Indisponível' : 'Esgotado') : product.digital_only ? 'Edição digital' : product.has_digital && qty <= 0 ? 'Edição digital disponível' : isLowStock && qty > 0 ? `Restam ${qty}` : 'Em stock'}
+          </p>
         </Link>
 
         <div className="px-2.5 pb-2.5 pt-2 sm:px-3 sm:pb-3">
@@ -380,13 +383,14 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
                 className={`h-10 flex-1 rounded-lg px-2 text-xs sm:h-8 ${added ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'border-primary/30 hover:bg-primary/10'}`}
                 onClick={handleAddToCart}
                 disabled={adding}
+                aria-label={buyAria}
               >
                 {adding
                   ? <Loader2 className="h-4 w-4 animate-spin" />
                   : added
                     ? <Check className="mr-1 h-4 w-4" />
                     : <ShoppingCart className="mr-1 h-4 w-4" />}
-                {added ? 'No carrinho' : 'Comprar'}
+                {added ? 'No carrinho' : buyLabel}
               </Button>
               {/* Página do livro: só o ícone, para caber ao lado de "Comprar" num cartão de
                   cinco colunas (com texto, "Detalhes" ficava cortado). Em ecrã estreito fica só
@@ -448,7 +452,7 @@ export function ProductGrid({ products, isLoading, onCartOpen, viewMode = 'grid'
     return (
       <div className={viewMode === 'list' ? 'product-grid grid grid-cols-1 gap-6' : PRODUCT_GRID_CLASS}>
         {[...Array(8)].map((_, i) => (
-          <div key={i} className="animate-pulse bg-muted rounded-xl aspect-[2/3]" />
+          <div key={i} className="animate-pulse bg-muted rounded-xl aspect-2/3" />
         ))}
       </div>
     );

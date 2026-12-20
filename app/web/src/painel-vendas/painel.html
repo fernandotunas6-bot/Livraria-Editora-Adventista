@@ -1,8 +1,12 @@
 <div class="wrap">
   <section class="hero" id="topo">
+    <!-- Capas de livros ao fundo (capas-de-fundo.js): as dos mais vendidos e, a completar, as do catálogo. -->
+    <div class="hero-capas" id="hero-capas" aria-hidden="true" hidden></div>
     <div>
       <div class="brand">
-        <span class="logo"><img alt="Ministério de Publicações — Livraria e Editora Adventista" src="__LOGO__" id="logo-img"></span>
+        <!-- O logótipo branco, em PNG transparente, discreto. O azul (logo-img) fica para as exportações em fundo branco. -->
+        <img class="marca" id="logo-claro" alt="Livraria &amp; Editora Adventista" src="__LOGO_CLARO__">
+        <img alt="" src="__LOGO__" id="logo-img" hidden>
         <span class="eyebrow" id="eyebrow">Livraria e Editora Adventista · Loja do Huambo</span>
       </div>
       <h1 class="h1" id="titulo">Painel de Vendas</h1>
@@ -29,15 +33,43 @@
         </button>
       </div>
       <div class="exp" id="exp-menu" role="menu" hidden>
+        <label class="exp-opt" for="vid-fundo">Fundo dos vídeos
+          <select id="vid-fundo">
+            <option value="capas">Capas animadas</option>
+            <option value="natureza">Paisagens animadas</option>
+            <option value="biblioteca">Fotografias da biblioteca</option>
+            <option value="simples">Simples (escuro)</option>
+          </select>
+        </label>
         <button type="button" role="menuitem" data-fmt="xlsx">Excel (.xlsx)<span>resumo, meses e todos os anos</span></button>
         <button type="button" role="menuitem" data-fmt="pdf">PDF<span>relatório para imprimir ou guardar</span></button>
         <button type="button" role="menuitem" data-fmt="png">Imagem (.png)<span>resumo com gráfico</span></button>
-        <button type="button" role="menuitem" data-fmt="video">Vídeo<span>relatório animado (~28 s)</span></button>
+        <p class="exp-nota">Os vídeos abrem no <b>Estúdio de vídeo</b>: música, efeitos de som, narração com a sua voz e legendas.</p>
+        <button type="button" role="menuitem" data-fmt="video" data-ritmo="lento">Vídeo lento<span id="vid-lento">para analisar: os 12 meses, um a um</span></button>
+        <button type="button" role="menuitem" data-fmt="video" data-ritmo="normal">Vídeo normal<span id="vid-normal">os mesmos quadros, mais depressa</span></button>
+        <button type="button" role="menuitem" data-fmt="video" data-ritmo="curto">Vídeo curto<span id="vid-curto">só o resumo do ano</span></button>
         <button type="button" role="menuitem" data-fmt="csv">CSV<span>todos os anos da loja</span></button>
         <button type="button" role="menuitem" data-fmt="json">JSON<span>dados completos</span></button>
       </div>
       <p class="st exp-st" id="exp-st" role="status"></p>
+      <button class="btn ghost sm" id="exp-cancel" type="button" hidden>Cancelar a gravação</button>
     </div>
+  </section>
+
+  <!-- Filtros avançados (filtros-ui.js): o período, só os meses fechados. -->
+  <section class="card filtros" id="filtros" aria-label="Filtros do relatório">
+    <div class="f-row">
+      <span class="f-t"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2h12L8.5 7.5V12l-3-1.5v-3z" fill="currentColor"/></svg>Filtros</span>
+      <label class="f-sel" for="f-periodo">Período<select id="f-periodo"></select></label>
+      <span class="f-pers" id="f-pers" hidden>
+        <label class="f-sel" for="f-de">De<select id="f-de"></select></label>
+        <label class="f-sel" for="f-ate">Até<select id="f-ate"></select></label>
+      </span>
+      <label class="f-chk"><input type="checkbox" id="f-fech">Só meses fechados</label>
+      
+      <button class="btn line sm" id="f-limpar" type="button" hidden>Limpar filtros</button>
+    </div>
+    <p class="f-resumo" id="f-resumo" role="status"></p>
   </section>
 
   <section class="kpis" id="kpis">
@@ -71,6 +103,18 @@
     </div>
   </section>
 
+  <!-- Os mais vendidos do ano, com as capas em moldura (capas-de-fundo.js: pintarMaisVendidos). -->
+  <section class="card mv" id="mv" hidden>
+    <div class="head">
+      <div>
+        <h2>Os mais vendidos de <span id="mv-ano">—</span></h2>
+        <p class="note" id="mv-note">Unidades vendidas no ano: encomendas do site e o que se lançou à mão.</p>
+      </div>
+    </div>
+    <ol class="mv-lista" id="mv-lista"></ol>
+  </section>
+
+
   <section class="row">
     <div class="card" id="card-mensal">
       <div class="head">
@@ -78,9 +122,15 @@
           <h2>Comparativo mensal · Janeiro a Dezembro</h2>
           <p class="note" id="note-mensal">Vendas por mês em Kz. Clique num mês para o pôr em destaque.</p>
         </div>
-        <div class="legend"><span><i style="background:var(--c25)"></i><span class="lgA">—</span></span><span><i style="background:var(--c26)"></i><span class="lgB">—</span></span><span><i class="hatch"></i>Em curso</span><span><i class="ghost"></i>Estimativa</span><span id="lg-meta" hidden><i class="meta"></i>Meta mensal</span></div>
+        <div class="legend"><span><i style="background:var(--c25)"></i><span class="lgA">—</span></span><span><i style="background:var(--c26)"></i><span class="lgB">—</span></span><span><i class="hatch"></i>Em curso</span><span><i class="ghost"></i>Estimativa</span><span id="lg-meta" hidden><i class="meta"></i>Previsão mensal</span></div>
       </div>
       <div class="box" id="chart-mensal"><div class="tip"></div></div>
+      <!-- O Mapa do ano (fillMapa em painel.js): os 12 meses numa grelha de cores, no espaço que o
+           Mês em destaque, mais alto, deixava vazio por baixo do gráfico. -->
+      <div class="mapa" id="mapa-ano">
+        <div class="mapa-h"><h3>Mapa do ano</h3><span class="note">Quanto mais forte a cor, mais se vendeu. Clique num mês para o pôr em destaque.</span></div>
+        <div class="mapa-g" id="mapa-g" role="group" aria-label="Mapa do ano: as vendas, o crescimento e o peso de cada mês"></div>
+      </div>
     </div>
 
     <div class="card spot" id="apresentacao">
@@ -117,9 +167,22 @@
         </div>
       </div>
       <div class="obs" id="sp-obs"></div>
+      <!-- O período até ao mês, como no Painel de Vendas das lojas («Período em apresentação até …»). -->
+      <div class="per" id="sp-per">
+        <div class="per-h"><span>Período em apresentação até</span><b id="sp-ate">—</b></div>
+        <div class="per-g">
+          <div class="pk a"><span>Venda periódica <span class="lgA">—</span></span><b id="sp-pA">—</b></div>
+          <div class="pk b"><span>Venda periódica <span class="lgB">—</span></span><b id="sp-pB">—</b></div>
+          <div class="pk g"><span>Crescimento periódico</span><b id="sp-pG">—</b></div>
+          <div class="pk a"><span>Média mensal <span class="lgA">—</span></span><b id="sp-pmA">—</b></div>
+          <div class="pk b"><span>Média mensal <span class="lgB">—</span></span><b id="sp-pmB">—</b></div>
+          <div class="pk d"><span>Diferença mensal <span class="lgAB">—</span></span><b id="sp-dM">—</b></div>
+          <div class="pk d"><span>Diferença periódica <span class="lgAB">—</span></span><b id="sp-dP">—</b></div>
+        </div>
+      </div>
       <div class="meta-l">
-        <span>Média mensal <span class="lgA">—</span></span><b id="sp-mA">—</b>
-        <span>Média mensal <span class="lgB">—</span> (meses fechados)</span><b id="sp-mB">—</b>
+        <span>Média mensal do ano <span class="lgA">—</span></span><b id="sp-mA">—</b>
+        <span>Média mensal do ano <span class="lgB">—</span> (meses fechados)</span><b id="sp-mB">—</b>
         <span>Estado do mês</span><b id="sp-estado">—</b>
       </div>
     </div>
@@ -151,7 +214,11 @@
     <div class="head">
       <div>
         <h2>Quadro geral</h2>
-        <p class="note">Valores em Kwanzas (AOA). Clique numa linha para a pôr em destaque.</p>
+        <p class="note" id="q-note">Valores em Kwanzas (AOA). Clique numa linha para a pôr em destaque.</p>
+      </div>
+      <div class="q-acoes">
+        <span class="st okk" id="q-ok" role="status" aria-live="polite"></span>
+        <button class="btn line sm" id="q-editar" type="button" hidden>Editar quadro</button>
       </div>
     </div>
     <div class="tw">
@@ -160,6 +227,13 @@
         <tbody></tbody>
         <tfoot></tfoot>
       </table>
+    </div>
+    <div class="q-barra" id="q-barra" hidden>
+      <p class="st" id="q-st" role="status" aria-live="polite"></p>
+      <div class="q-botoes">
+        <button class="btn line sm" id="q-cancelar" type="button">Cancelar</button>
+        <button class="btn sm" id="q-guardar" type="button" disabled>Guardar alterações</button>
+      </div>
     </div>
   </section>
 
@@ -177,7 +251,7 @@
 
     <div class="ed-set">
       <div class="fld"><label for="ed-curso">Mês em curso (ainda não fechado)</label><select id="ed-curso"></select></div>
-      <div class="fld"><label for="ed-meta">Meta anual (Kz) <span>opcional</span></label><input id="ed-meta" type="text" inputmode="decimal" autocomplete="off" placeholder="sem meta"></div>
+      <div class="fld"><label for="ed-meta">Previsão anual (Kz) <span>opcional · a meta do ano</span></label><input id="ed-meta" type="text" inputmode="decimal" autocomplete="off" placeholder="sem previsão"></div>
       <div class="fld"><label for="ed-crit">Critério da projecção</label>
         <select id="ed-crit">
           <option value="media">Média dos meses fechados</option>
@@ -189,7 +263,7 @@
     </div>
 
     <div class="sys" id="ed-sys">
-      <div class="sys-h"><b>Vendas registadas no sistema</b><span class="note" id="ed-sys-note">Encomendas da loja: levantamentos nesta loja e entregas na sua província, sem portes e sem as canceladas.</span></div>
+      <div class="sys-h"><b>Vendas registadas no sistema</b><span class="note" id="ed-sys-note">Encomendas da loja feitas no site: levantamentos nesta loja e entregas nas províncias que ela serve, sem portes e sem as canceladas. As vendas ao balcão (KiGest) não passam pelo site e não entram aqui.</span></div>
       <div class="ed-actions">
         <label class="st" for="ed-sys-modo">Contar</label>
         <select id="ed-sys-modo" class="sys-sel">
@@ -215,10 +289,10 @@
     </details>
 
     <details class="more">
-      <summary>Exportar, apagar e senha</summary>
+      <summary>Exportar, apagar e palavra-passe</summary>
       <div class="ed-actions" style="margin-bottom:12px">
         <button class="btn line sm" id="ed-export" type="button">Exportar Excel (todos os anos)</button>
-        <button class="btn line sm" id="ed-pass" type="button" hidden>Alterar senha de administrador</button>
+        <button class="btn line sm" id="ed-pass" type="button" hidden>Alterar palavra-passe de administrador</button>
       </div>
       <div class="danger-zone">
         <button class="btn danger sm" id="ed-del" type="button">Apagar este ano</button>
@@ -250,7 +324,7 @@
   <section class="card" id="conferencia" hidden>
     <div class="head">
       <div>
-        <h2>Correcções aplicadas ao relatório e ao PowerPoint</h2>
+        <h2>Correcções aplicadas aos documentos originais</h2>
         <p class="note">Valores que estavam errados nos documentos originais e o valor correcto, calculado a partir dos meses.</p>
       </div>
     </div>
@@ -262,22 +336,22 @@
     </div>
   </section>
 
-  <div class="foot">Livraria e Editora Adventista, S.A. · Loja do Huambo</div>
+  <div class="foot" id="foot">Livraria e Editora Adventista, S.A. · Loja do Huambo</div>
 </div>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mdl-t">
   <div class="dlg">
     <div class="lock"><svg width="18" height="18" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 5V3.5a3 3 0 0 1 6 0V5h1v6H2V5zm1.5 0h3V3.5a1.5 1.5 0 0 0-3 0z" fill="currentColor"/></svg></div>
     <h3 id="mdl-t">Entrar como administrador</h3>
-    <p class="note" id="mdl-n">Introduza a senha de administrador para editar os dados.</p>
-    <div class="fld"><label for="mdl-p1" id="mdl-l1">Senha</label><input id="mdl-p1" type="password" autocomplete="current-password"></div>
-    <div class="fld" id="mdl-f2" hidden><label for="mdl-p2">Confirmar senha</label><input id="mdl-p2" type="password" autocomplete="new-password"></div>
+    <p class="note" id="mdl-n">Introduza a palavra-passe de administrador para editar os dados.</p>
+    <div class="fld"><label for="mdl-p1" id="mdl-l1">Palavra-passe</label><input id="mdl-p1" type="password" autocomplete="current-password"></div>
+    <div class="fld" id="mdl-f2" hidden><label for="mdl-p2">Confirmar palavra-passe</label><input id="mdl-p2" type="password" autocomplete="new-password"></div>
     <span class="st" id="mdl-st" role="status"></span>
     <div class="ed-actions" style="justify-content:flex-end">
       <button class="btn line" id="mdl-no" type="button">Cancelar</button>
       <button class="btn" id="mdl-ok" type="button">Entrar</button>
     </div>
-    <button class="btn line sm" id="mdl-reset" type="button" hidden>Esqueci-me da senha (repor como dono)</button>
+    <button class="btn line sm" id="mdl-reset" type="button" hidden>Esqueci-me da palavra-passe (repor como dono)</button>
   </div>
 </div>
 
@@ -289,6 +363,7 @@
     <button type="button" id="pr-next" aria-label="Diapositivo seguinte">▶</button>
     <button type="button" id="pr-play">Reproduzir</button>
     <label for="pr-speed">Ritmo<select id="pr-speed"><option value="6000">6 s</option><option value="8000" selected>8 s</option><option value="12000">12 s</option></select></label>
+    <button type="button" id="pr-som" aria-pressed="true" title="Ligar ou desligar o som (M)">Som</button>
     <div class="grow" aria-hidden="true"><span id="pr-prog"></span></div>
     <button type="button" id="pr-fs">Ecrã inteiro</button>
     <button type="button" id="pr-close">Sair (Esc)</button>

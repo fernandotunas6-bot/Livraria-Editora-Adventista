@@ -1,5 +1,8 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 
 const ORBS = [
   { size: 280, x: '8%', y: '15%', delay: 0, duration: 18 },
@@ -40,7 +43,7 @@ export default function ShopHeroMotion() {
       {LINES.map((line, i) => (
         <motion.div
           key={`line-${i}`}
-          className="absolute h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          className="absolute h-px bg-linear-to-r from-transparent via-white/25 to-transparent"
           style={{ top: line.top, width: line.width, left: '-20%' }}
           animate={{ x: ['0%', '15%', '0%'] }}
           transition={{

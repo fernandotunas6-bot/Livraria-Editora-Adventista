@@ -1,6 +1,9 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { BookOpen, Users, Heart, Globe } from 'lucide-react';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
@@ -30,7 +33,7 @@ const AboutPage = () => {
     <>
       <Helmet>
         <title>{pageTitle('Sobre Nós')}</title>
-        <meta name="description" content={`Conheça o ${BRAND.name} — a nossa missão de difundir literatura cristã e educacional.`} />
+        <meta name="description" content={`Conheça a ${BRAND.name} — a nossa missão de difundir literatura cristã e educacional.`} />
       </Helmet>
 
       <Header onCartOpen={() => setIsCartOpen(true)} />
@@ -40,7 +43,7 @@ const AboutPage = () => {
         <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0">
             <img src={topImage} alt="Capas de livros do catálogo da livraria" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0c4a6e]/80 to-[#0ea5c9]/40" />
+            <div className="absolute inset-0 bg-linear-to-r from-[#0c4a6e]/80 to-marca/40" />
           </div>
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: MOTION.base }} className="relative z-10 container-custom text-center text-white">
             <h1 className="text-5xl md:text-6xl font-bold mb-6">A Nossa História</h1>
@@ -76,7 +79,7 @@ const AboutPage = () => {
           <section className="section-spacing">
             <div className="container-custom">
               <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12">
-                <h2 className="text-4xl md:text-5xl font-bold mb-4">A Nossa Equipa</h2>
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">A Nossa Equipa</h2>
                 <p className="text-muted-foreground text-lg">Quem o atende, na loja e nas entregas</p>
               </motion.div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -103,7 +106,7 @@ const AboutPage = () => {
                         </span>
                       )}
                     </div>
-                    <h3 className="font-semibold leading-tight">{member.name}</h3>
+                    <h3 className="text-base font-semibold leading-tight">{member.name}</h3>
                     {member.role && <p className="text-sm text-muted-foreground mt-0.5">{member.role}</p>}
                   </motion.div>
                 ))}
@@ -115,13 +118,13 @@ const AboutPage = () => {
         <section className="section-spacing bg-muted/30">
           <div className="container-custom">
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12">
-              <h2 className="text-4xl md:text-5xl font-bold mb-4">Os Nossos Valores</h2>
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">Os Nossos Valores</h2>
               <p className="text-muted-foreground text-lg">O que nos move todos os dias</p>
             </motion.div>
             <div className="grid md:grid-cols-2 gap-8">
               {values.map((value, index) => (
                 <motion.div key={index} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.1 }} className="bg-card rounded-xl p-8 border border-border">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#0ea5c9]/10 mb-4">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-marca/10 mb-4">
                     <value.icon className="h-6 w-6 text-primary" />
                   </div>
                   <h3 className="text-2xl font-semibold mb-3">{value.title}</h3>

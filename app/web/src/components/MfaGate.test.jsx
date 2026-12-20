@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -106,6 +109,8 @@ describe('MfaGate', () => {
     mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'f1', status: 'verified' }], all: [] }, error: null });
     await mount(<MfaGate />);
     await waitFor('#mfa-code');
+    // quem perdeu o telemóvel sabe o que fazer: sair e pedir a um administrador que reponha a verificação
+    expect(document.querySelector('[data-mfa-perdeu]').textContent).toMatch(/Perdeu o telemóvel.*administrador/s);
     await act(async () => byText('Sair da conta').click());
     expect(logout).toHaveBeenCalledOnce();
   });
@@ -117,11 +122,12 @@ describe('MfaSettings', () => {
     mfa.listFactors.mockResolvedValue({ data: { totp: [], all: [] }, error: null });
     mfa.enroll.mockResolvedValue({ data: { id: 'novo', totp: { qr_code: 'data:image/svg+xml;utf-8,<svg/>', secret: 'SEGREDO' } }, error: null });
     await mount(<MfaSettings isStaff />);
-    await waitUntil(() => byText('Activar com aplicação autenticadora'));
+    await waitUntil(() => byText('Activar a verificação em dois passos'));
+    expect(document.body.textContent).toContain('Desligada');
 
-    await act(async () => byText('Activar com aplicação autenticadora').click());
+    await act(async () => byText('Activar a verificação em dois passos').click());
     expect(await waitFor('img[alt*="QR"]')).not.toBeNull();
-    expect(document.body.textContent).toContain('SEGREDO');
+    expect(document.querySelector('[data-chave]').textContent.replace(/\s/g, '')).toBe('SEGREDO');
 
     mfa.challengeAndVerify.mockResolvedValue({ data: {}, error: null });
     mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'novo', status: 'verified', friendly_name: 'Autenticador' }], all: [] }, error: null });

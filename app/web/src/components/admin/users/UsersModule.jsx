@@ -1,13 +1,15 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Loader2, Plus, Search, MoreHorizontal, Eye, Pencil, KeyRound, Ban, CheckCircle2, Trash2, UserPlus,
-  Users, UserCheck, ShoppingBag, ShieldAlert, Copy, MessageCircle, ChevronLeft, ChevronRight, RefreshCw, Download,
+  Users, UserCheck, ShoppingBag, ShieldAlert, Copy, MessageCircle, ChevronLeft, ChevronRight, RefreshCw, Download, LogOut, ShieldOff,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
@@ -18,10 +20,17 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { listUsers, listAllUsers, setUserSuspended, sendAccessLink, deleteUser } from '@/lib/usersApi';
+import { Checkbox } from '@/components/ui/checkbox';
+import { listUsers, listAllUsers, setUserSuspended, sendAccessLink, deleteUser, endUserSessions, resetUserMfa } from '@/lib/usersApi';
+import PoliticaDoisPassos from '@/components/admin/users/PoliticaDoisPassos';
+import { AparelhosEmUso } from '@/components/admin/users/AparelhosEmUso';
 import UserFormDialog from './UserFormDialog';
 import UserDetailSheet from './UserDetailSheet';
-import { PersonAvatar, Pill, ROLE_BADGE, accountState, formatDate, formatKz } from './userFormat';
+import { CodeChip, PersonAvatar, Pill, ROLE_BADGE, accountState, formatDate, formatKz } from './userFormat';
+import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
+import { listStaffRoles, loadTeamRoles } from '@/lib/staffRolesApi';
+import StaffRolesPanel from './StaffRolesPanel';
+import { Carregando } from '@/components/ui/carregando';
 
 const PER_PAGE = 20;
 
@@ -93,11 +102,23 @@ export default function UsersModule() {
   const { user: me, isAdmin } = useAuth();
   const { toast } = useToast();
 
-  const [scope, setScope] = useState('customers');
+  // Clientes ou equipa: as duas vistas da secção (lib/adminSections.js), com a aberta no
+  // endereço (/admin?tab=users&vista=team).
+  const sv = useSectionView('users');
+  const scope = sv.view === 'team' ? 'team' : 'customers';
+  // O cargo de cada pessoa da equipa (Caixa, Atendimento…), para a lista da Equipa.
+  const [cargoOf, setCargoOf] = useState({});
   const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
+  // Ao mudar de vista, o filtro de estado e a página voltam ao princípio (os estados são outros).
+  const [prevScope, setPrevScope] = useState(scope);
+  if (prevScope !== scope) {
+    setPrevScope(scope);
+    setStatus('all');
+    setPage(1);
+  }
   const [data, setData] = useState({ items: [], total: 0, summary: {} });
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -106,7 +127,10 @@ export default function UsersModule() {
   const [formOpen, setFormOpen] = useState(false);
   const [formUser, setFormUser] = useState(null);
   const [detail, setDetail] = useState(null);
-  const [confirm, setConfirm] = useState(null); // { title, description, actionLabel, destructive, run }
+  // { title, description, actionLabel, destructive, run(checked), option?: { label, checked } }
+  const [confirm, setConfirm] = useState(null);
+  const [confirmChecked, setConfirmChecked] = useState(false);
+  const ask = (c) => { setConfirmChecked(!!c.option?.checked); setConfirm(c); };
   const [accessInfo, setAccessInfo] = useState(null); // { name, email, phone, link, emailSent }
 
   // Pesquisa com atraso, para não pedir ao servidor a cada tecla.
@@ -145,8 +169,6 @@ export default function UsersModule() {
     }
   };
 
-  const changeScope = (value) => { setScope(value); setStatus('all'); setPage(1); };
-
   /** Gestores só mexem em clientes; ninguém se suspende nem se apaga a si próprio. */
   const permissionsFor = useCallback((u) => {
     const manageable = isAdmin || u.role === 'member' || u.role === 'guest';
@@ -157,6 +179,9 @@ export default function UsersModule() {
       accessLink: u.has_account && manageable,
       suspend: u.has_account && manageable && !self,
       remove: u.has_account && manageable && !self,
+      endSessions: u.has_account && manageable && !self && !u.suspended,
+      // Só administradores, e nunca a própria conta (essa muda-se no perfil, com o código).
+      resetMfa: u.has_account && isAdmin && !self,
     };
   }, [isAdmin, me?.id]);
 
@@ -178,25 +203,56 @@ export default function UsersModule() {
   const openCreate = (prefill = null) => { setFormUser(prefill); setFormOpen(true); };
   const openEdit = (u) => { setFormUser(u); setFormOpen(true); };
 
-  const askSuspend = (u) => setConfirm({
+  /** Título do aviso de sucesso, a dizer se a pessoa foi avisada por email. */
+  const withEmail = (title, notify) => (res) => {
+    if (!notify) return title;
+    return res?.email_sent ? `${title} · avisada por email` : `${title} · o email de aviso não saiu`;
+  };
+
+  const runWithEmail = async (u, fn, title, notify) => {
+    const res = await run(u, fn);
+    if (res) toast({ title: withEmail(title, notify)(res) });
+    return res;
+  };
+
+  const askSuspend = (u) => ask({
     title: u.suspended ? 'Reactivar conta?' : 'Suspender conta?',
     description: u.suspended
       ? `${u.name || u.email} volta a poder entrar na loja.`
-      : `${u.name || u.email} deixa de conseguir entrar até a conta ser reactivada. As encomendas não são afectadas.`,
+      : `${u.name || u.email} deixa de conseguir entrar até a conta ser reactivada, e as sessões abertas terminam. As encomendas não são afectadas.`,
     actionLabel: u.suspended ? 'Reactivar' : 'Suspender',
     destructive: !u.suspended,
-    run: () => run(u, () => setUserSuspended(u.id, !u.suspended), u.suspended ? 'Conta reactivada' : 'Conta suspensa'),
+    option: { label: 'Avisar a pessoa por email', checked: true },
+    run: (notify) => runWithEmail(u, () => setUserSuspended(u.id, !u.suspended, { notify }), u.suspended ? 'Conta reactivada' : 'Conta suspensa', notify),
   });
 
-  const askDelete = (u) => setConfirm({
+  const askDelete = (u) => ask({
     title: 'Apagar conta?',
     description: `A conta de ${u.name || u.email} é apagada de vez. As encomendas ficam guardadas (estão ligadas ao email) e a pessoa pode voltar a registar-se.`,
     actionLabel: 'Apagar',
     destructive: true,
-    run: async () => {
-      const ok = await run(u, () => deleteUser(u.id), 'Conta apagada');
+    option: { label: 'Avisar a pessoa por email de que a conta foi encerrada', checked: true },
+    run: async (notify) => {
+      const ok = await runWithEmail(u, () => deleteUser(u.id, { notify }), 'Conta apagada', notify);
       if (ok) setDetail(null);
     },
+  });
+
+  const askEndSessions = (u) => ask({
+    title: 'Terminar a sessão em todos os aparelhos?',
+    description: `${u.name || u.email} tem de voltar a entrar com a palavra-passe em todos os aparelhos. As sessões já abertas deixam de funcionar no máximo dentro de uma hora.`,
+    actionLabel: 'Terminar sessões',
+    destructive: true,
+    option: { label: 'Por actividade suspeita: enviar o aviso por email', checked: false },
+    run: (suspicious) => runWithEmail(u, () => endUserSessions(u.id, { suspicious }), 'Sessões terminadas', suspicious),
+  });
+
+  const askResetMfa = (u) => ask({
+    title: 'Repor a verificação em dois passos?',
+    description: `Para quem perdeu o telemóvel ou trocou de aplicação autenticadora. O código de ${u.name || u.email} deixa de valer, as sessões abertas terminam e a pessoa activa um novo ao entrar (na equipa é obrigatório). Todos os administradores são avisados.`,
+    actionLabel: 'Repor',
+    destructive: true,
+    run: () => run(u, () => resetUserMfa(u.id), 'Verificação em dois passos reposta'),
   });
 
   const doAccessLink = async (u) => {
@@ -223,8 +279,18 @@ export default function UsersModule() {
   const onSaved = async (result, meta) => {
     await load();
     if (meta.created) {
-      toast({ title: 'Conta criada' });
-      if (result?.link) setAccessInfo({ name: meta.name, email: meta.email, phone: meta.phone, link: result.link, emailSent: result.emailSent });
+      if (result?.link) {
+        toast({ title: 'Conta criada' });
+        setAccessInfo({ name: meta.name, email: meta.email, phone: meta.phone, link: result.link, emailSent: result.emailSent });
+      } else if (result?.link_withheld) {
+        // Como no "Enviar link de acesso": o link só volta a um administrador.
+        toast({
+          title: 'Conta criada, mas o email não foi enviado',
+          description: 'O envio de emails não está a funcionar. Só um administrador pode obter o link para o enviar por outra via.',
+        });
+      } else {
+        toast({ title: 'Conta criada', description: result?.emailSent ? `${meta.email} recebe um email para definir a palavra-passe.` : undefined });
+      }
     } else {
       toast({ title: 'Alterações guardadas' });
       setDetail(null);
@@ -239,6 +305,8 @@ export default function UsersModule() {
         {can.edit && <DropdownMenuItem onClick={() => openEdit(u)}><Pencil className="h-4 w-4 mr-2" />Editar</DropdownMenuItem>}
         {can.createAccount && <DropdownMenuItem onClick={() => openCreate(u)}><UserPlus className="h-4 w-4 mr-2" />Criar conta</DropdownMenuItem>}
         {can.accessLink && <DropdownMenuItem onClick={() => doAccessLink(u)}><KeyRound className="h-4 w-4 mr-2" />Link para definir palavra-passe</DropdownMenuItem>}
+        {can.endSessions && <DropdownMenuItem onClick={() => askEndSessions(u)}><LogOut className="h-4 w-4 mr-2" />Terminar sessão em todos os aparelhos</DropdownMenuItem>}
+        {can.resetMfa && <DropdownMenuItem onClick={() => askResetMfa(u)}><ShieldOff className="h-4 w-4 mr-2" />Repor a verificação em dois passos</DropdownMenuItem>}
         {(can.suspend || can.remove) && <DropdownMenuSeparator />}
         {can.suspend && (
           <DropdownMenuItem onClick={() => askSuspend(u)}>
@@ -263,6 +331,8 @@ export default function UsersModule() {
         {can.edit && <Button size="sm" variant="outline" onClick={() => openEdit(detail)}><Pencil className="h-4 w-4 mr-1" />Editar</Button>}
         {can.createAccount && <Button size="sm" onClick={() => openCreate(detail)}><UserPlus className="h-4 w-4 mr-1" />Criar conta</Button>}
         {can.accessLink && <Button size="sm" variant="outline" onClick={() => doAccessLink(detail)}><KeyRound className="h-4 w-4 mr-1" />Link de acesso</Button>}
+        {can.endSessions && <Button size="sm" variant="outline" onClick={() => askEndSessions(detail)}><LogOut className="h-4 w-4 mr-1" />Terminar sessões</Button>}
+        {can.resetMfa && <Button size="sm" variant="outline" onClick={() => askResetMfa(detail)}><ShieldOff className="h-4 w-4 mr-1" />Repor dois passos</Button>}
         {can.suspend && (
           <Button size="sm" variant="outline" onClick={() => askSuspend(detail)}>
             {detail.suspended ? <CheckCircle2 className="h-4 w-4 mr-1" /> : <Ban className="h-4 w-4 mr-1" />}
@@ -275,6 +345,29 @@ export default function UsersModule() {
     // As acções usam o estado actual; recalcular quando a ficha muda chega.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail, permissionsFor]);
+
+  useEffect(() => {
+    if (scope !== 'team') return undefined;
+    let alive = true;
+    Promise.all([listStaffRoles(), loadTeamRoles()])
+      .then(([{ roles }, team]) => {
+        if (!alive) return;
+        const names = Object.fromEntries(roles.map((r) => [r.id, r.name]));
+        setCargoOf(Object.fromEntries(Object.entries(team).map(([id, roleId]) => [id, names[roleId]]).filter(([, n]) => n)));
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [scope, data.items]);
+
+  // Cargos: a vista própria (só administradores), sem a lista nem os filtros das contas.
+  if (sv.view === 'cargos') {
+    return (
+      <div className="space-y-5">
+        <AdminViewNav state={sv} className="mb-0" />
+        <StaffRolesPanel />
+      </div>
+    );
+  }
 
   const s = data.summary || {};
   const from = data.total ? (page - 1) * PER_PAGE + 1 : 0;
@@ -294,12 +387,15 @@ export default function UsersModule() {
           <Button variant="outline" onClick={exportCsv} disabled={exporting || !data.total} title="Exportar a lista filtrada">
             {exporting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Download className="h-4 w-4 mr-1" />}Exportar
           </Button>
-          <Button variant="outline" size="icon" onClick={load} title="Recarregar">
+          <Button variant="outline" size="icon" onClick={load} title="Recarregar" aria-label="Recarregar a lista">
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
           <Button onClick={() => openCreate(null)}><Plus className="h-4 w-4 mr-1" />Nova conta</Button>
         </div>
       </div>
+
+      {/* a verificação em dois passos da equipa: opcional ou obrigatória (só administradores) */}
+      {isAdmin && <PoliticaDoisPassos />}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <SummaryCard icon={Users} label="Clientes com conta" value={s.customers} tone="bg-slate-500/10 text-slate-700 dark:text-slate-300" />
@@ -309,18 +405,14 @@ export default function UsersModule() {
       </div>
 
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-        <Tabs value={scope} onValueChange={changeScope}>
-          <TabsList>
-            <TabsTrigger value="customers">Clientes</TabsTrigger>
-            <TabsTrigger value="team">Equipa</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        {/* Clientes ou equipa: as vistas da secção (na barra lateral, quando está aberta). */}
+        <AdminViewNav state={sv} className="mb-0 shrink-0" />
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pesquisar por nome, email ou telefone…" className="pl-9" />
+          <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pesquisar por nome, email, telefone ou código (CLI-, FUN-)…" className="pl-9" aria-label="Pesquisar utilizadores" />
         </div>
         <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
-          <SelectTrigger className="w-full lg:w-[190px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full lg:w-[190px]" aria-label="Estado"><SelectValue /></SelectTrigger>
           <SelectContent>
             {STATUS_FILTERS[scope].map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
           </SelectContent>
@@ -346,7 +438,7 @@ export default function UsersModule() {
           </TableHeader>
           <TableBody>
             {loading && data.items.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="py-12 text-center"><Loader2 className="h-6 w-6 animate-spin inline text-muted-foreground" /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="py-12 text-center"><Carregando texto="A carregar as contas…" /></TableCell></TableRow>
             ) : data.items.length === 0 ? (
               <TableRow><TableCell colSpan={7} className="py-12 text-center text-sm text-muted-foreground">Nenhum resultado.</TableCell></TableRow>
             ) : data.items.map((u) => {
@@ -359,12 +451,27 @@ export default function UsersModule() {
                     <div className="flex items-center gap-3 min-w-[200px]">
                       <PersonAvatar person={u} />
                       <div className="min-w-0">
-                        <p className="font-medium truncate">{u.name || '—'}{u.id && u.id === me?.id ? ' (você)' : ''}</p>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <p className="font-medium truncate">{u.name || '—'}{u.id && u.id === me?.id ? ' (você)' : ''}</p>
+                          {/* a app do telemóvel e o KanGest no computador, com o sinal quando usa os dois */}
+                          <AparelhosEmUso aparelhos={u.aparelhos} />
+                        </div>
                         <p className="text-xs text-muted-foreground truncate">{u.email}</p>
+                        {(u.customer_code || u.staff_code) && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            <CodeChip code={u.customer_code} />
+                            <CodeChip code={u.staff_code} />
+                          </div>
+                        )}
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell><Pill className={role.className}>{role.label}</Pill></TableCell>
+                  <TableCell>
+                    <Pill className={role.className}>{role.label}</Pill>
+                    {u.role === 'manager' && scope === 'team' && (
+                      <span className="mt-1 block text-xs text-muted-foreground">{cargoOf[u.id] || 'Personalizado'}</span>
+                    )}
+                  </TableCell>
                   <TableCell><Pill className={state.className}>{state.label}</Pill></TableCell>
                   <TableCell className="text-right tabular-nums">{u.orders_count || 0}</TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">{formatKz(u.orders_total)}</TableCell>
@@ -374,7 +481,7 @@ export default function UsersModule() {
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" disabled={busyId === (u.id || u.email)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" disabled={busyId === (u.id || u.email)} aria-label={`Acções para ${u.name || u.email || 'este utilizador'}`}>
                           {busyId === (u.id || u.email) ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
                         </Button>
                       </DropdownMenuTrigger>
@@ -417,11 +524,17 @@ export default function UsersModule() {
             <AlertDialogTitle>{confirm?.title}</AlertDialogTitle>
             <AlertDialogDescription>{confirm?.description}</AlertDialogDescription>
           </AlertDialogHeader>
+          {confirm?.option && (
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <Checkbox checked={confirmChecked} onCheckedChange={(v) => setConfirmChecked(v === true)} />
+              {confirm.option.label}
+            </label>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               className={confirm?.destructive ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : ''}
-              onClick={() => { const action = confirm?.run; setConfirm(null); action?.(); }}
+              onClick={() => { const action = confirm?.run; const checked = confirmChecked; setConfirm(null); action?.(checked); }}
             >
               {confirm?.actionLabel}
             </AlertDialogAction>
@@ -445,6 +558,7 @@ export default function UsersModule() {
               variant="outline"
               size="icon"
               title="Copiar"
+              aria-label="Copiar o link"
               onClick={() => navigator.clipboard?.writeText(accessInfo?.link || '').then(() => toast({ title: 'Link copiado' }))}
             >
               <Copy className="h-4 w-4" />

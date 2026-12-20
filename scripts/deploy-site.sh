@@ -6,9 +6,9 @@
 #
 # Variáveis para escolher o destino:
 #   CLOUDFLARE_PAGES_PROJECT → projecto Pages (por omissão livraria-editora-adventista, na conta
-#                              Cloudflare valentinocanguele@gmail.com — é nela que o wrangler
+#                              Cloudflare <conta pessoal do dono> — é nela que o wrangler
 #                              tem de estar autenticado: `npx wrangler@4 whoami`)
-#   SITE_URL                 → o endereço público (por omissão https://livrariaadventista.com).
+#   SITE_URL                 → o endereço público (por omissão https://livrariaadventista.ao).
 #                              Não se deriva do nome do projecto: o endereço .pages.dev deste
 #                              é livraria-editora-adventista-ben.pages.dev, com um sufixo que o
 #                              Cloudflare acrescentou por o nome já existir noutra conta. Vai para o canonical,
@@ -23,7 +23,7 @@ set -euo pipefail
 
 PROJECT="${CLOUDFLARE_PAGES_PROJECT:-livraria-editora-adventista}"
 PROD_BRANCHES="${PROD_BRANCHES:-main claude/youthful-heisenberg-rq5gnw}"
-SITE_URL="${SITE_URL:-https://livrariaadventista.com}"
+SITE_URL="${SITE_URL:-https://livrariaadventista.ao}"
 
 fail() { echo "✘ $*" >&2; exit 1; }
 
@@ -60,6 +60,8 @@ npm run build --silent
 # trocados para o SITE_URL, livros e colecções no sitemap, e uma página de partilha por livro
 # e por colecção, com a capa e o título para o WhatsApp. Ver scripts/seo-catalogo.mjs.
 node scripts/seo-catalogo.mjs dist/app/web "$SITE_URL" || fail "O pós-build de SEO falhou (ver acima)."
+# As ligações do site abrem nos apps quando há APPLE_TEAM_ID e ANDROID_CERT_SHA256 (docs/APPS.md).
+node scripts/ligacoes-app.mjs dist/app/web || fail "Os ficheiros das ligações aos apps falharam (ver acima)."
 
 target="main"
 [ "$mode" = "preview" ] && target="${upstream#origin/}"

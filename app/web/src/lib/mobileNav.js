@@ -1,3 +1,6 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 // Barra de navegação inferior do telemóvel: onde aparece, que separador está activo, e o
 // pedido para abrir o carrinho.
 //
@@ -27,17 +30,19 @@ export function requestCartOpen() {
 // Páginas onde a barra não aparece:
 // - a ficha do livro tem a sua própria barra de compra no fundo, que fica como está;
 // - o painel, a entrada, a recuperação de palavra-passe e o cancelamento de subscrição são
-//   ecrãs de tarefa, sem carrinho nem catálogo por trás.
-const HIDDEN = [/^\/product\//, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/];
+//   ecrãs de tarefa, sem carrinho nem catálogo por trás;
+// - a área do colportor tem a sua própria barra (colportagem/BarraDoColportor.jsx).
+const HIDDEN = [/^\/product\//, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/colportor\/?$/];
 
 export function bottomNavVisible(pathname = '/') {
   return !HIDDEN.some((re) => re.test(pathname));
 }
 
-/** Separador activo: 'inicio' | 'categorias' | 'conta' | null. Pesquisa e carrinho são acções. */
+/** Separador activo: 'inicio' | 'categorias' | 'comunidade' | 'conta' | null. O carrinho é uma acção. */
 export function activeTab(pathname = '/') {
   if (pathname === '/') return 'inicio';
   if (pathname.startsWith('/shop') || pathname.startsWith('/colecoes')) return 'categorias';
+  if (pathname === '/comunidade' || pathname.startsWith('/comunidade/')) return 'comunidade';
   if (pathname.startsWith('/profile')) return 'conta';
   return null;
 }

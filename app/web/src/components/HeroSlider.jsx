@@ -1,18 +1,27 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import SafeLink from '@/components/SafeLink.jsx';
+import { playableVideoUrl } from '@/lib/videoUrl';
+import { safeLinkUrl } from '@/lib/safeLink';
+import { m as motion, AnimatePresence } from 'framer-motion';
+import { ChevronLeft, ChevronRight, ArrowRight, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getHeroSlides } from '@/api/EcommerceApi';
 import { sortSlides, getTransition, getSlideDuration } from '@/lib/slideTransitions';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import { siteSrcSet } from '@/lib/imageUrl';
+import { esquecerDiapositivos, guardarDiapositivos, lerDiapositivos } from '@/lib/diapositivosGuardados';
+import { prefersReducedMotion } from '@/lib/featureFlags';
+import { useSwipe } from '@/hooks/useSwipe';
 
 // Imagens feitas com as capas reais do catálogo (public/images/site); usadas só se não houver slides na base de dados.
 const FALLBACK_SLIDES = [
   {
     id: '1',
     title: 'Catálogo Oficial da Livraria',
-    subtitle: 'Mais de 100 títulos adventistas — teologia, família, saúde e muito mais.',
+    subtitle: 'Centenas de títulos adventistas — teologia, família, saúde e muito mais.',
     image: '/images/site/slide-catalogo.webp',
     cta_text: 'Ver Catálogo Geral',
     cta_link: '/shop?category=Cat%C3%A1logo%20Geral',
@@ -45,14 +54,17 @@ const FALLBACK_SLIDES = [
   },
 ];
 
-function SlideMedia({ slide, eager }) {
-  const isVideo = slide.media_type === 'video' && slide.video_url;
-  if (isVideo) {
+function SlideMedia({ slide, eager, still = false }) {
+  // Só um ficheiro que a etiqueta `<video>` saiba tocar. Um link do YouTube colado no painel
+  // dava um rectângulo preto, sem erro nem aviso (ver lib/videoUrl.js); agora cai na imagem.
+  const videoSrc = slide.media_type === 'video' ? playableVideoUrl(slide.video_url) : '';
+  if (videoSrc) {
     return (
       <video
-        src={slide.video_url}
+        src={videoSrc}
         className="w-full h-full object-cover"
-        autoPlay
+        // Quem pediu menos movimento no sistema vê a imagem de capa do vídeo, parada.
+        autoPlay={!still}
         muted
         loop
         playsInline
@@ -60,12 +72,23 @@ function SlideMedia({ slide, eager }) {
       />
     );
   }
+  const srcSet = siteSrcSet(slide.image);
   return (
     <img
       src={slide.image}
+      // Os slides do site têm uma variante de 960 px: no telemóvel desciam 1920 px (até 150 KB)
+      // para um ecrã de 390, e era a imagem que mais demorava a aparecer (A360-28).
+      srcSet={srcSet || undefined}
+      sizes={srcSet ? '100vw' : undefined}
+      width={1920}
+      height={1080}
+      decoding="async"
       alt={slide.title}
       className="w-full h-full object-cover"
       loading={eager ? 'eager' : 'lazy'}
+      // A primeira imagem é o maior elemento da página inicial (o LCP): pede-se antes das
+      // capas. Minúsculas de propósito: o React 18 não conhece `fetchPriority`.
+      fetchpriority={eager ? 'high' : undefined}
       // Imagem externa indisponível: fica só o fundo do slide, sem ícone de imagem partida.
       onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
     />
@@ -79,13 +102,14 @@ function SlideContent({ slide }) {
     ? `Kz ${Number(slide.promo_price).toLocaleString('pt-AO', { minimumFractionDigits: 2 })}`
     : null;
 
-  const ctaButton = slide.cta_link ? (
-    <Link to={slide.cta_link}>
-      <Button size="lg" className="btn-primary text-base md:text-lg px-6 md:px-8 py-5 md:py-6 rounded-full mt-6">
+  // `SafeLink`: o endereço de cada slide é escrito no painel (ver components/SafeLink.jsx).
+  const ctaButton = safeLinkUrl(slide.cta_link) ? (
+    <SafeLink to={slide.cta_link}>
+      <Button size="lg" className="btn-primary text-base md:text-lg px-6 md:px-8 py-5 md:py-6 rounded-md mt-6">
         {slide.cta_text || 'Explorar'}
         <ArrowRight className="ml-2 h-5 w-5" />
       </Button>
-    </Link>
+    </SafeLink>
   ) : null;
 
   if (template === 'book_promo') {
@@ -96,7 +120,7 @@ function SlideContent({ slide }) {
         )}
         <div>
           {slide.promo_badge && <span className="inline-block bg-amber-400 text-amber-900 text-xs font-bold px-3 py-1 rounded-full mb-3">{slide.promo_badge}</span>}
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 leading-tight">{slide.title}</h1>
+          <h1 className="text-3xl sm:text-4xl/10 md:text-5xl/none font-bold mb-3 leading-tight">{slide.title}</h1>
           {slide.book_author && <p className="text-[#22d3ee] font-medium mb-2">{slide.book_author}</p>}
           {slide.subtitle && <p className="text-lg text-white/85 mb-2">{slide.subtitle}</p>}
           {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-2" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
@@ -110,12 +134,12 @@ function SlideContent({ slide }) {
   if (template === 'split') {
     return (
       <div className="grid md:grid-cols-2 gap-8 items-center max-w-5xl text-white w-full">
-        <div className="hidden md:block rounded-2xl overflow-hidden shadow-2xl aspect-[4/3]">
+        <div className="hidden md:block rounded-2xl overflow-hidden shadow-2xl aspect-4/3">
           <SlideMedia slide={slide} eager={false} />
         </div>
         <div>
           {slide.promo_badge && <span className="inline-block bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full mb-3">{slide.promo_badge}</span>}
-          <h1 className="text-4xl md:text-5xl font-bold mb-4 leading-tight">{slide.title}</h1>
+          <h1 className="text-4xl md:text-5xl/none font-bold mb-4 leading-tight">{slide.title}</h1>
           {slide.subtitle && <p className="text-lg text-white/85 mb-4">{slide.subtitle}</p>}
           {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
           {ctaButton}
@@ -139,7 +163,7 @@ function SlideContent({ slide }) {
   return (
     <div className="max-w-2xl text-white">
       {slide.promo_badge && <span className="inline-block bg-amber-400/90 text-amber-900 text-xs font-bold px-3 py-1 rounded-full mb-3">{slide.promo_badge}</span>}
-      <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-4 md:mb-6 text-balance leading-tight">{slide.title}</h1>
+      <h1 className="text-4xl sm:text-5xl/none md:text-6xl/none lg:text-7xl/none font-bold mb-4 md:mb-6 text-balance leading-tight">{slide.title}</h1>
       {slide.subtitle && <p className="text-lg md:text-xl text-white/85 mb-4 max-w-xl">{slide.subtitle}</p>}
       {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-4" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
       {priceLabel && <p className="text-2xl font-bold text-[#22d3ee] mb-2">{priceLabel}</p>}
@@ -149,12 +173,37 @@ function SlideContent({ slide }) {
 }
 
 const HeroSlider = () => {
-  const [slides, setSlides] = useState(FALLBACK_SLIDES);
+  // Começa com os da última visita (lib/diapositivosGuardados.js), para a imagem do topo — o LCP — se pedir logo;
+  // sem eles, com os de reserva, como antes.
+  const [slides, setSlides] = useState(() => lerDiapositivos() || FALLBACK_SLIDES);
   const [current, setCurrent] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [paused, setPaused] = useState(false);
+  // Duas razões para parar, separadas: o rato ou o foco por cima (volta sozinho ao sair) e o
+  // botão Parar (só volta quando a pessoa o pede). Juntas, sair com o rato desfazia o Parar.
+  // WCAG 2.2.2: conteúdo que passa sozinho mais de 5 s tem de se poder parar — no telemóvel
+  // não há rato por cima, e o botão era a única forma. Com "menos movimento" pedido no
+  // sistema, começa parado.
+  const [reduceMotion] = useState(() => prefersReducedMotion());
+  const [hoverPaused, setHoverPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(reduceMotion);
+  const paused = hoverPaused || userPaused;
+  // Retomar é uma ordem: anda logo, mesmo com o dedo (ou o foco) ainda no botão — sem isto, no
+  // telemóvel o "Retomar" parecia não fazer nada até se tocar noutro sítio.
+  const toggleAutoplay = () => {
+    if (userPaused) {
+      setUserPaused(false);
+      setHoverPaused(false);
+    } else {
+      setUserPaused(true);
+    }
+  };
   const [progressKey, setProgressKey] = useState(0);
   const timerRef = useRef(null);
+  // `true` depois de o carrossel avançar pela primeira vez: até lá, nada de animações de troca.
+  const [advanced, setAdvanced] = useState(false);
+  useEffect(() => {
+    if (current !== 0) setAdvanced(true);
+  }, [current]);
 
   useEffect(() => {
     getHeroSlides('home')
@@ -163,6 +212,11 @@ const HeroSlider = () => {
           const sorted = sortSlides(data);
           setSlides(sorted);
           setCurrent(0);
+          guardarDiapositivos(sorted);
+        } else {
+          // já não há diapositivos no ar (ou não se conseguiu ler): os de reserva, e a cópia deixa de valer
+          setSlides((actuais) => (actuais === FALLBACK_SLIDES ? actuais : FALLBACK_SLIDES));
+          esquecerDiapositivos();
         }
       })
       .catch(() => {})
@@ -181,6 +235,7 @@ const HeroSlider = () => {
 
   const next = useCallback(() => goTo(current + 1), [current, goTo]);
   const prev = useCallback(() => goTo(current - 1), [current, goTo]);
+  const swipe = useSwipe({ onNext: next, onPrev: prev });
 
   useEffect(() => {
     if (slides.length <= 1 || paused) return undefined;
@@ -195,32 +250,39 @@ const HeroSlider = () => {
 
   return (
     <section
-      className="relative h-[85vh] min-h-[520px] max-h-[900px] overflow-hidden bg-foreground"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      className="hero-height heroi-subida relative min-h-[520px] max-h-[900px] overflow-hidden bg-foreground"
+      aria-label="Destaques"
+      aria-roledescription="carrossel"
+      {...(slides.length > 1 ? swipe : {})}
+      onMouseEnter={() => setHoverPaused(true)}
+      onMouseLeave={() => setHoverPaused(false)}
+      onFocus={() => setHoverPaused(true)}
+      onBlur={() => setHoverPaused(false)}
     >
-      <AnimatePresence mode="wait">
-        <motion.div key={`bg-${slide.id}-${current}`} className="absolute inset-0" {...transition.bg}>
+      {/* Sem animação no primeiro desenho nem quando os slides da base de dados substituem os de
+          recurso (a chave só muda quando o carrossel avança): antes, o primeiro slide aparecia
+          com um fade de 0,9 s e, quando a base de dados respondia, saía e entrava outro com mais
+          um — e a imagem do herói é o maior elemento da página inicial. */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={advanced ? `bg-${slide.id}-${current}` : 'bg-inicial'} className="absolute inset-0" {...transition.bg}>
           {!isSplit && (
             <>
-              <SlideMedia slide={slide} eager={current === 0} />
+              <SlideMedia slide={slide} eager={current === 0} still={reduceMotion} />
               {/* O véu é mais carregado no telemóvel: aí o texto atravessa o ecrã todo e a ponta
                   direita do subtítulo e do botão cai sobre a zona clara da imagem — em cima das
                   capas, que são o que há de mais claro. No computador o texto ocupa o terço
                   esquerdo e o gradiente original chega, por isso fica como estava. */}
-              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/70 to-black/50 md:from-black/75 md:via-black/45 md:to-black/20" />
+              <div className="absolute inset-0 bg-linear-to-r from-black/85 via-black/70 to-black/50 md:from-black/75 md:via-black/45 md:to-black/20" />
             </>
           )}
-          {isSplit && <div className="absolute inset-0 bg-gradient-to-br from-[var(--brand-dark)] to-[var(--brand-primary)]" />}
+          {isSplit && <div className="absolute inset-0 bg-linear-to-br from-(--brand-dark) to-(--brand-primary)" />}
         </motion.div>
       </AnimatePresence>
 
       <div className="relative z-10 h-full flex items-center">
         <div className="container-custom w-full">
           <AnimatePresence mode="wait">
-            <motion.div key={`text-${slide.id}-${current}`} {...transition.text}>
+            <motion.div key={advanced ? `text-${slide.id}-${current}` : 'text-inicial'} {...transition.text}>
               <SlideContent slide={slide} />
             </motion.div>
           </AnimatePresence>
@@ -234,25 +296,40 @@ const HeroSlider = () => {
               56px da margem, e o `container-custom` só se afasta da borda acima dos 1280px
               que tem de largura máxima, por isso em tudo abaixo de ~1392px (um portátil de
               1366 incluído) a seta assentava em cima do título. Em baixo não há largura em
-              que colida. */}
-          <button type="button" onClick={prev} className="absolute left-4 bottom-5 z-20 p-2 rounded-full bg-black/30 hover:bg-black/50 text-white transition-colors backdrop-blur-sm" aria-label="Slide anterior">
+              que colida. Só o botão do assistente, preso ao fundo do ecrã, as tapava no
+              telemóvel: a fila sobe o necessário para passar por cima dele (.heroi-subida,
+              index.css), e num ecrã alto fica onde estava. */}
+          <button type="button" onClick={prev} className="absolute left-4 heroi-seta z-20 p-2 rounded-full bg-black/30 hover:bg-black/50 text-white transition-colors backdrop-blur-xs" aria-label="Destaque anterior">
             <ChevronLeft className="h-6 w-6" />
           </button>
-          <button type="button" onClick={next} className="absolute right-4 bottom-5 z-20 p-2 rounded-full bg-black/30 hover:bg-black/50 text-white transition-colors backdrop-blur-sm" aria-label="Próximo slide">
+          <button type="button" onClick={next} className="absolute right-4 heroi-seta z-20 p-2 rounded-full bg-black/30 hover:bg-black/50 text-white transition-colors backdrop-blur-xs" aria-label="Destaque seguinte">
             <ChevronRight className="h-6 w-6" />
           </button>
           {/* O ponto mede 8px: em vez de o engordar, o botão à volta dele passa a medir 24,
               o mínimo que a WCAG 2.5.8 pede em AA. O intervalo sai do contentor porque o
               preenchimento de cada botão já afasta os pontos — somados, davam alvos
               encostados a nada e uma fila larga de mais. */}
-          <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex">
+          <div className="absolute heroi-pontos left-1/2 -translate-x-1/2 z-20 flex">
+            {/* Parar e retomar a passagem automática, ao lado dos pontos e da mesma altura. 36px
+                de largura no telemóvel (acima dos 24 da WCAG 2.5.8): com seis slides num ecrã
+                de 320px, a fila continua a caber entre as duas setas. */}
+            <button
+              type="button"
+              onClick={toggleAutoplay}
+              className="grid h-11 w-9 place-items-center text-white/80 transition-colors hover:text-white sm:h-6 sm:w-8"
+              aria-label={userPaused ? 'Retomar a passagem dos destaques' : 'Parar a passagem dos destaques'}
+            >
+              {userPaused
+                ? <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                : <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />}
+            </button>
             {slides.map((s, i) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => goTo(i)}
-                className="group grid h-6 place-items-center px-2"
-                aria-label={`Ir para slide ${i + 1}${s.is_primary ? ' (principal)' : ''}`}
+                className="group grid h-11 place-items-center px-2 sm:h-6"
+                aria-label={`Ir para o destaque ${i + 1}${s.is_primary ? ' (principal)' : ''}`}
               >
                 <span className={`block h-2 rounded-full transition-all duration-base ${i === current ? 'w-8 bg-white' : 'w-2 bg-white/40 group-hover:bg-white/60'}`} />
               </button>
@@ -262,7 +339,7 @@ const HeroSlider = () => {
             {!paused && (
               <motion.div
                 key={`progress-${current}-${progressKey}`}
-                className="h-full bg-[var(--brand-primary)]"
+                className="h-full bg-(--brand-primary)"
                 initial={{ width: '0%' }}
                 animate={{ width: '100%' }}
                 transition={{ duration: duration / 1000, ease: 'linear' }}

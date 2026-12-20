@@ -1,21 +1,42 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from './useAuth';
-import { supabase, mediaUrl } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabaseClient';
+import { avatarSrc } from '@/lib/avatar';
 import { useToast } from '@/hooks/use-toast';
+import { hasPurchasedBook } from '@/lib/purchase';
 
 function toReview(row) {
   return {
     id: row.id,
     userId: row.user_id,
     userName: row.user_name || 'Leitor',
-    userAvatar: row.user_avatar ? mediaUrl('users', row.user_id, row.user_avatar) : null,
+    userAvatar: avatarSrc(row.user_id, row.user_avatar) || null,
     bookId: row.book_id,
     rating: row.rating,
     comment: row.comment,
     isVerified: row.is_verified,
     createdAt: row.created,
+    hidden: Boolean(row.hidden),
   };
 }
+
+/**
+ * A base de dados devolve as ocultas pela equipa do catálogo a quem as escreveu e à própria
+ * equipa. No site não aparecem nem contam para a média (docs/COLPORTAGEM.md); o autor continua
+ * a ver a sua em «A sua avaliação», com o aviso.
+ */
+export function splitReviews(all, userId) {
+  const list = all || [];
+  return {
+    reviews: list.filter((r) => !r.hidden),
+    userReview: (userId && list.find((r) => r.userId === userId)) || null,
+  };
+}
+
+const REVIEW_COLUMNS = 'id, user_id, user_name, user_avatar, book_id, rating, comment, is_verified, created';
 
 export function mergeReviewHelpfulness(reviews, voteRows) {
   const votesByReview = new Map((voteRows || []).map((row) => [row.review_id, row]));
@@ -35,7 +56,7 @@ export function mergeReviewHelpfulness(reviews, voteRows) {
  */
 export const useReviews = (bookId) => {
   const { user, isAuthed, fetchUserOrders } = useAuth();
-  const [reviews, setReviews] = useState([]);
+  const [allReviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [votingReviewId, setVotingReviewId] = useState(null);
@@ -49,11 +70,14 @@ export const useReviews = (bookId) => {
       setReviews([]);
       return;
     }
-    const { data, error } = await supabase
+    const read = (columns) => supabase
       .from('book_reviews')
-      .select('id, user_id, user_name, user_avatar, book_id, rating, comment, is_verified, created')
+      .select(columns)
       .eq('book_id', bookId)
       .order('created', { ascending: false });
+    let { data, error } = await read(`${REVIEW_COLUMNS}, hidden`);
+    // Antes da migração 20261114200000 a coluna «hidden» não existe: lê sem ela.
+    if (error?.code === '42703') ({ data, error } = await read(REVIEW_COLUMNS));
     if (error) throw error;
     const mappedReviews = (data || []).map(toReview);
     const { data: voteRows, error: voteError } = await supabase
@@ -89,18 +113,20 @@ export const useReviews = (bookId) => {
     loadOrders();
   }, [user?.email, isAuthed, fetchUserOrders]);
 
-  // 3. Check if user has purchased this book (by comparing title or bookId)
-  const hasPurchased = useMemo(() => {
-    if (!isAuthed || userOrders.length === 0 || !bookId) return false;
-    return userOrders.some(order => {
-      const items = order.items || [];
-      return items.some(item => {
-        return item.book_id === bookId || item.product_id === bookId;
-      });
-    });
-  }, [userOrders, bookId, isAuthed]);
+  // 3. O utilizador comprou este livro? Só contam encomendas pagas, entregues ou confirmadas, e
+  // nunca as canceladas: a mesma regra da "compra verificada" na base de dados (lib/purchase.js).
+  const hasPurchased = useMemo(
+    () => isAuthed && hasPurchasedBook(userOrders, bookId),
+    [userOrders, bookId, isAuthed],
+  );
 
-  // 4. Calculate stats (Average Rating, etc)
+  // 4. As visíveis (lista e média) e a do próprio, mesmo oculta.
+  const { reviews, userReview } = useMemo(
+    () => splitReviews(allReviews, isAuthed ? user?.id : null),
+    [allReviews, isAuthed, user?.id],
+  );
+
+  // 5. Calculate stats (Average Rating, etc)
   const stats = useMemo(() => {
     if (reviews.length === 0) return { average: 0, total: 0, counts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
     const sum = reviews.reduce((acc, r) => acc + (r.rating || 0), 0);
@@ -221,12 +247,6 @@ export const useReviews = (bookId) => {
     setReviews((prev) => prev.filter((r) => r.userId !== user.id));
     return true;
   };
-
-  // Check if current user has already reviewed
-  const userReview = useMemo(() => {
-    if (!isAuthed || !user?.id) return null;
-    return reviews.find(r => r.userId === user.id) || null;
-  }, [reviews, user?.id, isAuthed]);
 
   return {
     reviews,
