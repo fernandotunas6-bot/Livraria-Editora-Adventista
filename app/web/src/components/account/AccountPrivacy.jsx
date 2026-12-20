@@ -103,7 +103,7 @@ export default function AccountPrivacy({ user, isStaff, onDeleted }) {
         <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" /> Os seus dados
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        O que a loja guarda sobre si, e porquê, está na <Link to="/privacidade" className="text-primary hover:underline">política de privacidade</Link>.
+        O que a loja guarda sobre si, e porquê, está na <Link to="/privacidade" className="text-primary underline underline-offset-2 hover:no-underline">política de privacidade</Link>.
       </p>
 
       <div className="mt-5 space-y-5">

@@ -67,12 +67,12 @@ export function useReportViewBadges(state, badges) {
   }, [report, sectionId, key]);
 }
 
-function ViewBadge({ badge, active }) {
+function ViewBadge({ badge }) {
   // Zero não pede acção nem é um total que valha a pena: sem número (como na barra lateral).
   if (!badge || !(Number(badge.count) > 0)) return null;
   if (badge.tone === 'count') {
     return (
-      <span className={cn('tabular-nums', active ? 'text-muted-foreground' : 'text-muted-foreground/80')}>
+      <span className="tabular-nums text-muted-foreground">
         {' '}({badge.count})
       </span>
     );
@@ -132,7 +132,7 @@ export function AdminViewNav({ state, badges = {}, variant = 'tabs', className }
       >
         {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
         <span>{v.label}</span>
-        <ViewBadge badge={badgeOf(v)} active={isActive} />
+        <ViewBadge badge={badgeOf(v)} />
       </button>
     );
   };

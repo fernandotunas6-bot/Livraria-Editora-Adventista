@@ -1043,7 +1043,7 @@ function ProductDetailPage() {
                     <div className="text-center py-12 border border-dashed rounded-2xl bg-muted/5">
                       <MessageCircle className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
                       <p className="text-muted-foreground text-sm">Este livro ainda não tem avaliações escritas.</p>
-                      <p className="text-xs text-muted-foreground/80 mt-1">Seja o primeiro a partilhar a sua opinião!</p>
+                      <p className="text-xs text-muted-foreground mt-1">Seja o primeiro a partilhar a sua opinião!</p>
                     </div>
                   ) : (
                     <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 scrollbar-thin">

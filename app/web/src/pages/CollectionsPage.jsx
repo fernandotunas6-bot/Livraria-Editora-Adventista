@@ -230,7 +230,7 @@ export default function CollectionsPage() {
                         }`}
                       >
                         <span>{cat.label}</span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${selectedCategory === cat.id ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${selectedCategory === cat.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                           {cat.count}
                         </span>
                       </button>
@@ -284,7 +284,7 @@ export default function CollectionsPage() {
                             }`}
                           >
                             <span>{cat.label}</span>
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${selectedCategory === cat.id ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                            <span className={`text-xs px-2 py-0.5 rounded-full ${selectedCategory === cat.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
                               {cat.count}
                             </span>
                           </button>

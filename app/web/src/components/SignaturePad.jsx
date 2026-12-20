@@ -152,7 +152,7 @@ const SignaturePad = forwardRef(function SignaturePad(
           <CheckCircle2 className="absolute top-2 right-2 h-5 w-5 text-green-600 pointer-events-none" />
         )}
         {!hasStroke && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 pointer-events-none text-muted-foreground/60">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 pointer-events-none text-muted-foreground">
             <PenLine className="h-7 w-7 opacity-50" strokeWidth={1} aria-hidden="true" />
             {placeholder && <span className="text-sm font-medium">{placeholder}</span>}
           </div>

@@ -52,6 +52,7 @@ dependem da internet.
 | Rastreio com o email de outra pessoa | Não abre |
 | Fotografias da loja | Abrem em grande, com legenda, e as setas andam na galeria |
 | Fotografias no rodapé | Só descem quando se chega ao rodapé, e na variante de 480 px |
+| Acessibilidade (`acessibilidade.spec.js`) | As páginas públicas, e uma loja aberta com as fotografias, passam o axe (WCAG 2.2, A e AA): contraste, ligações que não dependem só da cor, e o `<main>` para onde leva o «Saltar para o conteúdo» |
 | Painel de Vendas de uma loja (`painel-vendas.spec.js`) | Compilado como em produção, desenha os três gráficos, o quadro geral e os meses, com e sem «reduzir movimento», sem erros |
 
 O Painel de Vendas corre no `/admin`, atrás de sessão e permissões. O teste não passa pelo login:

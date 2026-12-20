@@ -44,7 +44,9 @@ export default function AuthShell({ title, description, children }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-center p-6 sm:p-10 bg-linear-to-b from-muted/30 to-background">
+      {/* O `<main>` é para onde o «Saltar para o conteúdo» leva (SkipToContent): sem ele, nas páginas de entrada o
+          atalho não fazia nada, e um leitor de ecrã não tinha a região principal para onde saltar. */}
+      <main className="flex items-center justify-center p-6 sm:p-10 bg-linear-to-b from-muted/30 to-background">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
           <div className="mb-6 lg:hidden flex justify-center"><BrandLogo /></div>
 
@@ -61,7 +63,7 @@ export default function AuthShell({ title, description, children }) {
             <Link to="/shop" className="block py-2 hover:text-primary">Ir à loja</Link>
           </div>
         </motion.div>
-      </div>
+      </main>
     </div>
   );
 }

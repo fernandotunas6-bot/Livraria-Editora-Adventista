@@ -77,7 +77,7 @@ export default function StoreGallery({ photos, storeName, className = '' }) {
     <div className={className}>
       <p className="rotulo mb-3 flex items-center gap-1.5 text-muted-foreground">
         <Camera className="h-3.5 w-3.5" aria-hidden /> Fotografias da loja
-        <span className="ml-auto font-semibold normal-case tracking-normal text-muted-foreground/80">
+        <span className="ml-auto font-semibold normal-case tracking-normal text-muted-foreground">
           {total === 1 ? '1 fotografia' : `${total} fotografias`}
         </span>
       </p>

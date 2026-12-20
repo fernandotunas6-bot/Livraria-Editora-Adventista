@@ -66,7 +66,7 @@ export default function DownloadItem({ item, product = null, compact = false }) 
         )}
         {!compact && item.book_id && item.book_title && (
           <p className="mt-1 text-xs text-muted-foreground">
-            Do produto <Link to={`/product/${item.book_id}`} className="text-primary hover:underline">{item.book_title}</Link>
+            Do produto <Link to={`/product/${item.book_id}`} className="text-primary underline underline-offset-2 hover:no-underline">{item.book_title}</Link>
           </p>
         )}
         <div className="mt-2">

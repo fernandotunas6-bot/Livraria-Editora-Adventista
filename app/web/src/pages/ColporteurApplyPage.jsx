@@ -245,7 +245,7 @@ export default function ColporteurApplyPage() {
 
               <label className="flex items-start gap-3 text-sm">
                 <Checkbox checked={form.consent} onCheckedChange={(v) => set({ consent: v === true })} className="mt-0.5" />
-                <span>Aceito que a Livraria Adventista use estes dados para tratar a candidatura e me contactar, e que os partilhe com o pastor do meu distrito (<Link to="/privacidade#colportagem" className="text-primary underline-offset-4 hover:underline">política de privacidade</Link>).</span>
+                <span>Aceito que a Livraria Adventista use estes dados para tratar a candidatura e me contactar, e que os partilhe com o pastor do meu distrito (<Link to="/privacidade#colportagem" className="text-primary underline underline-offset-2 hover:no-underline">política de privacidade</Link>).</span>
               </label>
 
               <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="candidatura" />
@@ -258,7 +258,7 @@ export default function ColporteurApplyPage() {
               <Button type="submit" size="lg" disabled={sending} className="w-full sm:w-auto">
                 {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{aConfirmar ? 'A confirmar…' : 'Enviar candidatura'}
               </Button>
-              <p className="text-sm text-muted-foreground">Já é colportor? <Link to="/colportor" className="text-primary hover:underline">Entre na sua área</Link>.</p>
+              <p className="text-sm text-muted-foreground">Já é colportor? <Link to="/colportor" className="text-primary underline underline-offset-2 hover:no-underline">Entre na sua área</Link>.</p>
             </form>
           )}
         </section>

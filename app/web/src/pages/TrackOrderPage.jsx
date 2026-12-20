@@ -400,7 +400,7 @@ export default function TrackOrderPage() {
                 <CancelOrderDialog orderNumber={cancelling} order={order} user={isAuthed ? user : null} onClose={() => setCancelling('')} onCancelled={refresh} />
 
                 <p className="text-center text-sm text-muted-foreground">
-                  Dúvidas? <Link to="/contact" className="text-primary hover:underline">Contacte-nos</Link>
+                  Dúvidas? <Link to="/contact" className="text-primary underline underline-offset-2 hover:no-underline">Contacte-nos</Link>
                   {settings.contact_phone && ` · ${displayAngolaPhone(settings.contact_phone)}`}
                 </p>
               </motion.div>

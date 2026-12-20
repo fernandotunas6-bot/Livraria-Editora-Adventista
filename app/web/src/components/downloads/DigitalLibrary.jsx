@@ -163,7 +163,7 @@ export default function DigitalLibrary({ userId }) {
       )}
       <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        Os materiais gratuitos estão em <Link to="/materiais" className="text-primary hover:underline">Materiais</Link>.
+        Os materiais gratuitos estão em <Link to="/materiais" className="text-primary underline underline-offset-2 hover:no-underline">Materiais</Link>.
       </p>
     </div>
   );

@@ -66,7 +66,7 @@ function NotificationRow({ n, onOpen }) {
           <time dateTime={n.created_at} className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{relativeTime(n.created_at)}</time>
         </span>
         {n.body && <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-muted-foreground">{n.body}</span>}
-        <span className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/90">
+        <span className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
           {!n.read_at && <span className="h-1.5 w-1.5 rounded-full bg-editorial-petroleo" aria-hidden="true" />}
           {kind.label}{!n.read_at && <span className="sr-only">, por ler</span>}
         </span>

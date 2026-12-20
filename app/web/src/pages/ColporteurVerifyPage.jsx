@@ -116,7 +116,7 @@ export default function ColporteurVerifyPage() {
             </div>
           )}
           <p className="text-sm text-muted-foreground">
-            Tem dúvidas sobre um colportor? <Link to="/contact" className="text-primary hover:underline">Fale connosco</Link>. Quer ser colportor? <Link to="/colportor/candidatura" className="text-primary hover:underline">Candidate-se</Link>.
+            Tem dúvidas sobre um colportor? <Link to="/contact" className="text-primary underline underline-offset-2 hover:no-underline">Fale connosco</Link>. Quer ser colportor? <Link to="/colportor/candidatura" className="text-primary underline underline-offset-2 hover:no-underline">Candidate-se</Link>.
           </p>
         </section>
       </main>
