@@ -1775,7 +1775,7 @@ route("GET", "/integrations", publica("só o estado das integrações; a configu
   return publicJson({ integrations: out });
 });
 
-route("GET", "/admin/media-config", equipa("Acesso negado."), async ({ auth }) => {
+route("GET", "/admin/media-config", equipa("Acesso negado."), async () => {
   const drive = await getIntegration("google_drive", true);
   if (!drive?.enabled) return json({ google_drive: { enabled: false, config: {} } });
   const config = drive.config || {};
@@ -1801,7 +1801,7 @@ route("GET", "/admin/media-config", equipa("Acesso negado."), async ({ auth }) =
  */
 const DRIVE_FOLDER_ID = /^[A-Za-z0-9_-]{3,200}$/;
 
-route("GET", "/admin/drive-images", equipa("Acesso negado."), async ({ auth, url }) => {
+route("GET", "/admin/drive-images", equipa("Acesso negado."), async ({ url }) => {
   const drive = await getIntegration("google_drive", true);
   if (!drive?.enabled) return json({ files: [] });
   const config = drive.config || {};
@@ -2387,7 +2387,7 @@ route("POST", "/webhooks/pagamentos", segredo("assinatura do gateway (PAYMENT_WE
 });
 
 /** O que o painel mostra do gateway: se está ligado, o endereço a dar ao fornecedor. */
-route("GET", "/admin/payments/gateway", permissaoCom("Sem permissão.", "manage_payments", "confirm_payments"), async ({ auth }) => {
+route("GET", "/admin/payments/gateway", permissaoCom("Sem permissão.", "manage_payments", "confirm_payments"), async () => {
   return json({
     configured: !!(Deno.env.get("PAYMENT_WEBHOOK_SECRET") || ""),
     provider: gatewayProvider(),
@@ -2400,7 +2400,7 @@ route("GET", "/admin/payments/gateway", permissaoCom("Sem permissão.", "manage_
  * Mudava o estado do pagamento com um clique, sem valor nem data. O estado passou a resultar dos
  * pagamentos registados: um separador antigo do painel recebe esta mensagem em vez de gravar.
  */
-route("POST", "/admin/orders/payment-status", permissao("confirm_payments"), async ({ auth }) => {
+route("POST", "/admin/orders/payment-status", permissao("confirm_payments"), async () => {
   throw new HttpError(410, "O painel foi actualizado: recarregue a página para registar o pagamento com o valor recebido.");
 });
 
@@ -2945,7 +2945,7 @@ route("POST", "/whatsapp/receipt", publica("só com o número e o email da encom
   });
 });
 
-route("POST", "/admin/whatsapp/test", permissao("manage_settings"), async ({ auth, body }) => {
+route("POST", "/admin/whatsapp/test", permissao("manage_settings"), async ({ body }) => {
   const phone = String(body.phone || "").trim();
   if (!phone) throw bad("Indique um número de teste.");
   const config = await getWhatsAppConfig(true);
@@ -2957,7 +2957,7 @@ route("POST", "/admin/whatsapp/test", permissao("manage_settings"), async ({ aut
 });
 
 /** O estado da PRO2SMS para o painel: se há chave, se está ligada e o saldo. */
-route("GET", "/admin/sms/estado", permissao("manage_settings"), async ({ auth }) => {
+route("GET", "/admin/sms/estado", permissao("manage_settings"), async () => {
   const rec = await getIntegration("pro2sms", true);
   if (!pro2smsKey()) return json({ configured: false, enabled: !!rec?.enabled });
   const res = await pro2smsRequest(pro2smsKey(), "/balance");
@@ -2973,7 +2973,7 @@ route("GET", "/admin/sms/estado", permissao("manage_settings"), async ({ auth })
   });
 });
 
-route("POST", "/admin/sms/teste", permissao("manage_settings"), async ({ auth, body, ip }) => {
+route("POST", "/admin/sms/teste", permissao("manage_settings"), async ({ body, ip }) => {
   if (!await checkRateLimit("sms-teste", ip, 5)) throw tooMany("Demasiados testes seguidos. Aguarde um minuto.");
   const config = await getSmsConfig(true);
   if (!config) throw bad("A PRO2SMS não está ligada, ou falta o segredo PRO2SMS_API_KEY.");
@@ -3115,11 +3115,11 @@ route("GET", "/unsubscribe", publica("redirecciona para a página do site, sem m
 });
 
 /** Categorias opcionais de email, para o painel ligar e desligar. */
-route("GET", "/admin/email/categories", permissao("manage_settings"), async ({ auth }) => {
+route("GET", "/admin/email/categories", permissao("manage_settings"), async () => {
   return json({ categories: categoryStates(await getSettings(true)) });
 });
 
-route("POST", "/admin/email/categories", permissao("manage_settings"), async ({ auth, body }) => {
+route("POST", "/admin/email/categories", permissao("manage_settings"), async ({ body }) => {
   const settings = await getSettings(true);
   if (!settings) throw bad("Configurações do site em falta.");
   // Só as chaves conhecidas entram: um valor qualquer vindo do pedido não pode ficar
@@ -4302,7 +4302,7 @@ route("POST", "/cron/email-queue", segredo("x-queue-token do agendador (EMAIL_QU
 });
 
 /** Estado da fila de recuperação, para o painel. */
-route("GET", "/admin/email/queue", permissao("manage_settings"), async ({ auth }) => {
+route("GET", "/admin/email/queue", permissao("manage_settings"), async () => {
   const { data } = await db.from("email_queue")
     .select("id, recipient, subject, context, status, attempts, max_attempts, next_attempt_at, last_error, created")
     .order("created", { ascending: false })
@@ -4329,13 +4329,13 @@ route("GET", "/admin/email/queue", permissao("manage_settings"), async ({ auth }
  * tem de a chamar. Serve o botão do painel e também um agendador externo (pg_cron com
  * pg_net, ou uma tarefa agendada) quando houver um.
  */
-route("POST", "/admin/email/queue/run", permissao("manage_settings"), async ({ auth, body }) => {
+route("POST", "/admin/email/queue/run", permissao("manage_settings"), async ({ body }) => {
   const limit = Math.min(Math.max(Number(body.limit) || 10, 1), 50);
   return json(await processEmailQueue(limit));
 });
 
 /** Devolve uma mensagem desistida à fila, para nova tentativa à mão. */
-route("POST", "/admin/email/queue/retry", permissao("manage_settings"), async ({ auth, body }) => {
+route("POST", "/admin/email/queue/retry", permissao("manage_settings"), async ({ body }) => {
   const id = String(body.id || "").trim();
   if (!id) throw bad("id obrigatório.");
   const { data: job } = await db.from("email_queue").select("id, status").eq("id", id).maybeSingle();
@@ -4350,7 +4350,7 @@ route("POST", "/admin/email/queue/retry", permissao("manage_settings"), async ({
   return json({ message: "Mensagem devolvida à fila." });
 });
 
-route("GET", "/admin/email/templates", permissao("manage_settings"), async ({ auth }) => {
+route("GET", "/admin/email/templates", permissao("manage_settings"), async () => {
   const settings = await getSettings(true);
   const brand = emailBrand(settings);
   const overrides = await cached("email_text_overrides", SHORT_TTL_MS, loadTextOverrides, true);
@@ -4385,7 +4385,7 @@ route("GET", "/admin/email/templates", permissao("manage_settings"), async ({ au
 const previewContext = (key: string, group: string) =>
   group === "Conta" ? (key === "welcome" ? "welcome" : "account") : "order";
 
-route("GET", "/admin/email/preview", permissao("manage_settings"), async ({ auth, url }) => {
+route("GET", "/admin/email/preview", permissao("manage_settings"), async ({ url }) => {
   const key = String(url.searchParams.get("template") || "");
   const template = PREVIEW_TEMPLATES[key];
   if (!template) throw bad("Modelo desconhecido.");
@@ -4413,7 +4413,7 @@ function editableTemplate(key: unknown) {
  * O texto de origem vem com os dados de exemplo já preenchidos — é o que mostra ao gestor
  * onde vão os marcadores. Para começar a editar, o painel usa o texto em vigor.
  */
-route("GET", "/admin/email/template", permissao("manage_settings"), async ({ auth, url }) => {
+route("GET", "/admin/email/template", permissao("manage_settings"), async ({ url }) => {
   const { key, template } = editableTemplate(url.searchParams.get("key"));
   const brand = emailBrand(await getSettings(true));
   const { data, error } = await db.from("email_template_versions")
@@ -4436,7 +4436,7 @@ route("GET", "/admin/email/template", permissao("manage_settings"), async ({ aut
 });
 
 /** Pré-visualiza um texto ainda por gravar, com os mesmos dados de exemplo. */
-route("POST", "/admin/email/template/preview", permissao("manage_settings"), async ({ auth, body }) => {
+route("POST", "/admin/email/template/preview", permissao("manage_settings"), async ({ body }) => {
   const { key, template } = editableTemplate(body.key);
   const brand = emailBrand(await getSettings(true));
   const letter = applyOverride(template.build(brand), cleanOverride(body.content));
@@ -4490,7 +4490,7 @@ route("POST", "/admin/email/template/restore", permissao("manage_settings"), asy
  * e o que se quer aqui é repetir a mensagem que falhou, não enviar outra diferente. Sem chave
  * de idempotência, porque um reenvio é precisamente um envio a mais, pedido à mão.
  */
-route("POST", "/admin/email/resend", permissao("manage_settings"), async ({ auth, body }) => {
+route("POST", "/admin/email/resend", permissao("manage_settings"), async ({ body }) => {
   const id = String(body.logId || "").trim();
   if (!id) throw bad("logId obrigatório.");
   const { data: log } = await db.from("notification_logs").select("*").eq("id", id).maybeSingle();
@@ -4615,7 +4615,7 @@ route("POST", "/admin/releases/notify", permissao("manage_settings"), async ({ a
 });
 
 /** Quantos aparelhos recebem as novidades (o painel mostra antes de pedir o aviso). */
-route("GET", "/admin/releases/devices", permissao("manage_settings"), async ({ auth }) => {
+route("GET", "/admin/releases/devices", permissao("manage_settings"), async () => {
   const [all, updates] = await Promise.all([
     db.from("push_subscriptions").select("id", { count: "exact", head: true }),
     db.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("app_updates", true),
@@ -4985,7 +4985,7 @@ route("POST", "/contacts/import-sources", permissao("manage_users", "manage_mark
   return json({ message: "Importação concluída.", created, updated });
 });
 
-route("GET", "/contacts/stats", permissao("manage_users", "manage_marketing"), async ({ auth }) => {
+route("GET", "/contacts/stats", permissao("manage_users", "manage_marketing"), async () => {
   const settings = await getSettings();
   // O painel precisa de três coisas que não se vêem nas tabelas: se o agendador está mesmo a
   // correr, o que cada canal consegue entregar, e quantos membros de grupos ficaram órfãos.
@@ -5685,7 +5685,7 @@ const DUTIES: Duty[] = ["new_order", "payment", "preparation", "pickup", "delive
  * Quem recebe o quê, com a configuração actual das equipas: por função, para as encomendas
  * sem loja e para cada loja, e a quem sobe uma escalada. É a prova de que ninguém fica de fora.
  */
-route("GET", "/admin/ops/routing", permissao("manage_users", "manage_orders"), async ({ auth }) => {
+route("GET", "/admin/ops/routing", permissao("manage_users", "manage_orders"), async () => {
   const { data: stores } = await db.from("physical_stores").select("id, name, active").order("sort_order");
   const { data: people } = await db.from("profiles").select("id, name, email, phone").in("role", ["admin", "manager"]);
   const nameOf = new Map<string, Row>((people || []).map((p: Row) => [String(p.id), p]));
@@ -5710,7 +5710,7 @@ route("GET", "/admin/ops/routing", permissao("manage_users", "manage_orders"), a
 });
 
 /** Aviso de teste a uma equipa: prova que os membros recebem no painel, email, WhatsApp e push. */
-route("POST", "/admin/ops/test", permissao("manage_users"), async ({ auth, body }) => {
+route("POST", "/admin/ops/test", permissao("manage_users"), async ({ body }) => {
   const teamId = String(body.team_id || "").trim();
   const { data: team } = await db.from("staff_teams").select("id, name").eq("id", teamId).maybeSingle();
   if (!team) throw new HttpError(404, "Equipa não encontrada.");
@@ -5730,7 +5730,7 @@ route("POST", "/admin/ops/test", permissao("manage_users"), async ({ auth, body 
 });
 
 /** Painel de acompanhamento: encomendas por passo, alertas e números do dia. */
-route("GET", "/admin/orders/watch", permissao("manage_orders"), async ({ auth }) => {
+route("GET", "/admin/orders/watch", permissao("manage_orders"), async () => {
   const [orders, hours, teams, storeOf, payLater] = await Promise.all([ordersForWatch(), opsHours(), opsTeams(), storeIdResolver(), payLaterCheck()]);
   const alerts = orderAlerts(orders, Date.now(), { ackMinutes: (o) => escalationMinutes(teams, "new_order", storeOf(o)), hours, payLater });
   const { data: since } = await db.from("order_alerts")
@@ -5762,7 +5762,7 @@ route("GET", "/admin/orders/watch", permissao("manage_orders"), async ({ auth })
 });
 
 /** Correr a vigilância já (botão no painel), sem esperar pela hora. Com `summary`, envia o resumo. */
-route("POST", "/admin/orders/watch/run", permissao("manage_orders"), async ({ auth, body }) => {
+route("POST", "/admin/orders/watch/run", permissao("manage_orders"), async ({ body }) => {
   return json(await runOrderWatch(body?.summary === true));
 });
 
@@ -5835,7 +5835,7 @@ route("POST", "/newsletter/confirm", publica("só com o token do email de confir
 
 // Resumo do catálogo para a equipa. Era público e dizia a qualquer pessoa o stock e as vendas
 // de cada livro; nada no site o usa sem sessão.
-route("GET", "/catalog/summary", permissao("manage_catalog"), async ({ auth }) => {
+route("GET", "/catalog/summary", permissao("manage_catalog"), async () => {
   const { data: books } = await db.from("stock_books")
     .select("id, title, book_code, stock, stock_low, genre, featured, cover, cover_image, sales_count").eq("active", true).order("title").limit(500);
   const genres: Record<string, Row> = {};
@@ -6336,7 +6336,7 @@ async function notifyAccount(email: string, name: string, letter: (brand: Brand)
   }
 }
 
-route("GET", "/admin/users", permissao("manage_users"), async ({ auth, url }) => {
+route("GET", "/admin/users", permissao("manage_users"), async ({ url }) => {
   const perPage = Math.min(Math.max(Number(url.searchParams.get("per_page")) || 25, 1), 100);
   const page = Math.max(Number(url.searchParams.get("page")) || 1, 1);
   const scope = ["team", "customers", "all"].includes(url.searchParams.get("scope") || "") ? url.searchParams.get("scope") : "all";
@@ -6373,7 +6373,7 @@ function comAparelhos(data: Row | null, aparelhos: Row): Row {
   return { ...(data || {}), items: items.map((u: Row) => (u?.id && aparelhos[u.id] ? { ...u, aparelhos: aparelhos[u.id] } : u)) };
 }
 
-route("GET", "/admin/users/orders", permissao("manage_users", "manage_orders"), async ({ auth, url }) => {
+route("GET", "/admin/users/orders", permissao("manage_users", "manage_orders"), async ({ url }) => {
   const email = normalizeEmail(url.searchParams.get("email") || "");
   if (!isEmail(email)) throw bad("Email inválido.");
   const { data, error } = await db.from("orders")
@@ -7155,7 +7155,7 @@ async function loadOpsReport(days = 7) {
   });
 }
 
-route("GET", "/admin/support/report", permissao("manage_orders"), async ({ auth, url }) => {
+route("GET", "/admin/support/report", permissao("manage_orders"), async ({ url }) => {
   const days = clampInt(url.searchParams.get("days"), 1, 90, 7);
   return json(await loadOpsReport(days));
 });

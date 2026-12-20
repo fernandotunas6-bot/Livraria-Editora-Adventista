@@ -320,7 +320,7 @@ export function buttonLabelHtml(label: string): string {
   return [...words.map(glue), nowrap(`${esc(last)}&nbsp;&rarr;`)].join(" ");
 }
 
-function buttons(brand: Brand, doc: EmailDoc): string {
+function buttons(doc: EmailDoc): string {
   const primary = doc.cta && safeUrl(doc.cta.url) ? doc.cta : null;
   const secondary = doc.secondaryCta && safeUrl(doc.secondaryCta.url) ? doc.secondaryCta : null;
   if (!primary && !secondary) return "";
@@ -438,7 +438,7 @@ export function emailDocument(brand: Brand, doc: EmailDoc): { html: string; text
       ${detailsBlock(doc)}
       ${itemsBlock(doc)}
       ${stepsBlock(doc)}
-      ${buttons(brand, doc)}
+      ${buttons(doc)}
       ${notesBlock(doc.notes)}
       ${suggestionsBlock(doc)}
       ${footer(brand, doc)}

@@ -903,7 +903,7 @@ export function staffAlertLetter(
  * convidava a cancelar o que não se pode cancelar — e ainda ensinava o cliente a ignorar o
  * link nas mensagens onde ele conta.
  */
-export function noticeLetter(brand: Brand, subject: string, body: string, marketing = false, unsubscribeUrl = ""): Letter {
+export function noticeLetter(_brand: Brand, subject: string, body: string, marketing = false, unsubscribeUrl = ""): Letter {
   return {
     subject,
     doc: {
