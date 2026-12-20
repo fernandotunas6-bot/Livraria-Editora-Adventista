@@ -8,7 +8,37 @@ vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings: 
 vi.mock('@/hooks/useNotifications', () => ({ useNotifications: () => ({ unread: 0 }) }));
 vi.mock('@/lib/pushNotifications', () => ({ sincronizarPushNativo: async () => false }));
 
-const { aoPuxarParaActualizar, caminhoDaNotificacao, podePuxarAqui, seguidorDeLigacoes } = await import('./NativeAppBridge.jsx');
+const { aoPuxarParaActualizar, caminhoDaNotificacao, filaDeAvisos, podePuxarAqui, seguidorDeLigacoes } = await import('./NativeAppBridge.jsx');
+
+describe('filaDeAvisos', () => {
+  it('os avisos chegam ao app pela ordem em que se dão, mesmo com o plugin a demorar', async () => {
+    let soltar;
+    const carregado = new Promise((r) => { soltar = r; });
+    const obter = vi.fn(() => carregado);
+    const ditos = [];
+    const app = { podePuxar: ({ sim }) => { ditos.push(sim); return Promise.resolve(); } };
+    const avisar = filaDeAvisos(obter);
+    avisar((a) => a.podePuxar({ sim: false })); // a porta da app aberta, enquanto o plugin carrega
+    const ultimo = avisar((a) => a.podePuxar({ sim: true })); // a porta fechou
+    soltar(app);
+    await ultimo;
+    expect(ditos).toEqual([false, true]);
+    expect(obter).toHaveBeenCalledTimes(1);
+  });
+
+  it('um aviso que o app não conhece não trava os seguintes; sem plugin, nada se diz', async () => {
+    const ditos = [];
+    const app = { velho: () => Promise.reject(new Error('not implemented')), podePuxar: ({ sim }) => { ditos.push(sim); } };
+    const avisar = filaDeAvisos(() => Promise.resolve(app));
+    avisar((a) => a.velho());
+    await avisar((a) => a.podePuxar({ sim: true }));
+    expect(ditos).toEqual([true]);
+
+    const enviar = vi.fn();
+    await filaDeAvisos(() => Promise.resolve(null))(enviar);
+    expect(enviar).not.toHaveBeenCalled();
+  });
+});
 
 describe('seguidorDeLigacoes', () => {
   it('a ligação que abriu o app chega duas vezes e segue-se uma', () => {

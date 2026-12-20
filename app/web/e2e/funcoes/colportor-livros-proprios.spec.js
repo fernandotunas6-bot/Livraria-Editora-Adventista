@@ -40,7 +40,7 @@ test('Livros próprios: no relatório, − e + e «Enviar relatório» levam a v
   expect(corpo.p_report.sales).toEqual([{ book_id: 'livro-vida-jesus', qty: 4, source: 'proprio' }]);
 });
 
-test('Livros próprios: os relatórios aparecem por mês, com as vendas à parte', async ({ page, servidor }) => {
+test('Livros próprios: os relatórios aparecem por mês, com as vendas à parte, e o mês imprime-se', async ({ page, servidor }) => {
   const hoje = new Date(Date.now() + 3600000);
   const dias = (hoje.getUTCDay() + 6) % 7;
   const segunda = new Date(hoje.getTime() - dias * 86400000).toISOString().slice(0, 10);
@@ -57,6 +57,14 @@ test('Livros próprios: os relatórios aparecem por mês, com as vendas à parte
   const mes = page.locator('[data-relatorios-por-mes] [data-mes]').first();
   await expect(mes.locator('[data-vendas-consignacao]')).toContainText('3 livros');
   await expect(mes.locator('[data-vendas-proprios]')).toContainText('2 livros');
+
+  // «Imprimir o mês» abre o relatório do mês para entregar à missão
+  const [folha] = await Promise.all([page.waitForEvent('popup'), mes.locator('[data-imprimir-mes]').click()]);
+  await expect(folha.locator('h1')).toContainText('Relatório do mês');
+  await expect(folha.locator('body')).toContainText('Ana Domingos · CPT-0007');
+  await expect(folha.locator('body')).toContainText('Vida de Jesus');
+  await folha.close();
+
   await mes.locator(`[data-semana="${segunda}"]`).click();
   await expect(page).toHaveURL(/tab=relatorio/);
 });

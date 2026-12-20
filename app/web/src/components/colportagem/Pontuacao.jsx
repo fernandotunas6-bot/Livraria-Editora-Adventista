@@ -176,6 +176,32 @@ function LinhaDaClassificacao({ l, onEscolher }) {
   );
 }
 
+/** Os três primeiros do período (só com pontos), em pódio: o 2.º, o 1.º ao meio e o 3.º. */
+export function Podio({ lista = [], onEscolher }) {
+  const topo = lista.filter((l) => Number(l.pontos) > 0 && l.posicao <= 3).slice(0, 3);
+  if (topo.length < 3) return null;
+  const ordem = [topo[1], topo[0], topo[2]];
+  const alturas = ['h-14', 'h-20', 'h-10'];
+  const cores = ['bg-slate-300/60 dark:bg-slate-600/60', 'bg-amber-300/70 dark:bg-amber-500/40', 'bg-[#b45309]/25'];
+  return (
+    <ol className="grid grid-cols-3 items-end gap-2 px-3 pt-4" aria-label="Os três primeiros" data-podio>
+      {ordem.map((l, i) => (
+        <li key={l.id} className="text-center">
+          <button type="button" onClick={() => onEscolher?.(l)} className="mx-auto flex w-full flex-col items-center gap-1" data-podio-lugar={l.posicao}>
+            {l.posicao === 1 && <Crown className="h-5 w-5 text-amber-500" aria-hidden="true" />}
+            <span className={cn('flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-muted text-sm font-bold ring-2', l.eu ? 'ring-primary' : 'ring-border')}>
+              {l.foto ? <img src={l.foto} alt="" className="h-full w-full object-cover" loading="lazy" /> : iniciais(l.nome)}
+            </span>
+            <span className="line-clamp-1 text-xs font-semibold">{String(l.nome || '').split(/\s+/)[0]}{l.eu && ' (você)'}</span>
+            <span className="text-[11px] text-muted-foreground tabular-nums">{Number(l.pontos).toLocaleString('pt-AO')} pontos</span>
+            <span className={cn('flex w-full items-start justify-center rounded-t-xl pt-1.5 text-sm font-bold', alturas[i], cores[i])}>{lugar(l.posicao)}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** A classificação de todos (o próprio fica marcado). */
 export function ListaDaClassificacao({ lista = [], onEscolher }) {
   if (!lista.length) return <p className="px-3 py-6 text-center text-sm text-muted-foreground">Ainda não há colportores activos com código.</p>;
@@ -335,6 +361,7 @@ export default function PontuacaoDoColportor() {
           <span className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-500" aria-hidden="true" />Classificação</span>
           <span className="text-xs font-normal text-muted-foreground">{lista.length} colportores</span>
         </h3>
+        <Podio lista={lista} onEscolher={setAberta} />
         <ListaDaClassificacao lista={lista} onEscolher={setAberta} />
       </section>
       <ComoSeGanham dados={dados} />

@@ -2,7 +2,8 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React from 'react';
-import { BookMarked, BookOpen, ChevronDown } from 'lucide-react';
+import { BookMarked, BookOpen, ChevronDown, Printer } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/admin/igreja/registryUi';
 import { kz } from '@/lib/colporteurCommission';
 import { REPORT_STATUSES, weekLabel } from '@/lib/colporteurReports';
@@ -26,9 +27,10 @@ function Vendas({ icone: Icone, rotulo, lado, ...rest }) {
 
 /**
  * Os relatórios do colportor arrumados por mês (o mês em que a semana acaba): os totais do mês, as vendas à
- * consignação e as dos livros próprios à parte, e as semanas. Tocar numa semana abre-a no separador «Relatório».
+ * consignação e as dos livros próprios à parte, e as semanas. Tocar numa semana abre-a no separador «Relatório»;
+ * «Imprimir o mês» (com `onImprimir`) abre o relatório do mês em papel, para entregar à missão.
  */
-export default function RelatoriosPorMes({ reports = [], onAbrir }) {
+export default function RelatoriosPorMes({ reports = [], onAbrir, onImprimir }) {
   const meses = relatoriosPorMes(reports);
   if (!meses.length) return <p className="text-sm text-muted-foreground">Ainda não enviou relatórios.</p>;
   return (
@@ -60,6 +62,11 @@ export default function RelatoriosPorMes({ reports = [], onAbrir }) {
                   {t.estudos > 0 && `${n(t.estudos)} inscrições em estudos bíblicos`}{t.estudos > 0 && t.baptismos > 0 && ' · '}
                   {t.baptismos > 0 && `${n(t.baptismos)} ${t.baptismos === 1 ? 'baptismo' : 'baptismos'}`}
                 </p>
+              )}
+              {onImprimir && (
+                <Button type="button" size="sm" variant="outline" onClick={() => onImprimir(m)} data-imprimir-mes={m.mes}>
+                  <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />Imprimir o mês
+                </Button>
               )}
               <ul className="divide-y divide-border text-sm">
                 {m.relatorios.map((r) => {

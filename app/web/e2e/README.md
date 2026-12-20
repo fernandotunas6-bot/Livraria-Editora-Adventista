@@ -87,7 +87,7 @@ administrador (`ADMIN`).
 | `colportor-entregas` | `/colportor?tab=entregas` | `colporteur_set_accepts_deliveries` |
 | `colportor-conversas` | `/colportor?tab=conversas` | `colportagem_conversa_equipa` e `colportagem_enviar` (com `p_responde_a` ao responder; com a fotografia da galeria carregada no balde e `p_anexo`; as mensagens rápidas); `colportagem_procurar` |
 | `colportor-pontos` | `/colportor?tab=pontos` e o cartão do Início | `colportagem_classificacao` (de novo ao mudar de mês ou para o ano) |
-| `colportor-livros-proprios` | `/colportor?tab=livros`, `?tab=relatorio` e `?tab=historico` | `colporteur_livros_proprios`; no relatório, `colporteur_report_save` com os livros próprios (`source: 'proprio'`) |
+| `colportor-livros-proprios` | `/colportor?tab=livros`, `?tab=relatorio` e `?tab=historico` | `colporteur_livros_proprios`; no relatório, `colporteur_report_save` com os livros próprios (`source: 'proprio'`); no histórico, «Imprimir o mês» abre o relatório do mês |
 | `colportor-levantamentos` | `/colportor?tab=levantamentos` | `colporteur_levantamentos` (de novo ao mudar o período) |
 | `painel-guias` | `/admin?tab=colportagem&vista=guias` | `colporteur_issue_document` |
 | `painel-validar-relatorio` | `/admin?tab=colportagem&vista=relatorios` | `colporteur_report_validate` |

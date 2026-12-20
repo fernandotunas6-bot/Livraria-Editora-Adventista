@@ -91,6 +91,19 @@ describe('PontuacaoDoColportor', () => {
     expect(ficha.querySelector('[data-insignia="vendas"]').textContent).toContain('Prata');
   });
 
+  it('o pódio com os três primeiros (o 1.º ao meio); só aparece com três com pontos', async () => {
+    const TERCEIRO = { id: 'c3', code: 'CPT-0003', nome: 'Carla Neto', pontos: 120, estrelas: 1, posicao: 3, eu: false, insignias: {} };
+    h.resposta = { ...RESPOSTA, lista: [OUTRO, EU, TERCEIRO] };
+    const el = await render(<PontuacaoDoColportor />);
+    const podio = el.querySelector('[data-podio]');
+    expect([...podio.querySelectorAll('[data-podio-lugar]')].map((b) => b.dataset.podioLugar)).toEqual(['2', '1', '3']);
+    expect(podio.textContent).toContain('Ana (você)');
+    act(() => root.unmount());
+    h.resposta = { ...RESPOSTA, lista: [OUTRO, EU, { ...TERCEIRO, pontos: 0 }] };
+    const sem = await render(<PontuacaoDoColportor />);
+    expect(sem.querySelector('[data-podio]')).toBeNull();
+  });
+
   it('muda para o ano e volta ao mês anterior', async () => {
     const el = await render(<PontuacaoDoColportor />);
     expect(h.pedidos).toEqual([['mes', null]]);
