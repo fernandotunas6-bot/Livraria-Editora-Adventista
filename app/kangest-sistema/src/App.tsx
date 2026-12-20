@@ -36,6 +36,7 @@ const Stock = carregavel(() => import("@/pages/Stock"));
 const Caixa = carregavel(() => import("@/pages/Caixa"));
 const Relatorios = carregavel(() => import("@/pages/Relatorios"));
 const ConstrutorRelatorios = carregavel(() => import("@/pages/ConstrutorRelatorios"));
+const RelatorioGeral = carregavel(() => import("@/pages/RelatorioGeral"));
 const QualidadeDados = carregavel(() => import("@/pages/QualidadeDados"));
 const FechoPeriodos = carregavel(() => import("@/pages/FechoPeriodos"));
 const ConciliacaoBancaria = carregavel(() => import("@/pages/ConciliacaoBancaria"));
@@ -279,6 +280,7 @@ function Principal() {
         <Route path="/caixa" element={<Caixa />} />
         <Route path="/relatorios" element={<Relatorios />} />
         <Route path="/relatorios/construtor" element={<ConstrutorRelatorios />} />
+        <Route path="/relatorios/geral" element={<RelatorioGeral />} />
         <Route path="/relatorios/stock" element={<RelatoriosStock />} />
         <Route path="/relatorios/rastreio" element={<Rastreio />} />
         <Route path="/relatorios/fornecedores" element={<MapaFornecedor />} />

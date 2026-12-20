@@ -349,6 +349,42 @@ Partiu do KanGest oficial 1.4.4 ([fernandotunas6-bot/KanGest](https://github.com
   `KANGEST_AGT_*` neste repositório, [CERTIFICACAO-AGT.md](../app/kangest-sistema/docs/CERTIFICACAO-AGT.md)). Sem
   eles, o instalador assina com a chave de desenvolvimento. O oficial 1.4.4 também ainda não os tem.
 
+### O visual e os módulos (desde 20/12)
+
+O ecrã do KanGest foi arrumado por módulos, com pouco ruído: neutros frios, sombras leves e uma cor por módulo.
+
+- **Menu:** barra lateral clara com os módulos em acordeão, cada um com o seu ícone de cor
+  ([lib/menu.ts](../app/kangest-sistema/src/lib/menu.ts), `COR_MODULO`;
+  [IconeModulo.tsx](../app/kangest-sistema/src/components/IconeModulo.tsx)). Recolhida, fica um trilho só com os
+  ícones. A acção principal fica no topo: «Abrir POS» na loja, «Receber pagamento» na escola. O cabeçalho mostra o
+  módulo e a página.
+- **Painel da loja** ([Dashboard.tsx](../app/kangest-sistema/src/pages/Dashboard.tsx)):
+  - o período, com atalhos ou datas à escolha, e quatro separadores (Visão geral, Vendas, Clientes, Produtos);
+  - quatro indicadores, com a variação face ao período anterior;
+  - a evolução diária, as vendas por canal ou por meio de pagamento, o desempenho e a classificação dos produtos;
+  - «Automático» (actualiza a cada minuto) e «Ocultar valores».
+
+  Os gráficos estão em [Graficos.tsx](../app/kangest-sistema/src/components/Graficos.tsx). A paleta categórica foi
+  validada para daltonismo em claro e em escuro, e cada gráfico tem legenda e dica ao passar o rato.
+- **Escola:** o menu tem três módulos, «Propinas e cobrança», «Secretaria» e «Pedagógico». Cada vista da
+  [Escola](../app/kangest-sistema/src/pages/Escola.tsx) mostra o título e os separadores só do seu módulo. O ano
+  lectivo em curso está sempre no cabeçalho.
+- **Painel da escola** ([PainelEscola.tsx](../app/kangest-sistema/src/pages/escola/PainelEscola.tsx)):
+  - alunos, propinas recebidas, em dívida e taxa de cobrança;
+  - a cobrança mês a mês e as acções rápidas;
+  - as turmas, com a parte cobrada de cada uma;
+  - as maiores dívidas: um clique abre o recibo do encarregado.
+- **Relatório geral** (Gestão de Finanças → Relatório geral,
+  [RelatorioGeral.tsx](../app/kangest-sistema/src/pages/RelatorioGeral.tsx)):
+  - o desempenho das vendas no período;
+  - os dados financeiros: a receber, a pagar, o saldo em caixa e bancos, e a posição líquida;
+  - todos os relatórios e mapas arrumados pelo seu módulo. São os itens do menu com `relatorio: true`, por isso
+    um relatório novo entra sozinho.
+- **Fotografias e auditorias:** `cargo test --lib -- --ignored --exact services::tests::servidor_demo --nocapture`
+  serve uma loja de demonstração na porta 7799. `services::tests_escola::servidor_demo_escola` serve uma escola
+  de demonstração (turmas, alunos, propinas, notas, faltas e um horário). O ecrã serve-se com
+  `scripts/auditoria/vite.config.mjs` ([scripts/auditoria/](../app/kangest-sistema/scripts/auditoria/)).
+
 ### A licença da edição
 
 Desde a 1.4.5, para o NIF da livraria (`NIFS_DA_LIVRARIA` em

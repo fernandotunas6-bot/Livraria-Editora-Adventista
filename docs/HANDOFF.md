@@ -34,6 +34,18 @@ Os guias de cada área: [COLPORTAGEM.md](COLPORTAGEM.md), [KANGEST.md](KANGEST.m
 [KANGEST-ONE.md](KANGEST-ONE.md), [STOCK-POR-LOJA.md](STOCK-POR-LOJA.md), [APPS.md](APPS.md),
 [PAINEL-GESTAO.md](PAINEL-GESTAO.md).
 
+### Neste ramo, por juntar: o KanGest com visual premium (`claude/dazzling-fermat-ncxa4i`)
+
+A pedido do dono, a partir de um vídeo de outro ERP. Do vídeo veio a arrumação; o nome e o logótipo não.
+
+- **Menu e cabeçalho:** os módulos em acordeão, cada um com o seu ícone de cor.
+- **Painel da loja:** período, separadores, indicadores com a variação, evolução, canais e produtos.
+- **Escola:** três módulos (Propinas e cobrança, Secretaria, Pedagógico) e o painel da escola.
+- **Relatório geral:** desempenho, dados financeiros e todos os relatórios por módulo.
+
+Muda só o ecrã. O Rust ganha apenas o teste `servidor_demo_escola`, que fica ignorado. O resumo e os ficheiros
+estão em [KANGEST.md](KANGEST.md), «O visual e os módulos».
+
 ### Fica por fazer
 
 1. **Publicar o KanGest 1.4.15.** O código está no `main` desde 19/12 (#287: a loja emite as guias do colportor),

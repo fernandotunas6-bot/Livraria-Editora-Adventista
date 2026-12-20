@@ -26,6 +26,8 @@ export interface ItemMenu {
   perm?: string;
   minPerfil?: Perfil;
   emBreve?: boolean;
+  /** Um relatório ou mapa: aparece também no «Relatório geral» (pages/RelatorioGeral.tsx), no cartão do seu módulo. */
+  relatorio?: boolean;
 }
 
 /**
@@ -74,8 +76,8 @@ export const MENU: GrupoMenu[] = [
     modos: ["escola"],
     itens: [
       { label: "Mapa de propinas", to: "/escola", perm: "escola" },
-      { label: "Devedores por turma", to: "/escola?vista=devedores", perm: "escola" },
-      { label: "Cobrança e multas", to: "/escola?vista=cobranca", perm: "escola" },
+      { label: "Devedores por turma", to: "/escola?vista=devedores", perm: "escola", relatorio: true },
+      { label: "Cobrança e multas", to: "/escola?vista=cobranca", perm: "escola", relatorio: true },
     ],
   },
   {
@@ -98,7 +100,7 @@ export const MENU: GrupoMenu[] = [
     cor: "ceu",
     modos: ["escola"],
     itens: [
-      { label: "Notas e pautas", to: "/escola?vista=notas", perm: "escola.pedagogica" },
+      { label: "Notas e pautas", to: "/escola?vista=notas", perm: "escola.pedagogica", relatorio: true },
       { label: "Faltas", to: "/escola?vista=faltas", perm: "escola.pedagogica" },
       { label: "Horários", to: "/escola?vista=horarios", perm: "escola.pedagogica" },
     ],
@@ -115,13 +117,13 @@ export const MENU: GrupoMenu[] = [
       { label: "Inventário", to: "/inventario", perm: "stock.inventario" },
       { label: "Transferência de Stock", to: "/documentos/novo/TS", perm: "stock.transferencia" },
       { label: "Consumo Interno", to: "/documentos/novo/CI", perm: "stock.saida" },
-      { label: "Mapa e Movimentos de Stock", to: "/stock" },
+      { label: "Mapa e Movimentos de Stock", to: "/stock", relatorio: true },
       { label: "Documentos de Stock", to: "/documentos?grupo=STOCK" },
       { label: "Lotes de Artigo", to: "/lotes" },
-      { label: "Relatórios de Stock", to: "/relatorios/stock", perm: "relatorios.ver" },
-      { label: "Lista de Preços", to: "/relatorios/stock?situacao=precos", perm: "relatorios.ver" },
-      { label: "Previsão de Venda", to: "/relatorios/stock?situacao=previsao", perm: "relatorios.ver" },
-      { label: "Rastreabilidade de Lotes", to: "/relatorios/rastreio", perm: "relatorios.ver" },
+      { label: "Relatórios de Stock", to: "/relatorios/stock", perm: "relatorios.ver", relatorio: true },
+      { label: "Lista de Preços", to: "/relatorios/stock?situacao=precos", perm: "relatorios.ver", relatorio: true },
+      { label: "Previsão de Venda", to: "/relatorios/stock?situacao=previsao", perm: "relatorios.ver", relatorio: true },
+      { label: "Rastreabilidade de Lotes", to: "/relatorios/rastreio", perm: "relatorios.ver", relatorio: true },
       { label: "Etiquetas e Códigos de Barras", to: "/etiquetas" },
       { label: "Promoções e Cupões", to: "/promocoes" },
       { label: "Recálculo de Stock", to: "/stock/recalculo", perm: "stock.inventario" },
@@ -147,7 +149,7 @@ export const MENU: GrupoMenu[] = [
       { label: "Adiantamento de Cliente", to: "/adiantamentos/novo", perm: "tesouraria.recibo" },
       { label: "Estorno de Recibo", to: "/recibos/estorno", perm: "tesouraria.recibo" },
       { label: "Quadro de Propostas e Encomendas", to: "/documentos/quadro?grupo=VENDAS" },
-      { label: "Documentos Emitidos", to: "/documentos?grupo=VENDAS" },
+      { label: "Documentos Emitidos", to: "/documentos?grupo=VENDAS", relatorio: true },
     ],
   },
   {
@@ -167,10 +169,10 @@ export const MENU: GrupoMenu[] = [
       { label: "Factura/Recibo (Autofacturação)", to: "/documentos/novo/AF", perm: "compras.fatura" },
       { label: "Pagamento a Fornecedor", to: "/pagamentos/novo", perm: "tesouraria.pagamento" },
       { label: "Estorno de Pagamento", to: "/pagamentos/estorno", perm: "tesouraria.pagamento" },
-      { label: "Mapa de Fornecedor", to: "/relatorios/fornecedores", perm: "relatorios.ver" },
+      { label: "Mapa de Fornecedor", to: "/relatorios/fornecedores", perm: "relatorios.ver", relatorio: true },
       { label: "Moedas e Câmbios", to: "/moedas", perm: "compras.fatura" },
       { label: "Quadro de Encomendas", to: "/documentos/quadro?grupo=COMPRAS" },
-      { label: "Documentos Emitidos", to: "/documentos?grupo=COMPRAS" },
+      { label: "Documentos Emitidos", to: "/documentos?grupo=COMPRAS", relatorio: true },
     ],
   },
   {
@@ -179,10 +181,10 @@ export const MENU: GrupoMenu[] = [
     icon: Landmark,
     cor: "verde",
     itens: [
-      { label: "Fluxo de Caixa", to: "/tesouraria", perm: "tesouraria.fluxo" },
+      { label: "Fluxo de Caixa", to: "/tesouraria", perm: "tesouraria.fluxo", relatorio: true },
       { label: "Conciliação Bancária", to: "/tesouraria/conciliacao", perm: "tesouraria.fluxo" },
-      { label: "Contas a Receber", to: "/contas/receber" },
-      { label: "Contas a Pagar", to: "/contas/pagar", perm: "tesouraria.pagamento" },
+      { label: "Contas a Receber", to: "/contas/receber", relatorio: true },
+      { label: "Contas a Pagar", to: "/contas/pagar", perm: "tesouraria.pagamento", relatorio: true },
       { label: "Aviso de Vencimento", to: "/avisos" },
       { label: "Caixa e Fechos (POS)", to: "/caixa" },
     ],
@@ -193,11 +195,12 @@ export const MENU: GrupoMenu[] = [
     icon: ReceiptText,
     cor: "petroleo",
     itens: [
+      { label: "Relatório geral", to: "/relatorios/geral", perm: "relatorios.ver" },
       { label: "Contas e Centros de Custo", to: "/tesouraria/configuracao", perm: "tesouraria.fluxo" },
-      { label: "Relatórios e Mapas de Imposto", to: "/relatorios", perm: "relatorios.ver" },
-      { label: "Construtor de Relatórios", to: "/relatorios/construtor", perm: "relatorios.ver" },
+      { label: "Relatórios e Mapas de Imposto", to: "/relatorios", perm: "relatorios.ver", relatorio: true },
+      { label: "Construtor de Relatórios", to: "/relatorios/construtor", perm: "relatorios.ver", relatorio: true },
       { label: "Fecho de Períodos", to: "/periodos", perm: "sistema.periodos" },
-      { label: "Relatório Síntese (mês a mês)", to: "/relatorios?agrupar=sintese", perm: "relatorios.ver" },
+      { label: "Relatório Síntese (mês a mês)", to: "/relatorios?agrupar=sintese", perm: "relatorios.ver", relatorio: true },
       { label: "Exportar SAF-T (AO)", to: "/relatorios?saft=1", perm: "sistema.saft" },
       { label: "SAF-T de Aquisição (compras)", to: "/relatorios?saft=compras", perm: "sistema.saft" },
       { label: "SAF-T de Facturação ao Estado", to: "/relatorios?saft=estado", perm: "sistema.saft" },
@@ -214,10 +217,10 @@ export const MENU: GrupoMenu[] = [
       { label: "Funcionários", to: "/rh/funcionarios", perm: "rh.funcionarios" },
       { label: "Alterações do Mês", to: "/rh/salarios?vista=alteracoes", perm: "rh.processamento" },
       { label: "Processamento Salarial", to: "/rh/salarios?vista=processar", perm: "rh.processamento" },
-      { label: "Recibos, Mapas IRT / INSS", to: "/rh/salarios?vista=processamentos", perm: "rh.processamento" },
+      { label: "Recibos, Mapas IRT / INSS", to: "/rh/salarios?vista=processamentos", perm: "rh.processamento", relatorio: true },
       { label: "Férias e Faltas", to: "/rh/ferias", perm: "rh.funcionarios" },
       { label: "Honorários (Conta Própria)", to: "/rh/honorarios?vista=honorarios", perm: "rh.processamento" },
-      { label: "Comissões de Vendedores", to: "/rh/comissoes", perm: "relatorios.ver" },
+      { label: "Comissões de Vendedores", to: "/rh/comissoes", perm: "relatorios.ver", relatorio: true },
       { label: "Prestações Sociais", to: "/rh/honorarios?vista=prestacoes", perm: "rh.funcionarios" },
       { label: "Configuração Salarial", to: "/rh/configuracao", perm: "rh.processamento" },
     ],
@@ -240,7 +243,7 @@ export const MENU: GrupoMenu[] = [
     cor: "ciano",
     itens: [
       { label: "Clientes", to: "/clientes", perm: "clientes" },
-      { label: "Fidelização de Clientes", to: "/fidelizacao", perm: "relatorios.ver" },
+      { label: "Fidelização de Clientes", to: "/fidelizacao", perm: "relatorios.ver", relatorio: true },
       { label: "Fornecedores", to: "/fornecedores", perm: "fornecedores" },
       { label: "Artigos", to: "/artigos" },
     ],
