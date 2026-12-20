@@ -1,6 +1,48 @@
 # Passagem de trabalho — Livraria Adventista
 
-Estado em 2026-11-10. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto.
+Estado em 2026-12-20. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
+estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o projecto como estava nessa altura
+(ramos, bloqueios e passos que entretanto foram resolvidos).
+
+## Estado em 2026-12-20
+
+- **`main`** em `c9c7aa8` (merge do #290). Não há PRs nem issues abertos. Cada sessão trabalha no seu ramo
+  `claude/…` e abre um PR para o `main`.
+- **Publicar é automático no merge para o `main`** (o Actions funciona desde a migração do repositório):
+  - `deploy-cloudflare.yml` publica o site no Cloudflare Pages (`livrariaadventista.ao`);
+  - `deploy-supabase.yml` aplica as migrações (`supabase db push`) e publica as Edge Functions, quando o merge
+    toca em `supabase/`;
+  - `vigia-de-fora.yml` confere o site, a cópia semanal e o ensaio do restauro, e avisa quando algo pára.
+- **À mão, à ordem do dono:** o APK (Actions → «App Android»), a app iOS (`ios.yml`) e cada versão do
+  KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
+- **Último deploy (20/12):** Pages, Supabase e o vigia passaram. As migrações de 19/12
+  (`20261219100000` a `20261219140000`) estão aplicadas.
+
+### O que entrou de 15/11 a 20/12
+
+| Área | O quê | PRs |
+|---|---|---|
+| Apps | o site dentro de uma casca nativa (Capacitor) para Android e iOS; o APK servido pelo site; desde 4/12 a app Android é só para colportores e equipa | #84–#86, #96, #282 |
+| Painel de Gestão | vendas ao vivo, metas, fecho do mês e modo TV | #89–#92, #95, #100 |
+| KanGest Livraria | a edição só da livraria (separada do oficial desde a 1.4.4): ligação ao site cifrada e assinada, base central, Loja online, entrar com a conta do site ou com o Google, PIN de 6 dígitos, actualizações assinadas e automáticas, gestão escolar completa (#224); versões 1.4.6 a 1.4.15 | #101–#131, #134, #138–#150, #168, #174, #183, #186, #224, #230, #242, #246–#250, #253, #258, #264, #267, #273, #283, #287 |
+| KANGEST ONE | uma identidade, o livro único de stock, a API v1, a saúde do ecossistema, os tokens partilhados e os testes de aceitação | #151–#173 |
+| Lojas | o stock de cada loja na loja online, transferências, lojas novas sem colisões, uma loja escondida passa as encomendas a outra | #194–#199, #208, #209, #211, #268 |
+| Segurança e saúde | 2FA, Turnstile, vigia do sistema e dos canais de avisos, ensaio do restauro, saúde do site com a causa de cada métrica | #97, #203, #205, #213, #216, #220, #221, #227, #278 |
+| Colportagem | entregas pelo colportor (oferta, lembrete, pausa, GPS); missões, campanhas, grupos e conversas; relatório em papel lido pela câmara; o Início, avisos e levantamentos; conversas com fotografias e respostas; livros próprios; pontuação (pontos, estrelas, insígnias); desempenho na ficha e relatório do mês para imprimir | #232, #251, #255, #259–#263, #269, #270, #272, #275, #279, #284, #287–#290 |
+
+Os guias de cada área: [COLPORTAGEM.md](COLPORTAGEM.md), [KANGEST.md](KANGEST.md),
+[KANGEST-ONE.md](KANGEST-ONE.md), [STOCK-POR-LOJA.md](STOCK-POR-LOJA.md), [APPS.md](APPS.md),
+[PAINEL-GESTAO.md](PAINEL-GESTAO.md).
+
+### Fica por fazer
+
+1. **Publicar o KanGest 1.4.15.** O código está no `main` desde 19/12 (#287: a loja emite as guias do colportor),
+   mas o último lançamento no GitHub é o 1.4.14 (4/12). Muda o Rust, por isso vai como instalador.
+2. **Notificações com a app fechada:** falta o Firebase — `GOOGLE_SERVICES_JSON` no GitHub e
+   `FCM_SERVICE_ACCOUNT` no Supabase ([APPS.md](APPS.md), passo 4; `scripts/firebase/ligar-notificacoes.mjs`
+   confere). Até lá os avisos chegam ao sino, à janela com a app aberta e ao WhatsApp.
+3. **Da auditoria, só o dono resolve:** os itens 👤 de [audits/livraria-premium-360.md](audits/livraria-premium-360.md)
+   (email, gateway, contactos, termos, facturação).
 
 ## Lojas donas dos seus dados (2026-11-14, ramo `claude/confident-newton-ckke76`)
 
