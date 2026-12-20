@@ -14,7 +14,7 @@ import { data, hojeISO, kz, parseKz, toInputKz } from "@/lib/format";
 import { imprimir } from "@/lib/print";
 import type { Entidade } from "@/lib/types";
 import { useSession } from "@/store/session";
-import { Badge, Button, Card, Confirmar, Empty, Field, Input, Modal, PageHeader, Segmentado, Select, Stat, Table, Td, Th, cn, BlocoCarregando } from "@/components/ui";
+import { Badge, Button, Card, Confirmar, Empty, Field, Input, Modal, Segmentado, Select, Stat, Table, Td, Th, cn, BlocoCarregando } from "@/components/ui";
 import { EntidadePicker } from "@/components/Pickers";
 import { PrintPortal } from "@/components/DocumentoPrint";
 import { CabecalhoEmpresa, useEmpresa } from "@/components/PrintCabecalho";
@@ -28,6 +28,8 @@ import { PlanoEDisciplinas } from "@/pages/escola/Plano";
 import { Portal } from "@/pages/escola/Portal";
 import { Configuracao } from "@/pages/escola/Configuracao";
 import { PassagemDeAno } from "@/pages/escola/Passagem";
+import { MENU } from "@/lib/menu";
+import { IconeModulo } from "@/components/IconeModulo";
 
 /**
  * A gestão escolar (services/escola*.rs): as propinas e os devedores, a cobrança e as multas, o processo dos alunos,
@@ -81,7 +83,7 @@ interface Devedores {
 
 type Vista = "propinas" | "devedores" | "cobranca" | "alunos" | "notas" | "faltas" | "horarios" | "turmas" | "portal" | "configuracao";
 const VISTAS: { id: Vista; label: string; icon: typeof Wallet; perm: "escola" | "escola.pedagogica" }[] = [
-  { id: "propinas", label: "Propinas", icon: Wallet, perm: "escola" },
+  { id: "propinas", label: "Mapa de propinas", icon: Wallet, perm: "escola" },
   { id: "devedores", label: "Devedores", icon: HandCoins, perm: "escola" },
   { id: "cobranca", label: "Cobrança e multas", icon: ClipboardList, perm: "escola" },
   { id: "alunos", label: "Alunos", icon: FolderOpen, perm: "escola" },
@@ -92,6 +94,20 @@ const VISTAS: { id: Vista; label: string; icon: typeof Wallet; perm: "escola" | 
   { id: "portal", label: "Portal", icon: Globe, perm: "escola" },
   { id: "configuracao", label: "Configuração", icon: Settings2, perm: "escola" },
 ];
+
+/** O módulo do menu de cada vista: «Propinas e cobrança», «Secretaria» ou «Pedagógico». */
+const MODULO_DA_VISTA: Record<Vista, "escola" | "secretaria" | "pedagogico"> = {
+  propinas: "escola",
+  devedores: "escola",
+  cobranca: "escola",
+  alunos: "secretaria",
+  turmas: "secretaria",
+  portal: "secretaria",
+  configuracao: "secretaria",
+  notas: "pedagogico",
+  faltas: "pedagogico",
+  horarios: "pedagogico",
+};
 
 const CELULA: Record<Estado, { classe: string; texto: string; titulo: string }> = {
   PAGA: { classe: "bg-ok-50 text-ok", texto: "✓", titulo: "Paga" },
@@ -117,39 +133,48 @@ export default function Escola() {
   const ano = anos.data?.find((a) => a.id === anoId) ?? anos.data?.find((a) => a.corrente) ?? anos.data?.[0] ?? null;
   const precisaAno = ["propinas", "devedores", "cobranca", "notas", "faltas", "horarios"].includes(vista);
 
+  // a escola são três módulos no menu (lib/menu.ts): cada vista mostra o título e os separadores só do seu
+  const grupo = MENU.find((g) => g.id === MODULO_DA_VISTA[vista]);
+  const doModulo = permitidas.filter((v) => MODULO_DA_VISTA[v.id] === MODULO_DA_VISTA[vista]);
+
   return (
     <div>
-      <PageHeader
-        title="Escola"
-        subtitle={ano ? `Ano lectivo ${ano.designacao}` : "Propinas, alunos, notas e o portal dos encarregados"}
-        actions={
-          anos.data && anos.data.length > 1 ? (
-            <Select className="w-40" aria-label="Ano lectivo" value={ano?.id ?? ""} onChange={(e) => setAnoId(Number(e.target.value))}>
-              {anos.data.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.designacao}
-                </option>
-              ))}
-            </Select>
-          ) : undefined
-        }
-      />
-      <nav className="mb-4 flex flex-wrap gap-1 rounded-lg bg-sunken p-1" aria-label="Partes da escola">
-        {permitidas.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            aria-pressed={vista === v.id}
-            onClick={() => setSp(v.id === "propinas" ? {} : { vista: v.id })}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12.5px] transition",
-              vista === v.id ? "bg-surface font-medium text-ink shadow-sm ring-1 ring-line" : "text-ink-2 hover:text-ink",
-            )}
-          >
-            <v.icon className="size-3.5" /> {v.label}
-          </button>
-        ))}
-      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+        <div className="flex min-w-0 items-center gap-3">
+          {grupo && <IconeModulo icon={grupo.icon} cor={grupo.cor} tamanho="lg" />}
+          <div className="min-w-0">
+            <h1 className="truncate text-[20px] font-semibold tracking-tight text-ink sm:text-[22px]">{grupo?.titulo ?? "Escola"}</h1>
+            <p className="text-ink-3">{ano ? `Ano lectivo ${ano.designacao}` : "Propinas, alunos, notas e o portal dos encarregados"}</p>
+          </div>
+        </div>
+        {anos.data && anos.data.length > 1 && (
+          <Select className="w-40" aria-label="Ano lectivo" value={ano?.id ?? ""} onChange={(e) => setAnoId(Number(e.target.value))}>
+            {anos.data.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.designacao}
+              </option>
+            ))}
+          </Select>
+        )}
+      </div>
+      {doModulo.length > 1 && (
+        <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-line" aria-label={grupo?.titulo ?? "Partes da escola"}>
+          {doModulo.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              aria-pressed={vista === v.id}
+              onClick={() => setSp(v.id === "propinas" ? {} : { vista: v.id })}
+              className={cn(
+                "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 pb-2.5 pt-1 text-[13px] transition",
+                vista === v.id ? "border-brand font-medium text-ink" : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink",
+              )}
+            >
+              <v.icon className="size-4" /> {v.label}
+            </button>
+          ))}
+        </nav>
+      )}
       {anos.isLoading ? (
         <Card>
           <BlocoCarregando />
@@ -292,7 +317,7 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
             <tbody>
               {linhas.map((l) => (
                 <tr key={l.matricula_id} className={cn("border-t border-line", l.estado === "ANULADA" && "opacity-60")}>
-                  <Td>
+                  <Td className="min-w-[190px]">
                     <div className="font-medium">
                       {l.numero ? <span className="mr-1 text-ink-3">{l.numero}.</span> : null}
                       {l.nome}

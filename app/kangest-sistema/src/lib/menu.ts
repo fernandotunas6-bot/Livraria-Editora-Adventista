@@ -2,11 +2,13 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import {
+  BookOpenCheck,
   Boxes,
   Contact,
+  FolderOpen,
   Globe,
-  GraduationCap,
   Landmark,
+  ReceiptText,
   Settings,
   ShoppingBag,
   Truck,
@@ -26,39 +28,86 @@ export interface ItemMenu {
   emBreve?: boolean;
 }
 
+/**
+ * A cor de cada módulo no menu (o quadradinho do ícone). Tons do index.css (`--color-mod-*`), com variantes para o
+ * tema escuro; as classes ficam escritas por inteiro para o Tailwind as encontrar.
+ */
+export type CorModulo = "azul" | "violeta" | "ambar" | "verde" | "petroleo" | "rosa" | "indigo" | "esmeralda" | "laranja" | "ciano" | "ceu" | "ardosia";
+export const COR_MODULO: Record<CorModulo, string> = {
+  azul: "bg-mod-azul/12 text-mod-azul",
+  violeta: "bg-mod-violeta/12 text-mod-violeta",
+  ambar: "bg-mod-ambar/14 text-mod-ambar",
+  verde: "bg-mod-verde/12 text-mod-verde",
+  petroleo: "bg-mod-petroleo/12 text-mod-petroleo",
+  rosa: "bg-mod-rosa/12 text-mod-rosa",
+  indigo: "bg-mod-indigo/12 text-mod-indigo",
+  esmeralda: "bg-mod-esmeralda/12 text-mod-esmeralda",
+  laranja: "bg-mod-laranja/12 text-mod-laranja",
+  ciano: "bg-mod-ciano/12 text-mod-ciano",
+  ceu: "bg-mod-ceu/12 text-mod-ceu",
+  ardosia: "bg-mod-ardosia/12 text-mod-ardosia",
+};
+
 export interface GrupoMenu {
   id: string;
   titulo: string;
   icon: LucideIcon;
   itens: ItemMenu[];
+  cor: CorModulo;
   /** só aparece nestes tipos de gestão (sem isto, em todos) */
   modos?: ModoId[];
+  /** o título noutro tipo de gestão (na escola, «Vendas» é a «Facturação») */
+  titulos?: Partial<Record<ModoId, string>>;
 }
 
-/** Menu igual à barra de navegação do KIGEST GC (grupos e itens pela mesma ordem). */
+/**
+ * Menu igual à barra de navegação do KIGEST GC (grupos e itens pela mesma ordem). Na escola, a ordem é a de
+ * ORDEM_ESCOLA: primeiro o que a escola faz todos os dias.
+ */
 export const MENU: GrupoMenu[] = [
+  // a escola em três módulos, como a trabalham: a secretaria, o dinheiro das propinas e a parte pedagógica
   {
     id: "escola",
-    titulo: "Escola",
-    icon: GraduationCap,
+    titulo: "Propinas e cobrança",
+    icon: Wallet,
+    cor: "esmeralda",
     modos: ["escola"],
     itens: [
-      { label: "Propinas", to: "/escola", perm: "escola" },
+      { label: "Mapa de propinas", to: "/escola", perm: "escola" },
       { label: "Devedores por turma", to: "/escola?vista=devedores", perm: "escola" },
-      { label: "Cobrança, multas e avisos", to: "/escola?vista=cobranca", perm: "escola" },
-      { label: "Processos dos alunos e declarações", to: "/escola?vista=alunos", perm: "escola" },
+      { label: "Cobrança e multas", to: "/escola?vista=cobranca", perm: "escola" },
+    ],
+  },
+  {
+    id: "secretaria",
+    titulo: "Secretaria",
+    icon: FolderOpen,
+    cor: "indigo",
+    modos: ["escola"],
+    itens: [
+      { label: "Alunos e processos", to: "/escola?vista=alunos", perm: "escola" },
+      { label: "Turmas e ano lectivo", to: "/escola?vista=turmas", perm: "escola" },
+      { label: "Portal dos encarregados", to: "/escola?vista=portal", perm: "escola" },
+      { label: "Configuração da escola", to: "/escola?vista=configuracao", perm: "escola" },
+    ],
+  },
+  {
+    id: "pedagogico",
+    titulo: "Pedagógico",
+    icon: BookOpenCheck,
+    cor: "ceu",
+    modos: ["escola"],
+    itens: [
       { label: "Notas e pautas", to: "/escola?vista=notas", perm: "escola.pedagogica" },
       { label: "Faltas", to: "/escola?vista=faltas", perm: "escola.pedagogica" },
       { label: "Horários", to: "/escola?vista=horarios", perm: "escola.pedagogica" },
-      { label: "Turmas, plano e ano lectivo", to: "/escola?vista=turmas", perm: "escola" },
-      { label: "Portal dos encarregados", to: "/escola?vista=portal", perm: "escola" },
-      { label: "Configuração da escola", to: "/escola?vista=configuracao", perm: "escola" },
     ],
   },
   {
     id: "stock",
     titulo: "Gestão de Stock",
     icon: Boxes,
+    cor: "ambar",
     itens: [
       { label: "Lista de Artigos", to: "/artigos" },
       { label: "Documento de Stock", to: "/documentos/novo/ES", perm: "stock.entrada" },
@@ -82,6 +131,8 @@ export const MENU: GrupoMenu[] = [
     id: "vendas",
     titulo: "Vendas",
     icon: ShoppingBag,
+    cor: "azul",
+    titulos: { escola: "Facturação" },
     itens: [
       { label: "Facturas", to: "/documentos/novo/FT", perm: "vendas.fatura" },
       { label: "Factura/Recibo", to: "/documentos/novo/FR", perm: "vendas.fatura_recibo" },
@@ -103,6 +154,7 @@ export const MENU: GrupoMenu[] = [
     id: "compras",
     titulo: "Compras",
     icon: Truck,
+    cor: "violeta",
     itens: [
       { label: "V/Factura", to: "/documentos/novo/FC", perm: "compras.fatura" },
       { label: "V/Factura Recibo", to: "/documentos/novo/VFR", perm: "compras.fatura" },
@@ -124,7 +176,8 @@ export const MENU: GrupoMenu[] = [
   {
     id: "tesouraria",
     titulo: "Tesouraria",
-    icon: Wallet,
+    icon: Landmark,
+    cor: "verde",
     itens: [
       { label: "Fluxo de Caixa", to: "/tesouraria", perm: "tesouraria.fluxo" },
       { label: "Conciliação Bancária", to: "/tesouraria/conciliacao", perm: "tesouraria.fluxo" },
@@ -137,7 +190,8 @@ export const MENU: GrupoMenu[] = [
   {
     id: "financas",
     titulo: "Gestão de Finanças",
-    icon: Landmark,
+    icon: ReceiptText,
+    cor: "petroleo",
     itens: [
       { label: "Contas e Centros de Custo", to: "/tesouraria/configuracao", perm: "tesouraria.fluxo" },
       { label: "Relatórios e Mapas de Imposto", to: "/relatorios", perm: "relatorios.ver" },
@@ -155,6 +209,7 @@ export const MENU: GrupoMenu[] = [
     id: "rh",
     titulo: "Recursos Humanos",
     icon: UsersRound,
+    cor: "rosa",
     itens: [
       { label: "Funcionários", to: "/rh/funcionarios", perm: "rh.funcionarios" },
       { label: "Alterações do Mês", to: "/rh/salarios?vista=alteracoes", perm: "rh.processamento" },
@@ -171,6 +226,7 @@ export const MENU: GrupoMenu[] = [
     id: "oficina",
     titulo: "Oficina",
     icon: Wrench,
+    cor: "laranja",
     modos: ["loja"],
     itens: [
       { label: "Ordens de Serviço", to: "/oficina/ordens", perm: "oficina" },
@@ -181,6 +237,7 @@ export const MENU: GrupoMenu[] = [
     id: "cadastros",
     titulo: "Cadastros",
     icon: Contact,
+    cor: "ciano",
     itens: [
       { label: "Clientes", to: "/clientes", perm: "clientes" },
       { label: "Fidelização de Clientes", to: "/fidelizacao", perm: "relatorios.ver" },
@@ -193,6 +250,8 @@ export const MENU: GrupoMenu[] = [
     id: "livraria",
     titulo: "Livraria",
     icon: Globe,
+    cor: "ceu",
+    modos: ["loja"],
     itens: [
       { label: "Loja online", to: "/loja-online" },
       { label: "Internet", to: "/internet" },
@@ -203,6 +262,7 @@ export const MENU: GrupoMenu[] = [
     id: "sistema",
     titulo: "Sistema",
     icon: Settings,
+    cor: "ardosia",
     itens: [
       { label: "Configurações", to: "/configuracoes" },
       { label: "Séries de Documentos", to: "/series", perm: "sistema.series" },
@@ -223,3 +283,17 @@ export const MENU: GrupoMenu[] = [
     ],
   },
 ];
+
+/** A ordem dos módulos no modo escola (os que não estão aqui vêm a seguir, pela ordem do MENU). */
+export const ORDEM_ESCOLA = ["escola", "secretaria", "pedagogico", "vendas", "tesouraria", "rh", "financas", "compras", "stock", "cadastros", "sistema"];
+
+/** Os grupos do menu de um tipo de gestão, pela ordem desse tipo e com os títulos dele. */
+export function menuDoModo(modo: ModoId): GrupoMenu[] {
+  const grupos = MENU.filter((g) => !g.modos || g.modos.includes(modo)).map((g) => ({ ...g, titulo: g.titulos?.[modo] ?? g.titulo }));
+  if (modo !== "escola") return grupos;
+  const pos = (id: string) => {
+    const i = ORDEM_ESCOLA.indexOf(id);
+    return i < 0 ? ORDEM_ESCOLA.length : i;
+  };
+  return [...grupos].sort((a, b) => pos(a.id) - pos(b.id));
+}

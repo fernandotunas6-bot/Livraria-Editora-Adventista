@@ -368,3 +368,148 @@ Nº;Nome do Aluno;Data de Nascimento;Sexo;Encarregado de Educação;Contacto\n\
     st.pool.close().await;
     let _ = std::fs::remove_dir_all(&pasta);
 }
+
+/// Servidor de demonstração da escola, para a auditoria visual (corre com
+/// `cargo test servidor_demo_escola -- --ignored --nocapture`): um colégio com seis turmas e trinta alunos, as
+/// propinas de quatro meses (a maioria paga, algumas vencidas), o plano, notas do 1.º trimestre, faltas, um horário e
+/// o portal ligado. Servidor de rede na porta 7799 (chave `auditoria123`), como o `servidor_demo` da loja, e o posto
+/// com token `auditoria` já autenticado.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore]
+async fn servidor_demo_escola() {
+    let pasta = std::env::temp_dir().join("kigest-auditoria-escola");
+    let _ = std::fs::remove_dir_all(&pasta);
+    std::fs::create_dir_all(&pasta).unwrap();
+    let mut st = AppState::new(db::abrir(&pasta.join("kigest.db")).await.unwrap());
+    st.pasta_dados = pasta.clone();
+    st.pasta_exportacao = pasta.clone();
+    st.carregar_posto(1).await.unwrap();
+    rpc(&st, "setup.inicializar", json!({ "empresa": { "nome": "Colégio Esperança", "nif": "5417000123", "endereco": "Rua da Missão, 12", "localidade": "Huambo", "telefone": "923 000 456" },
+        "admin": { "nome": "Direcção", "login": "admin", "senha": "1234" }, "modo": "escola", "ramo": "servicos",
+        "base": { "familias": ["Propinas e emolumentos"], "artigos": [
+            { "referencia": "PROP", "descricao": "Propina mensal", "familia": "Propinas e emolumentos", "preco": 2500000, "unidade": "MES", "motivo_isencao": "M21" },
+            { "referencia": "MATR", "descricao": "Matrícula", "familia": "Propinas e emolumentos", "preco": 1500000, "motivo_isencao": "M21" }
+        ] } })).await;
+    rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
+    let hoje = chrono::Local::now().date_naive();
+    let m1 = |n: i32| {
+        let d = hoje.with_day(1).unwrap();
+        let d = if n >= 0 { d.checked_add_months(chrono::Months::new(n as u32)) } else { d.checked_sub_months(chrono::Months::new((-n) as u32)) };
+        d.unwrap().format("%Y-%m").to_string()
+    };
+    let dia = |n: i64| (hoje - chrono::Duration::days(n)).format("%Y-%m-%d").to_string();
+    rpc(&st, "escola.configGuardar", configuracao(json!({ "portal_activo": true, "portal_texto": "Reunião de pais no sábado, às 9h." }))).await;
+    let ano = rpc(&st, "escola.anoGuardar", json!({ "designacao": format!("{}/{}", hoje.year(), hoje.year() + 1), "inicio": m1(-3), "fim": m1(6) })).await["id"].as_i64().unwrap();
+    let matr = escalar(&st, "SELECT id FROM artigos WHERE referencia = 'MATR'").await;
+
+    // as turmas, do primário ao II ciclo
+    let mut turmas = Vec::new();
+    for (classe, turma, propina, turno) in [
+        ("1.ª classe", "A", 2500000, "Manhã"),
+        ("4.ª classe", "A", 2500000, "Manhã"),
+        ("7.ª classe", "A", 3500000, "Manhã"),
+        ("7.ª classe", "B", 3500000, "Tarde"),
+        ("9.ª classe", "A", 3500000, "Tarde"),
+        ("10.ª classe", "Ciências", 4500000, "Manhã"),
+    ] {
+        let id = rpc(&st, "escola.turmaGuardar", json!({ "ano_lectivo_id": ano, "classe": classe, "turma": turma, "propina": propina, "turno": turno, "capacidade": 35 })).await["id"].as_i64().unwrap();
+        turmas.push(id);
+    }
+
+    // trinta alunos, com encarregados (há irmãos) e uma bolsa
+    let nomes = [
+        ("Ana Kiluange", "F"), ("Bruno Ndala", "M"), ("Carla Muhongo", "F"), ("Daniel Tchiyevo", "M"), ("Elsa Kaputo", "F"), ("Filipe Sacuvaia", "M"),
+        ("Graça Chilombo", "F"), ("Hélder Lussati", "M"), ("Inês Tchipilica", "F"), ("João Kassoma", "M"), ("Laura Ngueve", "F"), ("Mário Kalandula", "M"),
+        ("Nádia Cassoma", "F"), ("Osvaldo Chimuku", "M"), ("Paula Sapalo", "F"), ("Quintino Ndembo", "M"), ("Rosa Ekuikui", "F"), ("Sérgio Tchikaya", "M"),
+        ("Teresa Bundo", "F"), ("Ulisses Mbandi", "M"), ("Vânia Katanha", "F"), ("Wilson Chitumba", "M"), ("Yolanda Nambi", "F"), ("Zacarias Kambundo", "M"),
+        ("Alice Tchinhama", "F"), ("Bento Kalueyo", "M"), ("Celeste Huvi", "F"), ("Domingos Chipango", "M"), ("Eunice Lumbo", "F"), ("Fausto Chilala", "M"),
+    ];
+    let mut matriculas: Vec<(i64, i64)> = Vec::new(); // (turma, matrícula)
+    let mut encarregado_anterior: Option<i64> = None;
+    for (k, (nome, sexo)) in nomes.iter().enumerate() {
+        let turma = turmas[k % turmas.len()];
+        let apelido = nome.split(' ').nth(1).unwrap_or("Silva");
+        // de cinco em cinco alunos, um irmão do anterior (o mesmo encarregado)
+        let encarregado = match (k % 5 == 4, encarregado_anterior) {
+            (true, Some(e)) => json!({ "encarregado_id": e }),
+            _ => json!({ "encarregado": { "nome": format!("{} {apelido}", if k % 2 == 0 { "Maria" } else { "José" }), "telefone": format!("92{:07}", 3000100 + k), "email": format!("encarregado{k}@exemplo.ao") } }),
+        };
+        let mut pedido = json!({ "aluno": { "nome": nome, "sexo": sexo, "data_nascimento": format!("{}-0{}-1{}", 2008 + (k % 12), 1 + k % 9, k % 9) },
+            "turma_id": turma, "primeiro_mes": m1(-3), "emolumentos": [{ "artigo_id": matr }] });
+        for (c, v) in encarregado.as_object().unwrap() {
+            pedido[c] = v.clone();
+        }
+        if k == 7 {
+            pedido["desconto"] = json!(100);
+        }
+        let r = rpc(&st, "escola.matricular", pedido).await;
+        encarregado_anterior = r["entidade_id"].as_i64();
+        matriculas.push((turma, r["id"].as_i64().unwrap()));
+    }
+
+    // as propinas: facturadas, a maioria paga, algumas já vencidas
+    let p = rpc(&st, "escola.propinas", json!({})).await;
+    let e = rpc(&st, "avencas.emitir", json!({ "ids": p["avencas_por_facturar"].clone() })).await;
+    assert!(e["erros"].as_array().unwrap().is_empty(), "{e}");
+    let docs: Vec<(i64, i64, i64)> = sqlx::query_as(
+        "SELECT d.id, d.entidade_id, d.total FROM documentos d WHERE d.tipo_codigo IN ('FT', 'FR') AND d.estado = 'N' AND d.total > 0 ORDER BY d.id",
+    )
+    .fetch_all(&st.pool)
+    .await
+    .unwrap();
+    for (k, (id, entidade, total)) in docs.iter().enumerate() {
+        if k % 10 < 7 {
+            let modo = if k % 3 == 0 { "NU" } else { "TB" };
+            rpc(&st, "documentos.emitir", json!({ "tipo": "RC", "entidade_id": entidade, "liquidar": [{ "documento_id": id, "valor": total }], "pagamentos": [{ "modo": modo, "valor": total }] })).await;
+        } else if k % 10 == 7 {
+            sqlx::query("UPDATE documentos SET data_vencimento = date('now', '-25 days') WHERE id = ?").bind(id).execute(&st.pool).await.unwrap();
+        }
+    }
+
+    // a parte pedagógica: disciplinas, professores, plano, notas, faltas e um horário
+    for nivel in ["primario", "ciclo1", "ciclo2"] {
+        rpc(&st, "escola.disciplinasHabituais", json!({ "nivel": nivel })).await;
+    }
+    for prof in ["Prof.ª Luísa Ngola", "Prof. Abel Tchissola", "Prof.ª Marta Kandimba"] {
+        sqlx::query("INSERT INTO funcionarios (nome) VALUES (?)").bind(prof).execute(&st.pool).await.unwrap();
+    }
+    let profs: Vec<i64> = sqlx::query_scalar("SELECT id FROM funcionarios ORDER BY id").fetch_all(&st.pool).await.unwrap();
+    let lp = escalar(&st, "SELECT id FROM disciplinas WHERE nome = 'Língua Portuguesa'").await;
+    let mat = escalar(&st, "SELECT id FROM disciplinas WHERE nome = 'Matemática'").await;
+    let fis = escalar(&st, "SELECT id FROM disciplinas WHERE nome = 'Física'").await;
+    for &t in &turmas[2..] {
+        rpc(&st, "escola.planoGuardar", json!({ "turma_id": t, "linhas": [
+            { "disciplina_id": lp, "professor_id": profs[0], "carga_semanal": 5, "exame": true, "obrigatoria_positiva": true },
+            { "disciplina_id": mat, "professor_id": profs[1], "carga_semanal": 5, "obrigatoria_positiva": true },
+            { "disciplina_id": fis, "professor_id": profs[2], "carga_semanal": 3 }
+        ] })).await;
+    }
+    for &t in &turmas[2..4] {
+        let da_turma: Vec<i64> = matriculas.iter().filter(|(x, _)| *x == t).map(|(_, m)| *m).collect();
+        for (d, base) in [(lp, 12), (mat, 10), (fis, 11)] {
+            let notas: Vec<Value> = da_turma.iter().enumerate().map(|(k, m)| {
+                let n = (base + (k as i64 * 3) % 8 - 2).clamp(5, 19);
+                json!({ "matricula_id": m, "mac": n, "npp": (n + 1).min(20), "npt": n })
+            }).collect();
+            rpc(&st, "escola.notasGuardar", json!({ "turma_id": t, "disciplina_id": d, "trimestre": 1, "notas": notas })).await;
+        }
+        for (n, k) in [(1, 0usize), (2, 2), (6, 1)] {
+            if let Some(m) = da_turma.get(k) {
+                rpc(&st, "escola.faltasGuardar", json!({ "turma_id": t, "data": dia(n), "disciplina_id": mat, "faltas": [{ "matricula_id": m, "tipo": if n == 6 { "JUSTIFICADA" } else { "INJUSTIFICADA" } }] })).await;
+            }
+        }
+    }
+    for (d, inicio, fim, disciplina, sala) in [(1, "07:30", "08:15", lp, "Sala 3"), (1, "08:15", "09:00", mat, "Sala 3"), (2, "07:30", "08:15", fis, "Laboratório"), (3, "07:30", "08:15", mat, "Sala 3")] {
+        rpc(&st, "escola.horarioGuardar", json!({ "turma_id": turmas[2], "dia": d, "inicio": inicio, "fim": fim, "disciplina_id": disciplina, "sala": sala })).await;
+    }
+
+    // servidor de rede + posto da auditoria já autenticado
+    let arc = std::sync::Arc::new(st);
+    crate::rede::registar_estado(arc.clone());
+    let cfg = crate::rede::Config { modo: "servidor".into(), porta: 7799, servidor: String::new(), chave: "auditoria123".into(), sal: String::new(), web: true };
+    crate::rede::iniciar_servidor(arc.clone(), &cfg).expect("servidor");
+    let cliente = crate::rede::Config { modo: "cliente".into(), servidor: "127.0.0.1:7799".into(), ..cfg.clone() };
+    crate::rede::pedir_com_token(&cliente, "auditoria", "auth.login", json!({ "login": "admin", "senha": "1234" }), 1, "Auditoria").expect("entrar");
+    eprintln!("SERVIDOR-DEMO-ESCOLA-PRONTO porta 7799");
+    tokio::time::sleep(std::time::Duration::from_secs(3 * 3600)).await;
+}
