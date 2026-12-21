@@ -89,6 +89,23 @@ jobs:
           ls -la "$d"
           echo "KanGest Livraria de $tag em /kangest/actualizacoes/" >> "$GITHUB_STEP_SUMMARY"
 
+      # O KanGest Escolas (a edição para as escolas, kangest-livraria.yml com «edicao: escolas»): a última Release
+      # «kangest-escolas-v…», na pasta dele. Os programas das escolas vão lá buscar as versões novas (src-tauri/src/edicao.rs).
+      - name: KanGest Escolas para descarregar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.tagName | startswith("kangest-escolas-v"))] | ((map(select(.isPrerelease | not))[0] // .[0]) | .tagName) // empty')"
+          if [ -z "$tag" ]; then
+            echo "Ainda não há instalador do KanGest Escolas publicado: /kangest/escolas/actualizacoes/ fica vazio."
+            exit 0
+          fi
+          d=dist/app/web/kangest/escolas/actualizacoes
+          mkdir -p "$d"
+          gh release download "$tag" --pattern '*_x64-setup.exe' --pattern '*_aarch64.dmg' --pattern '*_x64.dmg' --pattern kangest-atualizacao.json --pattern SHA256SUMS.txt --pattern 'kangest-interface-*' --dir "$d" --clobber
+          ls -la "$d"
+          echo "KanGest Escolas de $tag em /kangest/escolas/actualizacoes/" >> "$GITHUB_STEP_SUMMARY"
+
       - name: SEO e partilha do catálogo
         run: node scripts/seo-catalogo.mjs dist/app/web "$SITE_URL"
         env:

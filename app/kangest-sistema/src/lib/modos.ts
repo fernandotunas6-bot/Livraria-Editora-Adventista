@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { GraduationCap, HeartPulse, Store, type LucideIcon } from "lucide-react";
+import { ESCOLAS } from "@/lib/edicao";
 
 /**
  * Tipo de gestão, escolhido na instalação (um nível acima do ramo de actividade): decide os menus e o que
@@ -57,7 +58,9 @@ export const MODOS: Modo[] = [
   },
 ];
 
+/** O tipo de gestão em uso. No KanGest Escolas (src/lib/edicao.ts) é sempre a escola. */
 export function modoPorId(id?: string | null): Modo {
+  if (ESCOLAS) return MODOS.find((m) => m.id === "escola")!;
   return MODOS.find((m) => m.id === id && !m.emBreve) ?? MODOS[0];
 }
 

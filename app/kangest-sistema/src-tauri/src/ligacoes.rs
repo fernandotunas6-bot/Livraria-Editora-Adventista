@@ -26,9 +26,10 @@ const FILTROS: [&str; 5] = ["por_confirmar", "em_curso", "levantamentos", "concl
 /// O destino que espera pelo ecrã (até a pessoa entrar, ou até o ecrã o ir buscar).
 static PENDENTE: Mutex<Option<String>> = Mutex::new(None);
 
-/// O ecrã do KanGest para uma ligação, ou `None` (só a janela). Só o esquema `kangest`.
+/// O ecrã do KanGest para uma ligação, ou `None` (só a janela). Só o esquema desta edição (`kangest`, ou
+/// `kangest-escolas` no KanGest Escolas).
 pub fn destino(url: &tauri::Url) -> Option<String> {
-    if url.scheme() != "kangest" {
+    if url.scheme() != crate::edicao::ESQUEMA {
         return None;
     }
     // kangest://loja-online/encomenda/<id>: o «host» é a primeira parte
@@ -136,8 +137,9 @@ pub fn tirar_pendente() -> Option<String> {
 mod testes {
     use super::*;
 
+    /// As ligações dos testes escrevem-se com `kangest://`; valem com o esquema da edição compilada.
     fn d(s: &str) -> Option<String> {
-        destino(&tauri::Url::parse(s).unwrap())
+        destino(&tauri::Url::parse(&s.replacen("kangest://", &format!("{}://", crate::edicao::ESQUEMA), 1)).unwrap())
     }
 
     #[test]
@@ -155,6 +157,9 @@ mod testes {
         assert_eq!(d("kangest://documentos/anular/12"), None);
         assert_eq!(d("https://loja-online/encomenda/abc"), None);
         assert_eq!(d("kangest://"), None);
+        // a ligação da outra edição também não abre nada aqui
+        let outra = if crate::edicao::ESCOLAS { "kangest" } else { "kangest-escolas" };
+        assert_eq!(destino(&tauri::Url::parse(&format!("{outra}://ajuda")).unwrap()), None);
     }
 
     #[test]

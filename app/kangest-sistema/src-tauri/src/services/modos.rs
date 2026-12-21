@@ -7,7 +7,8 @@
 //! o mesmo motor de facturação, recibos e contas correntes (as propinas são avenças mensais), com os
 //! artigos do ensino isentos de IVA (art. 12.º, n.º 1, al. l) do CIVA — código M21 da AGT).
 //!
-//! Fica em config('empresa.modo'); sem escolha (bases anteriores) é «loja».
+//! Fica em config('empresa.modo'); sem escolha (bases anteriores) é «loja». No KanGest Escolas (src/edicao.rs) é
+//! sempre «escola», e não se muda.
 
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -37,6 +38,9 @@ pub async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<
 }
 
 pub async fn modo<'e, E: sqlx::SqliteExecutor<'e>>(e: E) -> AppResult<String> {
+    if crate::edicao::ESCOLAS {
+        return Ok("escola".into());
+    }
     let v: Option<String> = sqlx::query_scalar("SELECT valor FROM config WHERE chave = 'empresa.modo'").fetch_optional(e).await?;
     Ok(v.filter(|m| DISPONIVEIS.contains(&m.as_str())).unwrap_or_else(|| "loja".into()))
 }
@@ -48,6 +52,9 @@ pub fn validar_modo(modo: &str) -> AppResult<()> {
     }
     if !DISPONIVEIS.contains(&modo) {
         return Err(AppError::msg("A gestão hospitalar ainda não está disponível: chega numa próxima versão do KanGest."));
+    }
+    if crate::edicao::ESCOLAS && modo != "escola" {
+        return Err(AppError::msg("O KanGest Escolas é só para a gestão escolar: para uma loja, instale o KanGest de comércio."));
     }
     Ok(())
 }

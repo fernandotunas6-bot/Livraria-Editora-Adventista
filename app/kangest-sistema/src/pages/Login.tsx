@@ -14,6 +14,7 @@ import { BoasVindas, CampoAcesso, InputAcesso, InputSenha, Interruptor, Moldura,
 import { TecladoPin, inicioDe, usePolitica, useTecladoFisicoPin } from "@/components/Sessao";
 import RecuperarSenha from "@/pages/RecuperarSenha";
 import PerguntasAcesso from "@/pages/PerguntasAcesso";
+import { ESCOLAS, NOME_PRODUTO } from "@/lib/edicao";
 
 const OBRIGATORIO = "Este campo é obrigatório";
 
@@ -320,7 +321,7 @@ export default function Login({ empresa }: { empresa: string | null }) {
           <TecladoPin valor={pin} onChange={setPin} ocupado={busy} onConfirmar={() => entrar("auth.loginPin", { pin })} />
         ) : (
           <form noValidate onSubmit={submeter} className="space-y-5">
-            <CampoAcesso label="Utilizador ou email da conta do site" erro={tocado && !login.trim() && OBRIGATORIO}>
+            <CampoAcesso label={ESCOLAS ? "Utilizador" : "Utilizador ou email da conta do site"} erro={tocado && !login.trim() && OBRIGATORIO}>
               <InputAcesso
                 autoFocus
                 autoComplete="username"
@@ -344,7 +345,7 @@ export default function Login({ empresa }: { empresa: string | null }) {
             <Button variant="accent" size="lg" className="h-12 w-full text-[15px]" loading={busy}>
               Entrar <ArrowRight className="size-4" />
             </Button>
-            <EntrarComGoogle esperar={google === "a_espera"} via={via} ocupado={busy} onIniciar={(por) => void iniciarGoogle(por)} onCancelar={cancelarGoogle} />
+            {!ESCOLAS && <EntrarComGoogle esperar={google === "a_espera"} via={via} ocupado={busy} onIniciar={(por) => void iniciarGoogle(por)} onCancelar={cancelarGoogle} />}
           </form>
         )}
 
@@ -556,7 +557,7 @@ function EstadoDaLigacao() {
             </span>
           </p>
         ))}
-      {l.versao && <p>KanGest Livraria {l.versao}</p>}
+      {l.versao && <p>{NOME_PRODUTO} {l.versao}</p>}
     </div>
   );
 }

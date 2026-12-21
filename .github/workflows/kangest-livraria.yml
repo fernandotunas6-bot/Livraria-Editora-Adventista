@@ -15,6 +15,10 @@ name: KanGest Livraria
 #   guarda tudo numa Release «kangest-livraria-v…» e publica o site outra vez. O deploy do site
 #   (deploy-cloudflare.yml) copia-os para https://livrariaadventista.ao/kangest/actualizacoes/: é de lá que o painel
 #   o dá a descarregar (Sistema → Ligação ao KanGest) e que o programa vai buscar as versões novas.
+# - edição: «livraria» (o KanGest Livraria) ou «escolas» (o KanGest Escolas, a gestão escolar para qualquer escola;
+#   docs/KANGEST.md, «A edição das escolas»). O código é o mesmo: a edição escolhe-se na compilação (KANGEST_EDICAO e
+#   VITE_KANGEST_EDICAO, e o tauri.escolas.conf.json por cima do tauri.conf.json). O KanGest Escolas publica-se em
+#   Releases «kangest-escolas-v…» e no site em /kangest/escolas/actualizacoes/, com a mesma chave das actualizações.
 # - ecrã: à mão e só a partir do main («publicar só o ecrã»). As correcções do ecrã (a interface) chegam aos KanGest
 #   da versão publicada sem instalador (src-tauri/src/interface.rs; o dono, 1/12). Só se o código nativo (o Rust) for
 #   o mesmo da versão publicada: senão, recusa e pede um instalador.
@@ -30,6 +34,11 @@ on:
       - ".github/workflows/kangest-livraria.yml"
   workflow_dispatch:
     inputs:
+      edicao:
+        description: "A edição: livraria (KanGest Livraria) ou escolas (KanGest Escolas)"
+        type: choice
+        options: [livraria, escolas]
+        default: livraria
       instalador:
         description: "Gerar também o instalador do Windows"
         type: boolean
@@ -50,9 +59,14 @@ on:
 permissions:
   contents: read
 
+# Um push ao main não cancela uma publicação lançada à mão (nem a de uma edição a da outra).
 concurrency:
-  group: kangest-livraria-${{ github.ref }}
+  group: kangest-livraria-${{ github.ref }}-${{ github.event_name }}-${{ inputs.edicao || 'livraria' }}
   cancel-in-progress: true
+
+env:
+  # a edição a compilar e a publicar (sem escolha, num PR ou num push: a livraria)
+  EDICAO: ${{ inputs.edicao || 'livraria' }}
 
 defaults:
   run:
@@ -109,6 +123,23 @@ jobs:
         run: |
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:1024 -out "$RUNNER_TEMP/produtor-teste.pem"
           KANGEST_AGT_CHAVE_FICHEIRO="$RUNNER_TEMP/produtor-teste.pem" KANGEST_AGT_CERTIFICADO=999 cargo test --locked
+
+      # O KanGest Escolas: o mesmo código com a edição das escolas. O ecrã compila e passa as mesmas verificações; no Rust,
+      # os testes da edição (nome, identificador, origem das actualizações, ligações) e os da escola. Os da loja não: a
+      # edição das escolas não deixa configurar uma loja.
+      - name: Edição das escolas (ecrã)
+        env:
+          VITE_KANGEST_EDICAO: escolas
+        run: |
+          npx vite build
+          node scripts/verificar-css.mjs
+          node ../../scripts/verificar-segredos.mjs --pasta dist
+
+      - name: Edição das escolas (testes)
+        working-directory: app/kangest-sistema/src-tauri
+        env:
+          KANGEST_EDICAO: escolas
+        run: cargo test --locked --lib -- "edicao::" "ligacoes::" escola
 
   # Os instaladores: o do Windows (NSIS .exe) e os do Mac (.dmg), para os Mac com Apple Silicon (M1, M2…) e para os
   # Mac com Intel, a partir do macOS 10.15 (tauri.conf.json, bundle.macOS.minimumSystemVersion). O GitHub já não tem
@@ -183,7 +214,11 @@ jobs:
           KANGEST_EXIGIR_CERTIFICACAO: ${{ vars.KANGEST_EXIGIR_CERTIFICACAO }}
           KANGEST_SELO_PUBLICA: ${{ secrets.KANGEST_SELO_PUBLICA }}
           KANGEST_SELO_PRIVADA: ${{ secrets.KANGEST_SELO_PRIVADA }}
-        run: npm run tauri build -- ${{ matrix.args }}
+          # a edição: o Rust (src-tauri/src/edicao.rs) e o ecrã (src/lib/edicao.ts)
+          KANGEST_EDICAO: ${{ env.EDICAO }}
+          VITE_KANGEST_EDICAO: ${{ env.EDICAO }}
+        # o KanGest Escolas tem o nome, o identificador e a janela do tauri.escolas.conf.json
+        run: npm run tauri build -- ${{ matrix.args }} ${{ env.EDICAO == 'escolas' && '--config src-tauri/tauri.escolas.conf.json' || '' }}
 
       # Diz ao «publicar» se este instalador leva a chave do produtor da AGT (o painel avisa quando não leva).
       - name: Certificação AGT
@@ -204,7 +239,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: kangest-livraria-${{ matrix.nome }}
+          name: kangest-${{ env.EDICAO }}-${{ matrix.nome }}
           path: ${{ matrix.ficheiros }}
           if-no-files-found: error
 
@@ -235,7 +270,7 @@ jobs:
       # os três: o do Windows e os dois do Mac
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: kangest-livraria-*
+          pattern: kangest-${{ env.EDICAO }}-*
           path: ${{ runner.temp }}/instalador
           merge-multiple: true
 
@@ -260,9 +295,17 @@ jobs:
           mkdir -p "$P"
           # Sem espaços no nome: vai tal e qual no manifesto e no endereço. O do Windows tem de estar; os do Mac também
           # (um Mac sem o instalador dele ficava na versão de antes sem ninguém saber).
-          exe="KanGest-Livraria_${versao}_x64-setup.exe"
-          mac_as="KanGest-Livraria_${versao}_aarch64.dmg"
-          mac_intel="KanGest-Livraria_${versao}_x64.dmg"
+          # cada edição com o seu nome, a sua Release e a sua pasta no site
+          if [ "$EDICAO" = escolas ]; then
+            nome="KanGest Escolas"; prefixo="KanGest-Escolas"; pasta="kangest/escolas/actualizacoes"
+            onde="em https://livrariaadventista.ao/${pasta}/"
+          else
+            nome="KanGest Livraria"; prefixo="KanGest-Livraria"; pasta="kangest/actualizacoes"
+            onde="no painel do site (Sistema → Ligação ao KanGest)"
+          fi
+          exe="${prefixo}_${versao}_x64-setup.exe"
+          mac_as="${prefixo}_${versao}_aarch64.dmg"
+          mac_intel="${prefixo}_${versao}_x64.dmg"
           cp "$(ls "$RUNNER_TEMP"/instalador/*_x64-setup.exe | head -1)" "$P/$exe"
           cp "$(ls "$RUNNER_TEMP"/instalador/*_aarch64.dmg | head -1)" "$P/$mac_as"
           cp "$(ls "$RUNNER_TEMP"/instalador/*_x64.dmg | head -1)" "$P/$mac_intel"
@@ -290,27 +333,28 @@ jobs:
             "$P/kangest-atualizacao.json" > "$P/manifesto.json"
           mv "$P/manifesto.json" "$P/kangest-atualizacao.json"
           cat "$P/kangest-atualizacao.json"
-          tag="kangest-livraria-v${versao}-b${GITHUB_RUN_NUMBER}"
+          tag="kangest-${EDICAO}-v${versao}-b${GITHUB_RUN_NUMBER}"
           if [ "$agt" = true ]; then
             ensaio=""
-            notas="O KanGest Livraria ${versao} para Windows e Mac, com a certificação da AGT. Descarrega-se no painel do site (Sistema → Ligação ao KanGest)."
+            notas="O ${nome} ${versao} para Windows e Mac, com a certificação da AGT. Descarrega-se ${onde}."
           else
             # Uma versão de ensaio nunca passa à frente de uma certificada no site (deploy-cloudflare.yml).
             ensaio="--prerelease"
-            notas="Versão de ENSAIO do KanGest Livraria ${versao}: sem a chave do produtor da AGT, as facturas saem com a chave de desenvolvimento e não valem para vender ao público."
+            notas="Versão de ENSAIO do ${nome} ${versao}: sem a chave do produtor da AGT, as facturas saem com a chave de desenvolvimento e não valem para vender ao público. Descarrega-se ${onde}."
           fi
           gh release create "$tag" "$P/$exe" "$P/$exe.sig" "$P/$mac_as" "$P/$mac_as.sig" "$P/$mac_intel" "$P/$mac_intel.sig" \
             "$P/kangest-atualizacao.json" "$P/SHA256SUMS.txt" \
             --target "$GITHUB_SHA" --latest=false $ensaio \
-            --title "KanGest Livraria ${versao} (build ${GITHUB_RUN_NUMBER})" --notes "$notas"
+            --title "${nome} ${versao} (build ${GITHUB_RUN_NUMBER})" --notes "$notas"
           {
-            echo "Instalador publicado em **${tag}** ($([ "$agt" = true ] && echo 'certificado pela AGT' || echo 'ensaio, sem a AGT'))."
+            echo "${nome}: instalador publicado em **${tag}** ($([ "$agt" = true ] && echo 'certificado pela AGT' || echo 'ensaio, sem a AGT'))."
             echo ""
-            echo "O site é publicado outra vez e passa a servi-los em https://livrariaadventista.ao/kangest/actualizacoes/: ${exe}, ${mac_as} e ${mac_intel}"
+            echo "O site é publicado outra vez e passa a servi-los em https://livrariaadventista.ao/${pasta}/: ${exe}, ${mac_as} e ${mac_intel}"
             echo "(no painel: Sistema → Ligação ao KanGest → Descarregar)."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # O deploy do site copia o instalador e o manifesto desta Release para /kangest/actualizacoes/.
+      # O deploy do site copia o instalador e o manifesto desta Release para /kangest/actualizacoes/ (ou, no KanGest
+      # Escolas, para /kangest/escolas/actualizacoes/).
       - name: Publicar o site com o instalador novo
         env:
           GH_TOKEN: ${{ github.token }}
@@ -345,9 +389,10 @@ jobs:
         run: |
           set -euo pipefail
           # a mesma Release que o deploy do site serve (deploy-cloudflare.yml): a certificada, ou a de ensaio sem ela
-          tag="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.tagName | startswith("kangest-livraria-v"))] | ((map(select(.isPrerelease | not))[0] // .[0]) | .tagName) // empty')"
+          # a da edição escolhida: «kangest-livraria-v…» ou «kangest-escolas-v…»
+          tag="$(gh release list --limit 100 --json tagName,isPrerelease --jq '[.[] | select(.tagName | startswith("kangest-'"$EDICAO"'-v"))] | ((map(select(.isPrerelease | not))[0] // .[0]) | .tagName) // empty')"
           if [ -z "$tag" ]; then
-            echo "::error::Ainda não há nenhuma versão do KanGest Livraria publicada: publique primeiro um instalador."
+            echo "::error::Ainda não há nenhuma versão desta edição ($EDICAO) publicada: publique primeiro um instalador."
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/ecra"
@@ -367,9 +412,11 @@ jobs:
 
       - run: npm ci
 
-      # o mesmo do instalador: os tipos e o vite build (beforeBuildCommand do tauri.conf.json); e as verificações do
-      # «verificar»: o CSS para o WebKit do macOS 12 e nenhuma credencial privilegiada no ecrã compilado
+      # o mesmo do instalador: os tipos e o vite build (beforeBuildCommand do tauri.conf.json), com a edição; e as
+      # verificações do «verificar»: o CSS para o WebKit do macOS 12 e nenhuma credencial privilegiada no ecrã compilado
       - run: npm run build
+        env:
+          VITE_KANGEST_EDICAO: ${{ env.EDICAO }}
       - run: node scripts/verificar-css.mjs
       - run: node ../../scripts/verificar-segredos.mjs --pasta dist
 

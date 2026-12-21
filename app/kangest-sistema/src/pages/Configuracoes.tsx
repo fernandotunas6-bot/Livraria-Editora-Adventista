@@ -25,6 +25,7 @@ import { anfitriaoUrl, dataHora, parseKz, toInputKz } from "@/lib/format";
 import type { Empresa, EscPos, Posto, PostoOpcoes, VisorOpcoes } from "@/lib/types";
 import { useSession } from "@/store/session";
 import { Badge, Button, Card, Confirmar, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn, BlocoCarregando } from "@/components/ui";
+import { ESCOLAS, NOME_PRODUTO } from "@/lib/edicao";
 
 const ABAS = ["Empresa", "Aparência", "Postos e impressão", "Rede", "Email", "Tabelas", "Sistema", "Certificação AGT"] as const;
 
@@ -73,7 +74,7 @@ export default function Configuracoes() {
       {aba === "Empresa" && (
         <div className="space-y-5">
           <EmpresaForm />
-          <TipoGestao />
+          {!ESCOLAS && <TipoGestao />}
           <RamoActividade />
         </div>
       )}
@@ -1140,7 +1141,7 @@ function OficialDesteComputador() {
       ) : data.dados.length ? (
         <>
           <p className="text-ink-2">
-            Encontrei o KanGest oficial neste computador, mas este KanGest Livraria já tem dados ({data.dados.join(", ")}): trazer os do oficial substituía-os, por isso
+            Encontrei o KanGest oficial neste computador, mas este {NOME_PRODUTO} já tem dados ({data.dados.join(", ")}): trazer os do oficial substituía-os, por isso
             não se faz aqui.
           </p>
           <LinhaOficial oficial={data.oficial} />
@@ -1223,7 +1224,7 @@ export function TrazerOficial({ oficial, metodo, onClose }: { oficial: OficialEn
   return (
     <Modal open onClose={onClose} title="Trazer os dados do KanGest oficial" width="max-w-lg">
       <p className="text-ink-2">
-        A base do KanGest oficial é copiada (o oficial fica como está), cifrada com a chave deste KanGest Livraria e conferida tabela a tabela. As senhas guardadas
+        A base do KanGest oficial é copiada (o oficial fica como está), cifrada com a chave deste {NOME_PRODUTO} e conferida tabela a tabela. As senhas guardadas
         (Facturação Electrónica, email) e o n.º do posto vêm também; a rede, o proxy e a pasta dos documentos ficam como estão aqui.
         {metodo === "sistema.importarOficial" && " Antes, guarda-se uma cópia da base actual (em «copias»)."} O programa reinicia no fim.
       </p>

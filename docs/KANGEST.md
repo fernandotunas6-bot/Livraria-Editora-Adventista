@@ -442,3 +442,41 @@ assinadas com a chave que levam dentro. Perder a privada obriga a reinstalar à 
 
 O site serve sempre a versão certificada mais recente. Uma de ensaio só lá fica enquanto não houver nenhuma
 certificada, por isso nunca chega por actualização a uma loja que já factura a sério.
+
+### A edição das escolas (KanGest Escolas, desde a 1.4.16)
+
+Pedido do dono a 21/12: «uma versão própria para escolas». O código é o mesmo da edição da livraria. A edição
+escolhe-se ao compilar:
+- `KANGEST_EDICAO=escolas` para o Rust ([edicao.rs](../app/kangest-sistema/src-tauri/src/edicao.rs));
+- `VITE_KANGEST_EDICAO=escolas` para o ecrã ([edicao.ts](../app/kangest-sistema/src/lib/edicao.ts));
+- `tauri build --config src-tauri/tauri.escolas.conf.json`, que põe por cima do `tauri.conf.json` o nome, o
+  identificador, a janela, as descrições e o esquema das ligações.
+
+| | KanGest Livraria | KanGest Escolas |
+|---|---|---|
+| Nome e janela | KanGest Livraria | KanGest Escolas |
+| Identificador (pasta de dados e cofre do sistema) | `ao.livrariaadventista.kangest` | `ao.kangest.escolas` |
+| Ligações que abrem o programa | `kangest://` | `kangest-escolas://` |
+| Tipo de gestão | loja ou escola | sempre escola (não se escolhe nem se muda) |
+| Menu Livraria, entrada com o Google ou com a conta do site | sim | não |
+| Pasta das actualizações no site | `/kangest/actualizacoes/` | `/kangest/escolas/actualizacoes/` |
+| Release | `kangest-livraria-v…` | `kangest-escolas-v…` |
+
+O que fica igual nas duas edições:
+- a chave das actualizações (a mesma pública embutida, e a mesma privada a assinar);
+- a licença: 30 dias de experiência e depois a do servidor de licenças. A licença da edição só vale para o NIF da
+  livraria, que não é uma escola.
+
+As duas edições podem estar no mesmo computador: não partilham a base, a chave mestra nem as ligações. Uma
+configuração ou cópia trazida da outra edição passa a usar a pasta de actualizações desta (`ORIGENS_DA_OUTRA`).
+
+**Publicar o KanGest Escolas:** **Actions → KanGest Livraria → Run workflow**, no `main`, com a edição `escolas` e
+«Publicar o instalador no site». Os ficheiros chamam-se `KanGest-Escolas_<versão>_…`. O deploy do site copia a última
+Release `kangest-escolas-v…` para `/kangest/escolas/actualizacoes/`. No painel, **Sistema → Ligação ao KanGest →
+Descarregar o KanGest Escolas** dá-o a descarregar e tem um botão para copiar a ligação e mandá-la a uma escola.
+
+**Verificação:** o «verificar» do workflow compila também o ecrã da edição das escolas (CSS e segredos). Corre ainda,
+com `KANGEST_EDICAO=escolas`, os testes da edição e os da escola: `edicao::`, `ligacoes::` e `escola`. Um teste em
+[edicao.rs](../app/kangest-sistema/src-tauri/src/edicao.rs) confere que o nome, o identificador e o esquema são os do
+`tauri.conf.json` (ou do `tauri.escolas.conf.json`). Os testes da loja só correm na edição da livraria, porque a das
+escolas não deixa configurar uma loja.

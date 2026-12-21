@@ -34,22 +34,28 @@ Os guias de cada área: [COLPORTAGEM.md](COLPORTAGEM.md), [KANGEST.md](KANGEST.m
 [KANGEST-ONE.md](KANGEST-ONE.md), [STOCK-POR-LOJA.md](STOCK-POR-LOJA.md), [APPS.md](APPS.md),
 [PAINEL-GESTAO.md](PAINEL-GESTAO.md).
 
-### Neste ramo, por juntar: o KanGest com visual premium (`claude/dazzling-fermat-ncxa4i`)
+### KanGest 1.4.16: visual premium e o KanGest Escolas (`claude/dazzling-fermat-ncxa4i`)
 
-A pedido do dono, a partir de um vídeo de outro ERP. Do vídeo veio a arrumação; o nome e o logótipo não.
+A pedido do dono (20 e 21/12), a partir de um vídeo de outro ERP. Do vídeo veio a arrumação; o nome e o logótipo não.
 
 - **Menu e cabeçalho:** os módulos em acordeão, cada um com o seu ícone de cor.
 - **Painel da loja:** período, separadores, indicadores com a variação, evolução, canais e produtos.
-- **Escola:** três módulos (Propinas e cobrança, Secretaria, Pedagógico) e o painel da escola.
+- **Escola:** três módulos (Propinas e cobrança, Secretaria, Pedagógico) e o painel da escola. Novos: o calendário
+  escolar (migração `0085_calendario_escolar`, `escola.eventos*`), a estatística de aproveitamento e os cartões de
+  estudante.
 - **Relatório geral:** desempenho, dados financeiros e todos os relatórios por módulo.
+- **KanGest Escolas:** a edição própria para escolas, do mesmo código. Tem nome, identificador, pasta de dados e
+  actualizações próprios, e o modo escola fixo. Publica-se com o mesmo workflow, com a edição `escolas`, para
+  `/kangest/escolas/actualizacoes/`.
 
-Muda só o ecrã. O Rust ganha apenas o teste `servidor_demo_escola`, que fica ignorado. O resumo e os ficheiros
-estão em [KANGEST.md](KANGEST.md), «O visual e os módulos».
+O resumo e os ficheiros estão em [KANGEST.md](KANGEST.md), nas secções «O visual e os módulos» e «A edição das
+escolas». As notas são [v1.4.16.md](../app/kangest-sistema/docs/versoes/v1.4.16.md).
 
 ### Fica por fazer
 
-1. **Publicar o KanGest 1.4.15.** O código está no `main` desde 19/12 (#287: a loja emite as guias do colportor),
-   mas o último lançamento no GitHub é o 1.4.14 (4/12). Muda o Rust, por isso vai como instalador.
+1. **Publicar o KanGest Livraria 1.4.16** (inclui a 1.4.15, as guias do colportor): **Actions → KanGest Livraria →
+   Run workflow**, no `main`, edição `livraria`, com «Publicar o instalador no site». O KanGest Escolas 1.4.16 é
+   publicado com este PR. As duas edições saem de ensaio enquanto faltarem os segredos `KANGEST_AGT_*`.
 2. **Notificações com a app fechada:** falta o Firebase — `GOOGLE_SERVICES_JSON` no GitHub e
    `FCM_SERVICE_ACCOUNT` no Supabase ([APPS.md](APPS.md), passo 4; `scripts/firebase/ligar-notificacoes.mjs`
    confere). Até lá os avisos chegam ao sino, à janela com a app aberta e ao WhatsApp.

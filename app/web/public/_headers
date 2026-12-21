@@ -111,3 +111,19 @@
   Content-Type: text/plain; charset=utf-8
   Cache-Control: no-store
   X-Robots-Tag: noindex
+
+# O KanGest Escolas (a edição para as escolas, docs/KANGEST.md): a mesma coisa, na pasta dele. Cada edição só se
+# actualiza com o manifesto da sua pasta.
+/kangest/escolas/actualizacoes/*.exe
+  Content-Type: application/vnd.microsoft.portable-executable
+  Content-Disposition: attachment
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex
+/kangest/escolas/actualizacoes/kangest-atualizacao.json
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
+/kangest/escolas/actualizacoes/SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-store
+  X-Robots-Tag: noindex

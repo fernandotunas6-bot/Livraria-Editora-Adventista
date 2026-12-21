@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import {
-  instaladorDoManifesto, instaladoresDoManifesto, lerInstalador, lerInstaladores, MANIFESTO_INSTALADOR, sistemaDoAparelho, tamanhoLegivel,
+  instaladorDoManifesto, instaladoresDoManifesto, lerInstalador, lerInstaladores, MANIFESTO_INSTALADOR, PASTA_ESCOLAS, sistemaDoAparelho, tamanhoLegivel,
 } from './kangestInstalador';
 
 const SHA = 'a'.repeat(64);
@@ -99,5 +99,17 @@ describe('instalador do KanGest Livraria', () => {
     expect((await lerInstaladores(async () => resposta(manifesto(), 'application/json'))).length).toBe(1);
     expect(await lerInstaladores(async () => resposta(null, 'text/html'))).toBeNull();
     expect(await lerInstaladores(async () => resposta({ versao: '1.4.6', pacotes: {} }, 'application/json'))).toBeNull();
+  });
+
+  it('o KanGest Escolas lê o manifesto da pasta dele, e os endereços são dessa pasta', async () => {
+    const escolas = manifesto({}, { ficheiro: 'KanGest-Escolas_1.4.16_x64-setup.exe' });
+    const fetchFn = vi.fn(async () => ({ ok: true, headers: new Headers({ 'content-type': 'application/json' }), json: async () => escolas }));
+    const [w] = await lerInstaladores(fetchFn, PASTA_ESCOLAS);
+    expect(fetchFn).toHaveBeenCalledWith('/kangest/escolas/actualizacoes/kangest-atualizacao.json', { cache: 'no-store' });
+    expect(w.endereco).toBe('/kangest/escolas/actualizacoes/KanGest-Escolas_1.4.16_x64-setup.exe');
+    expect((await lerInstalador(fetchFn, PASTA_ESCOLAS)).endereco).toBe(w.endereco);
+    expect(instaladoresDoManifesto(escolas, PASTA_ESCOLAS)[0].endereco).toBe(w.endereco);
+    // sem pasta, a do KanGest Livraria (como antes)
+    expect(instaladorDoManifesto(escolas).endereco).toBe('/kangest/actualizacoes/KanGest-Escolas_1.4.16_x64-setup.exe');
   });
 });

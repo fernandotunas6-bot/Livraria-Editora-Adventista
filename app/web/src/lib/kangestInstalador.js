@@ -8,6 +8,13 @@
  */
 export const PASTA_INSTALADOR = '/kangest/actualizacoes';
 export const MANIFESTO_INSTALADOR = `${PASTA_INSTALADOR}/kangest-atualizacao.json`;
+/**
+ * O KanGest Escolas (a edição para as escolas, Releases «kangest-escolas-v…»): a mesma coisa, na pasta dele. Cada
+ * edição só se actualiza com o manifesto da sua pasta (src-tauri/src/edicao.rs).
+ */
+export const PASTA_ESCOLAS = '/kangest/escolas/actualizacoes';
+
+const manifestoDe = (pasta) => `${pasta}/kangest-atualizacao.json`;
 
 const SHA256 = /^[0-9a-f]{64}$/;
 
@@ -24,9 +31,9 @@ export const SISTEMAS = [
 
 /**
  * O instalador de um sistema descrito no manifesto (por omissão, o do Windows), ou `null` se o manifesto não o tiver
- * (ou não for um manifesto).
+ * (ou não for um manifesto). O endereço é o da pasta do manifesto (a do KanGest Livraria, ou `PASTA_ESCOLAS`).
  */
-export function instaladorDoManifesto(m, chave = 'windows-x86_64') {
+export function instaladorDoManifesto(m, chave = 'windows-x86_64', pasta = PASTA_INSTALADOR) {
   const sistema = SISTEMAS.find((x) => x.chave === chave);
   const p = m?.pacotes?.[chave];
   if (!sistema || !p || typeof m.versao !== 'string' || !m.versao.trim()) return null;
@@ -41,7 +48,7 @@ export function instaladorDoManifesto(m, chave = 'windows-x86_64') {
     data: typeof m.data === 'string' ? m.data : null,
     notas: typeof m.notas === 'string' ? m.notas : '',
     ficheiro,
-    endereco: `${PASTA_INSTALADOR}/${ficheiro}`,
+    endereco: `${pasta}/${ficheiro}`,
     sha256,
     tamanho: Number.isFinite(p.tamanho) && p.tamanho > 0 ? p.tamanho : null,
     assinado: typeof p.assinatura === 'string' && p.assinatura.trim().length > 0,
@@ -61,22 +68,22 @@ export function tamanhoLegivel(bytes) {
  * Lê o manifesto publicado. Sem instalador publicado, o site responde com a página dele (HTML), e isso dá `null`,
  * tal como um manifesto inválido.
  */
-export async function lerInstalador(fetchFn = fetch) {
-  const r = await fetchFn(MANIFESTO_INSTALADOR, { cache: 'no-store' });
+export async function lerInstalador(fetchFn = fetch, pasta = PASTA_INSTALADOR) {
+  const r = await fetchFn(manifestoDe(pasta), { cache: 'no-store' });
   if (!r.ok || !String(r.headers.get('content-type') || '').includes('json')) return null;
-  return instaladorDoManifesto(await r.json().catch(() => null));
+  return instaladorDoManifesto(await r.json().catch(() => null), 'windows-x86_64', pasta);
 }
 
 /** Todos os instaladores publicados (Windows e Mac), pela ordem de `SISTEMAS`; uma lista vazia sem nenhum. */
-export function instaladoresDoManifesto(m) {
-  return SISTEMAS.map((s) => instaladorDoManifesto(m, s.chave)).filter(Boolean);
+export function instaladoresDoManifesto(m, pasta = PASTA_INSTALADOR) {
+  return SISTEMAS.map((s) => instaladorDoManifesto(m, s.chave, pasta)).filter(Boolean);
 }
 
 /** Lê o manifesto publicado e devolve todos os instaladores; `null` sem manifesto (ou sem nenhum instalador). */
-export async function lerInstaladores(fetchFn = fetch) {
-  const r = await fetchFn(MANIFESTO_INSTALADOR, { cache: 'no-store' });
+export async function lerInstaladores(fetchFn = fetch, pasta = PASTA_INSTALADOR) {
+  const r = await fetchFn(manifestoDe(pasta), { cache: 'no-store' });
   if (!r.ok || !String(r.headers.get('content-type') || '').includes('json')) return null;
-  const lista = instaladoresDoManifesto(await r.json().catch(() => null));
+  const lista = instaladoresDoManifesto(await r.json().catch(() => null), pasta);
   return lista.length ? lista : null;
 }
 

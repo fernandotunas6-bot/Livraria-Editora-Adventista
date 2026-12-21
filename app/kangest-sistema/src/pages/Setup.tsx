@@ -12,6 +12,7 @@ import { FAMILIA_ENSINO, MODOS, MOTIVO_ENSINO, artigosEscola, modoPorId, type Mo
 import { kz, parseKz } from "@/lib/format";
 import { LinhaOficial, RestaurarCopia, TrazerOficial, type OficialEncontrado } from "@/pages/Configuracoes";
 import { escolherCopia, useEscolherNoComputador } from "@/lib/dialogos";
+import { ESCOLAS, NOME_PRODUTO } from "@/lib/edicao";
 
 /** Moedas que se podem aceitar em numerário no POS logo na instalação (as da tabela de moedas de origem). */
 const MOEDAS_POS = [
@@ -29,11 +30,12 @@ const REGIMES: Record<string, string> = { GERAL: "Regime Geral", SIMPLIFICADO: "
  * depois em Configurações.
  */
 type Passo = "modo" | "dados" | "rever";
-const PASSOS: Passo[] = ["modo", "dados", "rever"];
+// no KanGest Escolas não há tipo de gestão a escolher: é a escola
+const PASSOS: Passo[] = ESCOLAS ? ["dados", "rever"] : ["modo", "dados", "rever"];
 const TITULOS: Record<Passo, string> = { modo: "Tipo de gestão", dados: "Dados", rever: "Rever e começar" };
 
 export default function Setup({ onDone }: { onDone: () => void }) {
-  const [modo, setModo] = useState<ModoId>("loja");
+  const [modo, setModo] = useState<ModoId>(ESCOLAS ? "escola" : "loja");
   const [e, setE] = useState({ nome: "", nif: "", endereco: "", localidade: "Luanda", provincia: "Luanda", telefone: "", email: "", regime_iva: "GERAL" });
   const [a, setA] = useState({ login: "admin", senha: "", confirmar: "" });
   // escola: valores da propina mensal e da matrícula (vazios = a definir em Artigos)
@@ -103,8 +105,12 @@ export default function Setup({ onDone }: { onDone: () => void }) {
       <div className="mx-auto max-w-2xl">
         <div className="mb-6">
           <Logo className="mb-4 size-12 drop-shadow-sm" />
-          <h1 className="text-[28px] font-semibold tracking-tight">Bem-vindo ao KanGest</h1>
-          <p className="mt-1 text-ink-2">Três passos e começa a facturar. O resto ajusta-se depois em Configurações.</p>
+          <h1 className="text-[28px] font-semibold tracking-tight">Bem-vindo ao {ESCOLAS ? NOME_PRODUTO : "KanGest"}</h1>
+          <p className="mt-1 text-ink-2">
+            {ESCOLAS
+              ? "Dois passos e a escola começa a matricular e a cobrar as propinas. O resto ajusta-se depois em Configurações."
+              : "Três passos e começa a facturar. O resto ajusta-se depois em Configurações."}
+          </p>
         </div>
 
         {estado?.base_de_parte && (
@@ -117,7 +123,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
               outro. Não foi apagada: ficou guardada em <span className="break-all font-mono text-[12.5px]">{estado.base_de_parte}</span>.
             </p>
             <p className="mt-2 text-ink-2">
-              Para continuar com os dados da loja, restaure em baixo uma <b>cópia externa</b> (pen, OneDrive) ou a <b>cópia
+              Para continuar com os dados {ESCOLAS ? "da escola" : "da loja"}, restaure em baixo uma <b>cópia externa</b> (pen, OneDrive) ou a <b>cópia
               exportada</b> do computador antigo.
             </p>
           </Card>
@@ -129,7 +135,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
               <ArrowRightLeft className="size-5 text-brand" /> Encontrei o KanGest oficial neste computador: trazer os dados?
             </div>
             <p className="text-ink-2">
-              Os clientes, os artigos, o stock, os documentos e os utilizadores dele passam para este KanGest Livraria, sem mexer no oficial. Depois, entra-se com os
+              Os clientes, os artigos, o stock, os documentos e os utilizadores dele passam para este {NOME_PRODUTO}, sem mexer no oficial. Depois, entra-se com os
               utilizadores e as senhas que já usava.
             </p>
             <LinhaOficial oficial={estado.oficial} />
@@ -350,7 +356,7 @@ export default function Setup({ onDone }: { onDone: () => void }) {
           </div>
         </form>
 
-        {atual === "modo" && (
+        {passo === 0 && (
           <Card className="mt-8 p-6">
             <div className="mb-2 flex items-center gap-2 font-semibold">
               <DatabaseBackup className="size-5 text-brand" /> Já tem uma cópia de segurança do KanGest?

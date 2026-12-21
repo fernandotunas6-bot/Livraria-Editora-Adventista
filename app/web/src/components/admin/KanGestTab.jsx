@@ -129,6 +129,8 @@ export default function KanGestTab() {
         <KanGestFechos lojas={lojas} />
         <KanGestFinanceiro />
         <KanGestLivroDeStock />
+        {/* O KanGest Escolas: a edição para as escolas, só o instalador (não tem postos nem ligação ao site). */}
+        <KanGestDescarregar edicao="escolas" />
       </Suspense>
 
       {/*

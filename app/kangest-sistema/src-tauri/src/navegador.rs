@@ -224,7 +224,7 @@ fn proximo_label() -> String {
 /// Uma janela de separador com todas as regras. As janelas que o site abrir passam por aqui também.
 fn construtor<'a>(app: &'a AppHandle, label: &str, url: WebviewUrl, privado: bool, dir: PathBuf) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
     let b = WebviewWindowBuilder::new(app, label, url)
-        .title(if privado { "Internet (sessão privada) — KanGest Livraria" } else { "Internet — KanGest Livraria" })
+        .title(if privado { format!("Internet (sessão privada) — {}", crate::edicao::NOME) } else { format!("Internet — {}", crate::edicao::NOME) })
         .inner_size(1200.0, 800.0)
         .on_navigation(endereco_permitido)
         // window.open: outro separador, com as mesmas regras (e a mesma pasta de dados, como o WebView2 exige)

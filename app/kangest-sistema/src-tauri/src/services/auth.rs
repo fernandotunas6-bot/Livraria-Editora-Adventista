@@ -560,8 +560,9 @@ pub async fn login(st: &AppState, i: LoginIn) -> AppResult<Value> {
     let pol = politica(st).await?;
     let login = i.login.trim();
     let local = sqlx::query("SELECT * FROM utilizadores WHERE login = ? AND conta_site IS NULL").bind(login).fetch_optional(&st.pool).await?;
-    // um email que não é um utilizador local: a conta do site (src/sinc/entrada.rs)
-    if local.is_none() && login.contains('@') {
+    // um email que não é um utilizador local: a conta do site (src/sinc/entrada.rs). O KanGest Escolas não tem conta
+    // do site (é da livraria): lá, um email é só um nome de utilizador
+    if local.is_none() && login.contains('@') && !crate::edicao::ESCOLAS {
         return login_site(st, &pol, &login.to_lowercase(), &i).await;
     }
     let Some(row) = local else {
@@ -783,6 +784,9 @@ pub struct GoogleIn {
 /// A entrada pelo navegador (o Google ou a sessão do site) é só no programa deste computador: abre o navegador do
 /// sistema, e o retorno chega por uma ligação kangest://, que um posto ligado pela rede ou um browser não recebem.
 fn so_neste_computador() -> AppResult<()> {
+    if crate::edicao::ESCOLAS {
+        return Err(AppError::msg("No KanGest Escolas entra-se com o utilizador e a senha da escola."));
+    }
     if crate::state::contexto().is_some() {
         return Err(AppError::msg("A entrada pelo navegador é só no programa instalado neste computador. Aqui, entre com o email e a senha da conta do site."));
     }
