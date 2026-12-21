@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { call } from "@/lib/api";
-import { numero } from "@/lib/format";
+import { hojeISO, numero } from "@/lib/format";
 import { useKz, useOcultarValores } from "@/lib/privacidade";
 import { useEmpresa } from "@/components/PrintCabecalho";
 import { useSession } from "@/store/session";
@@ -18,7 +18,8 @@ import { BarraParte, ColunasAgrupadas } from "@/components/Graficos";
 import { CartaoKpi, CartaoPainel, LigacaoCartao } from "@/components/Painel";
 import { IconeModulo } from "@/components/IconeModulo";
 import type { CorModulo } from "@/lib/menu";
-import { nomeMes, rotuloTurma, type Ano, type Turma } from "@/pages/escola/comum";
+import { MESES, nomeMes, rotuloTurma, type Ano, type Turma } from "@/pages/escola/comum";
+import { TIPO_EVENTO, periodoEvento, type Evento } from "@/pages/escola/Calendario";
 
 /**
  * O painel da escola: os alunos, o dinheiro das propinas no ano lectivo (recebido, em dívida, por mês e por turma),
@@ -61,12 +62,12 @@ interface Atalho {
   perm: "escola" | "escola.pedagogica";
 }
 const ATALHOS: Atalho[] = [
-  { label: "Receber propina", dica: "Recibo ao encarregado", to: "/recibos/novo", icon: Wallet, cor: "esmeralda", perm: "escola" },
-  { label: "Matricular aluno", dica: "Processo e turma", to: "/escola?vista=alunos", icon: UserPlus, cor: "indigo", perm: "escola" },
-  { label: "Devedores", dica: "Por turma", to: "/escola?vista=devedores", icon: HandCoins, cor: "esmeralda", perm: "escola" },
-  { label: "Lançar notas", dica: "Notas e pautas", to: "/escola?vista=notas", icon: BookOpenCheck, cor: "ceu", perm: "escola.pedagogica" },
-  { label: "Marcar faltas", dica: "A chamada do dia", to: "/escola?vista=faltas", icon: UserCheck, cor: "ceu", perm: "escola.pedagogica" },
-  { label: "Horários", dica: "Das turmas", to: "/escola?vista=horarios", icon: CalendarClock, cor: "ceu", perm: "escola.pedagogica" },
+  { label: "Receber", dica: "Receber propina: o recibo ao encarregado", to: "/recibos/novo", icon: Wallet, cor: "esmeralda", perm: "escola" },
+  { label: "Matricular", dica: "Matricular um aluno: o processo e a turma", to: "/escola?vista=alunos", icon: UserPlus, cor: "indigo", perm: "escola" },
+  { label: "Devedores", dica: "Os devedores por turma, para imprimir", to: "/escola?vista=devedores", icon: HandCoins, cor: "esmeralda", perm: "escola" },
+  { label: "Notas", dica: "Lançar as notas e ver as pautas", to: "/escola?vista=notas", icon: BookOpenCheck, cor: "ceu", perm: "escola.pedagogica" },
+  { label: "Faltas", dica: "Marcar as faltas: a chamada do dia", to: "/escola?vista=faltas", icon: UserCheck, cor: "ceu", perm: "escola.pedagogica" },
+  { label: "Horários", dica: "Os horários das turmas", to: "/escola?vista=horarios", icon: CalendarClock, cor: "ceu", perm: "escola.pedagogica" },
 ];
 
 export default function PainelEscola() {
@@ -207,24 +208,25 @@ export default function PainelEscola() {
           </CartaoPainel>
         )}
 
-        <CartaoPainel titulo="Acções rápidas" subtitulo="O dia-a-dia da secretaria e dos professores">
-          <div className="grid grid-cols-2 gap-2">
-            {atalhos.map((a) => (
-              <button
-                key={a.to}
-                type="button"
-                onClick={() => nav(a.to)}
-                className="group flex min-w-0 flex-col items-start gap-2 rounded-lg border border-line p-3 text-left transition hover:border-line-strong hover:bg-sunken/50"
-              >
-                <IconeModulo icon={a.icon} cor={a.cor} />
-                <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-medium text-ink">{a.label}</span>
-                  <span className="block truncate text-[11.5px] text-ink-3">{a.dica}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </CartaoPainel>
+        <div className="flex min-w-0 flex-col gap-4">
+          <CartaoPainel titulo="Acções rápidas">
+            <div className="grid grid-cols-3 gap-2">
+              {atalhos.map((a) => (
+                <button
+                  key={a.to}
+                  type="button"
+                  onClick={() => nav(a.to)}
+                  title={a.dica}
+                  className="group flex min-w-0 flex-col items-center gap-1.5 rounded-lg border border-line px-1.5 py-2.5 text-center transition hover:border-line-strong hover:bg-sunken/50"
+                >
+                  <IconeModulo icon={a.icon} cor={a.cor} />
+                  <span className="w-full truncate text-[12px] font-medium text-ink">{a.label}</span>
+                </button>
+              ))}
+            </div>
+          </CartaoPainel>
+          <ProximosEventos onAbrir={() => nav("/escola?vista=calendario")} />
+        </div>
       </div>
 
       <div className={cn("grid gap-4", financeiro && "lg:grid-cols-2")}>
@@ -328,6 +330,42 @@ export default function PainelEscola() {
         )}
       </div>
     </div>
+  );
+}
+
+/** Os próximos eventos do calendário escolar (escola.eventos a partir de hoje). */
+function ProximosEventos({ onAbrir }: { onAbrir: () => void }) {
+  const eventos = useQuery({ queryKey: ["escola-eventos-proximos", hojeISO()], queryFn: () => call<Evento[]>("escola.eventos", { de: hojeISO(), limite: 4 }) });
+  return (
+    <CartaoPainel titulo="Próximos eventos" accoes={<LigacaoCartao onClick={onAbrir}>Calendário</LigacaoCartao>} className="flex-1">
+      {eventos.data && eventos.data.length === 0 ? (
+        <p className="py-4 text-center text-[12.5px] text-ink-3">Nada marcado. Marque as provas e as reuniões no calendário.</p>
+      ) : (
+        <ul className="space-y-2.5">
+          {(eventos.data ?? []).map((e) => (
+            <li key={e.id} className="flex items-start gap-3">
+              <div className="w-9 shrink-0 rounded-md bg-sunken py-1 text-center">
+                <div className="text-[14px] font-semibold leading-none text-ink">{Number(e.inicio.slice(8, 10))}</div>
+                <div className="mt-0.5 text-[10px] uppercase text-ink-3">{MESES[Number(e.inicio.slice(5, 7)) - 1]}</div>
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13px] font-medium text-ink">{e.titulo}</div>
+                <div className="truncate text-[11.5px] text-ink-3">
+                  <span className={cn("mr-1.5 rounded px-1 py-px text-[10.5px] font-medium", TIPO_EVENTO[e.tipo].classe)}>{TIPO_EVENTO[e.tipo].nome}</span>
+                  {periodoEvento(e)} · {e.turma ?? "Toda a escola"}
+                </div>
+              </div>
+            </li>
+          ))}
+          {!eventos.data &&
+            Array.from({ length: 3 }, (_, i) => (
+              <li key={i}>
+                <div className="h-9 animate-pulse rounded-md bg-sunken/60" />
+              </li>
+            ))}
+        </ul>
+      )}
+    </CartaoPainel>
   );
 }
 

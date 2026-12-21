@@ -88,6 +88,7 @@ export const MENU: GrupoMenu[] = [
     modos: ["escola"],
     itens: [
       { label: "Alunos e processos", to: "/escola?vista=alunos", perm: "escola" },
+      { label: "Cartões de estudante", to: "/escola?vista=cartoes", perm: "escola" },
       { label: "Turmas e ano lectivo", to: "/escola?vista=turmas", perm: "escola" },
       { label: "Portal dos encarregados", to: "/escola?vista=portal", perm: "escola" },
       { label: "Configuração da escola", to: "/escola?vista=configuracao", perm: "escola" },
@@ -103,6 +104,8 @@ export const MENU: GrupoMenu[] = [
       { label: "Notas e pautas", to: "/escola?vista=notas", perm: "escola.pedagogica", relatorio: true },
       { label: "Faltas", to: "/escola?vista=faltas", perm: "escola.pedagogica" },
       { label: "Horários", to: "/escola?vista=horarios", perm: "escola.pedagogica" },
+      { label: "Calendário escolar", to: "/escola?vista=calendario", perm: "escola.pedagogica" },
+      { label: "Estatística e aproveitamento", to: "/escola?vista=estatistica", perm: "escola.pedagogica", relatorio: true },
     ],
   },
   {

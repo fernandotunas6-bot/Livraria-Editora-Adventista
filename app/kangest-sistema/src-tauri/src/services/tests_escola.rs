@@ -369,12 +369,63 @@ Nº;Nome do Aluno;Data de Nascimento;Sexo;Encarregado de Educação;Contacto\n\
     let _ = std::fs::remove_dir_all(&pasta);
 }
 
+/// O calendário escolar (migração 0085): marcar, corrigir, ver por intervalo e só os próximos, as validações e
+/// apagar.
+#[tokio::test]
+async fn calendario_escolar() {
+    let pasta = std::env::temp_dir().join(format!("kangest-calendario-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&pasta);
+    std::fs::create_dir_all(&pasta).unwrap();
+    let mut st = AppState::new(db::abrir(&pasta.join("kigest.db")).await.unwrap());
+    st.pasta_dados = pasta.clone();
+    st.pasta_exportacao = pasta.clone();
+    st.carregar_posto(1).await.unwrap();
+    rpc(&st, "setup.inicializar", json!({ "empresa": { "nome": "Colégio Kianda", "nif": "5000000000" }, "admin": { "nome": "Admin", "login": "admin", "senha": "1234" },
+        "modo": "escola", "ramo": "servicos" })).await;
+    rpc(&st, "auth.login", json!({ "login": "admin", "senha": "1234" })).await;
+    let ano = rpc(&st, "escola.anoGuardar", json!({ "designacao": "2026/2027", "inicio": "2026-09", "fim": "2027-06", "corrente": true })).await["id"].as_i64().unwrap();
+    let turma = rpc(&st, "escola.turmaGuardar", json!({ "ano_lectivo_id": ano, "classe": "7.ª classe", "turma": "A", "propina": 2500000 })).await["id"].as_i64().unwrap();
+
+    let provas = rpc(&st, "escola.eventoGuardar", json!({ "titulo": "Provas do 1.º trimestre", "tipo": "PROVA", "inicio": "2026-11-23", "fim": "2026-11-27" })).await["id"].as_i64().unwrap();
+    rpc(&st, "escola.eventoGuardar", json!({ "titulo": "Reunião de pais", "tipo": "reuniao", "inicio": "2026-10-10", "turma_id": turma, "descricao": "Às 15h, na sala 3" })).await;
+    rpc(&st, "escola.eventoGuardar", json!({ "titulo": "Dia da Independência", "tipo": "FERIADO", "inicio": "2026-11-11" })).await;
+
+    let todos = rpc(&st, "escola.eventos", json!({})).await;
+    let todos = todos.as_array().unwrap();
+    assert_eq!(todos.len(), 3, "os do ano corrente (a data diz o ano)");
+    assert_eq!(todos[0]["titulo"], "Reunião de pais", "por ordem de data");
+    assert_eq!(todos[0]["tipo"], "REUNIAO");
+    assert_eq!(todos[0]["fim"], "2026-10-10", "num dia, o fim é o início");
+    assert_eq!(todos[0]["turma"], "7.ª classe A");
+    assert_eq!(todos[0]["ano_lectivo_id"], ano);
+
+    let novembro = rpc(&st, "escola.eventos", json!({ "de": "2026-11-12", "ate": "2026-11-30" })).await;
+    assert_eq!(novembro.as_array().unwrap().len(), 1, "as provas tocam o intervalo; o feriado do dia 11 não");
+    let proximo = rpc(&st, "escola.eventos", json!({ "de": "2026-11-01", "limite": 1 })).await;
+    assert_eq!(proximo[0]["titulo"], "Dia da Independência");
+
+    rpc(&st, "escola.eventoGuardar", json!({ "id": provas, "titulo": "Provas do 1.º trimestre", "tipo": "PROVA", "inicio": "2026-11-24", "fim": "2026-11-28" })).await;
+    let p = rpc(&st, "escola.eventos", json!({ "de": "2026-11-24", "ate": "2026-11-24" })).await;
+    assert_eq!(p[0]["fim"], "2026-11-28", "corrigido");
+
+    assert!(rpc_err(&st, "escola.eventoGuardar", json!({ "titulo": "  ", "inicio": "2026-11-24" })).await.contains("Escreva"));
+    assert!(rpc_err(&st, "escola.eventoGuardar", json!({ "titulo": "X", "inicio": "2026-11-24", "fim": "2026-11-20" })).await.contains("fim"));
+    assert!(rpc_err(&st, "escola.eventoGuardar", json!({ "titulo": "X", "inicio": "2026-11-24", "tipo": "FESTA" })).await.contains("desconhecido"));
+    assert!(rpc_err(&st, "escola.eventoGuardar", json!({ "titulo": "X", "inicio": "24/11/2026" })).await.contains("data inválida"));
+
+    rpc(&st, "escola.eventoApagar", json!({ "id": provas })).await;
+    assert_eq!(rpc(&st, "escola.eventos", json!({})).await.as_array().unwrap().len(), 2);
+    assert!(!rpc_err(&st, "escola.eventoApagar", json!({ "id": provas })).await.is_empty(), "já não existe");
+    let _ = std::fs::remove_dir_all(&pasta);
+}
+
 /// Servidor de demonstração da escola, para a auditoria visual (corre com
 /// `cargo test servidor_demo_escola -- --ignored --nocapture`): um colégio com seis turmas e trinta alunos, as
 /// propinas de quatro meses (a maioria paga, algumas vencidas), o plano, notas do 1.º trimestre, faltas, um horário e
 /// o portal ligado. Servidor de rede na porta 7799 (chave `auditoria123`), como o `servidor_demo` da loja, e o posto
 /// com token `auditoria` já autenticado.
 #[tokio::test(flavor = "multi_thread")]
+
 #[ignore]
 async fn servidor_demo_escola() {
     let pasta = std::env::temp_dir().join("kigest-auditoria-escola");
@@ -464,6 +515,18 @@ async fn servidor_demo_escola() {
         } else if k % 10 == 7 {
             sqlx::query("UPDATE documentos SET data_vencimento = date('now', '-25 days') WHERE id = ?").bind(id).execute(&st.pool).await.unwrap();
         }
+    }
+
+    // o calendário escolar: o que vem aí (o painel mostra os próximos) e uma reunião que já passou
+    let daqui = |n: i64| (hoje + chrono::Duration::days(n)).format("%Y-%m-%d").to_string();
+    for (titulo, tipo, de, ate, turma, notas) in [
+        ("Reunião de pais e encarregados", "REUNIAO", daqui(-12), daqui(-12), None, "Às 15h, no salão"),
+        ("Entrega dos boletins do 1.º trimestre", "EVENTO", daqui(3), daqui(3), None, "Das 8h às 12h, na secretaria"),
+        ("Interrupção lectiva do Natal", "INTERRUPCAO", daqui(5), daqui(19), None, ""),
+        ("Provas do 2.º trimestre", "PROVA", daqui(45), daqui(49), None, ""),
+        ("Visita de estudo ao Museu da Escravatura", "EVENTO", daqui(30), daqui(30), Some(turmas[3]), "Autorização assinada pelo encarregado"),
+    ] {
+        rpc(&st, "escola.eventoGuardar", json!({ "titulo": titulo, "tipo": tipo, "inicio": de, "fim": ate, "turma_id": turma, "descricao": notas })).await;
     }
 
     // a parte pedagógica: disciplinas, professores, plano, notas, faltas e um horário

@@ -50,6 +50,9 @@ pub(super) const METODOS: &[&str] = &[
     "faltasGuardar",
     "faltasResumo",
     "aproveitamento",
+    "eventos",
+    "eventoGuardar",
+    "eventoApagar",
 ];
 
 pub(super) async fn despachar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value> {
@@ -75,6 +78,9 @@ pub(super) async fn despachar(st: &AppState, metodo: &str, params: Value) -> App
         "faltasGuardar" => faltas_guardar(st, p(params)?).await,
         "faltasResumo" => faltas_resumo(st, p(params)?).await,
         "aproveitamento" => aproveitamento(st, p(params)?).await,
+        "eventos" => eventos(st, p(params)?).await,
+        "eventoGuardar" => evento_guardar(st, p(params)?).await,
+        "eventoApagar" => evento_apagar(st, p(params)?).await,
         _ => Err(AppError::msg(format!("Método desconhecido: escola.{metodo}"))),
     }
 }
@@ -1290,6 +1296,159 @@ pub async fn aproveitamento(st: &AppState, i: AnoIn) -> AppResult<Value> {
         .collect();
     let designacao: Option<String> = sqlx::query_scalar("SELECT designacao FROM anos_lectivos WHERE id = ?").bind(ano).fetch_optional(&mut *c).await?;
     Ok(json!({ "ano_lectivo_id": ano, "ano": designacao, "classes": lista }))
+}
+
+// ------------------------------------------------------------------ calendário escolar
+
+const TIPOS_EVENTO: [&str; 5] = ["PROVA", "REUNIAO", "FERIADO", "INTERRUPCAO", "EVENTO"];
+
+#[derive(Deserialize, Default)]
+pub struct EventosFiltro {
+    #[serde(default)]
+    ano_lectivo_id: Option<i64>,
+    #[serde(default)]
+    de: Option<String>,
+    #[serde(default)]
+    ate: Option<String>,
+    #[serde(default)]
+    limite: Option<i64>,
+}
+
+/// Os eventos do calendário escolar que tocam o intervalo [de, ate] (por omissão, o ano lectivo pedido ou o corrente),
+/// por ordem de data. Com `limite`, só os primeiros (o painel pede os próximos a partir de hoje).
+pub async fn eventos(st: &AppState, f: EventosFiltro) -> AppResult<Value> {
+    exigir_escola_ou_pedagogica(st)?;
+    let mut c = st.pool.acquire().await?;
+    let de = match limpo(&f.de) {
+        Some(d) => Some(data_valida(d, "Desde")?),
+        None => None,
+    };
+    let ate = match limpo(&f.ate) {
+        Some(d) => Some(data_valida(d, "Até")?),
+        None => None,
+    };
+    let ano = if de.is_some() || ate.is_some() { f.ano_lectivo_id } else { escola::ano_ou_corrente(&mut c, f.ano_lectivo_id).await? };
+    let rows = sqlx::query(
+        "SELECT e.id, e.ano_lectivo_id, e.titulo, e.tipo, e.inicio, e.fim, e.turma_id, e.descricao,
+                CASE WHEN t.id IS NULL THEN NULL ELSE t.classe || ' ' || t.turma END AS turma
+         FROM escola_eventos e LEFT JOIN turmas t ON t.id = e.turma_id
+         WHERE (?1 IS NULL OR e.ano_lectivo_id = ?1 OR e.ano_lectivo_id IS NULL)
+           AND (?2 IS NULL OR e.fim >= ?2) AND (?3 IS NULL OR e.inicio <= ?3)
+         ORDER BY e.inicio, e.fim, e.id
+         LIMIT ?4",
+    )
+    .bind(ano)
+    .bind(&de)
+    .bind(&ate)
+    .bind(f.limite.filter(|l| *l > 0).unwrap_or(-1))
+    .fetch_all(&mut *c)
+    .await?;
+    let lista: Vec<Value> = rows
+        .iter()
+        .map(|r| {
+            json!({
+                "id": r.get::<i64, _>("id"), "ano_lectivo_id": r.get::<Option<i64>, _>("ano_lectivo_id"), "titulo": r.get::<String, _>("titulo"),
+                "tipo": r.get::<String, _>("tipo"), "inicio": r.get::<String, _>("inicio"), "fim": r.get::<String, _>("fim"),
+                "turma_id": r.get::<Option<i64>, _>("turma_id"), "turma": r.get::<Option<String>, _>("turma"), "descricao": r.get::<String, _>("descricao"),
+            })
+        })
+        .collect();
+    Ok(json!(lista))
+}
+
+#[derive(Deserialize)]
+pub struct EventoIn {
+    #[serde(default)]
+    id: Option<i64>,
+    #[serde(default)]
+    ano_lectivo_id: Option<i64>,
+    titulo: String,
+    #[serde(default)]
+    tipo: Option<String>,
+    inicio: String,
+    #[serde(default)]
+    fim: Option<String>,
+    #[serde(default)]
+    turma_id: Option<i64>,
+    #[serde(default)]
+    descricao: Option<String>,
+}
+
+/// Marca (ou corrige) um evento do calendário. Só a secretaria («escola»).
+pub async fn evento_guardar(st: &AppState, e: EventoIn) -> AppResult<Value> {
+    let s = st.exigir_perm(PERMISSAO)?;
+    let titulo = e.titulo.trim();
+    if titulo.is_empty() {
+        return Err(AppError::msg("Escreva o que é o evento (por exemplo, «Provas do 1.º trimestre»)."));
+    }
+    let tipo = e.tipo.as_deref().map(str::trim).filter(|t| !t.is_empty()).unwrap_or("EVENTO").to_uppercase();
+    if !TIPOS_EVENTO.contains(&tipo.as_str()) {
+        return Err(AppError::msg(format!("Tipo de evento desconhecido: {tipo}.")));
+    }
+    let inicio = data_valida(&e.inicio, "Início")?;
+    let fim = match limpo(&e.fim) {
+        Some(f) => data_valida(f, "Fim")?,
+        None => inicio.clone(),
+    };
+    if fim < inicio {
+        return Err(AppError::msg("O fim do evento tem de ser no mesmo dia do início ou depois."));
+    }
+    let descricao = limpo(&e.descricao).unwrap_or("").to_string();
+    let mut tx = db::transacao(&st.pool).await?;
+    // o ano lectivo: o da turma, o pedido, ou o que contém a data
+    let ano = match e.turma_id {
+        Some(t) => Some(sqlx::query_scalar::<_, i64>("SELECT ano_lectivo_id FROM turmas WHERE id = ?").bind(t).fetch_optional(&mut *tx).await?.ok_or(AppError::NaoEncontrado)?),
+        None => match e.ano_lectivo_id {
+            Some(a) => Some(a),
+            None => sqlx::query_scalar("SELECT id FROM anos_lectivos WHERE substr(?1, 1, 7) BETWEEN substr(inicio, 1, 7) AND substr(fim, 1, 7) ORDER BY corrente DESC, id DESC LIMIT 1").bind(&inicio).fetch_optional(&mut *tx).await?,
+        },
+    };
+    let id = match e.id {
+        Some(id) => {
+            let n = sqlx::query("UPDATE escola_eventos SET ano_lectivo_id = ?, titulo = ?, tipo = ?, inicio = ?, fim = ?, turma_id = ?, descricao = ? WHERE id = ?")
+                .bind(ano)
+                .bind(titulo)
+                .bind(&tipo)
+                .bind(&inicio)
+                .bind(&fim)
+                .bind(e.turma_id)
+                .bind(&descricao)
+                .bind(id)
+                .execute(&mut *tx)
+                .await?
+                .rows_affected();
+            if n == 0 {
+                return Err(AppError::NaoEncontrado);
+            }
+            id
+        }
+        None => sqlx::query("INSERT INTO escola_eventos (ano_lectivo_id, titulo, tipo, inicio, fim, turma_id, descricao) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(ano)
+            .bind(titulo)
+            .bind(&tipo)
+            .bind(&inicio)
+            .bind(&fim)
+            .bind(e.turma_id)
+            .bind(&descricao)
+            .execute(&mut *tx)
+            .await?
+            .last_insert_rowid(),
+    };
+    auditar(&mut tx, s.id, format!("Calendário escolar: «{titulo}» ({inicio}{})", if fim != inicio { format!(" a {fim}") } else { String::new() })).await?;
+    tx.commit().await?;
+    Ok(json!({ "id": id }))
+}
+
+/// Tira um evento do calendário. Só a secretaria.
+pub async fn evento_apagar(st: &AppState, i: IdIn) -> AppResult<Value> {
+    let s = st.exigir_perm(PERMISSAO)?;
+    let mut tx = db::transacao(&st.pool).await?;
+    let titulo: Option<String> = sqlx::query_scalar("SELECT titulo FROM escola_eventos WHERE id = ?").bind(i.id).fetch_optional(&mut *tx).await?;
+    let titulo = titulo.ok_or(AppError::NaoEncontrado)?;
+    sqlx::query("DELETE FROM escola_eventos WHERE id = ?").bind(i.id).execute(&mut *tx).await?;
+    auditar(&mut tx, s.id, format!("Calendário escolar: «{titulo}» apagado")).await?;
+    tx.commit().await?;
+    Ok(Value::Null)
 }
 
 #[cfg(test)]

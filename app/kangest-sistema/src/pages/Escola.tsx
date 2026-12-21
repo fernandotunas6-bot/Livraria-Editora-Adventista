@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  ArrowRightLeft, Ban, BookOpenCheck, CalendarClock, ClipboardList, FileCheck2, FolderOpen, Globe, GraduationCap, HandCoins, Plus, Printer, Search,
+  ArrowRightLeft, Ban, BarChart3, BookOpenCheck, CalendarClock, CalendarDays, ClipboardList, FileCheck2, FolderOpen, Globe, GraduationCap, HandCoins, IdCard, Plus, Printer, Search,
   Settings2, Trash2, UserCheck, Wallet,
 } from "lucide-react";
 import { call } from "@/lib/api";
@@ -28,6 +28,9 @@ import { PlanoEDisciplinas } from "@/pages/escola/Plano";
 import { Portal } from "@/pages/escola/Portal";
 import { Configuracao } from "@/pages/escola/Configuracao";
 import { PassagemDeAno } from "@/pages/escola/Passagem";
+import { Cartoes } from "@/pages/escola/Cartoes";
+import { Estatistica } from "@/pages/escola/Estatistica";
+import { Calendario } from "@/pages/escola/Calendario";
 import { MENU } from "@/lib/menu";
 import { IconeModulo } from "@/components/IconeModulo";
 
@@ -81,15 +84,18 @@ interface Devedores {
   turmas: { turma_id: number; turma: string; total: number; alunos: { entidade_id: number; aluno_id: number; nome: string; encarregado: string; telefone: string | null; meses: number; desde: string; valor: number; vencido: number }[] }[];
 }
 
-type Vista = "propinas" | "devedores" | "cobranca" | "alunos" | "notas" | "faltas" | "horarios" | "turmas" | "portal" | "configuracao";
+type Vista = "propinas" | "devedores" | "cobranca" | "alunos" | "cartoes" | "notas" | "faltas" | "horarios" | "calendario" | "estatistica" | "turmas" | "portal" | "configuracao";
 const VISTAS: { id: Vista; label: string; icon: typeof Wallet; perm: "escola" | "escola.pedagogica" }[] = [
   { id: "propinas", label: "Mapa de propinas", icon: Wallet, perm: "escola" },
   { id: "devedores", label: "Devedores", icon: HandCoins, perm: "escola" },
   { id: "cobranca", label: "Cobrança e multas", icon: ClipboardList, perm: "escola" },
   { id: "alunos", label: "Alunos", icon: FolderOpen, perm: "escola" },
+  { id: "cartoes", label: "Cartões de estudante", icon: IdCard, perm: "escola" },
   { id: "notas", label: "Notas e pautas", icon: BookOpenCheck, perm: "escola.pedagogica" },
   { id: "faltas", label: "Faltas", icon: UserCheck, perm: "escola.pedagogica" },
   { id: "horarios", label: "Horários", icon: CalendarClock, perm: "escola.pedagogica" },
+  { id: "calendario", label: "Calendário", icon: CalendarDays, perm: "escola.pedagogica" },
+  { id: "estatistica", label: "Estatística", icon: BarChart3, perm: "escola.pedagogica" },
   { id: "turmas", label: "Turmas e plano", icon: GraduationCap, perm: "escola" },
   { id: "portal", label: "Portal", icon: Globe, perm: "escola" },
   { id: "configuracao", label: "Configuração", icon: Settings2, perm: "escola" },
@@ -101,12 +107,15 @@ const MODULO_DA_VISTA: Record<Vista, "escola" | "secretaria" | "pedagogico"> = {
   devedores: "escola",
   cobranca: "escola",
   alunos: "secretaria",
+  cartoes: "secretaria",
   turmas: "secretaria",
   portal: "secretaria",
   configuracao: "secretaria",
   notas: "pedagogico",
   faltas: "pedagogico",
   horarios: "pedagogico",
+  calendario: "pedagogico",
+  estatistica: "pedagogico",
 };
 
 const CELULA: Record<Estado, { classe: string; texto: string; titulo: string }> = {
@@ -131,7 +140,7 @@ export default function Escola() {
   const [anoId, setAnoId] = useState<number | null>(null);
   const anos = useQuery({ queryKey: ["escola-anos"], queryFn: () => call<Ano[]>("escola.anos") });
   const ano = anos.data?.find((a) => a.id === anoId) ?? anos.data?.find((a) => a.corrente) ?? anos.data?.[0] ?? null;
-  const precisaAno = ["propinas", "devedores", "cobranca", "notas", "faltas", "horarios"].includes(vista);
+  const precisaAno = ["propinas", "devedores", "cobranca", "cartoes", "notas", "faltas", "horarios", "calendario", "estatistica"].includes(vista);
 
   // a escola são três módulos no menu (lib/menu.ts): cada vista mostra o título e os separadores só do seu
   const grupo = MENU.find((g) => g.id === MODULO_DA_VISTA[vista]);
@@ -207,6 +216,12 @@ export default function Escola() {
         <Faltas ano={ano} />
       ) : vista === "horarios" && ano ? (
         <Horarios ano={ano} />
+      ) : vista === "cartoes" && ano ? (
+        <Cartoes ano={ano} />
+      ) : vista === "calendario" && ano ? (
+        <Calendario ano={ano} />
+      ) : vista === "estatistica" && ano ? (
+        <Estatistica ano={ano} />
       ) : vista === "portal" ? (
         <Portal />
       ) : vista === "configuracao" ? (
