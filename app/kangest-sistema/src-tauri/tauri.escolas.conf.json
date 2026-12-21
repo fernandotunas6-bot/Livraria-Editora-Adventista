@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "KanGest Escolas",
+  "identifier": "ao.kangest.escolas",
+  "app": {
+    "windows": [
+      {
+        "title": "KanGest Escolas",
+        "width": 1366,
+        "height": 820,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "center": true
+      }
+    ]
+  },
+  "bundle": {
+    "shortDescription": "Gestão escolar — propinas, secretaria e pedagógico",
+    "longDescription": "Gestão escolar para Angola: matrículas e processos dos alunos, propinas e cobrança com multas e avisos, facturação certificada AGT, notas, pautas, faltas, horários, calendário escolar, estatística, cartões de estudante, portal dos encarregados, tesouraria e recursos humanos."
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [],
+      "desktop": {
+        "schemes": [
+          "kangest-escolas"
+        ]
+      }
+    }
+  }
+}

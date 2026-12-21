@@ -16,10 +16,11 @@ import { escolherPasta } from "@/lib/dialogos";
 import { RestaurarCopia } from "@/pages/Configuracoes";
 import { DialogoActualizar, useAviso } from "@/components/AvisoActualizacao";
 import { EcraDoKanGest } from "@/components/AvisoEcra";
+import { ESCOLAS, NOME_PRODUTO } from "@/lib/edicao";
 
 /**
  * A pasta onde o KanGest grava o que exporta (listas, relatórios, SAF-T, cópias portáteis): por omissão
- * «Documentos/KanGest Livraria», criada sozinha, com uma subpasta por tipo. Pode abrir-se, mudar-se ou repor-se.
+ * «Documentos/<nome do programa>» (KanGest Livraria ou KanGest Escolas), criada sozinha, com uma subpasta por tipo. Pode abrir-se, mudar-se ou repor-se.
  */
 function PastaDocumentos({ info }: { info?: Info }) {
   const qc = useQueryClient();
@@ -27,7 +28,7 @@ function PastaDocumentos({ info }: { info?: Info }) {
     try {
       await call("sistema.exportarPasta", { caminho });
       qc.invalidateQueries({ queryKey: ["sistema-info"] });
-      toast.success(caminho ? "A pasta dos documentos mudou." : "A pasta dos documentos voltou a «Documentos/KanGest Livraria».");
+      toast.success(caminho ? "A pasta dos documentos mudou." : `A pasta dos documentos voltou a «Documentos/${NOME_PRODUTO}».`);
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -69,7 +70,7 @@ interface Info {
   migracoes: number;
   pasta_dados: string;
   pasta_exportacao: string;
-  /** a pasta escolhida à mão (sistema.exportarPasta); sem ela, «Documentos/KanGest Livraria» */
+  /** a pasta escolhida à mão (sistema.exportarPasta); sem ela, «Documentos/<nome do programa>» */
   pasta_escolhida?: boolean;
   base_bytes: number;
   ultima_copia: string | null;
@@ -162,7 +163,7 @@ export default function Sobre() {
 
   return (
     <>
-      <PageHeader title={vista === "manual" ? "Manual e Atalhos" : "Sobre o KanGest"} subtitle="Gestão comercial e ponto de venda para Angola" />
+      <PageHeader title={vista === "manual" ? "Manual e Atalhos" : `Sobre o ${NOME_PRODUTO}`} subtitle={ESCOLAS ? "Gestão escolar para Angola" : "Gestão comercial e ponto de venda para Angola"} />
       <div className="mb-4 flex w-fit gap-1 rounded-lg bg-sunken p-1">
         {(
           [

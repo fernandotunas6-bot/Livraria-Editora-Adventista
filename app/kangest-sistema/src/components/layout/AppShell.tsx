@@ -3,11 +3,12 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, ChevronRight, Hand, Keyboard, KeyRound, LayoutDashboard, Lock, LogOut, Menu as IconeMenu, Monitor, MonitorSmartphone, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, ShieldCheck, ShoppingCart, Star, Sun, UserRound, X } from "lucide-react";
+import { CalendarRange, ChevronDown, ChevronRight, Hand, Keyboard, KeyRound, LayoutDashboard, Lock, LogOut, Menu as IconeMenu, Monitor, MonitorSmartphone, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, ShieldCheck, ShoppingCart, Star, Sun, UserRound, Wallet, X, type LucideIcon } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { call, NA_APP } from "@/lib/api";
-import { MENU, type GrupoMenu, type ItemMenu } from "@/lib/menu";
+import { menuDoModo, type GrupoMenu, type ItemMenu } from "@/lib/menu";
+import { IconeModulo } from "@/components/IconeModulo";
 import { destinoActual, destinoPorEndereco, useNavegacao, type Destino } from "@/lib/navegacao";
 import { useAparencia, type Densidade, type Tema, type Toque } from "@/lib/aparencia";
 import { useSession } from "@/store/session";
@@ -27,6 +28,8 @@ import AparelhosSessao from "@/components/AparelhosSessao";
 import MeuPerfil, { Avatar } from "@/components/MeuPerfil";
 import { useMeuPerfil } from "@/lib/perfil";
 import { useTabelas } from "@/lib/hooks";
+import { useEmpresa } from "@/components/PrintCabecalho";
+import { useQuery } from "@tanstack/react-query";
 import { modoPorId } from "@/lib/modos";
 import type { Sessao } from "@/lib/types";
 import { CentroAjuda, SinoAvisos } from "@/components/Ajuda";
@@ -53,6 +56,9 @@ function gravarLocal(chave: string, valor: string) {
 
 /** Documentos que se criam a partir do botão «Novo» da barra superior (os mais usados, como no Odoo e no Primavera). */
 const NOVOS = ["/documentos/novo/FT", "/documentos/novo/FR", "/documentos/novo/PP", "/documentos/novo/OR", "/recibos/novo", "/documentos/novo/FC", "/pagamentos/novo", "/documentos/novo/ES"];
+/** Na escola: receber, facturar um emolumento e pagar (as matrículas fazem-se em Alunos). */
+const NOVOS_ESCOLA = ["/recibos/novo", "/documentos/novo/FR", "/documentos/novo/FT", "/pagamentos/novo"];
+
 
 const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -88,7 +94,8 @@ export default function AppShell() {
   const [meuPerfil, setMeuPerfil] = useState(false);
   const [paleta, setPaleta] = useState(false);
   const [docAberto, setDocAberto] = useState<number | null>(null);
-  const [aberto, setAberto] = useState<string | null>(() => lerLocal(CHAVE_ABERTO, "vendas") || null);
+  // "?" = nunca escolhido neste computador: abre-se o primeiro módulo do tipo de gestão (vendas na loja, propinas na escola)
+  const [aberto, setAberto] = useState<string | null>(() => lerLocal(CHAVE_ABERTO, "?") || null);
   const [recolhido, setRecolhido] = useState(() => lerLocal(CHAVE_RECOLHIDO, "0") === "1");
   // ecrãs estreitos (telemóvel, tablet ao alto): o menu abre por cima, como uma gaveta
   const [gaveta, setGaveta] = useState(false);
@@ -99,6 +106,8 @@ export default function AppShell() {
 
   // tipo de gestão (loja ou escola): há grupos do menu que só existem num deles
   const modo = modoPorId(useTabelas().data?.modo);
+  const escola = modo.id === "escola";
+  const empresa = useEmpresa();
   const doModo = (g?: GrupoMenu) => !g?.modos || g.modos.includes(modo.id);
   const visivelItem = (i: ItemMenu) => (!i.perm || tem(i.perm)) && (!i.minPerfil || pode(i.minPerfil));
   const visivel = (d: Destino) => (d.to === "/" ? pode("GESTOR") : doModo(d.grupo) && (!d.item || visivelItem(d.item)));
@@ -114,7 +123,9 @@ export default function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [destino?.to]);
 
-  useEffect(() => gravarLocal(CHAVE_ABERTO, aberto ?? ""), [aberto]);
+  useEffect(() => {
+    if (aberto !== "?") gravarLocal(CHAVE_ABERTO, aberto ?? "");
+  }, [aberto]);
   useEffect(() => setGaveta(false), [loc.pathname, loc.search]);
   useEffect(() => gravarLocal(CHAVE_RECOLHIDO, recolhido ? "1" : "0"), [recolhido]);
 
@@ -137,56 +148,65 @@ export default function AppShell() {
     setSessao(null);
   }
 
-  const grupos = MENU.filter(doModo)
+  const grupos = menuDoModo(modo.id)
     .map((g) => ({ ...g, itens: g.itens.filter((i) => i.to && !i.emBreve && visivelItem(i)) }))
     .filter((g) => g.itens.length);
+  // o título do módulo no modo actual (na escola, «Vendas» é «Facturação»)
+  const tituloDo = (g?: GrupoMenu) => (g ? (grupos.find((x) => x.id === g.id)?.titulo ?? g.titulos?.[modo.id] ?? g.titulo) : "");
+  // a acção principal: o POS numa loja; na escola, receber (propinas, emolumentos)
+  const accao = escola
+    ? { to: "/recibos/novo", label: "Receber pagamento", icon: Wallet, titulo: "Recibo de um encarregado: propinas, emolumentos e multas" }
+    : { to: "/pos", label: "Abrir POS", icon: ShoppingCart, titulo: "Abrir o ponto de venda (F12)" };
   const favs = favoritos.map(destinoPorEndereco).filter((d): d is Destino => !!d && visivel(d));
 
   /** Menu lateral completo (no ecrã largo ao lado; nos estreitos, numa gaveta por cima). */
   const menuCompleto = (naGaveta: boolean) => (
-    <aside className={cn("flex shrink-0 flex-col bg-nav text-white/85", naGaveta ? "h-full w-[280px] max-w-[85vw]" : "w-[252px]")}>
+    <aside className={cn("flex shrink-0 flex-col border-r border-line bg-surface", naGaveta ? "h-full w-[280px] max-w-[85vw]" : "w-[248px]")}>
       <div className="flex h-14 shrink-0 items-center gap-2.5 pl-4 pr-2">
-        <Logo className="size-8 rounded-[22%] ring-1 ring-white/15" />
+        <Logo className="size-8 rounded-[22%]" />
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="font-semibold text-white">KanGest</div>
-          <div className="text-[11px] text-white/55">{modo.subtitulo}</div>
+          <div className="text-[14px] font-semibold text-ink">KanGest</div>
+          <div className="truncate text-[11.5px] text-ink-3" title={empresa?.nome}>
+            {empresa?.nome || modo.subtitulo}
+          </div>
         </div>
         {naGaveta ? (
-          <button onClick={() => setGaveta(false)} title="Fechar o menu" aria-label="Fechar o menu" className="rounded-md p-2 text-white/70 hover:bg-white/10 hover:text-white">
+          <button onClick={() => setGaveta(false)} title="Fechar o menu" aria-label="Fechar o menu" className="rounded-md p-2 text-ink-3 hover:bg-sunken hover:text-ink">
             <X className="size-5" />
           </button>
         ) : (
-          <button onClick={() => setRecolhido(true)} title="Recolher o menu (mais espaço para as tabelas)" className="rounded-md p-1.5 text-white/55 hover:bg-white/10 hover:text-white">
+          <button onClick={() => setRecolhido(true)} title="Recolher o menu (mais espaço para as tabelas)" className="rounded-md p-1.5 text-ink-3 hover:bg-sunken hover:text-ink">
             <PanelLeftClose className="size-[18px]" />
           </button>
         )}
       </div>
 
-      <div className="px-3 pb-1">
+      <div className="px-3 pb-1 pt-1">
         <button
-          onClick={() => nav("/pos")}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 font-semibold text-on-accent shadow-sm transition hover:brightness-105"
+          onClick={() => nav(accao.to)}
+          title={accao.titulo}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand px-3 text-[13.5px] font-semibold text-white shadow-sm transition hover:bg-brand-600"
         >
-          <ShoppingCart className="size-[18px]" /> Abrir POS
+          <accao.icon className="size-[17px]" /> {accao.label}
         </button>
       </div>
 
-      <nav className="mt-3 flex-1 overflow-y-auto px-3 pb-4">
+      <nav className="mt-2 flex-1 overflow-y-auto px-2.5 pb-4" aria-label="Módulos">
         {pode("GESTOR") && (
           <NavLink
             to="/"
             end
             className={({ isActive }) =>
-              cn("mb-1 flex items-center gap-3 rounded-lg px-3 py-2 transition", isActive ? "bg-white/12 font-medium text-white" : "hover:bg-white/6 hover:text-white")
+              cn("mb-0.5 flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13.5px] transition", isActive ? "bg-brand-50 font-medium text-brand-700" : "text-ink-2 hover:bg-sunken hover:text-ink")
             }
           >
-            <LayoutDashboard className="size-[18px] opacity-90" /> Painel
+            <IconeModulo icon={LayoutDashboard} cor="petroleo" /> {escola ? "Painel da escola" : "Painel"}
           </NavLink>
         )}
 
         {favs.length > 0 && (
-          <div className="mb-2 mt-3">
-            <div className="flex items-center gap-2 px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-white/40">
+          <div className="mb-1 mt-3">
+            <div className="flex items-center gap-1.5 px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-ink-3">
               <Star className="size-3" /> Favoritos
             </div>
             {favs.map((d) => (
@@ -195,25 +215,27 @@ export default function AppShell() {
           </div>
         )}
 
-        <div className="mt-3 px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-white/40">Menu</div>
-        {grupos.map((g) => {
-          const estaAberto = aberto === g.id;
-          const Icon = g.icon;
+        <div className="mt-3 px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-ink-3">Módulos</div>
+        {grupos.map((g, i) => {
+          const estaAberto = aberto === "?" ? i === 0 : aberto === g.id;
           const temAtivo = g.itens.some((i) => ativo(i.to));
           return (
             <div key={g.id} className="mb-0.5">
               <button
                 onClick={() => setAberto(estaAberto ? null : g.id)}
                 aria-expanded={estaAberto}
-                className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-white/6 hover:text-white", (temAtivo || estaAberto) && "text-white")}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-ink-2 transition hover:bg-sunken hover:text-ink",
+                  (temAtivo || estaAberto) && "text-ink",
+                )}
               >
-                <Icon className="size-[18px] opacity-90" />
-                <span className="flex-1 text-[13.5px] font-medium">{g.titulo}</span>
-                {temAtivo && !estaAberto && <span className="size-1.5 rounded-full bg-accent" />}
-                <ChevronDown className={cn("size-4 opacity-60 transition-transform", estaAberto && "rotate-180")} />
+                <IconeModulo icon={g.icon} cor={g.cor} />
+                <span className={cn("flex-1 truncate text-[13.5px]", (temAtivo || estaAberto) && "font-medium")}>{g.titulo}</span>
+                {temAtivo && !estaAberto && <span className="size-1.5 rounded-full bg-brand" />}
+                <ChevronDown className={cn("size-4 text-ink-3 transition-transform", estaAberto && "rotate-180")} />
               </button>
               {estaAberto && (
-                <div className="mb-1 ml-[21px] border-l border-white/12 pl-2">
+                <div className="mb-1.5 ml-[21px] mt-0.5 border-l border-line pl-2.5">
                   {g.itens.map((i) => (
                     <ItemNav
                       key={i.label}
@@ -236,7 +258,7 @@ export default function AppShell() {
     <div className="flex h-full">
       <div className="hidden lg:flex">
         {recolhido ? (
-          <MenuRecolhido grupos={grupos} favoritos={favs} ativo={ativo} painel={pode("GESTOR")} onExpandir={() => setRecolhido(false)} onPos={() => nav("/pos")} />
+          <MenuRecolhido grupos={grupos} favoritos={favs} ativo={ativo} painel={pode("GESTOR")} accao={accao} onExpandir={() => setRecolhido(false)} onAccao={() => nav(accao.to)} />
         ) : (
           menuCompleto(false)
         )}
@@ -249,20 +271,23 @@ export default function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="relative flex h-12 shrink-0 items-center gap-1.5 border-b border-line bg-surface px-2 sm:gap-2 sm:px-4">
+        <header className="relative flex h-14 shrink-0 items-center gap-1.5 border-b border-line bg-surface px-2 sm:gap-2 sm:px-4">
           {/* a barra fina dos carregamentos, por cima da linha do cabeçalho (components/Carregamentos.tsx) */}
           <BarraDeActividade className="absolute inset-x-0 -bottom-px" />
           <button onClick={() => setGaveta(true)} className="grid size-10 place-items-center rounded-lg text-ink-2 hover:bg-sunken hover:text-ink lg:hidden" aria-label="Abrir o menu" title="Menu">
             <IconeMenu className="size-5" />
           </button>
-          <nav aria-label="Localização" className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px]">
-            {destino?.grupo && (
+          <nav aria-label="Localização" className="flex min-w-0 flex-1 items-center gap-2 text-[13px]">
+            {destino?.grupo ? (
               <>
-                <span className="hidden truncate text-ink-3 sm:inline">{destino.grupo.titulo}</span>
+                <IconeModulo icon={destino.grupo.icon} cor={destino.grupo.cor} tamanho="sm" className="hidden sm:grid" />
+                <span className="hidden truncate text-ink-3 sm:inline">{tituloDo(destino.grupo)}</span>
                 <ChevronRight className="hidden size-3.5 shrink-0 text-ink-3/70 sm:block" />
               </>
+            ) : (
+              destino?.to === "/" && <IconeModulo icon={LayoutDashboard} cor="petroleo" tamanho="sm" className="hidden sm:grid" />
             )}
-            <span className="truncate font-medium text-ink">{destino?.label ?? "KanGest"}</span>
+            <span className="truncate font-medium text-ink">{destino?.to === "/" && escola ? "Painel da escola" : (destino?.label ?? "KanGest")}</span>
             {destino && destino.to !== "/" && destinoPorEndereco(destino.to) && (
               <button
                 onClick={() => alternarFavorito(destino.to)}
@@ -284,7 +309,7 @@ export default function AppShell() {
           </button>
           <button
             onClick={() => setPaleta(true)}
-            className="hidden h-8 w-[240px] items-center gap-2 rounded-lg border border-line bg-bg px-2.5 text-[13px] text-ink-3 transition hover:border-line-strong hover:text-ink-2 md:flex lg:w-[300px]"
+            className="hidden h-8 w-[220px] items-center gap-2 rounded-lg border border-line bg-bg px-2.5 text-[13px] text-ink-3 transition hover:border-line-strong hover:text-ink-2 md:flex xl:w-[260px] 2xl:w-[300px]"
             title="Pesquisar ecrãs, documentos, clientes e artigos"
           >
             <Search className="size-4" />
@@ -293,12 +318,14 @@ export default function AppShell() {
             <kbd>K</kbd>
           </button>
 
+          {/* na escola, o ano lectivo em curso, sempre à vista (abre as turmas e o ano lectivo) */}
+          {escola && <AnoLectivo />}
           {/* os avisos e a ajuda (também a tecla F1): components/Ajuda.tsx */}
           <SinoAvisos />
           {/* uma versão nova do KanGest: «Actualizar» num clique (components/AvisoActualizacao.tsx) */}
           <BotaoActualizar />
           <EstadoLivraria />
-          <MenuNovo visivel={(to) => !!destinoPorEndereco(to) && visivel(destinoPorEndereco(to)!)} />
+          <MenuNovo enderecos={escola ? NOVOS_ESCOLA : NOVOS} titulo={tituloDo} visivel={(to) => !!destinoPorEndereco(to) && visivel(destinoPorEndereco(to)!)} />
           <span className="hidden sm:contents">
             <BotaoTema />
           </span>
@@ -306,7 +333,7 @@ export default function AppShell() {
         </header>
 
         <main className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[1400px] px-3 py-4 sm:px-5 lg:px-8 lg:py-6">
+          <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-5 lg:px-7 lg:py-6">
             <AvisoActualizacao />
             {/* melhorias do ecrã sem instalador (components/AvisoEcra.tsx, src-tauri/src/interface.rs) */}
             <AvisoEcra />
@@ -350,7 +377,7 @@ function ItemNav({ d, ativo, favorito, onFavorito }: { d: Destino; ativo: boolea
         to={d.to}
         className={cn(
           "block rounded-md py-1.5 pl-2.5 pr-8 text-[13px] transition",
-          ativo ? "bg-white/12 font-medium text-white" : "text-white/70 hover:bg-white/6 hover:text-white",
+          ativo ? "bg-brand-50 font-medium text-brand-700" : "text-ink-2 hover:bg-sunken hover:text-ink",
         )}
       >
         {d.label}
@@ -359,8 +386,8 @@ function ItemNav({ d, ativo, favorito, onFavorito }: { d: Destino; ativo: boolea
         onClick={onFavorito}
         title={favorito ? "Remover dos favoritos" : "Adicionar aos favoritos"}
         className={cn(
-          "absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 transition hover:bg-white/10",
-          favorito ? "text-accent opacity-90" : "text-white/50 opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100",
+          "absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 transition hover:bg-line",
+          favorito ? "text-accent opacity-90" : "text-ink-3 opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100",
         )}
       >
         <Star className={cn("size-3.5", favorito && "fill-accent")} />
@@ -369,21 +396,23 @@ function ItemNav({ d, ativo, favorito, onFavorito }: { d: Destino; ativo: boolea
   );
 }
 
-/** Menu recolhido: só ícones; cada grupo abre ao lado ao passar o rato (ou ao clicar). */
+/** Menu recolhido: um trilho de ícones, cada módulo na sua cor; cada um abre ao lado ao passar o rato (ou ao clicar). */
 function MenuRecolhido({
   grupos,
   favoritos,
   ativo,
   painel,
+  accao,
   onExpandir,
-  onPos,
+  onAccao,
 }: {
   grupos: GrupoMenu[];
   favoritos: Destino[];
   ativo: (to?: string) => boolean;
   painel: boolean;
+  accao: { label: string; icon: LucideIcon; titulo: string };
   onExpandir: () => void;
-  onPos: () => void;
+  onAccao: () => void;
 }) {
   const [lado, setLado] = useState<{ id: string; top: number } | null>(null);
   const fecho = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -397,29 +426,29 @@ function MenuRecolhido({
   };
   useEffect(() => () => clearTimeout(fecho.current), []);
 
+  const grupo = grupos.find((x) => x.id === lado?.id);
   const conteudo =
     lado?.id === "favoritos"
       ? { titulo: "Favoritos", itens: favoritos }
-      : (() => {
-          const g = grupos.find((x) => x.id === lado?.id);
-          return g ? { titulo: g.titulo, itens: g.itens.map((i) => ({ to: i.to!, label: i.label })) } : null;
-        })();
-  const alturaEstimada = conteudo ? 44 + conteudo.itens.length * 33 : 0;
-  const top = lado ? Math.max(8, Math.min(lado.top - 6, window.innerHeight - 8 - alturaEstimada)) : 0;
+      : grupo
+        ? { titulo: grupo.titulo, itens: grupo.itens.map((i) => ({ to: i.to!, label: i.label })) }
+        : null;
+  const alturaEstimada = conteudo ? 48 + conteudo.itens.length * 33 : 0;
+  const top = lado ? Math.max(8, Math.min(lado.top - 8, window.innerHeight - 8 - alturaEstimada)) : 0;
 
-  const icone = "grid size-10 place-items-center rounded-lg transition";
+  const botao = "grid size-10 place-items-center rounded-xl transition";
   return (
-    <aside className="flex w-[64px] shrink-0 flex-col items-center bg-nav text-white/80">
+    <aside className="flex w-[64px] shrink-0 flex-col items-center border-r border-line bg-surface">
       <button onClick={onExpandir} title="Expandir o menu" className="grid h-14 place-items-center">
-        <Logo className="size-8 rounded-[22%] ring-1 ring-white/15" />
+        <Logo className="size-8 rounded-[22%]" />
       </button>
-      <button onClick={onPos} title="Abrir POS" className="grid size-10 place-items-center rounded-xl bg-accent text-on-accent shadow-sm hover:brightness-105">
-        <ShoppingCart className="size-[18px]" />
+      <button onClick={onAccao} title={accao.titulo} aria-label={accao.label} className="grid size-10 place-items-center rounded-xl bg-brand text-white shadow-sm hover:bg-brand-600">
+        <accao.icon className="size-[18px]" />
       </button>
-      <nav className="mt-3 flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto pb-3">
+      <nav className="mt-3 flex w-full flex-1 flex-col items-center gap-1 overflow-y-auto pb-3" aria-label="Módulos">
         {painel && (
-          <NavLink to="/" end title="Painel" className={({ isActive }) => cn(icone, isActive ? "bg-white/15 text-white" : "hover:bg-white/8 hover:text-white")}>
-            <LayoutDashboard className="size-[19px]" />
+          <NavLink to="/" end title="Painel" className={({ isActive }) => cn(botao, isActive ? "bg-sunken ring-1 ring-line" : "hover:bg-sunken")}>
+            <IconeModulo icon={LayoutDashboard} cor="petroleo" />
           </NavLink>
         )}
         {favoritos.length > 0 && (
@@ -428,14 +457,13 @@ function MenuRecolhido({
             onMouseEnter={(e) => abrir("favoritos", e.currentTarget)}
             onMouseLeave={agendarFecho}
             onClick={(e) => abrir("favoritos", e.currentTarget)}
-            className={cn(icone, lado?.id === "favoritos" ? "bg-white/10 text-white" : "hover:bg-white/8 hover:text-white")}
+            className={cn(botao, "text-ink-3", lado?.id === "favoritos" ? "bg-sunken text-ink" : "hover:bg-sunken hover:text-ink")}
           >
-            <Star className="size-[19px]" />
+            <Star className="size-[18px]" />
           </button>
         )}
-        <div className="my-1 h-px w-8 bg-white/10" />
+        <div className="my-1 h-px w-8 bg-line" />
         {grupos.map((g) => {
-          const Icon = g.icon;
           const temAtivo = g.itens.some((i) => ativo(i.to));
           return (
             <button
@@ -445,31 +473,35 @@ function MenuRecolhido({
               onMouseEnter={(e) => abrir(g.id, e.currentTarget)}
               onMouseLeave={agendarFecho}
               onClick={(e) => abrir(g.id, e.currentTarget)}
-              className={cn(icone, "relative", temAtivo ? "bg-white/15 text-white" : lado?.id === g.id ? "bg-white/10 text-white" : "hover:bg-white/8 hover:text-white")}
+              className={cn(botao, "relative", temAtivo ? "bg-sunken ring-1 ring-line" : lado?.id === g.id ? "bg-sunken" : "hover:bg-sunken")}
             >
-              <Icon className="size-[19px]" />
+              <IconeModulo icon={g.icon} cor={g.cor} />
+              {temAtivo && <span className="absolute -left-[11px] top-2 h-6 w-[3px] rounded-r-full bg-brand" aria-hidden />}
             </button>
           );
         })}
       </nav>
-      <button onClick={onExpandir} title="Expandir o menu" className="mb-3 grid size-10 place-items-center rounded-lg text-white/55 hover:bg-white/8 hover:text-white">
+      <button onClick={onExpandir} title="Expandir o menu" className="mb-3 grid size-10 place-items-center rounded-lg text-ink-3 hover:bg-sunken hover:text-ink">
         <PanelLeftOpen className="size-[18px]" />
       </button>
 
       {lado && conteudo && (
         <div
-          className="fixed left-[68px] z-40 max-h-[calc(100vh-16px)] w-64 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-pop"
+          className="fixed left-[70px] z-40 max-h-[calc(100vh-16px)] w-64 overflow-y-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-pop"
           style={{ top }}
           onMouseEnter={() => clearTimeout(fecho.current)}
           onMouseLeave={agendarFecho}
         >
-          <div className="px-3 pb-1 pt-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-3">{conteudo.titulo}</div>
+          <div className="flex items-center gap-2 px-2.5 pb-1.5 pt-1.5">
+            {grupo ? <IconeModulo icon={grupo.icon} cor={grupo.cor} tamanho="sm" /> : <Star className="size-4 text-ink-3" />}
+            <span className="text-[12.5px] font-semibold text-ink">{conteudo.titulo}</span>
+          </div>
           {conteudo.itens.map((i) => (
             <NavLink
               key={i.to}
               to={i.to}
               onClick={() => setLado(null)}
-              className={cn("block rounded-lg px-3 py-1.5 text-[13px] transition", ativo(i.to) ? "bg-brand-50 font-medium text-brand-700" : "hover:bg-sunken")}
+              className={cn("block rounded-lg px-3 py-1.5 text-[13px] transition", ativo(i.to) ? "bg-brand-50 font-medium text-brand-700" : "text-ink-2 hover:bg-sunken hover:text-ink")}
             >
               {i.label}
             </NavLink>
@@ -480,10 +512,33 @@ function MenuRecolhido({
   );
 }
 
-/** «Novo»: criar os documentos mais usados sem procurar no menu. */
-function MenuNovo({ visivel }: { visivel: (to: string) => boolean }) {
+/** Na escola: o ano lectivo em curso, no cabeçalho (abre as turmas e o ano lectivo). */
+function AnoLectivo() {
   const nav = useNavigate();
-  const itens = NOVOS.filter(visivel).map((to) => destinoPorEndereco(to)!);
+  const tem = useSession((s) => s.tem);
+  const anos = useQuery({
+    queryKey: ["escola-anos"],
+    queryFn: () => call<{ id: number; designacao: string; corrente?: boolean }[]>("escola.anos"),
+    staleTime: 300_000,
+    enabled: tem("escola") || tem("escola.pedagogica"),
+  });
+  const ano = anos.data?.find((a) => a.corrente) ?? anos.data?.[0];
+  if (!ano) return null;
+  return (
+    <button
+      onClick={() => nav("/escola?vista=turmas")}
+      title="Ano lectivo em curso: abrir as turmas, o plano e o ano lectivo"
+      className="hidden h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[12.5px] text-ink-2 transition hover:border-line-strong hover:text-ink md:inline-flex"
+    >
+      <CalendarRange className="size-4 text-mod-indigo" /> <span className="hidden 2xl:inline">Ano lectivo</span> <b className="font-semibold text-ink">{ano.designacao}</b>
+    </button>
+  );
+}
+
+/** «Novo»: criar os documentos mais usados sem procurar no menu. */
+function MenuNovo({ enderecos, visivel, titulo }: { enderecos: string[]; visivel: (to: string) => boolean; titulo: (g?: GrupoMenu) => string }) {
+  const nav = useNavigate();
+  const itens = enderecos.filter(visivel).map((to) => destinoPorEndereco(to)!);
   if (!itens.length) return null;
   return (
     <Popover
@@ -498,7 +553,7 @@ function MenuNovo({ visivel }: { visivel: (to: string) => boolean }) {
         itens.map((d, k) => (
           <div key={d.to}>
             {(k === 0 || itens[k - 1].grupo?.id !== d.grupo?.id) && (
-              <div className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-ink-3">{d.grupo?.titulo}</div>
+              <div className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-ink-3">{titulo(d.grupo)}</div>
             )}
             <MenuItem
               icon={d.grupo?.icon}

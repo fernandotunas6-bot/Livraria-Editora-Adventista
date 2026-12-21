@@ -24,7 +24,7 @@ export const contraste = (a, b) => {
 };
 
 // as superfícies de cada lado (o KanGest: src/index.css; o site: o cartão branco e o escuro)
-const SUPERFICIES = { claro: ['#ffffff', '#f6f4ef'], escuro: ['#171d1b', '#1a1a1a'] };
+const SUPERFICIES = { claro: ['#ffffff', '#f5f7f9', '#eef1f4'], escuro: ['#171b21', '#20252d', '#1a1a1a'] };
 const ESTADOS = ['ok', 'aviso', 'erro', 'info'];
 
 describe('tokens partilhados (KANGEST ONE, G)', () => {

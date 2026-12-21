@@ -2,16 +2,21 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { BarChart3, CalendarClock, CalendarX2, CheckCircle2, ChevronRight, CircleDollarSign, Eye, EyeOff, FileClock, FilePlus2, GraduationCap, HandCoins, Hourglass, MonitorPlay, PackageMinus, Receipt, Repeat, Send, ShieldAlert, ShoppingCart, Table2, TrendingUp, Truck, Unplug, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, CalendarClock, CalendarDays, CalendarX2, CheckCircle2, ChevronDown, ChevronRight, CircleDollarSign, Eye, EyeOff, FileClock, GraduationCap, HandCoins, Hourglass, MonitorPlay, PackageMinus, Receipt, RefreshCw, Repeat, Send, ShieldAlert, TrendingUp, Truck, Unplug, UsersRound, type LucideIcon } from "lucide-react";
 import { call } from "@/lib/api";
-import { data, dataHora, hojeISO, qtd } from "@/lib/format";
+import { data, dataHora, hojeISO, numero, qtd } from "@/lib/format";
 import { useKz, useOcultarValores } from "@/lib/privacidade";
-import { linkPronto } from "@/lib/construtor";
+import { datasDe, iso, linkPronto, periodoComparado, PERIODOS, type Periodo } from "@/lib/construtor";
+import { useTabelas } from "@/lib/hooks";
+import { modoPorId } from "@/lib/modos";
 import { useSession } from "@/store/session";
-import { Badge, Button, Card, Delta, PageHeader, Stat, Table, Td, Th, cn } from "@/components/ui";
-import { BarChart } from "@/components/BarChart";
+import { Badge, BlocoCarregando, Button, Card, PageHeader, Popover, Segmentado, Table, Td, Th, cn } from "@/components/ui";
+import { InputData } from "@/components/InputData";
+import { BarraParte, ColunasAgrupadas, GraficoEvolucao, Rosca, type PontoEvolucao } from "@/components/Graficos";
+import PainelEscola from "@/pages/escola/PainelEscola";
+import { CartaoKpi, CartaoPainel, LigacaoCartao } from "@/components/Painel";
 import DocumentoModal from "@/components/DocumentoModal";
 import Inteligencia from "@/components/Inteligencia";
 
@@ -60,39 +65,648 @@ interface Dash {
   ultimos: { id: number; numero_doc: string; entidade_nome: string; total: number; data_hora: string; estado: string }[];
 }
 
+type VistaPainel = "geral" | "vendas" | "clientes" | "produtos";
+const VISTAS_PAINEL: { id: VistaPainel; label: string }[] = [
+  { id: "geral", label: "Visão geral" },
+  { id: "vendas", label: "Vendas" },
+  { id: "clientes", label: "Clientes" },
+  { id: "produtos", label: "Produtos" },
+];
+const CHAVE_PERIODO = "kangest.painel.periodo";
+const CHAVE_AUTO = "kangest.painel.automatico";
+
+/** Uma linha de relatorios.vendas (o que vem depende do agrupamento). */
+interface LinhaVendas {
+  chave: string;
+  docs?: number;
+  quantidade?: number;
+  liquido?: number;
+  total: number;
+  lucro?: number;
+}
+
+interface EscolhaPeriodo {
+  periodo: Periodo;
+  de: string;
+  ate: string;
+}
+
+function lerPeriodo(): EscolhaPeriodo {
+  try {
+    const p = JSON.parse(localStorage.getItem(CHAVE_PERIODO) ?? "null") as EscolhaPeriodo | null;
+    if (p?.periodo && p.periodo !== "personalizado") {
+      const d = datasDe(p.periodo);
+      if (d) return { periodo: p.periodo, de: d[0], ate: d[1] };
+    }
+    if (p?.periodo === "personalizado" && /^\d{4}-\d{2}-\d{2}$/.test(p.de) && /^\d{4}-\d{2}-\d{2}$/.test(p.ate)) return p;
+  } catch {
+    /* sem armazenamento ou valor antigo */
+  }
+  const [de, ate] = datasDe("mes")!;
+  return { periodo: "mes", de, ate };
+}
+
+const dataLonga = (s: string, comAno = true) =>
+  new Date(`${s}T12:00:00`).toLocaleDateString("pt-PT", { day: "numeric", month: "long", ...(comAno ? { year: "numeric" } : {}) });
+/** «1 a 20 de dezembro de 2026», «20 de dezembro de 2026», «1 de novembro a 20 de dezembro de 2026». */
+function intervaloLegivel(de: string, ate: string) {
+  if (de === ate) return dataLonga(de);
+  if (de.slice(0, 7) === ate.slice(0, 7)) return `${Number(de.slice(8, 10))} a ${dataLonga(ate)}`;
+  if (de.slice(0, 4) === ate.slice(0, 4)) return `${dataLonga(de, false)} a ${dataLonga(ate)}`;
+  return `${dataLonga(de)} a ${dataLonga(ate)}`;
+}
+const diasEntre = (de: string, ate: string) => Math.round((new Date(`${ate}T12:00:00`).getTime() - new Date(`${de}T12:00:00`).getTime()) / 86_400_000) + 1;
+const somarDias = (s: string, n: number) => iso(new Date(new Date(`${s}T12:00:00`).getTime() + n * 86_400_000));
+const soma = (l: LinhaVendas[] | undefined, k: keyof LinhaVendas = "total") => (l ?? []).reduce((s, x) => s + (Number(x[k]) || 0), 0);
+/** Os clientes com nome (o consumidor final não conta). */
+const clientesIdentificados = (l: LinhaVendas[] | undefined) => (l ?? []).filter((c) => !/\(999999999\)|^Consumidor Final/i.test(c.chave)).length;
+
+/** O painel: na escola, o da escola; nas lojas, o comercial. */
 export default function Dashboard() {
+  const t = useTabelas();
+  if (!t.data) return <BlocoCarregando linhas={6} />;
+  return modoPorId(t.data.modo).id === "escola" ? <PainelEscola /> : <PainelLoja />;
+}
+
+function PainelLoja() {
   const nav = useNavigate();
+  const qc = useQueryClient();
   // com a permissão de relatórios, cada indicador abre o relatório pronto que o explica (construtor de relatórios)
   const analisa = useSession((s) => s.tem)("relatorios.ver");
-  const analisar = (id: string, periodo?: Parameters<typeof linkPronto>[1]) => (analisa ? () => nav(linkPronto(id, periodo)) : undefined);
   const [doc, setDoc] = useState<number | null>(null);
-  const [tabela, setTabela] = useState(false);
-  const { data: d } = useQuery({ queryKey: ["dashboard"], queryFn: () => call<Dash>("dashboard"), refetchInterval: 60_000 });
+  const [vista, setVista] = useState<VistaPainel>("geral");
+  const [escolha, setEscolhaEstado] = useState<EscolhaPeriodo>(lerPeriodo);
+  const [automatico, setAutomaticoEstado] = useState(() => {
+    try {
+      return localStorage.getItem(CHAVE_AUTO) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const setEscolha = (e: EscolhaPeriodo) => {
+    setEscolhaEstado(e);
+    try {
+      localStorage.setItem(CHAVE_PERIODO, JSON.stringify(e));
+    } catch {
+      /* vale até fechar */
+    }
+  };
+  const setAutomatico = (v: boolean) => {
+    setAutomaticoEstado(v);
+    try {
+      localStorage.setItem(CHAVE_AUTO, v ? "1" : "0");
+    } catch {
+      /* vale até fechar */
+    }
+  };
+  const intervalo: number | false = automatico ? 60_000 : false;
+  const { data: d } = useQuery({ queryKey: ["dashboard"], queryFn: () => call<Dash>("dashboard"), refetchInterval: intervalo });
   // «Ocultar valores» (escolhido aqui ou no ecrã de entrada): os kwanzas aparecem como ••••••
   const kz = useKz();
   const [ocultar, setOcultar] = useOcultarValores();
-  // enquanto carrega não se mostram zeros nem "sem documentos" (pareceria que não há dados)
-  const v = (x: number | undefined) => (d ? kz(x) : "…");
-  // o valor grande dos cartões: enquanto carrega, uma barra a pulsar (em vez de «…»)
-  const valor = (x: number | undefined) => (d ? kz(x) : <span className="inline-block h-7 w-32 max-w-full animate-pulse rounded-md bg-sunken align-middle" aria-label="A carregar" />);
+
+  const { de, ate, periodo } = escolha;
+  const [deA, ateA] = periodoComparado(de, ate, "anterior", periodo);
+  const nDias = diasEntre(de, ate);
+  const vendas = (a: string, b: string, agrupar: string, canal?: string, ligado = true) => ({
+    queryKey: ["painel-vendas", a, b, agrupar, canal ?? ""],
+    queryFn: () => call<LinhaVendas[]>("relatorios.vendas", { de: a, ate: b, agrupar, canal: canal ?? null }),
+    enabled: analisa && ligado,
+    refetchInterval: intervalo,
+    placeholderData: (x: LinhaVendas[] | undefined) => x,
+  });
+  // por dia até 62 dias; num ano, por mês (365 pontos não se lêem)
+  const porMes = nDias > 62;
+  // um dia só (hoje, ontem): a evolução mostra os 14 dias que acabam nele
+  const [evDe, evAte] = nDias <= 1 ? [somarDias(ate, -13), ate] : [de, ate];
+  const [evDeA, evAteA] = nDias <= 1 ? [evDe, evAte] : [deA, ateA];
+  const qDia = useQuery(vendas(de, ate, "dia"));
+  const qDiaA = useQuery(vendas(deA, ateA, "dia"));
+  const qEv = useQuery(vendas(evDe, evAte, porMes ? "mes" : "dia"));
+  const qEvA = useQuery(vendas(evDeA, evAteA, porMes ? "mes" : "dia", undefined, nDias > 1));
+  const qCli = useQuery(vendas(de, ate, "cliente"));
+  const qCliA = useQuery(vendas(deA, ateA, "cliente"));
+  const qArt = useQuery(vendas(de, ate, "artigo", undefined, vista === "geral" || vista === "produtos"));
+  const qPag = useQuery(vendas(de, ate, "pagamento", undefined, vista !== "clientes"));
+  const qBalcao = useQuery(vendas(de, ate, "mes", "balcao", vista === "geral"));
+  const qApi = useQuery(vendas(de, ate, "mes", "api", vista === "geral"));
+  const qKigest = useQuery(vendas(de, ate, "mes", "kigest", vista === "geral"));
+  const qOper = useQuery(vendas(de, ate, "operador", undefined, vista === "vendas"));
+  const qFam = useQuery(vendas(de, ate, "familia", undefined, vista === "produtos"));
+
+  const receita = soma(qDia.data);
+  const receitaA = soma(qDiaA.data);
+  const docs = soma(qDia.data, "docs");
+  const docsA = soma(qDiaA.data, "docs");
+  const ticket = docs ? Math.round(receita / docs) : 0;
+  const ticketA = docsA ? Math.round(receitaA / docsA) : 0;
+  const clientes = clientesIdentificados(qCli.data);
+  const clientesA = clientesIdentificados(qCliA.data);
+  const carregou = !!qDia.data;
+
+  // a evolução: os pontos do período (dias sem vendas = 0), alinhados com os do período anterior
+  const evolucao = useMemo<PontoEvolucao[]>(() => {
+    const mapa = (l?: LinhaVendas[]) => new Map((l ?? []).map((x) => [x.chave, x.total] as [string, number]));
+    const atual = mapa(qEv.data);
+    const ant = mapa(qEvA.data);
+    const comparar = nDias > 1 && !!qEvA.data;
+    if (porMes) {
+      const meses: string[] = [];
+      for (let m = evDe.slice(0, 7); m <= evAte.slice(0, 7); ) {
+        meses.push(m);
+        const [a, mm] = m.split("-").map(Number);
+        m = mm === 12 ? `${a + 1}-01` : `${a}-${String(mm + 1).padStart(2, "0")}`;
+      }
+      const mesesA: string[] = [];
+      for (let m = evDeA.slice(0, 7); m <= evAteA.slice(0, 7); ) {
+        mesesA.push(m);
+        const [a, mm] = m.split("-").map(Number);
+        m = mm === 12 ? `${a + 1}-01` : `${a}-${String(mm + 1).padStart(2, "0")}`;
+      }
+      return meses.map((m, i) => ({
+        chave: new Date(`${m}-15T12:00:00`).toLocaleDateString("pt-PT", { month: "long", year: "numeric" }),
+        rotulo: new Date(`${m}-15T12:00:00`).toLocaleDateString("pt-PT", { month: "short" }).replace(".", ""),
+        valor: atual.get(m) ?? 0,
+        anterior: comparar && mesesA[i] ? (ant.get(mesesA[i]) ?? 0) : undefined,
+      }));
+    }
+    const n = diasEntre(evDe, evAte);
+    return Array.from({ length: n }, (_, i) => {
+      const dia = somarDias(evDe, i);
+      const diaA = somarDias(evDeA, i);
+      return {
+        chave: new Date(`${dia}T12:00:00`).toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" }),
+        rotulo: `${dia.slice(8, 10)}/${dia.slice(5, 7)}`,
+        valor: atual.get(dia) ?? 0,
+        anterior: comparar && diaA <= evAteA ? (ant.get(diaA) ?? 0) : undefined,
+      };
+    });
+  }, [qEv.data, qEvA.data, porMes, evDe, evAte, evDeA, evAteA, nDias]);
+
+  const canais = [
+    { nome: "Balcão e POS", valor: soma(qBalcao.data) },
+    { nome: "Loja online", valor: soma(qApi.data) },
+    { nome: "Histórico importado", valor: soma(qKigest.data) },
+  ];
+  const pagamentos = (qPag.data ?? []).map((p) => ({ nome: p.chave, valor: p.total }));
+  const artigos = qArt.data ?? [];
+
+  const actualizar = () => {
+    void qc.invalidateQueries({ queryKey: ["painel-vendas"] });
+    void qc.invalidateQueries({ queryKey: ["dashboard"] });
+    void qc.invalidateQueries({ queryKey: ["painel-top"] });
+  };
+
+  const cartoes = analisa ? (
+    <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+      <CartaoKpi rotulo="Receita total" icon={CircleDollarSign} tom="azul" valor={receita} anterior={receitaA} formatar={kz} carregou={carregou} onAnalisar={() => nav(linkPronto("vendas_dia", periodo === "personalizado" ? undefined : periodo))} />
+      <CartaoKpi rotulo="Documentos de venda" icon={Receipt} tom="ciano" valor={docs} anterior={docsA} formatar={(v) => qtd(v)} carregou={carregou} />
+      <CartaoKpi rotulo="Ticket médio" icon={TrendingUp} tom="rosa" valor={ticket} anterior={ticketA} formatar={kz} carregou={carregou} />
+      <CartaoKpi rotulo="Clientes identificados" icon={UsersRound} tom="violeta" valor={clientes} anterior={clientesA} formatar={(v) => qtd(v)} carregou={!!qCli.data} dica="sem contar o consumidor final" />
+    </div>
+  ) : (
+    <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+      <CartaoKpi rotulo="Vendas de hoje" icon={CircleDollarSign} tom="azul" valor={d?.vendas_hoje ?? 0} anterior={d?.vendas_ontem ?? 0} formatar={kz} carregou={!!d} nomeAnterior="Ontem" />
+      <CartaoKpi rotulo="Vendas do mês" icon={TrendingUp} tom="ciano" valor={d?.vendas_mes ?? 0} anterior={d?.vendas_mes_anterior ?? 0} formatar={kz} carregou={!!d} nomeAnterior="Mês anterior" />
+      <CartaoKpi rotulo="A receber de clientes" icon={HandCoins} tom="rosa" valor={d?.a_receber ?? 0} formatar={kz} carregou={!!d} />
+      <CartaoKpi rotulo="A pagar a fornecedores" icon={Truck} tom="violeta" valor={d?.a_pagar ?? 0} formatar={kz} carregou={!!d} />
+    </div>
+  );
+
+  const cartaoEvolucao = (
+    <CartaoPainel
+      titulo={porMes ? "Evolução mensal da receita" : nDias <= 1 ? "Receita dos últimos 14 dias" : "Evolução diária da receita"}
+      subtitulo={nDias <= 1 ? `Até ${dataLonga(ate)}` : `${intervaloLegivel(evDe, evAte)} · com IVA, líquida de notas de crédito`}
+      accoes={
+        analisa && (
+          <Button variant="ghost" size="sm" onClick={() => nav(linkPronto("vendas_dia", periodo === "personalizado" ? undefined : periodo))} title="Abrir no construtor de relatórios: agrupar, comparar, exportar">
+            <BarChart3 className="size-4" /> Analisar
+          </Button>
+        )
+      }
+    >
+      {analisa ? (
+        qEv.data ? (
+          <GraficoEvolucao dados={evolucao} formatar={kz} ocultarEixo={ocultar} nomeAtual={porMes || nDias > 1 ? "Este período" : "Receita"} />
+        ) : (
+          <div className="h-[260px] animate-pulse rounded-lg bg-sunken/60" />
+        )
+      ) : d ? (
+        <GraficoEvolucao dados={serie30(d).map((s) => ({ chave: s.chave, rotulo: s.rotulo, valor: s.valor }))} formatar={kz} ocultarEixo={ocultar} />
+      ) : (
+        <div className="h-[260px] animate-pulse rounded-lg bg-sunken/60" />
+      )}
+    </CartaoPainel>
+  );
+
+  return (
+    <>
+      <PageHeader
+        title="Painel"
+        subtitle="Visão geral do seu negócio"
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setOcultar(!ocultar)} title={ocultar ? "Mostrar os valores do painel" : "Ocultar os valores do painel"} aria-label={ocultar ? "Mostrar valores" : "Ocultar valores"}>
+              {ocultar ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => nav("/tv")} title="O painel de vendas em ecrã inteiro, para uma televisão" aria-label="Modo TV">
+              <MonitorPlay className="size-4" />
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setAutomatico(!automatico)}
+              aria-pressed={automatico}
+              title={automatico ? "Actualiza sozinho a cada minuto (clique para parar)" : "Actualizar sozinho a cada minuto"}
+              className={cn(automatico && "border-brand/40 bg-brand-50 text-brand-700 hover:bg-brand-50")}
+            >
+              <Repeat className="size-4" /> Automático
+            </Button>
+            <Button size="sm" onClick={actualizar} title="Ler outra vez os números">
+              <RefreshCw className="size-4" /> Actualizar
+            </Button>
+          </>
+        }
+      />
+
+      {analisa && (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-line bg-surface p-2 shadow-card md:flex-row md:items-center">
+          <EscolherPeriodo escolha={escolha} onEscolher={setEscolha} />
+          <Segmentado className="md:w-[420px]" valor={vista} opcoes={VISTAS_PAINEL} onChange={setVista} />
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 px-1 text-[12.5px] text-ink-3 md:justify-end">
+            <CalendarDays className="size-4 shrink-0" />
+            <span className="truncate" title={`${intervaloLegivel(de, ate)}, comparado com ${intervaloLegivel(deA, ateA)}`}>
+              {de === ate ? data(de) : `${data(de)} – ${data(ate)}`}
+              <span className="hidden xl:inline"> · comparado com {deA === ateA ? data(deA) : `${data(deA)} – ${data(ateA)}`}</span>
+            </span>
+          </div>
+        </div>
+      )}
+
+      {vista === "produtos" && analisa ? (
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          <CartaoKpi rotulo="Unidades vendidas" icon={Boxes} tom="azul" valor={soma(artigos, "quantidade")} formatar={(v) => qtd(v)} carregou={!!qArt.data} />
+          <CartaoKpi rotulo="Artigos diferentes" icon={Receipt} tom="ciano" valor={artigos.filter((a) => (a.quantidade ?? 0) > 0).length} formatar={(v) => qtd(v)} carregou={!!qArt.data} />
+          <CartaoKpi rotulo="Lucro bruto (estimado)" icon={TrendingUp} tom="rosa" valor={soma(artigos, "lucro")} formatar={kz} carregou={!!qArt.data} dica="vendas sem IVA menos o custo de cada linha" />
+          <CartaoKpi
+            rotulo="Margem média"
+            icon={CircleDollarSign}
+            tom="violeta"
+            valor={soma(artigos, "liquido") ? Math.round((soma(artigos, "lucro") / soma(artigos, "liquido")) * 1000) / 10 : 0}
+            formatar={(v) => `${numero(v, 1)}%`}
+            carregou={!!qArt.data}
+            dica="lucro sobre as vendas sem IVA"
+          />
+        </div>
+      ) : (
+        cartoes
+      )}
+
+      {vista === "geral" && (
+        <>
+          {/* o ecossistema (KANGEST ONE): o servidor central, o que espera para ir para o site, as encomendas e o livro de stock */}
+          <div className="mt-4 empty:hidden">
+            <Ecossistema />
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+            {cartaoEvolucao}
+            {analisa ? (
+              <CartaoCanais canais={canais} pagamentos={pagamentos} formatar={kz} carregou={!!qBalcao.data && !!qPag.data} />
+            ) : (
+              <CartaoAtencao d={d} />
+            )}
+          </div>
+          {analisa && (
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <DesempenhoProdutos artigos={artigos} carregou={!!qArt.data} formatar={kz} ocultar={ocultar} n={6} />
+              <ClassificacaoProdutos artigos={artigos} carregou={!!qArt.data} formatar={kz} n={7} />
+            </div>
+          )}
+          <div className={cn("mt-4 grid grid-cols-1 gap-4", analisa && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]")}>
+            {analisa && <CartaoAtencao d={d} />}
+            <UltimosDocumentos d={d} onAbrir={setDoc} />
+          </div>
+        </>
+      )}
+
+      {vista === "vendas" && analisa && (
+        <>
+          <div className="mt-4">{cartaoEvolucao}</div>
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <CartaoPainel titulo="Por meio de pagamento" subtitulo="O que entrou no período, por meio">
+              {qPag.data ? <Rosca fatias={pagamentos} formatar={kz} rotuloCentro="Recebido" /> : <Esqueleto />}
+            </CartaoPainel>
+            <CartaoPainel titulo="Por operador" subtitulo="Quem emitiu as vendas do período">
+              {qOper.data ? <ListaBarras linhas={qOper.data.map((o) => ({ nome: o.chave, valor: o.total }))} vazio="Sem vendas no período." /> : <Esqueleto />}
+            </CartaoPainel>
+            <CartaoPainel titulo="Antiguidade de saldos" subtitulo="A receber, por dias desde o vencimento" accoes={<LigacaoCartao onClick={() => nav("/avisos")}>Ver avisos</LigacaoCartao>}>
+              {!d ? <Esqueleto /> : d.antiguidade ? <ListaBarras linhas={faixasDe(d.antiguidade)} total={d.a_receber} vazio="Nenhum valor por receber." /> : <SoComServidorNovo />}
+            </CartaoPainel>
+          </div>
+          {/* KanGest inteligente: resumo de ontem, previsões e alertas, calculados neste computador */}
+          <Inteligencia />
+        </>
+      )}
+
+      {vista === "clientes" && analisa && (
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <ClassificacaoClientes clientes={qCli.data} formatar={kz} />
+          <div className="space-y-4">
+            <CartaoPainel titulo="A receber de clientes" subtitulo="Por dias desde o vencimento" accoes={<LigacaoCartao onClick={() => nav("/contas/receber")}>Contas a receber</LigacaoCartao>}>
+              {!d ? <Esqueleto /> : d.antiguidade ? <ListaBarras linhas={faixasDe(d.antiguidade)} total={d.a_receber} vazio="Nenhum valor por receber." /> : <SoComServidorNovo />}
+            </CartaoPainel>
+            <TopPainel tipoInicial="clientes" chave="kangest.painel.top.clientes" />
+          </div>
+        </div>
+      )}
+
+      {vista === "produtos" && analisa && (
+        <>
+          <div className="mt-4">
+            <DesempenhoProdutos artigos={artigos} carregou={!!qArt.data} formatar={kz} ocultar={ocultar} n={10} largo />
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <ClassificacaoProdutos artigos={artigos} carregou={!!qArt.data} formatar={kz} n={20} margem />
+            <div className="space-y-4">
+              <CartaoPainel titulo="Famílias" subtitulo="A parte de cada família nas vendas">
+                {qFam.data ? <Rosca fatias={qFam.data.map((f) => ({ nome: f.chave, valor: f.total }))} formatar={kz} /> : <Esqueleto />}
+              </CartaoPainel>
+              <TopPainel tipoInicial="sem_vendas" chave="kangest.painel.top.produtos" />
+            </div>
+          </div>
+        </>
+      )}
+
+      {!analisa && (
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          {cartaoEvolucao}
+          <UltimosDocumentos d={d} onAbrir={setDoc} />
+        </div>
+      )}
+
+      <DocumentoModal id={doc} onClose={() => setDoc(null)} />
+    </>
+  );
+}
+
+/** Os 30 dias do `dashboard` (sem a permissão de relatórios), com os dias sem vendas a zero. */
+function serie30(d: Dash) {
+  const mapa = new Map<string, number>(d.serie.map((s) => [s.dia, s.total] as [string, number]));
+  const fim = hojeISO();
+  return Array.from({ length: 30 }, (_, k) => {
+    const dia = somarDias(fim, k - 29);
+    return { chave: data(dia), rotulo: `${dia.slice(8, 10)}/${dia.slice(5, 7)}`, valor: mapa.get(dia) ?? 0 };
+  });
+}
+
+function faixasDe(ant: Antiguidade) {
+  return [
+    { nome: "Por vencer", valor: ant.por_vencer },
+    { nome: "1–30 dias", valor: ant.d1_30 },
+    { nome: "31–60 dias", valor: ant.d31_60 },
+    { nome: "61–90 dias", valor: ant.d61_90 },
+    { nome: "Mais de 90 dias", valor: ant.mais_90 },
+  ];
+}
+
+/** O período do painel: os atalhos (hoje, este mês…) e as datas à escolha. */
+function EscolherPeriodo({ escolha, onEscolher }: { escolha: EscolhaPeriodo; onEscolher: (e: EscolhaPeriodo) => void }) {
+  const [de, setDe] = useState(escolha.de);
+  const [ate, setAte] = useState(escolha.ate);
+  const nome = PERIODOS.find(([p]) => p === escolha.periodo)?.[1] ?? "Período";
+  return (
+    <Popover
+      alinhar="esquerda"
+      className="w-[300px]"
+      botao={({ alternar, aberto }) => (
+        <button
+          type="button"
+          onClick={() => {
+            setDe(escolha.de);
+            setAte(escolha.ate);
+            alternar();
+          }}
+          aria-expanded={aberto}
+          className={cn("flex h-9 items-center gap-2 rounded-lg border border-line px-3 text-[13px] font-medium text-ink transition hover:border-line-strong", aberto && "border-line-strong bg-sunken")}
+        >
+          <CalendarDays className="size-4 text-ink-3" /> {nome} <ChevronDown className="size-3.5 text-ink-3" />
+        </button>
+      )}
+    >
+      {(fechar) => (
+        <div>
+          <div className="grid grid-cols-2 gap-1 p-1">
+            {PERIODOS.filter(([p]) => p !== "personalizado").map(([p, label]) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => {
+                  const [a, b] = datasDe(p)!;
+                  onEscolher({ periodo: p, de: a, ate: b });
+                  fechar();
+                }}
+                className={cn("rounded-md px-2.5 py-1.5 text-left text-[13px] transition hover:bg-sunken", escolha.periodo === p ? "bg-brand-50 font-medium text-brand-700" : "text-ink-2")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-1 border-t border-line p-2.5">
+            <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-3">Personalizado</div>
+            <div className="grid grid-cols-2 gap-2">
+              <InputData tamanho="sm" value={de} max={ate} onChange={(e) => setDe(e.target.value)} title="Desde" />
+              <InputData tamanho="sm" value={ate} min={de} max={hojeISO()} onChange={(e) => setAte(e.target.value)} title="Até" />
+            </div>
+            <Button
+              size="sm"
+              className="mt-2.5 w-full"
+              disabled={!de || !ate || de > ate}
+              onClick={() => {
+                onEscolher({ periodo: "personalizado", de, ate });
+                fechar();
+              }}
+            >
+              Aplicar
+            </Button>
+          </div>
+        </div>
+      )}
+    </Popover>
+  );
+}
+
+/** As vendas por canal (balcão, loja online, histórico) ou por meio de pagamento, à escolha. */
+function CartaoCanais({ canais, pagamentos, formatar, carregou }: { canais: { nome: string; valor: number }[]; pagamentos: { nome: string; valor: number }[]; formatar: (v: number) => string; carregou: boolean }) {
+  const [por, setPor] = useState<"canal" | "pagamento">("canal");
+  return (
+    <CartaoPainel
+      titulo={por === "canal" ? "Vendas por canal" : "Recebimentos por meio"}
+      subtitulo={por === "canal" ? "Balcão, loja online e histórico" : "Numerário, Multicaixa, transferência…"}
+      accoes={
+        <Segmentado
+          className="w-[150px]"
+          valor={por}
+          opcoes={[
+            { id: "canal", label: "Canal" },
+            { id: "pagamento", label: "Meio" },
+          ]}
+          onChange={setPor}
+        />
+      }
+    >
+      {carregou ? <Rosca fatias={por === "canal" ? canais : pagamentos} formatar={formatar} rotuloCentro={por === "canal" ? "Vendas" : "Recebido"} /> : <Esqueleto />}
+    </CartaoPainel>
+  );
+}
+
+/** O desempenho dos artigos: três números e as colunas da receita e do lucro dos que mais venderam. */
+function DesempenhoProdutos({ artigos, carregou, formatar, ocultar, n, largo }: { artigos: LinhaVendas[]; carregou: boolean; formatar: (v: number) => string; ocultar: boolean; n: number; largo?: boolean }) {
+  const top = [...artigos].sort((a, b) => b.total - a.total).slice(0, n);
+  const nome = (c: string) => c.split(" — ").slice(1).join(" — ") || c;
+  const mini = [
+    { rotulo: "Receita", valor: formatar(soma(artigos)), tom: "bg-mod-azul/10 text-mod-azul" },
+    { rotulo: "Unidades", valor: qtd(soma(artigos, "quantidade")), tom: "bg-mod-esmeralda/10 text-mod-esmeralda" },
+    { rotulo: "Lucro bruto", valor: formatar(soma(artigos, "lucro")), tom: "bg-mod-violeta/10 text-mod-violeta" },
+  ];
+  return (
+    <CartaoPainel titulo="Desempenho dos produtos" subtitulo={`Receita e lucro bruto dos ${n} que mais venderam`}>
+      {!carregou ? (
+        <Esqueleto />
+      ) : !top.length ? (
+        <p className="py-10 text-center text-[13px] text-ink-3">Sem vendas de artigos no período.</p>
+      ) : (
+        <>
+          <div className={cn("mb-4 grid grid-cols-3 gap-2", largo && "sm:max-w-[640px]")}>
+            {mini.map((m) => (
+              <div key={m.rotulo} className={cn("rounded-lg px-3 py-2", m.tom)}>
+                <div className="num truncate text-[14px] font-semibold">{m.valor}</div>
+                <div className="text-[11.5px] text-ink-2">{m.rotulo}</div>
+              </div>
+            ))}
+          </div>
+          <ColunasAgrupadas
+            grupos={top.map((a) => ({ chave: nome(a.chave), rotulo: nome(a.chave), valores: [a.total, a.lucro ?? 0] }))}
+            series={["Receita", "Lucro bruto"]}
+            formatar={formatar}
+            ocultarEixo={ocultar}
+            altura={largo ? 260 : 220}
+          />
+        </>
+      )}
+    </CartaoPainel>
+  );
+}
+
+/** A classificação dos artigos: posição, quantidade, receita (e a margem) com a parte de cada um no total. */
+function ClassificacaoProdutos({ artigos, carregou, formatar, n, margem }: { artigos: LinhaVendas[]; carregou: boolean; formatar: (v: number) => string; n: number; margem?: boolean }) {
+  const total = soma(artigos);
+  const top = [...artigos].sort((a, b) => b.total - a.total).slice(0, n);
+  const nome = (c: string) => c.split(" — ").slice(1).join(" — ") || c;
+  return (
+    <Card className="min-w-0">
+      <div className="flex items-start justify-between gap-3 px-4 pb-2 pt-4 sm:px-5">
+        <div>
+          <div className="font-semibold text-ink">Classificação de produtos</div>
+          <div className="mt-0.5 text-[12.5px] text-ink-3">{artigos.length ? `${qtd(artigos.length)} artigos vendidos no período` : "Os artigos pela receita"}</div>
+        </div>
+        {!!total && <div className="num text-right text-[12.5px] text-ink-3">{formatar(total)}</div>}
+      </div>
+      {!carregou ? (
+        <div className="px-5 pb-5">
+          <Esqueleto />
+        </div>
+      ) : !top.length ? (
+        <p className="py-10 text-center text-[13px] text-ink-3">Sem vendas de artigos no período.</p>
+      ) : (
+        <Table expandir={false}>
+          <thead>
+            <tr>
+              <Th className="w-10">#</Th>
+              <Th>Produto</Th>
+              <Th className="text-right">Qtd.</Th>
+              <Th className="text-right">Receita</Th>
+              {margem && <Th className="text-right">Margem</Th>}
+              <Th className="w-[110px]">Parte</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {top.map((a, i) => (
+              <tr key={a.chave}>
+                <Td className="num text-ink-3">{i + 1}</Td>
+                <Td className="max-w-[260px] truncate font-medium" title={nome(a.chave)}>
+                  {nome(a.chave)}
+                </Td>
+                <Td className="num text-right">{qtd(a.quantidade ?? 0)}</Td>
+                <Td className="num text-right font-medium">{formatar(a.total)}</Td>
+                {margem && <Td className="num text-right text-ink-2">{a.liquido ? `${numero(((a.lucro ?? 0) / a.liquido) * 100, 1)}%` : "—"}</Td>}
+                <Td>
+                  <BarraParte parte={total ? a.total / total : 0} />
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </Card>
+  );
+}
+
+/** A classificação dos clientes do período (o consumidor final à parte, no fim). */
+function ClassificacaoClientes({ clientes, formatar }: { clientes?: LinhaVendas[]; formatar: (v: number) => string }) {
+  const lista = clientes ?? [];
+  const total = soma(lista);
+  const ordem = [...lista].sort((a, b) => b.total - a.total).slice(0, 15);
+  return (
+    <Card className="min-w-0">
+      <div className="px-4 pb-2 pt-4 sm:px-5">
+        <div className="font-semibold text-ink">Classificação de clientes</div>
+        <div className="mt-0.5 text-[12.5px] text-ink-3">Os que mais compraram no período</div>
+      </div>
+      {!clientes ? (
+        <div className="px-5 pb-5">
+          <Esqueleto />
+        </div>
+      ) : !ordem.length ? (
+        <p className="py-10 text-center text-[13px] text-ink-3">Sem vendas no período.</p>
+      ) : (
+        <Table expandir={false}>
+          <thead>
+            <tr>
+              <Th className="w-10">#</Th>
+              <Th>Cliente</Th>
+              <Th className="text-right">Documentos</Th>
+              <Th className="text-right">Total</Th>
+              <Th className="w-[110px]">Parte</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {ordem.map((c, i) => (
+              <tr key={c.chave}>
+                <Td className="num text-ink-3">{i + 1}</Td>
+                <Td className="max-w-[320px] truncate font-medium" title={c.chave}>
+                  {c.chave}
+                </Td>
+                <Td className="num text-right">{qtd(c.docs ?? 0)}</Td>
+                <Td className="num text-right font-medium">{formatar(c.total)}</Td>
+                <Td>
+                  <BarraParte parte={total ? c.total / total : 0} />
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </Card>
+  );
+}
+
+/** «A sua atenção»: só o que tem alguma coisa para fazer, do mais grave para o menos grave. */
+function CartaoAtencao({ d }: { d?: Dash }) {
+  const nav = useNavigate();
+  const kz = useKz();
   const ant = d?.antiguidade;
   const vencido = ant ? ant.d1_30 + ant.d31_60 + ant.d61_90 + ant.mais_90 : 0;
   const al = d?.alertas;
-
-  // 30 dias completos (dias sem vendas = 0) para o eixo não "saltar".
-  const serie = useMemo(() => {
-    const mapa = new Map<string, number>(d?.serie.map((s) => [s.dia, s.total] as [string, number]));
-    const out = [];
-    const fim = new Date(hojeISO() + "T12:00:00");
-    for (let i = 29; i >= 0; i--) {
-      const dt = new Date(fim.getTime() - i * 86400000);
-      const iso = dt.toISOString().slice(0, 10);
-      out.push({ chave: data(iso), rotulo: iso.slice(8, 10) + "/" + iso.slice(5, 7), valor: mapa.get(iso) ?? 0 });
-    }
-    return out;
-  }, [d]);
-
-  // «A sua atenção»: só o que tem alguma coisa para fazer, do mais grave para o menos grave
   const atencao: { n: number; texto: [string, string]; valor?: number; to: string; tom: "danger" | "accent" | "neutral"; icon: LucideIcon }[] = d
     ? (
         [
@@ -112,248 +726,78 @@ export default function Dashboard() {
         .filter((a) => a.n > 0)
         .map((a) => ({ ...a, texto: [...a.texto] as [string, string] }))
     : [];
-
-  const faixas = ant
-    ? [
-        { nome: "Por vencer", valor: ant.por_vencer },
-        { nome: "1–30 dias", valor: ant.d1_30 },
-        { nome: "31–60 dias", valor: ant.d31_60 },
-        { nome: "61–90 dias", valor: ant.d61_90 },
-        { nome: "Mais de 90 dias", valor: ant.mais_90 },
-      ]
-    : [];
-  const modos = d?.por_modo ?? [];
-
   return (
-    <>
-      <PageHeader
-        title="Painel"
-        subtitle={new Date().toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => nav("/tv")} title="O painel de vendas em ecrã inteiro, para uma televisão">
-              <MonitorPlay className="size-4" /> Modo TV
-            </Button>
-            <Button variant="secondary" onClick={() => setOcultar(!ocultar)} title={ocultar ? "Mostrar os valores do painel" : "Ocultar os valores do painel"}>
-              {ocultar ? <Eye className="size-4" /> : <EyeOff className="size-4" />} {ocultar ? "Mostrar valores" : "Ocultar valores"}
-            </Button>
-            <Button variant="secondary" onClick={() => nav("/documentos/novo/FT")}>
-              <FilePlus2 className="size-4" /> Nova factura
-            </Button>
-            <Button onClick={() => nav("/pos")}>
-              <ShoppingCart className="size-4" /> Abrir POS
-            </Button>
-          </>
-        }
-      />
-
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat
-          label="Vendas de hoje"
-          value={valor(d?.vendas_hoje)}
-          delta={d && <Delta atual={d.vendas_hoje} anterior={d.vendas_ontem ?? 0} periodo="vs ontem" />}
-          hint={d ? `${d.docs_hoje} ${d.docs_hoje === 1 ? "documento" : "documentos"}${d.vendas_ontem !== undefined ? ` · ontem ${kz(d.vendas_ontem)}` : ""}` : "…"}
-          icon={<CircleDollarSign className="size-4" />}
-          onAnalisar={analisar("vendas_hoje")}
-        />
-        <Stat
-          label="Vendas do mês"
-          value={valor(d?.vendas_mes)}
-          delta={d && <Delta atual={d.vendas_mes} anterior={d.vendas_mes_anterior ?? 0} periodo="vs mês anterior" />}
-          hint={`IVA liquidado ${v(d?.iva_mes)} · ticket médio ${v(d?.ticket_medio)}`}
-          icon={<TrendingUp className="size-4" />}
-          onAnalisar={analisar("vendas_dia", "mes")}
-        />
-        <Stat
-          label="A receber de clientes"
-          value={valor(d?.a_receber)}
-          hint={
-            vencido > 0 ? (
-              <button className="text-left font-medium text-danger underline-offset-2 hover:underline" onClick={() => nav("/avisos")}>
-                Vencido: {kz(vencido)}
+    <CartaoPainel titulo="A sua atenção" accoes={atencao.length > 0 && <Badge tone="danger">{atencao.length}</Badge>}>
+      {!d ? (
+        <Esqueleto />
+      ) : atencao.length ? (
+        <ul className="-mx-2 space-y-0.5">
+          {atencao.map((a) => (
+            <li key={a.texto[1]}>
+              <button onClick={() => nav(a.to)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-sunken">
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", a.tom === "danger" ? "bg-danger-50 text-danger" : a.tom === "accent" ? "bg-accent-50 text-accent-ink" : "bg-sunken text-ink-2")}>
+                  <a.icon className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
+                  <b className="num font-semibold">{a.n}</b> {a.n === 1 ? a.texto[0] : a.texto[1]}
+                  {!!a.valor && <span className="num block text-[12px] text-ink-3">{kz(a.valor)}</span>}
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-ink-3" />
               </button>
-            ) : d ? (
-              "Nada vencido"
-            ) : (
-              "…"
-            )
-          }
-          icon={<HandCoins className="size-4" />}
-          tone="accent"
-          onAnalisar={analisar("antiguidade")}
-        />
-        <Stat
-          label="A pagar a fornecedores"
-          value={valor(d?.a_pagar)}
-          hint={
-            al?.valor_compras_vencidas ? (
-              <button className="text-left font-medium text-danger underline-offset-2 hover:underline" onClick={() => nav("/contas/pagar")}>
-                Em atraso: {kz(al.valor_compras_vencidas)}
-              </button>
-            ) : (
-              <button className="text-left underline-offset-2 hover:underline" onClick={() => nav("/contas/pagar")}>
-                Ver contas a pagar
-              </button>
-            )
-          }
-          icon={<Truck className="size-4" />}
-          tone="brand"
-        />
-      </div>
-
-      {/* o ecossistema (KANGEST ONE): o servidor central, o que espera para ir para o site, as encomendas e o livro de stock */}
-      <Ecossistema />
-
-      {/* KanGest inteligente: resumo de ontem, previsões e alertas, calculados neste computador */}
-      <Inteligencia />
-
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Card className="p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <div className="font-semibold">Vendas — últimos 30 dias</div>
-              <div className="text-[13px] text-ink-3">Valores com IVA, líquidos de notas de crédito</div>
-            </div>
-            <div className="flex items-center gap-1">
-              {analisa && (
-                <Button variant="ghost" size="sm" onClick={() => nav(linkPronto("vendas_dia", "30dias"))} title="Abrir no construtor de relatórios: agrupar, comparar, exportar">
-                  <BarChart3 className="size-4" /> Analisar
-                </Button>
-              )}
-              <Button variant="ghost" size="sm" onClick={() => setTabela(!tabela)}>
-                <Table2 className="size-4" /> {tabela ? "Gráfico" : "Tabela"}
-              </Button>
-            </div>
-          </div>
-          {tabela ? (
-            <Table className="max-h-[230px]">
-              <thead>
-                <tr>
-                  <Th>Dia</Th>
-                  <Th className="text-right">Vendas</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...serie].reverse().map((s) => (
-                  <tr key={s.chave}>
-                    <Td>{s.chave}</Td>
-                    <Td className="num text-right">{kz(s.valor)}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          ) : d ? (
-            <BarChart dados={serie} formatar={kz} ocultarEixo={ocultar} />
-          ) : (
-            <div className="h-[230px] animate-pulse rounded-lg bg-sunken/60" />
-          )}
-        </Card>
-
-        <Card className="flex flex-col p-5">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="font-semibold">A sua atenção</div>
-            {atencao.length > 0 && <Badge tone="danger">{atencao.length}</Badge>}
-          </div>
-          {!d ? (
-            <div className="h-[200px] animate-pulse rounded-lg bg-sunken/60" />
-          ) : atencao.length ? (
-            <ul className="-mx-2 space-y-0.5">
-              {atencao.map((a) => (
-                <li key={a.texto[1]}>
-                  <button onClick={() => nav(a.to)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-sunken">
-                    <span
-                      className={cn(
-                        "grid size-8 shrink-0 place-items-center rounded-lg",
-                        a.tom === "danger" ? "bg-danger-50 text-danger" : a.tom === "accent" ? "bg-accent-50 text-accent-ink" : "bg-sunken text-ink-2",
-                      )}
-                    >
-                      <a.icon className="size-4" />
-                    </span>
-                    <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
-                      <b className="num font-semibold">{a.n}</b> {a.n === 1 ? a.texto[0] : a.texto[1]}
-                      {!!a.valor && <span className="num block text-[12px] text-ink-3">{kz(a.valor)}</span>}
-                    </span>
-                    <ChevronRight className="size-4 shrink-0 text-ink-3" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center">
-              <span className="rounded-2xl bg-ok-50 p-3 text-ok">
-                <CheckCircle2 className="size-6" />
-              </span>
-              <p className="font-medium">Está tudo em dia</p>
-              <p className="max-w-[240px] text-[13px] text-ink-3">Sem documentos vencidos, stock em falta, lotes a expirar nem facturas pendentes na AGT.</p>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card className="p-5">
-          <div className="mb-1 flex items-baseline justify-between gap-3">
-            <div className="font-semibold">Antiguidade de saldos</div>
-            <button className="whitespace-nowrap text-[12.5px] text-ink-3 underline-offset-2 hover:text-ink hover:underline" onClick={() => nav("/avisos")}>
-              Ver avisos
-            </button>
-          </div>
-          <div className="mb-3 text-[13px] text-ink-3">A receber, por dias desde o vencimento</div>
-          {!d ? <Esqueleto /> : ant ? <ListaBarras linhas={faixas} total={d.a_receber} vazio="Nenhum valor por receber." /> : <SoComServidorNovo />}
-        </Card>
-
-        <Card className="p-5">
-          <div className="mb-1 font-semibold">Recebimentos do mês</div>
-          <div className="mb-3 text-[13px] text-ink-3">Por meio de pagamento (FR, recibos e adiantamentos)</div>
-          {!d ? (
-            <Esqueleto />
-          ) : d.por_modo ? (
-            <ListaBarras linhas={modos.map((m) => ({ nome: m.descricao, valor: m.total }))} vazio="Ainda sem recebimentos este mês." />
-          ) : (
-            <SoComServidorNovo />
-          )}
-        </Card>
-
-        <TopPainel />
-      </div>
-
-      <Card className="mt-4">
-        <div className="flex items-center justify-between px-5 pb-2 pt-4">
-          <div className="font-semibold">Últimos documentos</div>
-          <Button variant="ghost" size="sm" onClick={() => nav("/documentos")}>
-            Ver todos
-          </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center">
+          <span className="rounded-2xl bg-ok-50 p-3 text-ok">
+            <CheckCircle2 className="size-6" />
+          </span>
+          <p className="font-medium">Está tudo em dia</p>
+          <p className="max-w-[240px] text-[13px] text-ink-3">Sem documentos vencidos, stock em falta, lotes a expirar nem facturas pendentes na AGT.</p>
         </div>
-        <Table>
-          <thead>
-            <tr>
-              <Th>Documento</Th>
-              <Th>Cliente</Th>
-              <Th>Data</Th>
-              <Th className="text-right">Total</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {d?.ultimos.map((u) => (
-              <tr key={u.id} className="cursor-pointer hover:bg-sunken/60" onClick={() => setDoc(u.id)}>
-                <Td className="font-medium">
-                  <span className="inline-flex items-center gap-2">
-                    <Receipt className="size-4 text-ink-3" /> {u.numero_doc}
-                    {u.estado === "A" && <Badge tone="danger">Anulado</Badge>}
-                  </span>
-                </Td>
-                <Td>{u.entidade_nome}</Td>
-                <Td className="text-ink-2">{dataHora(u.data_hora)}</Td>
-                <Td className="num text-right font-medium">{kz(u.total)}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-        {d && !d.ultimos.length && <p className="py-8 text-center text-ink-3">Ainda não foram emitidos documentos.</p>}
-      </Card>
+      )}
+    </CartaoPainel>
+  );
+}
 
-      <DocumentoModal id={doc} onClose={() => setDoc(null)} />
-    </>
+function UltimosDocumentos({ d, onAbrir }: { d?: Dash; onAbrir: (id: number) => void }) {
+  const nav = useNavigate();
+  const kz = useKz();
+  return (
+    <Card className="min-w-0">
+      <div className="flex items-center justify-between px-4 pb-2 pt-4 sm:px-5">
+        <div className="font-semibold">Últimos documentos</div>
+        <Button variant="ghost" size="sm" onClick={() => nav("/documentos")}>
+          Ver todos
+        </Button>
+      </div>
+      <Table expandir={false}>
+        <thead>
+          <tr>
+            <Th>Documento</Th>
+            <Th>Cliente</Th>
+            <Th>Data</Th>
+            <Th className="text-right">Total</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {d?.ultimos.map((u) => (
+            <tr key={u.id} className="cursor-pointer hover:bg-sunken/60" onClick={() => onAbrir(u.id)}>
+              <Td className="font-medium">
+                <span className="inline-flex items-center gap-2">
+                  <Receipt className="size-4 text-ink-3" /> {u.numero_doc}
+                  {u.estado === "A" && <Badge tone="danger">Anulado</Badge>}
+                </span>
+              </Td>
+              <Td className="max-w-[220px] truncate">{u.entidade_nome}</Td>
+              <Td className="text-ink-2">{dataHora(u.data_hora)}</Td>
+              <Td className="num text-right font-medium">{kz(u.total)}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      {d && !d.ultimos.length && <p className="py-8 text-center text-ink-3">Ainda não foram emitidos documentos.</p>}
+    </Card>
   );
 }
 
@@ -412,20 +856,20 @@ const PERIODOS_TOP: Record<PeriodoTop, string> = { hoje: "hoje", semana: "7 dias
 const CHAVE_TOP = "kangest.painel.top";
 
 /** Os «tops» do painel, à escolha de cada utilizador (fica neste aparelho): o quê, o período e a ordem. */
-function TopPainel() {
+function TopPainel({ tipoInicial = "artigos", chave = CHAVE_TOP }: { tipoInicial?: TipoTop; chave?: string }) {
   const kz = useKz();
   const [pref, setPref] = useState<PrefTop>(() => {
     try {
-      return { tipo: "artigos", periodo: "mes", ordem: "valor", ...JSON.parse(localStorage.getItem(CHAVE_TOP) ?? "{}") };
+      return { tipo: tipoInicial, periodo: "mes", ordem: "valor", ...JSON.parse(localStorage.getItem(chave) ?? "{}") };
     } catch {
-      return { tipo: "artigos", periodo: "mes", ordem: "valor" };
+      return { tipo: tipoInicial, periodo: "mes", ordem: "valor" };
     }
   });
   const mudar = (p: Partial<PrefTop>) => {
     const n = { ...pref, ...p };
     setPref(n);
     try {
-      localStorage.setItem(CHAVE_TOP, JSON.stringify(n));
+      localStorage.setItem(chave, JSON.stringify(n));
     } catch {
       /* sem armazenamento: vale até fechar */
     }

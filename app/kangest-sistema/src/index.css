@@ -2,7 +2,9 @@
 /* os tokens partilhados com o site (KANGEST ONE, fase G): os estados, os raios, o movimento */
 @import "../../../packages/marca/tokens.css";
 
-/* Paleta KanGest: verde-petróleo, creme quente, âmbar. */
+/* Paleta KanGest: verde-petróleo e âmbar sobre neutros frios e limpos (desde a 1.5: o creme quente dava um ar
+   envelhecido às tabelas; o fundo cinzento-claro e as superfícies brancas deixam os números e as cores dos módulos
+   respirar). */
 @theme {
   /* Títulos e números grandes um pouco mais compactos, sem as letras se tocarem (o -0,025em do Tailwind juntava-as
      com a fonte do sistema em negrito: «KanGest», os valores do POS e do modo TV). */
@@ -10,14 +12,14 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 
-  --color-bg: #f6f4ef;
+  --color-bg: #f5f7f9;
   --color-surface: #ffffff;
-  --color-sunken: #efece5;
-  --color-line: #e3dfd6;
-  --color-line-strong: #cfc9bc;
-  --color-ink: #1d2422;
-  --color-ink-2: #4b5552;
-  --color-ink-3: #7c8582;
+  --color-sunken: #eef1f4;
+  --color-line: #e4e8ed;
+  --color-line-strong: #cdd3db;
+  --color-ink: #151b23;
+  --color-ink-2: #465162;
+  --color-ink-3: #606b7b;
 
   --color-brand: #146b63;
   --color-brand-600: #0f5a53;
@@ -26,7 +28,31 @@
   --color-brand-100: #cce5e1;
 
   --color-chart: #00897b; /* validado: banda de luminosidade, croma e contraste vs superfície */
-  --color-grid: #ebe8e1;
+  --color-chart-2: #e09a2b; /* a segunda série (o período anterior, o que falta): o âmbar da marca */
+  --color-chart-3: #6366f1;
+  --color-grid: #eceff3;
+  /* Séries de categorias (o anel, as colunas agrupadas): a ordem fixa da paleta validada (azul, laranja, água,
+     amarelo, magenta), passada no validador para o branco e para a superfície escura; nunca a reciclar. No claro, os
+     tons 2 a 5 ficam abaixo de 3:1 sobre o branco: os gráficos levam sempre a legenda com os valores ao lado. */
+  --color-serie-1: #257de0;
+  --color-serie-2: #f47230;
+  --color-serie-3: #00b894;
+  --color-serie-4: #f2a600;
+  --color-serie-5: #ee7fac;
+
+  /* As cores dos módulos no menu (o quadradinho do ícone, lib/menu.ts COR_MODULO); no escuro, tons mais claros. */
+  --color-mod-azul: #2563eb;
+  --color-mod-violeta: #7c3aed;
+  --color-mod-ambar: #b45309;
+  --color-mod-verde: #15803d;
+  --color-mod-petroleo: #0f766e;
+  --color-mod-rosa: #be185d;
+  --color-mod-indigo: #4f46e5;
+  --color-mod-esmeralda: #047857;
+  --color-mod-laranja: #c2410c;
+  --color-mod-ciano: #0e7490;
+  --color-mod-ceu: #0369a1;
+  --color-mod-ardosia: #475569;
 
   --color-accent: #e09a2b;
   --color-accent-50: #fdf3e2;
@@ -40,11 +66,11 @@
   --color-accent-ink: #9a6514;   /* texto sobre accent-50 (avisos, valores em dívida) */
   --color-on-accent: #1d2422;    /* texto sobre os botões âmbar (Abrir POS, Pagar) */
   --color-nav: #0c4a44;          /* menu lateral */
-  --color-scrim: rgb(29 36 34 / 0.4); /* fundo por trás das janelas */
+  --color-scrim: rgb(16 24 40 / 0.4); /* fundo por trás das janelas */
 
   --radius-xl: 14px;
-  --shadow-card: 0 1px 2px rgb(29 36 34 / 0.05), 0 1px 1px rgb(29 36 34 / 0.03);
-  --shadow-pop: 0 18px 50px -12px rgb(29 36 34 / 0.35);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.05);
+  --shadow-pop: 0 18px 50px -12px rgb(16 24 40 / 0.3);
 }
 
 /* Densidade das tabelas (Utilizador → Aparência): «Compacta» mostra mais linhas, como as grelhas do Primavera. */
@@ -87,14 +113,14 @@
 @media screen {
   :root[data-tema="escuro"] {
     color-scheme: dark;
-    --color-bg: #101513;
-    --color-surface: #171d1b;
-    --color-sunken: #222a27;
-    --color-line: #2a3330;
-    --color-line-strong: #3a4541;
-    --color-ink: #e7ece9;
-    --color-ink-2: #b4bfba;
-    --color-ink-3: #85918c;
+    --color-bg: #0f1216;
+    --color-surface: #171b21;
+    --color-sunken: #20252d;
+    --color-line: #2a3039;
+    --color-line-strong: #3a424e;
+    --color-ink: #e8ebef;
+    --color-ink-2: #b4bcc8;
+    --color-ink-3: #8a94a3;
 
     --color-brand: #1d8073;
     --color-brand-600: #22907f;
@@ -103,7 +129,27 @@
     --color-brand-100: #1c3f3a;
 
     --color-chart: #24a596;
-    --color-grid: #26302d;
+    --color-chart-2: #f0b54f;
+    --color-chart-3: #8b8ef8;
+    --color-grid: #262c35;
+    --color-serie-1: #338ced;
+    --color-serie-2: #e76624;
+    --color-serie-3: #00a888;
+    --color-serie-4: #d28e05;
+    --color-serie-5: #e24d8b;
+
+    --color-mod-azul: #7aa7ff;
+    --color-mod-violeta: #b69aff;
+    --color-mod-ambar: #f0b54f;
+    --color-mod-verde: #5cc98f;
+    --color-mod-petroleo: #45c4b3;
+    --color-mod-rosa: #f282b4;
+    --color-mod-indigo: #a19dff;
+    --color-mod-esmeralda: #48d1a2;
+    --color-mod-laranja: #ff9d6c;
+    --color-mod-ciano: #55c8de;
+    --color-mod-ceu: #66bff0;
+    --color-mod-ardosia: #a6b3c4;
 
     --color-accent-50: #2d2416;
     --color-danger-50: #34201c;

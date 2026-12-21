@@ -6,6 +6,7 @@ mod ajustes;
 pub mod api;
 mod auditoria;
 mod db;
+pub mod edicao;
 mod enderecos;
 mod error;
 mod interface;

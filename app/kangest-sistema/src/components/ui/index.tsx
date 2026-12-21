@@ -612,7 +612,7 @@ export function Segmentado<T extends string>({
           aria-pressed={valor === o.id}
           onClick={() => onChange(o.id)}
           className={cn(
-            "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-[12.5px] transition",
+            "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-[12.5px] transition",
             valor === o.id ? "bg-surface font-medium text-ink shadow-sm ring-1 ring-line" : "text-ink-2 hover:text-ink",
           )}
         >

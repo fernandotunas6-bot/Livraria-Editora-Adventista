@@ -735,7 +735,7 @@ pub struct ExportarIn {
 // Pode escolher-se outra à mão em Sobre o KanGest (fica em pastas.json, na pasta de dados deste computador).
 
 /// O nome da pasta, dentro dos Documentos do utilizador.
-pub const NOME_PASTA: &str = "KanGest Livraria";
+pub const NOME_PASTA: &str = crate::edicao::NOME;
 
 /// A pasta de omissão: «Documentos/KanGest Livraria», criada aqui; sem Documentos, as Transferências; sem nada, a pasta
 /// de dados.

@@ -74,6 +74,8 @@ fn main() {
         let _ = writeln!(src, "pub const {nome}: &[u8] = &{bytes:?};");
     }
     println!("cargo:rerun-if-env-changed=KANGEST_EXIGIR_CERTIFICACAO");
+    // a edição (src/edicao.rs): livraria por omissão, «escolas» para o KanGest Escolas
+    println!("cargo:rerun-if-env-changed=KANGEST_EDICAO");
     let exigir = matches!(std::env::var("KANGEST_EXIGIR_CERTIFICACAO").unwrap_or_default().trim(), "1" | "true" | "sim");
     let _ = writeln!(src, "pub const EXIGIR_CERTIFICACAO: bool = {exigir};");
     let saida = std::path::Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("segredos_produtor.rs");

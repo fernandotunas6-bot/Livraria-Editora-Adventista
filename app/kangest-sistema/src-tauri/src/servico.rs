@@ -137,7 +137,7 @@ fn bandeja(app: &tauri::AppHandle) -> tauri::Result<()> {
     let sair = MenuItem::with_id(app, SAIR, "Sair do KanGest", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&abrir, &separador, &sair])?;
     let mut b = TrayIconBuilder::with_id("kangest")
-        .tooltip("KanGest Livraria")
+        .tooltip(crate::edicao::NOME)
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, e| match e.id().as_ref() {

@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { invoke } from "@tauri-apps/api/core";
+import { NOME_PRODUTO } from "@/lib/edicao";
 
 const mac = /Mac/i.test(navigator.userAgent);
 
@@ -69,7 +70,7 @@ export function nomeDaImpressao(nome?: string): string {
   const marcado = area?.querySelector<HTMLElement>("[data-ficheiro]")?.dataset.ficheiro;
   if (marcado?.trim()) return nomeDeFicheiro(marcado);
   const titulo = area?.querySelector("h1, h2, h3")?.textContent || document.querySelector("main h1, h1")?.textContent || "";
-  return nomeDeFicheiro(`${titulo.trim() || "KanGest Livraria"} ${hoje()}`);
+  return nomeDeFicheiro(`${titulo.trim() || NOME_PRODUTO} ${hoje()}`);
 }
 
 /**

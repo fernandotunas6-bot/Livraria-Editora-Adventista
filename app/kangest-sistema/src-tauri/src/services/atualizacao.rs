@@ -50,21 +50,22 @@ pub const MANIFESTO: &str = "kangest-atualizacao.json";
 
 /// Origem oficial das actualizações da edição da livraria. Nunca a do KanGest oficial: as versões dele não servem a
 /// esta edição (outro identificador, outra base, a ligação à livraria).
-pub const ORIGEM_OFICIAL: &str = "https://livrariaadventista.ao/kangest/actualizacoes";
+pub const ORIGEM_OFICIAL: &str = crate::edicao::ORIGEM_ACTUALIZACOES;
 /// A mesma publicação da origem oficial, no endereço da Cloudflare Pages sem o domínio .ao: serve quando o domínio não
 /// responde. O manifesto e os pacotes são os mesmos e conferem-se pelo mesmo SHA-256 e pela mesma assinatura, por isso
 /// uma cópia noutro sítio não instala nada que a livraria não tenha assinado.
-pub const ORIGEM_DE_RECURSO: &str = "https://livraria-editora-adventista-ben.pages.dev/kangest/actualizacoes";
+pub const ORIGEM_DE_RECURSO: &str = crate::edicao::ORIGEM_DE_RECURSO;
 /// As origens do KanGest oficial (as releases do GitHub e o site dele). Uma configuração copiada do oficial que as
 /// tenha gravadas passa a usar a da edição, para nunca instalar por cima a versão genérica.
 const ORIGENS_DO_OFICIAL: [&str; 2] = ["https://github.com/fernandotunas6-bot/KanGest/releases", "https://kangest.pages.dev"];
 
-/// A origem a usar de facto: a gravada, com as do KanGest oficial trocadas pela da edição; sem origem gravada, a
-/// oficial da edição.
+/// A origem a usar de facto: a gravada, com as do KanGest oficial e as da outra edição (livraria ou escolas,
+/// edicao.rs) trocadas pela desta; sem origem gravada, a oficial da edição.
 pub fn fonte_efectiva(fonte: &str) -> String {
     let f = fonte.trim().trim_end_matches(['/', '\\']);
     let minusculas = f.to_ascii_lowercase();
-    if f.is_empty() || ORIGENS_DO_OFICIAL.iter().any(|o| minusculas.starts_with(&o.to_ascii_lowercase())) {
+    let alheia = |o: &&str| minusculas.starts_with(&o.to_ascii_lowercase());
+    if f.is_empty() || ORIGENS_DO_OFICIAL.iter().any(alheia) || crate::edicao::ORIGENS_DA_OUTRA.iter().any(alheia) {
         return ORIGEM_OFICIAL.to_string();
     }
     f.to_string()
@@ -862,7 +863,7 @@ async fn procurar(dir: &Path, forcar: bool) -> AppResult<Option<String>> {
         } else {
             format!("A versão {} está publicada. Carregue em «Actualizar agora», no topo do KanGest.", m.versao)
         };
-        crate::nativo::notificar("actualizacao-nova", "Há uma versão nova do KanGest Livraria", &texto);
+        crate::nativo::notificar("actualizacao-nova", &format!("Há uma versão nova do {}", crate::edicao::NOME), &texto);
     }
     Ok(c.disponivel)
 }
@@ -1100,7 +1101,12 @@ mod testes {
         // sem origem escrita, a oficial da edição
         assert_eq!(fonte_efectiva(""), ORIGEM_OFICIAL);
         assert_eq!(fonte_efectiva("  "), ORIGEM_OFICIAL);
-        assert_eq!(localizar(&fonte_efectiva(ORIGEM_OFICIAL)).0, "https://livrariaadventista.ao/kangest/actualizacoes/kangest-atualizacao.json");
+        assert_eq!(localizar(&fonte_efectiva(ORIGEM_OFICIAL)).0, format!("{ORIGEM_OFICIAL}/kangest-atualizacao.json"));
+        // a origem da outra edição (livraria ↔ escolas) dá a desta: nunca se instala o programa da outra
+        for o in crate::edicao::ORIGENS_DA_OUTRA {
+            assert_eq!(fonte_efectiva(o), ORIGEM_OFICIAL);
+            assert_eq!(fonte_efectiva(&format!("{o}/kangest-atualizacao.json")), ORIGEM_OFICIAL);
+        }
         assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     }
 

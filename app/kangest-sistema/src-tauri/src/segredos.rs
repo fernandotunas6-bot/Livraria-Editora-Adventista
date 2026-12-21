@@ -67,9 +67,9 @@ impl Cofre for CofreSistema {
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-/// O da edição da livraria, diferente do KanGest oficial (`ao.kigest.app`): os dois programas no mesmo computador
-/// não partilham a chave mestra.
-const SERVICO: &str = "ao.livrariaadventista.kangest";
+/// O desta edição (src/edicao.rs: o KanGest Livraria ou o KanGest Escolas), diferente do KanGest oficial
+/// (`ao.kigest.app`): os programas no mesmo computador não partilham a chave mestra.
+const SERVICO: &str = crate::edicao::IDENTIFICADOR;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 /// O do KanGest oficial (o identificador dele). Só se lê, para trazer os dados dele (services/oficial.rs): nunca se
 /// grava nada lá.
