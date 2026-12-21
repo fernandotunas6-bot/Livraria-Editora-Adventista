@@ -31,8 +31,10 @@ const user = async (email, role = 'member', permissions = null) => {
   return u.id;
 };
 
-// A semana passada (segunda-feira), em texto
-const hoje = new Date();
+// A semana passada (segunda-feira), em texto. Conta-se a partir de há dois dias: as sessões de trabalho do cenário
+// caem na segunda e na terça da semana seguinte (até às 15h UTC), e a base recusa uma sessão que ainda não começou.
+// A partir de hoje, numa segunda-feira (ou na terça de manhã) a de terça ficava no futuro e o cenário falhava.
+const hoje = new Date(Date.now() - 2 * 86400000);
 const seg = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate() - ((hoje.getUTCDay() + 6) % 7) - 7));
 const SEMANA = seg.toISOString().slice(0, 10);
 const diaDaSemana = (n, h) => new Date(seg.getTime() + n * 86400000 + h * 3600000).toISOString();
