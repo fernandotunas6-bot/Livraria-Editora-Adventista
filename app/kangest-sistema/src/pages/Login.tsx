@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CloudOff, Globe, ShieldCheck } from "lucide-react";
+import { ArrowRight, CloudOff, Globe, ShieldCheck } from "@/icones";
 import { NA_APP, call } from "@/lib/api";
 import { useSession } from "@/store/session";
 import type { Sessao } from "@/lib/types";

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, Coins, FileSearch, KeyRound, NotebookPen, Plus, Trash2, Truck, Wrench } from "lucide-react";
+import { ArrowLeft, ChevronDown, Coins, FileSearch, KeyRound, NotebookPen, Plus, Trash2, Truck, Wrench } from "@/icones";
 import { call } from "@/lib/api";
 import { useTabelas } from "@/lib/hooks";
 import { data, hojeISO, kz, kzNum, parseKz, qtd, toInputKz } from "@/lib/format";

@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, Database, Download, FileArchive, FileUp, FolderOpen, Info, Printer, RefreshCw, ShieldAlert, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Database, Download, FileArchive, FileUp, FolderOpen, Info, Printer, RefreshCw, ShieldAlert, XCircle } from "@/icones";
 import { exportarFicheiro } from "@/lib/csv";
 import { call } from "@/lib/api";
 import { escolherFicheiro, useEscolherNoComputador } from "@/lib/dialogos";

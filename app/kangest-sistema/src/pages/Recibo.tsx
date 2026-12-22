@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/icones";
 import { call } from "@/lib/api";
 import { useTabelas } from "@/lib/hooks";
 import { data, kz, parseKz, toInputKz } from "@/lib/format";

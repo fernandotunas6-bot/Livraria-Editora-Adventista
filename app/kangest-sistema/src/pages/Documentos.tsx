@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronDown, FileText, Search } from "lucide-react";
+import { ChevronDown, FileText, Search } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce, useTabelas } from "@/lib/hooks";
 import { data, hojeISO, inicioMesISO, kz } from "@/lib/format";

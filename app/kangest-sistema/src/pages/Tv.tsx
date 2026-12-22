@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Maximize, Minimize, Target, X } from "lucide-react";
+import { Maximize, Minimize, Target, X } from "@/icones";
 import { call } from "@/lib/api";
 import { useKz } from "@/lib/privacidade";
 import { useSession } from "@/store/session";

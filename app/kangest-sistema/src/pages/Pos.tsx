@@ -39,7 +39,7 @@ import {
   Wallet,
   X,
   XCircle,
-} from "lucide-react";
+} from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce, useTabelas } from "@/lib/hooks";
 import { data, hojeISO, kz, kzNum, nifValido, numero, parseKz, qtd } from "@/lib/format";

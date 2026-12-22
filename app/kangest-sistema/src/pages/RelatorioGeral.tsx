@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, BarChart3, ChevronRight, Landmark, Scale } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BarChart3, ChevronRight, Landmark, Scale } from "@/icones";
 import { call } from "@/lib/api";
 import { data, numero } from "@/lib/format";
 import { useKz, useOcultarValores } from "@/lib/privacidade";

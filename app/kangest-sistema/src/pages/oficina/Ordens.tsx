@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ClipboardList, Columns3, FileText, List, Plus, Printer, Search, Trash2 } from "lucide-react";
+import { ClipboardList, Columns3, FileText, List, Plus, Printer, Search, Trash2 } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce } from "@/lib/hooks";
 import { data, dataHora, hojeISO, qtd } from "@/lib/format";

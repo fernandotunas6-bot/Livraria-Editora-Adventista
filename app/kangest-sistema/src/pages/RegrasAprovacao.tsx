@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Banknote, FileX2, Receipt, ShieldCheck, Wallet } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Banknote, FileX2, Receipt, ShieldCheck, Wallet } from "@/icones";
+import type { IconeTipo } from "@/icones";
 import { call } from "@/lib/api";
 import { dataHora, hojeISO, inicioMesISO, kz, parseKz, toInputKz } from "@/lib/format";
 import { Badge, Button, Card, Empty, Field, Input, LinhasCarregando, PageHeader, Table, Td, Th, cn } from "@/components/ui";
@@ -32,7 +32,7 @@ interface Aprovacao {
   aprovado_por: string | null;
 }
 
-const INFO: Record<Regra["regra"], { titulo: string; texto: string; permissao: string; icon: LucideIcon }> = {
+const INFO: Record<Regra["regra"], { titulo: string; texto: string; permissao: string; icon: IconeTipo }> = {
   anular: { titulo: "Anular documentos", texto: "Facturas, recibos e outros documentos anulados.", permissao: "Aprovar anulações de documentos", icon: FileX2 },
   saidas: {
     titulo: "Saídas de tesouraria",

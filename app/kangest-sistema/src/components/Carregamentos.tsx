@@ -3,7 +3,7 @@
 
 import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, RefreshCw } from "@/icones";
 import { BlocoCarregando, Button, Card, cn } from "@/components/ui";
 import { marcarActividade, useActividadeMarcada, useAtrasado } from "@/lib/actividade";
 import { erroDeCarregamento } from "@/lib/carregavel";

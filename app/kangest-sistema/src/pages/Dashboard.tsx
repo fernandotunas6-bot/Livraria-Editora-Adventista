@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { BarChart3, Boxes, CalendarClock, CalendarDays, CalendarX2, CheckCircle2, ChevronDown, ChevronRight, CircleDollarSign, Eye, EyeOff, FileClock, GraduationCap, HandCoins, Hourglass, MonitorPlay, PackageMinus, Receipt, RefreshCw, Repeat, Send, ShieldAlert, TrendingUp, Truck, Unplug, UsersRound, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, CalendarClock, CalendarDays, CalendarX2, CheckCircle2, ChevronDown, ChevronRight, CircleDollarSign, Eye, EyeOff, FileClock, GraduationCap, HandCoins, Hourglass, MonitorPlay, PackageMinus, Receipt, RefreshCw, Repeat, Send, ShieldAlert, TrendingUp, Truck, Unplug, UsersRound, type IconeTipo } from "@/icones";
 import { call } from "@/lib/api";
 import { data, dataHora, hojeISO, numero, qtd } from "@/lib/format";
 import { useKz, useOcultarValores } from "@/lib/privacidade";
@@ -707,7 +707,7 @@ function CartaoAtencao({ d }: { d?: Dash }) {
   const ant = d?.antiguidade;
   const vencido = ant ? ant.d1_30 + ant.d31_60 + ant.d61_90 + ant.mais_90 : 0;
   const al = d?.alertas;
-  const atencao: { n: number; texto: [string, string]; valor?: number; to: string; tom: "danger" | "accent" | "neutral"; icon: LucideIcon }[] = d
+  const atencao: { n: number; texto: [string, string]; valor?: number; to: string; tom: "danger" | "accent" | "neutral"; icon: IconeTipo }[] = d
     ? (
         [
           { n: ant?.docs_vencidos ?? 0, texto: ["documento de cliente vencido", "documentos de clientes vencidos"], valor: vencido, to: "/avisos", tom: "danger", icon: CalendarClock },

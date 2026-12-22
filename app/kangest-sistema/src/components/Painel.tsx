@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import type { ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight, type IconeTipo } from "@/icones";
 import { Card, cn } from "@/components/ui";
 import { numero } from "@/lib/format";
 
@@ -37,7 +37,7 @@ export function CartaoKpi({
   aoClicar,
 }: {
   rotulo: string;
-  icon: LucideIcon;
+  icon: IconeTipo;
   tom: TomKpi;
   valor: number;
   anterior?: number;
@@ -54,9 +54,10 @@ export function CartaoKpi({
   const Seta = sobe ? ArrowUpRight : ArrowDownRight;
   const corpo = (
     <>
-      <div className="flex items-start gap-3">
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", TOM_KPI[tom])}>
-          <Icon className="size-[18px]" />
+      {/* o valor numa linha só dele: ao lado do ícone e da variação, os milhões ficavam cortados nos ecrãs de 1366 px */}
+      <div className="flex min-h-7 items-center gap-2.5">
+        <span className={cn("icone-duo grid size-7 shrink-0 place-items-center rounded-lg", TOM_KPI[tom])}>
+          <Icon className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
           {onAnalisar ? (
@@ -67,9 +68,6 @@ export function CartaoKpi({
           ) : (
             <div className="truncate text-[12.5px] text-ink-2">{rotulo}</div>
           )}
-          <div className="num mt-0.5 truncate text-[17px] font-semibold tracking-tight text-ink sm:text-[21px]">
-            {carregou ? formatar(valor) : <span className="inline-block h-6 w-28 max-w-full animate-pulse rounded-md bg-sunken align-middle" aria-label="A carregar" />}
-          </div>
         </div>
         {carregou && temBase && (
           <span className={cn("num inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium", sobe ? "bg-ok-50 text-ok" : "bg-danger-50 text-danger")}>
@@ -77,6 +75,9 @@ export function CartaoKpi({
             {numero(Math.abs(v), 1)}%
           </span>
         )}
+      </div>
+      <div className="num mt-2 truncate text-[18px] font-semibold tracking-tight text-ink sm:text-[22px]">
+        {carregou ? formatar(valor) : <span className="inline-block h-6 w-28 max-w-full animate-pulse rounded-md bg-sunken align-middle" aria-label="A carregar" />}
       </div>
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5 text-[11.5px] text-ink-3">
         {anterior !== undefined ? (

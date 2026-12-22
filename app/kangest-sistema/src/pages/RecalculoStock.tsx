@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, RefreshCw } from "lucide-react";
+import { CheckCircle2, RefreshCw } from "@/icones";
 import { call } from "@/lib/api";
 import { qtd } from "@/lib/format";
 import { Button, Card, Empty, PageHeader, Table, Td, Th } from "@/components/ui";

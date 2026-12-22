@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { useState, type FormEvent } from "react";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "@/icones";
 import { ligarWeb, ligacaoWeb } from "@/lib/api";
 import { Button } from "@/components/ui";
 import { BoasVindas, CampoAcesso, InputAcesso, InputSenha, Moldura, type SeccaoAjuda } from "@/components/Acesso";

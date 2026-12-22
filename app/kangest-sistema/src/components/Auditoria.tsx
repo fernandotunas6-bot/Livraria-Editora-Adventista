@@ -4,7 +4,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, FileSpreadsheet, History, Printer, RefreshCw, Search, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FileSpreadsheet, History, Printer, RefreshCw, Search, ShieldAlert, ShieldCheck, X } from "@/icones";
 import { call } from "@/lib/api";
 import { dataHora, hojeISO, kz } from "@/lib/format";
 import { dataXL, exportarExcel } from "@/lib/csv";

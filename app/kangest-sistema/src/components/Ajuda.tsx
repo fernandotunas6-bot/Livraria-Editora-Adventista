@@ -2,8 +2,8 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 /**
- * O centro de ajuda do KanGest (src-tauri/src/services/ajuda.rs): o botão «Ajuda» no canto, o sino na barra e a tecla
- * F1 abrem o mesmo painel, com o aspecto do assistente do site da livraria:
+ * O centro de ajuda do KanGest (src-tauri/src/services/ajuda.rs): o «?» e o sino da barra e a tecla F1 (e, para quem o
+ * quiser, um botão «Ajuda» no canto do ecrã) abrem o mesmo painel, com o aspecto do assistente do site da livraria:
  * - **Avisos:** o que precisa de atenção (o KanGest, a loja online e a equipa do site), cada um com o botão que leva
  *   ao ecrã onde se resolve;
  * - **Assistente:** as encomendas do site pelo número (com o mesmo cartão do site), um resumo delas e os dados da loja,
@@ -21,6 +21,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Bell,
+  CircleHelp,
   BookOpen,
   Check,
   CheckCheck,
@@ -38,8 +39,8 @@ import {
   Sparkles,
   X,
   Zap,
-  type LucideIcon,
-} from "lucide-react";
+  type IconeTipo,
+} from "@/icones";
 import { call } from "@/lib/api";
 import { kz, pct, qtd } from "@/lib/format";
 import { useKz } from "@/lib/privacidade";
@@ -70,9 +71,9 @@ export const useAjuda = create<EstadoAjuda>((set) => ({
 // ------------------------------------------------------------------ as escolhas de cada pessoa
 
 interface Preferencias {
-  /** o botão «Ajuda» no canto do ecrã */
+  /** o botão «Ajuda» no canto do ecrã (por omissão não: tapava os totais das listas; o da barra está sempre lá) */
   botao: boolean;
-  /** também no POS e no ecrã da TV (por omissão, não tapa os botões da venda) */
+  /** no POS e no ecrã da TV (por omissão, não tapa os botões da venda) */
   noPos: boolean;
   /** o botão do lado esquerdo */
   esquerda: boolean;
@@ -82,7 +83,7 @@ interface Preferencias {
   equipa: boolean;
 }
 
-const PREFERENCIAS: Preferencias = { botao: true, noPos: false, esquerda: false, sistema: true, loja: true, equipa: true };
+const PREFERENCIAS: Preferencias = { botao: false, noPos: false, esquerda: false, sistema: true, loja: true, equipa: true };
 
 function chavePreferencias(id?: number) {
   return `kangest.ajuda.${id ?? 0}`;
@@ -175,7 +176,7 @@ function haQuanto(q: string | null) {
 }
 
 const ORIGEM: Record<Aviso["origem"], string> = { kangest: "KanGest", loja: "Loja online", site: "Equipa do site" };
-const ICONE: Record<Aviso["gravidade"], [LucideIcon, string]> = {
+const ICONE: Record<Aviso["gravidade"], [IconeTipo, string]> = {
   grave: [AlertTriangle, "text-danger bg-danger-50"],
   atencao: [AlertCircle, "text-accent-ink bg-accent-50"],
   info: [Info, "text-brand bg-brand-50"],
@@ -193,7 +194,7 @@ export function SinoAvisos() {
       onClick={() => abrir("avisos")}
       className="relative grid size-10 place-items-center rounded-lg text-ink-2 hover:bg-sunken hover:text-ink"
       aria-label={porLer ? `Avisos: ${porLer} por ler` : "Avisos"}
-      title="Avisos e ajuda (F1)"
+      title="Avisos"
     >
       <Bell className="size-[18px]" />
       {porLer > 0 && (
@@ -205,9 +206,24 @@ export function SinoAvisos() {
   );
 }
 
+/** O botão da ajuda na barra de cima, ao lado do sino. */
+export function BotaoAjuda() {
+  const abrir = useAjuda((s) => s.abrir);
+  return (
+    <button
+      onClick={() => abrir("assistente")}
+      className="hidden size-10 place-items-center rounded-lg text-ink-2 hover:bg-sunken hover:text-ink sm:grid"
+      aria-label="Ajuda"
+      title="Ajuda, assistente e atalhos (F1)"
+    >
+      <CircleHelp className="size-[18px]" />
+    </button>
+  );
+}
+
 // ------------------------------------------------------------------ o centro de ajuda (botão e painel)
 
-/** O botão «Ajuda» no canto e o painel; a tecla F1 abre e fecha. Vai uma vez na moldura do programa (AppShell). */
+/** O painel da ajuda, com o botão do canto para quem o ligou; a tecla F1 abre e fecha. Vai uma vez na moldura do programa (AppShell). */
 export function CentroAjuda() {
   const [p, mudar] = usePreferencias();
   const { aberto, abrir, fechar } = useAjuda();
@@ -233,7 +249,7 @@ export function CentroAjuda() {
     abrir(["avisos", "atendimento", "assistente", "atalhos"].includes(pedido) ? (pedido as SeparadorAjuda) : "avisos");
     nav(loc.pathname, { replace: true });
   }, [loc.search, loc.pathname, abrir, nav]);
-  const mostrarBotao = p.botao && (!ecraCheio || p.noPos);
+  const mostrarBotao = ecraCheio ? p.noPos : p.botao;
   const lado = p.esquerda ? "left-4 sm:left-6" : "right-4 sm:right-6";
   return (
     <>
@@ -285,7 +301,7 @@ function Painel({
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [fechar]);
-  const separadores: [SeparadorAjuda, string, LucideIcon][] = [
+  const separadores: [SeparadorAjuda, string, IconeTipo][] = [
     ["avisos", "Avisos", Bell],
     ["atendimento", "Clientes", Headset],
     ["assistente", "Assistente", Sparkles],
@@ -577,7 +593,11 @@ function ConversaAberta({ c, site, onVoltar }: { c: Conversa; site: string; onVo
   const [aEnviar, setAEnviar] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
   const mensagens = useQuery({ queryKey: ["ajuda-conversa", c.id], queryFn: () => call<MensagemSite[]>("ajuda.conversa", { id: c.id }), refetchInterval: 15_000 });
-  useEffect(() => fim.current?.scrollIntoView({ block: "end" }), [mensagens.data]);
+  // com chavetas: nos Chrome e WebView2 recentes o scrollIntoView devolve uma promessa, e o React tomava-a pela limpeza do
+  // efeito e partia o painel
+  useEffect(() => {
+    void fim.current?.scrollIntoView({ block: "end" });
+  }, [mensagens.data]);
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (!texto.trim() || aEnviar) return;
@@ -787,8 +807,12 @@ function Assistente() {
   const [aEspera, setAEspera] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
-  useEffect(() => campo.current?.focus(), []);
-  useEffect(() => fim.current?.scrollIntoView({ block: "end" }), [mensagens, aEspera]);
+  useEffect(() => {
+    campo.current?.focus();
+  }, []);
+  useEffect(() => {
+    void fim.current?.scrollIntoView({ block: "end" });
+  }, [mensagens, aEspera]);
   async function perguntar(pergunta: string) {
     const t = pergunta.trim();
     if (!t || aEspera) return;
@@ -1009,7 +1033,7 @@ function CartaoDaEncomenda({ c, ir }: { c: CartaoEncomenda; ir: (destino: string
 
 interface AtalhoAjuda {
   rotulo: string;
-  icone: LucideIcon;
+  icone: IconeTipo;
   destino?: string;
   site?: string;
   permissao?: string;
@@ -1103,9 +1127,9 @@ function Opcoes({ p, mudar, onFechar }: { p: Preferencias; mudar: (v: Partial<Pr
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-bg p-4">
       <div>
         <div className="mb-1 text-[11.5px] font-semibold uppercase tracking-wide text-ink-3">O botão «Ajuda»</div>
-        {opcao("botao", "Mostrar o botão no canto do ecrã", "O sino na barra e a tecla F1 abrem a ajuda sempre.")}
-        {opcao("noPos", "Também no POS e no ecrã da TV", "Por omissão não aparece, para não tapar os botões da venda.", !p.botao)}
-        {opcao("esquerda", "Do lado esquerdo", undefined, !p.botao)}
+        {opcao("botao", "Mostrar o botão no canto do ecrã", "Os botões da barra de cima e a tecla F1 abrem a ajuda sempre.")}
+        {opcao("noPos", "No POS e no ecrã da TV", "Por omissão não aparece, para não tapar os botões da venda.")}
+        {opcao("esquerda", "Do lado esquerdo", undefined, !p.botao && !p.noPos)}
       </div>
       <div>
         <div className="mb-1 text-[11.5px] font-semibold uppercase tracking-wide text-ink-3">Que avisos aparecem</div>

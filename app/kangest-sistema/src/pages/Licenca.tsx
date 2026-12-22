@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, BellRing, CheckCircle2, Clock, BadgeCheck, Copy, ExternalLink, KeyRound, MailCheck, RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertTriangle, BellRing, CheckCircle2, Clock, BadgeCheck, Copy, ExternalLink, KeyRound, MailCheck, RefreshCw, ShieldCheck } from "@/icones";
 import { call, copiarTexto } from "@/lib/api";
 import { data, dataHora } from "@/lib/format";
 import { NOMES_PLANO, PLANO_LIVRARIA, nivelDoAviso, urlPedirLicenca, useLicenca, useSincronizarLicenca, type LicencaEstado, type Sincronizacao } from "@/lib/licenca";
@@ -229,7 +229,7 @@ export default function Licenca() {
           <p className="mt-5 flex items-start gap-2 rounded-lg bg-sunken px-4 py-3 text-[13px] text-ink-2" data-avisos-renovacao="">
             <BellRing className="mt-0.5 size-4 shrink-0 text-ink-3" />
             <span>
-              O KanGest avisa do fim a partir dos 90 dias: uma faixa discreta até aos 30, depois em todos os ecrãs e, nos últimos 7, também no
+              O KanGest avisa do fim a partir dos 90 dias: os dias que faltam no fundo do menu até aos 30, depois uma faixa em todos os ecrãs e, nos últimos 7, também no
               POS. O computador que guarda a base mostra uma notificação aos 90, 60, 30, 15, 7, 3 e 1 dias.
               {nivelDoAviso(e) !== "NENHUM" && e.modo !== "EXPERIENCIA" && e.registada && " Com o registo online, a renovação soma ao tempo que falta: renovar cedo não faz perder dias."}
             </span>

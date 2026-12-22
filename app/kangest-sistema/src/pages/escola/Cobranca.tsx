@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, Mail, MessageCircle, Printer } from "lucide-react";
+import { AlertTriangle, Mail, MessageCircle, Printer } from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO, kz } from "@/lib/format";
 import { imprimir } from "@/lib/print";

@@ -7,7 +7,7 @@
  * - **conta local num KanGest ligado ao site:** tem de se ligar à conta do site até à data; depois dela, só lê;
  * - **abaixo da versão mínima do site** (fase E, sinc/versao.rs): só consulta e pode actualizar-se.
  */
-import { CloudOff, RefreshCw, UserRoundCog } from "lucide-react";
+import { CloudOff, RefreshCw, UserRoundCog } from "@/icones";
 import { Link } from "react-router-dom";
 import { useSession } from "@/store/session";
 import { data } from "@/lib/format";

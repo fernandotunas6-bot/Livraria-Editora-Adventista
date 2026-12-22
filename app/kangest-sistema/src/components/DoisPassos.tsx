@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "@/icones";
 import { call } from "@/lib/api";
 import { qrcode, qrSvgPath } from "@/lib/qrcode";
 import { Badge, Button, Field, Input, Modal, Carregando } from "@/components/ui";

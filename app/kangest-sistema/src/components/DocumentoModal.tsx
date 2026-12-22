@@ -5,7 +5,7 @@ import { Fragment, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Ban, Printer, Receipt, FileText, Send, Truck, Undo2, UserRound } from "lucide-react";
+import { Ban, Printer, Receipt, FileText, Send, Truck, Undo2, UserRound } from "@/icones";
 import { call } from "@/lib/api";
 import { dataHora } from "@/lib/format";
 import { useTabelas, useTalao58 } from "@/lib/hooks";

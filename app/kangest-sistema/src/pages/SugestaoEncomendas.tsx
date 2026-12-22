@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { PackagePlus } from "lucide-react";
+import { PackagePlus } from "@/icones";
 import { call } from "@/lib/api";
 import { kz, numero, qtd } from "@/lib/format";
 import { exportarExcel } from "@/lib/csv";
@@ -123,7 +123,7 @@ export default function SugestaoEncomendas() {
             <Card key={chave || "sem"}>
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
                 <div className="font-semibold">{linhas[0].fornecedor ?? "Sem fornecedor habitual"}</div>
-                <div className="flex items-end gap-2">
+                <div className="flex items-center gap-3">
                   {!chave && <EntidadePicker tipo="F" valor={semFornecedor} onChange={setSemFornecedor} />}
                   <span className="num text-ink-2">{kz(total)}</span>
                   <Button loading={busy === chave} onClick={() => encomendar(chave, linhas)}>

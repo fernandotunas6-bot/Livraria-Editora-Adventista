@@ -7,7 +7,7 @@
  */
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, CheckCircle2, CircleOff, Globe, KeyRound, Receipt, RefreshCw, Store, Upload, Webhook, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, CircleOff, Globe, KeyRound, Receipt, RefreshCw, Store, Upload, Webhook, type IconeTipo } from "@/icones";
 import { call } from "@/lib/api";
 import { Button, Card, PageHeader, cn, Carregando } from "@/components/ui";
 
@@ -20,8 +20,8 @@ interface Ligacao {
   destino: string;
 }
 
-const ICONES: Record<string, LucideIcon> = { site: Store, api: KeyRound, avisos: Webhook, fe: Receipt, kigest: Upload, web: Globe };
-const ESTADOS: Record<Ligacao["estado"], [string, string, LucideIcon]> = {
+const ICONES: Record<string, IconeTipo> = { site: Store, api: KeyRound, avisos: Webhook, fe: Receipt, kigest: Upload, web: Globe };
+const ESTADOS: Record<Ligacao["estado"], [string, string, IconeTipo]> = {
   erro: ["Com erro", "bg-danger-50 text-danger", AlertTriangle],
   atencao: ["Atenção", "bg-accent-50 text-accent-ink", AlertTriangle],
   ok: ["A funcionar", "bg-ok-50 text-ok", CheckCircle2],

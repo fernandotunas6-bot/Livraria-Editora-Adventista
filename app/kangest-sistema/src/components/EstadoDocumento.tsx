@@ -1,7 +1,7 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { ChevronRight, CornerLeftUp, FileText, Link2, Receipt } from "lucide-react";
+import { ChevronRight, CornerLeftUp, FileText, Link2, Receipt } from "@/icones";
 import { data, hojeISO, kz } from "@/lib/format";
 import type { DocCompleto } from "@/lib/types";
 import { Badge, cn } from "./ui";

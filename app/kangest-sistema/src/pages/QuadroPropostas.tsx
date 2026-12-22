@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { FilePlus2, List } from "lucide-react";
+import { FilePlus2, List } from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO, kz } from "@/lib/format";
 import { useSession } from "@/store/session";

@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Palette } from "lucide-react";
+import { Palette } from "@/icones";
 import { call } from "@/lib/api";
 import { useAparencia } from "@/lib/aparencia";
 import type { Cores } from "@/lib/cores";

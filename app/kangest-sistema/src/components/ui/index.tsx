@@ -3,7 +3,7 @@
 
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronRight, ChevronsUpDown, Maximize2, Minimize2, X, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChevronRight, ChevronsUpDown, Maximize2, Minimize2, X, type IconeTipo } from "@/icones";
 import { createContext, forwardRef, useCallback, useContext, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TdHTMLAttributes } from "react";
 import { createPortal } from "react-dom";
 import { numero } from "@/lib/format";
@@ -79,7 +79,7 @@ export function Field({ label, hint, erro, aviso, children, className }: { label
 
 // ---------------- Card / Badge ----------------
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-xl border border-line bg-surface shadow-card", className)}>{children}</div>;
+  return <div className={cn("min-w-0 rounded-xl border border-line bg-surface shadow-card", className)}>{children}</div>;
 }
 
 const tones = {
@@ -577,7 +577,7 @@ export function Popover({
   );
 }
 
-export function MenuItem({ icon: Icon, children, onClick, perigo, atalho }: { icon?: LucideIcon; children: ReactNode; onClick: () => void; perigo?: boolean; atalho?: string }) {
+export function MenuItem({ icon: Icon, children, onClick, perigo, atalho }: { icon?: IconeTipo; children: ReactNode; onClick: () => void; perigo?: boolean; atalho?: string }) {
   return (
     <button
       type="button"
@@ -599,7 +599,7 @@ export function Segmentado<T extends string>({
   className,
 }: {
   valor: T;
-  opcoes: { id: T; label: string; icon?: LucideIcon }[];
+  opcoes: { id: T; label: string; icon?: IconeTipo }[];
   onChange: (v: T) => void;
   className?: string;
 }) {

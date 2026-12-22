@@ -265,3 +265,14 @@ input, textarea, select, [data-selectable] { user-select: text; -webkit-user-sel
 :root[data-paleta]:not([data-paleta="petroleo"]) .kg-captura-verde {
   filter: grayscale(1) contrast(1.05);
 }
+
+/* A sombra dos ícones (src/icones): só no que está aberto ou escolhido, e nos ícones grandes, que são ilustração. */
+.icone-sombra {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.icone-sombra[data-visivel],
+.icone-duo .icone-sombra,
+:is(a, button, [role='tab'], [role='menuitem']):is([aria-current]:not([aria-current='false']), [data-active='true'], [data-state='active'], [aria-selected='true'], [aria-pressed='true']) .icone-sombra {
+  opacity: 0.2;
+}

@@ -1,7 +1,7 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { GraduationCap, HeartPulse, Store, type LucideIcon } from "lucide-react";
+import { GraduationCap, HeartPulse, Store, type IconeTipo } from "@/icones";
 import { ESCOLAS } from "@/lib/edicao";
 
 /**
@@ -18,7 +18,7 @@ export interface Modo {
   /** subtítulo no menu lateral */
   subtitulo: string;
   descricao: string;
-  icone: LucideIcon;
+  icone: IconeTipo;
   /** ainda não se pode escolher */
   emBreve?: boolean;
   /** o que o KanGest faz neste modo (mostrado ao escolher) */

@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Save, UserCheck } from "lucide-react";
+import { Save, UserCheck } from "@/icones";
 import { call } from "@/lib/api";
 import { hojeISO } from "@/lib/format";
 import { Badge, BlocoCarregando, Button, Card, Empty, Field, Input, Segmentado, Select, Table, Td, Th, cn } from "@/components/ui";

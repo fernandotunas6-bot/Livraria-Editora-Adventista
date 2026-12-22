@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Globe, KeyRound, MessageCircle, Search } from "lucide-react";
+import { Globe, KeyRound, MessageCircle, Search } from "@/icones";
 import { call, copiarTexto } from "@/lib/api";
 import { dataHora } from "@/lib/format";
 import { Badge, BlocoCarregando, Button, Card, Empty, Input, Modal, Table, Td, Th } from "@/components/ui";

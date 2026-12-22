@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Tag, Tags, Ticket, TicketPercent } from "lucide-react";
+import { Plus, Tag, Tags, Ticket, TicketPercent } from "@/icones";
 import { call } from "@/lib/api";
 import { useTabelas } from "@/lib/hooks";
 import { data, kz, numero, parseKz, toInputKz } from "@/lib/format";

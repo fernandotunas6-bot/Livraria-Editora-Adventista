@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, Printer, ScanSearch, Search } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Printer, ScanSearch, Search } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce } from "@/lib/hooks";
 import { data, kz, qtd } from "@/lib/format";

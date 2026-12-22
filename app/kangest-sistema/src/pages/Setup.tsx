@@ -4,7 +4,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, ArrowRightLeft, Building2, Check, Coins, DatabaseBackup, GraduationCap, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowRightLeft, Building2, Check, Coins, DatabaseBackup, GraduationCap, ShieldAlert, ShieldCheck } from "@/icones";
 import { call } from "@/lib/api";
 import { Badge, Button, Card, Field, Input, Select, cn } from "@/components/ui";
 import { Logo } from "@/components/Logo";

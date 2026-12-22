@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Printer } from "lucide-react";
+import { Printer } from "@/icones";
 import { call, NA_APP } from "@/lib/api";
 import type { EscPos, Posto, PostoOpcoes } from "@/lib/types";
 import { Button, cn } from "@/components/ui";

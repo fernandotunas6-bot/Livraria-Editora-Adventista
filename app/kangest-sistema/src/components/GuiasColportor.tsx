@@ -10,7 +10,7 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BookOpen, PackageMinus, PackagePlus, Search, ShoppingCart, Trash2, UserRound } from "lucide-react";
+import { BookOpen, PackageMinus, PackagePlus, Search, ShoppingCart, Trash2, UserRound } from "@/icones";
 import { call } from "@/lib/api";
 import { kz, qtd } from "@/lib/format";
 import type { Artigo } from "@/lib/types";

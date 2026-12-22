@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarCheck, Lock, LockOpen } from "lucide-react";
+import { CalendarCheck, Lock, LockOpen } from "@/icones";
 import { call } from "@/lib/api";
 import { dataHora, numero } from "@/lib/format";
 import { Badge, Button, Card, Confirmar, Empty, Field, Input, LinhasCarregando, Modal, PageHeader, Table, Td, Th } from "@/components/ui";

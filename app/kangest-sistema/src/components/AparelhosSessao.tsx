@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Globe, Monitor, Smartphone } from "lucide-react";
+import { Globe, Monitor, Smartphone } from "@/icones";
 import { call } from "@/lib/api";
 import { dataHora } from "@/lib/format";
 import { useSession } from "@/store/session";

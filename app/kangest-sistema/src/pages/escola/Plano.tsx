@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "@/icones";
 import { call } from "@/lib/api";
 import { useSession } from "@/store/session";
 import { BlocoCarregando, Button, Field, Input, Modal, Segmentado, Select, Table, Td, Th } from "@/components/ui";

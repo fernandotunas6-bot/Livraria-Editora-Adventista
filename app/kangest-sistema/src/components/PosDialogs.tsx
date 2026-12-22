@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Delete, KeyRound } from "lucide-react";
+import { Delete, KeyRound } from "@/icones";
 import { call } from "@/lib/api";
 import { Button, Field, Input, Modal, cn } from "./ui";
 

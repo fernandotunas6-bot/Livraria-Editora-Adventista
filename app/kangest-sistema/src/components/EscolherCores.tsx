@@ -1,7 +1,7 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { Check } from "lucide-react";
+import { Check } from "@/icones";
 import { cn } from "@/components/ui";
 import { PALETAS, coresDe, mistura, type Cores } from "@/lib/cores";
 

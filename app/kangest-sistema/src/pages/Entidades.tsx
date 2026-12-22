@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { FileSpreadsheet, HandCoins, Plus, Printer, Search, Trash2, Users } from "lucide-react";
+import { FileSpreadsheet, HandCoins, Plus, Printer, Search, Trash2, Users } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce } from "@/lib/hooks";
 import { kz, nifValido, parseKz, toInputKz } from "@/lib/format";

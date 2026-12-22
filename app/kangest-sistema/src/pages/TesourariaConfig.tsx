@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Banknote, Building2, Plus } from "lucide-react";
+import { ArrowLeft, Banknote, Building2, Plus } from "@/icones";
 import { call } from "@/lib/api";
 import { kz, parseKz, toInputKz } from "@/lib/format";
 import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Table, Td, Th } from "@/components/ui";

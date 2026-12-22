@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, Delete, LockKeyhole, LogOut } from "lucide-react";
+import { ArrowRight, Delete, LockKeyhole, LogOut } from "@/icones";
 import { call } from "@/lib/api";
 import type { Sessao } from "@/lib/types";
 import { useSession } from "@/store/session";

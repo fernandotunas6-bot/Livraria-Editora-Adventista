@@ -4,7 +4,7 @@
 import { Fragment, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BadgePercent, ChevronDown, ChevronRight, Send } from "lucide-react";
+import { BadgePercent, ChevronDown, ChevronRight, Send } from "@/icones";
 import { call } from "@/lib/api";
 import { hojeISO, inicioMesISO, kz, pct } from "@/lib/format";
 import { useSession } from "@/store/session";

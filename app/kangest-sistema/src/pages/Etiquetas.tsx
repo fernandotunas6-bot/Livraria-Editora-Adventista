@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Minus, Plus, Printer, Tags, Trash2 } from "lucide-react";
+import { Minus, Plus, Printer, Tags, Trash2 } from "@/icones";
 import { call } from "@/lib/api";
 import { comIva, kz } from "@/lib/format";
 import { bip, useLeitor } from "@/lib/leitor";

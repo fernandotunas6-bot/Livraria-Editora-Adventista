@@ -24,8 +24,8 @@ import {
   Star,
   Sun,
   UserRound,
-  type LucideIcon,
-} from "lucide-react";
+  type IconeTipo,
+} from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce } from "@/lib/hooks";
 import { data, kz, pct, qtd } from "@/lib/format";
@@ -58,7 +58,7 @@ interface Item {
   titulo: string;
   detalhe?: string;
   direita?: string;
-  icone: LucideIcon;
+  icone: IconeTipo;
   executar: () => void;
   /** a resposta do assistente (mostra-se por inteiro, em vez de numa linha) */
   resposta?: Resposta;
@@ -195,7 +195,7 @@ function Paleta({
   };
 
   const seccoes = useMemo<Seccao[]>(() => {
-    const ir = (d: Destino, icone: LucideIcon = ArrowRight): Item => ({
+    const ir = (d: Destino, icone: IconeTipo = ArrowRight): Item => ({
       id: "ir:" + d.to,
       titulo: d.label,
       detalhe: d.grupo?.titulo,

@@ -3,7 +3,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, Printer } from "lucide-react";
+import { Download, Printer } from "@/icones";
 import { call } from "@/lib/api";
 import { data, dataHora, kz } from "@/lib/format";
 import { imprimir } from "@/lib/print";

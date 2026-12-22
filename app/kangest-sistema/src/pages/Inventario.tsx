@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { bip, useLeitor } from "@/lib/leitor";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ClipboardCheck, Printer, Search } from "lucide-react";
+import { ClipboardCheck, Printer, Search } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce, useTabelas } from "@/lib/hooks";
 import { data, hojeISO, kz, qtd } from "@/lib/format";
