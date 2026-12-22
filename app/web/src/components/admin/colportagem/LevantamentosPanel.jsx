@@ -47,6 +47,7 @@ export default function LevantamentosPanel() {
   const lojas = useMemo(() => [...new Set((resumo?.linhas || []).map((r) => r.store).filter(Boolean))].sort(), [resumo]);
   const linhas = useMemo(() => (resumo?.linhas || []).filter((r) => !loja || r.store === loja), [resumo, loja]);
   const t = totaisDoResumo(linhas);
+  const { abrir, aAbrir } = usePapel();
 
   if (aberto) {
     return (
@@ -57,7 +58,6 @@ export default function LevantamentosPanel() {
     );
   }
 
-  const { abrir, aAbrir } = usePapel();
   const exportar = () => {
     const { cab, linhas: rows } = linhasDoResumo(linhas);
     downloadCsv('levantamentos-por-colportor', cab, rows);

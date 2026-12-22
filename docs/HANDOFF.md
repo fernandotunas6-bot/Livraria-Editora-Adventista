@@ -91,6 +91,23 @@ app Android, para todas as comunicações. O detalhe está em [CONVERSAS.md](CON
   cresce; a procura não faz caso dos acentos; «Mensagens» no menu da conta. A equipa responde com imagens no Atendimento, os
   rascunhos ficam no aparelho, e abrir uma conversa pede menos dados.
 
+### Painel da equipa mais rápido e claro no telemóvel (`claude/comprar-no-telemovel`, 22/12)
+
+A quarta área. Percorreram-se as 95 secções e vistas do painel num ecrã de 390 px.
+
+- **O painel já não recarrega tudo a cada passo** (`hooks/useRouteRemountKey.js`). Mudar de secção, abrir uma encomenda e «voltar»
+  remontavam a página e voltavam a descarregar todas as encomendas e o catálogo. Ao voltar de uma encomenda, a lista fica onde estava.
+  Os dados continuam a actualizar-se pelos sinais em tempo real e pela consulta periódica.
+- **Encomendas:** uma linha compacta (`encomenda/LinhaDaEncomenda.jsx`), 30 de cada vez, e a procura encontra o telefone sem espaços e o
+  nome sem acentos (`lib/procurarEncomendas.js`). Na página da encomenda, «Escrever no WhatsApp».
+- **Nada fora do ecrã:** a página arrastava-se de lado em todo o grupo Relatórios (o texto para leitores de ecrã dos números escapava ao
+  corte da fila) e nos Métodos de pagamento, onde «Editar» e «Eliminar» nem se viam.
+- **Mais trabalho à vista:** no telemóvel saem o caminho e a descrição de cada secção, as Configurações escolhem-se numa lista, a
+  barra «Guardar» só aparece quando há o que guardar, e os botões flutuantes deixam de a tapar (`hooks/useAlturaDaBarra.js`).
+- **Início:** avisa quando o email da loja está desligado e sugere o segundo passo ao administrador que só tem a palavra-passe
+  (`lib/sistemaAttention.js`). **A regra não mudou:** os dois passos continuam opcionais, como o dono decidiu a 30/11; a sugestão adia-se
+  por 30 dias. Para obrigar, há o interruptor em Utilizadores.
+
 ### Ligar o email da loja pelo painel (`claude/comprar-no-telemovel`, 22/12)
 
 A terceira área. O email precisa da conta Brevo do dono, por isso o que se fez foi o caminho até lá: um assistente em Configurações →

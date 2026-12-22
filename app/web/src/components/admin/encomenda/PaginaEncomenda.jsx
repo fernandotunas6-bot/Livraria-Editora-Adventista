@@ -17,6 +17,7 @@ import {
   getPaymentStatusLabel, orderDeliveryAddress, orderLocality, orderPaymentLabel, orderPickupStore,
 } from '@/lib/orderUtils';
 import { acknowledgeOrder } from '@/lib/opsApi';
+import { whatsappLink } from '@/lib/stores';
 import { extrasDaEncomenda, lojasEEquipas, motivoSemMudarLoja, pedidosDeAjuda, proximoPasso } from '@/lib/encomendaPagina';
 import OrderPaymentsPanel from '@/components/admin/OrderPaymentsPanel';
 import OrderColporteurDelivery from '@/components/admin/OrderColporteurDelivery';
@@ -162,7 +163,7 @@ export default function PaginaEncomenda({
             <p className="text-xs text-muted-foreground">
               {new Date(o.created).toLocaleString('pt-AO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
               {' · '}{digital ? 'Edição digital' : levantamento ? `Levantamento${orderPickupStore(o) ? ` · ${orderPickupStore(o)}` : ''}` : `${o.shipping_method === 'express' ? 'Entrega expressa' : 'Entrega'}${orderLocality(o, ', ') ? ` · ${orderLocality(o, ', ')}` : ''}`}
-              {loja && <> · {loja.name}</>}
+              {loja && !(levantamento && orderPickupStore(o) === loja.name) && <> · {loja.name}</>}
             </p>
           </div>
           <div className="text-right">
@@ -236,6 +237,11 @@ export default function PaginaEncomenda({
                 {o.phone && (
                   <a href={`tel:${o.phone}`} className="flex items-center gap-2 hover:underline">
                     <Phone className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> {displayAngolaPhone(o.phone)}
+                  </a>
+                )}
+                {o.phone && (
+                  <a href={whatsappLink(o.phone, `Olá, ${String(o.customer_name || '').split(' ')[0]}. Sobre a sua encomenda ${formatOrderNumber(o)} na Livraria Adventista: `)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline">
+                    <MessageCircle className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Escrever no WhatsApp
                   </a>
                 )}
                 {(o.delivery_relative_name || o.delivery_relative_phone) && (

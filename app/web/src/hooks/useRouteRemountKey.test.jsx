@@ -60,6 +60,7 @@ beforeEach(async () => {
           <Route path="/comunidade/mensagens/:id?" element={<Pagina />} />
           <Route path="/outra" element={<Pagina />} />
           <Route path="/colportor" element={<Pagina />} />
+          <Route path="/admin" element={<Pagina />} />
         </Routes>
       </Fronteira>
     </MemoryRouter>,
@@ -124,6 +125,18 @@ describe('useRouteRemountKey', () => {
     expect(montagens).toBe(1);
     await act(async () => navegar('/shop?f=b'));
     expect(montagens).toBe(2);
+  });
+
+  it('no painel, abrir uma encomenda e voltar não recarrega tudo', async () => {
+    await act(async () => navegar('/admin?f=lista'));
+    await abrirPainel();
+    const antes = montagens;
+    await act(async () => navegar('/admin?f=encomenda'));
+    expect(filtro()).toBe('encomenda');
+    await act(async () => navegar(-1));
+    expect(filtro()).toBe('lista');
+    expect(montagens).toBe(antes);
+    expect(painelAberto()).toBe(true);
   });
 
   it('na área do colportor, mudar de vista (mesmo por um link ou pelo «voltar») não remonta a página', async () => {

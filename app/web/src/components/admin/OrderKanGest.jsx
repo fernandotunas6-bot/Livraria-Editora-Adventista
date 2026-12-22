@@ -45,6 +45,7 @@ export default function OrderKanGest({
 }) {
   const [docs, setDocs] = useState(null);
   const [kangest, setKangest] = useState(null);
+  const [aRepetir, setARepetir] = useState(false);
   useEffect(() => {
     if (!podeAbrir) return undefined;
     let vivo = true;
@@ -66,12 +67,16 @@ export default function OrderKanGest({
   if (!ordem.length && !podeAbrir) return null;
   const nomeDaLoja = lojaNome || 'loja desta encomenda';
   async function repetir(id) {
+    if (aRepetir) return;
+    setARepetir(true);
     try {
       await kangestRepetir(id);
       toast.success('Volta a ir para o KanGest no próximo ciclo (até 5 minutos).');
       carregar();
     } catch (e) {
       toast.error(e?.message || 'Não foi possível repetir.');
+    } finally {
+      setARepetir(false);
     }
   }
   return (
@@ -138,7 +143,7 @@ export default function OrderKanGest({
                   )}
                   {d.estado === 'erro' && <span className="w-full text-red-700 dark:text-red-400">{d.erro}</span>}
                   {d.estado === 'erro' && podeRepetir && d.id && (
-                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => repetir(d.id)}><RotateCcw className="h-3 w-3" />Repetir</Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" disabled={aRepetir} onClick={() => repetir(d.id)}><RotateCcw className="h-3 w-3" />Repetir</Button>
                   )}
                 </li>
               );

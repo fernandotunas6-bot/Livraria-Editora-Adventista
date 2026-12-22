@@ -162,8 +162,8 @@ function ShellBody({
             navegação. A faixa vem colada ao topo (sticky) do desenho antigo; aqui desloca-se com
             a página, para não tapar a barra do topo. */}
         {alerts && <div className="[&>div]:static">{alerts}</div>}
-        <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-16 pt-4 sm:px-6 lg:px-8">
-          <div className="pt-2">
+        <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-28 pt-3 sm:px-6 sm:pb-16 sm:pt-4 lg:px-8">
+          <div className="sm:pt-2">
             <AdminSectionHeader ref={headingRef} section={current} view={currentView} actions={actions} />
             <div id="conteudo-painel" tabIndex={-1} className="focus:outline-hidden">
               <AdminViewContext.Provider value={viewState}>

@@ -14,6 +14,7 @@ import { kz } from '@/lib/colporteurCommission';
 import { cn } from '@/lib/utils';
 import { LEDGER_KINDS, REPORT_STATUSES, ledgerWithBalance, recentWeeks, weekLabel } from '@/lib/colporteurReports';
 import { usePapel } from '@/hooks/usePapel';
+import { useAlturaDaBarra } from '@/hooks/useAlturaDaBarra';
 import { extractoPapel, guiaPapel, mesPapel } from '@/lib/colporteurPrint';
 import { referralLink } from '@/lib/colporteurReferral';
 import { DEFAULT_COLPORTEUR_VIEW, resolveColporteurView } from '@/lib/siteAreas';
@@ -140,21 +141,8 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
   const [error, setError] = useState('');
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
-  // A barra «Enviar relatório» fica presa ao fundo; publica a altura em `--barra-enviar` para o assistente e o
-  // «voltar ao topo» subirem por cima dela em vez de taparem o botão (como `--barra-colportor`).
-  const [barraEnviar, setBarraEnviar] = useState(null);
-  useEffect(() => {
-    if (!barraEnviar) return undefined;
-    const raiz = document.documentElement;
-    const medir = () => raiz.style.setProperty('--barra-enviar', `${barraEnviar.offsetHeight}px`);
-    medir();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(medir) : null;
-    ro?.observe(barraEnviar);
-    return () => {
-      ro?.disconnect();
-      raiz.style.setProperty('--barra-enviar', '0px');
-    };
-  }, [barraEnviar]);
+  // A barra «Enviar relatório» fica presa ao fundo: o assistente e o «voltar ao topo» sobem por cima dela.
+  const setBarraEnviar = useAlturaDaBarra();
   const weeks = useMemo(() => recentWeeks(6), []);
   // As sessões de trabalho contadas na aplicação (as enviadas e as que esperam pela Internet), para o relatório.
   const [sessoes, setSessoes] = useState([]);

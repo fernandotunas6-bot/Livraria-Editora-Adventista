@@ -29,6 +29,7 @@ import { pbErrorMessage } from '@/lib/mediaSave';
 import { isUploadPending } from '@/lib/mediaUpload';
 import PhoneInput from '@/components/PhoneInput';
 import LigarEmail from '@/components/admin/LigarEmail';
+import { useAlturaDaBarra } from '@/hooks/useAlturaDaBarra';
 import { formatAngolaPhone, localDigits } from '@/lib/angolaPhone';
 import { clearSecret, loadSecretStatus, secretsForSave, withoutSecrets } from '@/lib/siteSecrets';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -389,6 +390,8 @@ export default function SettingsTab() {
     [team[index], team[j]] = [team[j], team[index]];
     return { ...f, about_team: team };
   });
+
+  const barraGuardar = useAlturaDaBarra(12);
 
   // Alterações por gravar: compara com o estado carregado do servidor.
   const [baseline, setBaseline] = useState('');
@@ -1407,7 +1410,8 @@ export default function SettingsTab() {
         </div>
       </Tabs>
 
-      <div className={`sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-sm transition-colors ${dirty ? 'border-amber-400/60 bg-amber-50/95 dark:bg-amber-950/80' : 'border-border bg-background/95'}`}>
+      {/* No telemóvel só aparece quando há o que guardar: «Tudo gravado», sempre à frente, tapava o formulário. */}
+      <div ref={barraGuardar} className={`sticky bottom-3 z-30 flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-sm transition-colors sm:bottom-4 sm:flex ${dirty ? 'flex' : 'hidden'} ${dirty ? 'border-amber-400/60 bg-amber-50/95 dark:bg-amber-950/80' : 'border-border bg-background/95'}`}>
         <p className={`text-sm ${dirty ? 'text-amber-900 dark:text-amber-200 font-medium' : 'text-muted-foreground'}`}>
           {dirty ? 'Há alterações por gravar.' : 'Tudo gravado.'}
         </p>

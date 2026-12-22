@@ -324,7 +324,7 @@ export default function PaymentsTab() {
         </div>
       )}
 
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {methods.map((m, i) => {
           const TypeIcon = TYPE_LABELS[m.type]?.icon || CreditCard;
           return (
@@ -340,14 +340,15 @@ export default function PaymentsTab() {
               <div className="h-10 w-10 rounded-lg bg-marca/10 flex items-center justify-center shrink-0">
                 <TypeIcon className="h-5 w-5 text-primary" />
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold flex flex-wrap items-center gap-2">
+              {/* no telemóvel, o nome fica com a linha toda e os botões passam para a de baixo (saíam do ecrã) */}
+              <div className="min-w-0 flex-1 basis-[60%] sm:basis-0">
+                <p className="font-semibold flex flex-wrap items-center gap-x-2 gap-y-1">
                   {m.name}
                   <code className="text-xs text-muted-foreground">{m.code}</code>
                   {duplicateCodes.has(m.code) && <Badge variant="outline" className="text-amber-600 border-amber-500/40">código repetido</Badge>}
                   {RESERVED_CODES[m.code] && <Badge variant="secondary">sistema</Badge>}
                 </p>
-                <p className="text-xs text-muted-foreground truncate">
+                <p className="text-xs text-muted-foreground sm:truncate">
                   {TYPE_LABELS[m.type]?.label || m.type}
                   {m.account_info ? ` · ${m.account_info}` : ''}
                   {Array.isArray(m.shipping_methods) && m.shipping_methods.length
@@ -367,7 +368,7 @@ export default function PaymentsTab() {
                 />
                 <span className="text-xs w-12 text-muted-foreground">{m.enabled ? 'Activo' : 'Inactivo'}</span>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => openEdit(m)} aria-label="Editar"><Pencil className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="icon" className="ml-auto sm:ml-0" onClick={() => openEdit(m)} aria-label="Editar"><Pencil className="h-4 w-4" /></Button>
               <Button variant="ghost" size="icon" disabled={busyId === m.id} onClick={() => askDelete(m)} aria-label="Eliminar">
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>

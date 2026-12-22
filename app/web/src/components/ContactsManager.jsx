@@ -822,7 +822,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
 
         {/* GRUPOS */}
         <ViewPanel value="groups" className="mt-4">
-          <div className="flex justify-between mb-4">
+          <div className="mb-4 flex flex-wrap justify-between gap-3">
             <p className="text-sm text-muted-foreground">Agrupe contactos para envios periódicos automáticos.</p>
             <Button size="sm" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#0ea5c9' }); setShowGroupForm(true); }}>
               <Plus className="h-3.5 w-3.5" /> Novo Grupo
@@ -873,7 +873,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
 
         {/* CAMPANHAS */}
         <ViewPanel value="campaigns" className="mt-4">
-          <div className="flex justify-between mb-4">
+          <div className="mb-4 flex flex-wrap justify-between gap-3">
             <p className="text-sm text-muted-foreground">Envios periódicos com novidades da loja. Quando chega a data, saem pelo agendador; "Enviar pendentes" força o envio agora.</p>
             <div className="flex gap-2 shrink-0">
             <Button size="sm" variant="outline" disabled={!dueCampaigns.length || runningCampaigns} onClick={handleRunDueCampaigns}>
