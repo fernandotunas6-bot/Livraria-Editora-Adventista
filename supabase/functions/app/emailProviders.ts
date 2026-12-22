@@ -96,7 +96,9 @@ export function interpretBrevo(status: number, body: Row | null): ProviderResult
     return { ok: true, status, detail: `Brevo ${status}${body?.messageId ? ` · ${body.messageId}` : ""}` };
   }
   const why = body?.message || body?.code || "erro";
-  const hint = status === 401 ? " (chave da API inválida)"
+  // O bloqueio por IP também vem com 401: a chave está certa, e trocá-la não resolve (brevoSetup.ts).
+  const hint = /\bip\b|ip address/i.test(String(why)) ? " (a Brevo bloqueou o endereço do servidor: Settings → Security → Authorized IPs → API keys → Deactivate blocking)"
+    : status === 401 ? " (chave da API inválida)"
     : status === 402 ? " (sem créditos de envio no plano)"
       : /sender/i.test(String(why)) ? " (o remetente tem de estar validado na Brevo)" : "";
   return { ok: false, status, detail: `Brevo ${status}: ${why}${hint}` };

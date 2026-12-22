@@ -91,6 +91,12 @@ app Android, para todas as comunicações. O detalhe está em [CONVERSAS.md](CON
   cresce; a procura não faz caso dos acentos; «Mensagens» no menu da conta. A equipa responde com imagens no Atendimento, os
   rascunhos ficam no aparelho, e abrir uma conversa pede menos dados.
 
+### Ligar o email da loja pelo painel (`claude/comprar-no-telemovel`, 22/12)
+
+A terceira área. O email precisa da conta Brevo do dono, por isso o que se fez foi o caminho até lá: um assistente em Configurações →
+Email, push e chat, com os registos DNS para copiar e cada passo confirmado pelo servidor. [AUTENTICACAO_E_EMAILS.md](AUTENTICACAO_E_EMAILS.md),
+«Como pôr o email a sair». **Falta o dono:** criar a conta, colar a chave no painel, criar os registos no Cloudflare e ligar.
+
 ### Comprar no telemóvel (`claude/comprar-no-telemovel`, 22/12)
 
 A segunda das quatro áreas. Percorreu-se a compra num ecrã de 390 × 780, do catálogo ao rastreio.

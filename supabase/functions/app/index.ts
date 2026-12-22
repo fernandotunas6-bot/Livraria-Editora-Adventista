@@ -130,6 +130,7 @@ import * as acervo from "./library.ts";
 import { GIFT_BATCH, type GiftBook, bookGiftLetter, cleanGift } from "./bookGift.ts";
 import { type Plan as ReadingPlan, calendar as readingCalendar } from "./readingPlan.ts";
 import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPrivacy.ts";
+import { brevoProblem, mailHealth, readBrevoAccount, readBrevoDomain, readDnsJson, sendingDomain } from "./brevoSetup.ts";
 import { orderContact, samePhone, type OrderContact } from "./orderContact.ts";
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
 
@@ -4800,6 +4801,79 @@ route("POST", "/admin/email/resend", permissao("manage_settings"), async ({ auth
   });
   if (!ok) throw bad("O reenvio falhou. Veja o motivo no registo de comunicações.");
   return json({ message: `Mensagem reenviada para ${log.recipient}.` });
+});
+
+/** Um pedido à API da Brevo. Sem rede, `status` 0. */
+async function brevoApi(key: string, method: string, path: string, body?: Row): Promise<{ status: number; body: Row | null }> {
+  try {
+    const res = await fetch(`https://api.brevo.com/v3${path}`, {
+      method, headers: { "api-key": key, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15_000),
+    });
+    return { status: res.status, body: await res.json().catch(() => null) };
+  } catch (err) {
+    console.error("Brevo:", path, err);
+    return { status: 0, body: null };
+  }
+}
+/** Uma consulta DNS por HTTPS: as Edge Functions não fazem consultas DNS directas. Sem resposta, null. */
+async function dnsLookup(name: string, type: "MX" | "TXT"): Promise<string[] | null> {
+  try {
+    const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`, {
+      headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(8_000),
+    });
+    return res.ok ? readDnsJson(await res.json(), type === "MX" ? 15 : 16) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * O assistente «Ligar o email da loja» (brevoSetup.ts). `ver` só lê; `dominio` junta o domínio da loja à conta da Brevo;
+ * `verificar` pede-lhe que procure os registos DNS e, se estiverem certos, regista o remetente. A chave nunca vai na resposta.
+ */
+route("POST", "/admin/email/brevo", permissao("manage_settings"), async ({ auth, body }) => {
+  if (!await checkRateLimit("email_brevo", String(auth?.id || ""), 20)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
+  const settings = await getSettings(true);
+  const key = brevoKey(settings);
+  const { fromEmail, fromName } = senderFor(settings);
+  const domain = sendingDomain(fromEmail, String(settings?.site_url || "")) || sendingDomain("", DEFAULT_SITE_URL);
+  const action = String(body.accao || "ver");
+  const [mx, txt, dmarc] = domain ? await Promise.all([dnsLookup(domain, "MX"), dnsLookup(domain, "TXT"), dnsLookup(`_dmarc.${domain}`, "TXT")]) : [null, null, null];
+  const common = {
+    dominio: domain, remetente: fromEmail, nome: fromName, contacto: String(settings?.contact_email || ""),
+    ligado: !!settings?.order_email_enabled, fornecedor: settings?.email_provider || "smtp",
+    // sem resposta do DNS não se diz nada: «não recebe correio» seria um susto sem razão
+    correio: mx ? mailHealth({ mx, txt: txt || [], dmarc: dmarc || [] }) : null,
+  };
+  if (!key) return json({ ...common, chave: false, conta: null, registado: false, problema: "" });
+
+  const account = await brevoApi(key, "GET", "/account");
+  if (account.status !== 200) return json({ ...common, chave: true, conta: null, registado: false, problema: brevoProblem(account.status, account.body) });
+  const base = { ...common, chave: true, conta: readBrevoAccount(account.body) };
+  if (!domain) return json({ ...base, registado: false, problema: "Escreva o email remetente (por exemplo, loja@livrariaadventista.ao) e guarde." });
+
+  const path = `/senders/domains/${encodeURIComponent(domain)}`;
+  let problem = "";
+  if (action === "dominio") {
+    const r = await brevoApi(key, "POST", "/senders/domains", { name: domain });
+    if (r.status >= 300 && !/already/i.test(String(r.body?.message || r.body?.code || ""))) problem = brevoProblem(r.status, r.body);
+  }
+  if (action === "verificar") {
+    // Um 400 quer dizer «ainda não encontrei os registos»: a leitura seguinte diz quais.
+    const r = await brevoApi(key, "PUT", `${path}/authenticate`);
+    if (r.status === 0 || r.status === 401) problem = brevoProblem(r.status, r.body);
+  }
+  const config = await brevoApi(key, "GET", path);
+  if (config.status !== 200) {
+    return json({ ...base, registado: false, problema: problem || (config.status === 404 || config.status === 400 ? "" : brevoProblem(config.status, config.body)) });
+  }
+  const read = readBrevoDomain(config.body);
+  if (action === "verificar" && read.authenticated && fromEmail.toLowerCase().endsWith(`@${domain}`)) {
+    // Com o domínio autenticado, o remetente entra sem código de confirmação. Se já lá está, a Brevo recusa e não faz mal.
+    await brevoApi(key, "POST", "/senders", { name: fromName, email: fromEmail });
+  }
+  return json({ ...base, registado: true, verificado: read.verified, autenticado: read.authenticated, registos: read.records, problema: problem });
 });
 
 route("POST", "/admin/email/test", permissao("manage_settings"), async ({ auth, body }) => {
