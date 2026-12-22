@@ -52,6 +52,7 @@ mod posto;
 mod rh;
 mod tesouraria;
 mod periodos;
+mod pesquisa;
 mod conciliacao;
 pub(crate) mod aprovacoes;
 mod relatorios;

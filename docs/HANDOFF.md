@@ -122,6 +122,19 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
 
+### KanGest 1.4.18: balcão, caixa, stock e relatórios (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
+
+O que mudou para quem usa está nas notas: [v1.4.18.md](../app/kangest-sistema/docs/versoes/v1.4.18.md). Sem migração.
+
+- **Pesquisa (`src-tauri/src/services/pesquisa.rs`):** sem acentos, por qualquer ordem e com os números sem traços; devolve os
+  ids por relevância, e `artigos.listar`, `stock.listar` e `entidades.listar` juntam-se a essa lista. A API pública (`api.rs`)
+  continua com a pesquisa antiga.
+- **`artigos.listar { mais_vendidos: true }`:** as saídas dos últimos 90 dias no armazém do posto, com as devoluções a abater.
+- **Campos de dinheiro:** usar sempre `{...tudoSeleccionado}` (`src/lib/campos.ts`). Só com `onFocus`, um toque no campo que já
+  tem o foco larga a selecção, e o que se escreve junta-se ao valor sugerido.
+- **Resumo dos relatórios (`components/ResumoVendas.tsx`):** pede sempre as vendas por dia, seja qual for o mapa; por isso não
+  aparece nos mapas de impostos, por forma de pagamento e da loja online (`SEM_RESUMO`), que partem de outra base.
+
 ### Comprar com menos passos (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
 
 - **Página do livro:** no telemóvel, o preço e o stock vêem-se no primeiro ecrã (o preço estava a 974 px do topo; está a 646).

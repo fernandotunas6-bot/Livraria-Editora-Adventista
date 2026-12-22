@@ -20,6 +20,7 @@ pub struct Filtro {
 
 pub async fn listar(st: &AppState, f: Filtro) -> AppResult<Value> {
     st.sessao()?;
+    let achados = super::pesquisa::entidades(&st.pool, f.q.as_deref().unwrap_or_default()).await?;
     let rows = sqlx::query(
         "SELECT e.*,
             (SELECT COALESCE(SUM(d.valor_pendente), 0) - COALESCE(SUM(d.credito_disponivel), 0) FROM documentos d
@@ -29,11 +30,11 @@ pub async fn listar(st: &AppState, f: Filtro) -> AppResult<Value> {
          FROM entidades e
          WHERE (?3 = 1 OR e.ativo = 1)
            AND (?1 IS NULL OR e.tipo = ?1 OR e.tipo = 'A')
-           AND (e.nome LIKE ?2 OR e.nif LIKE ?2 OR IFNULL(e.telefone,'') LIKE ?2 OR IFNULL(e.email,'') LIKE ?2)
+           AND (?2 IS NULL OR e.id IN (SELECT value FROM json_each(?2)))
          ORDER BY e.id = 1 DESC, e.ativo DESC, e.nome LIMIT 2000",
     )
     .bind(f.tipo)
-    .bind(format!("%{}%", f.q.unwrap_or_default().trim()))
+    .bind(achados)
     .bind(f.inativos.unwrap_or(false) as i64)
     .fetch_all(&st.pool)
     .await?;

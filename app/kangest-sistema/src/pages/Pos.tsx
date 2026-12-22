@@ -10,8 +10,8 @@ import {
   ArrowLeft,
   Banknote,
   ChevronLeft,
+  CheckCircle2,
   ChevronRight,
-  CreditCard,
   FileStack,
   FolderOpen,
   Boxes,
@@ -30,6 +30,7 @@ import {
   Pencil,
   Percent,
   Plus,
+  Printer,
   ScanBarcode,
   ShoppingBasket,
   Star,
@@ -41,8 +42,9 @@ import {
   XCircle,
 } from "@/icones";
 import { call } from "@/lib/api";
-import { useDebounce, useTabelas } from "@/lib/hooks";
+import { useDebounce, useFundoAnterior, useTabelas } from "@/lib/hooks";
 import { data, hojeISO, kz, kzNum, nifValido, numero, parseKz, qtd } from "@/lib/format";
+import { tudoSeleccionado } from "@/lib/campos";
 import { bip, camaraDisponivel, useLeitor } from "@/lib/leitor";
 import { BotaoCamara, CodigoDesconhecido } from "@/components/Leitor";
 import type { Artigo, CaixaResumo, DocCompleto, DocResumo, Entidade, Lote, PostoOpcoes } from "@/lib/types";
@@ -199,6 +201,22 @@ type VendaAberta = {
 };
 const MAX_VENDAS = 12;
 
+/** A última venda acabada neste posto: fica à vista até à seguinte (o troco é a última coisa que se faz ao cliente). */
+type UltimaVenda = { id: number; numero: string; total: number; pago: number; troco: number; credito: boolean };
+
+/** A maior nota de kwanza (cêntimos). */
+const MAIOR_NOTA = 500_000;
+
+/** O separador «Mais vendidos» fica escolhido de um dia para o outro neste aparelho. */
+const CHAVE_MAIS_VENDIDOS = "kangest.pos.mais-vendidos";
+function lerMaisVendidos() {
+  try {
+    return localStorage.getItem(CHAVE_MAIS_VENDIDOS) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export default function Pos() {
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -210,7 +228,17 @@ export default function Pos() {
   const politicaStock = tabelas.data?.sem_stock ?? "nao";
 
   const [busca, setBusca] = useState("");
-  const [familia, setFamilia] = useState<number | null>(null);
+  // uma família, os mais vendidos da loja (90 dias) ou todos (null)
+  const [familia, setFamilia] = useState<number | "vendidos" | null>(() => (lerMaisVendidos() ? "vendidos" : null));
+  function escolherFamilia(f: number | "vendidos" | null) {
+    setFamilia(f);
+    try {
+      if (f === "vendidos") localStorage.setItem(CHAVE_MAIS_VENDIDOS, "1");
+      else localStorage.removeItem(CHAVE_MAIS_VENDIDOS);
+    } catch {
+      /* sem armazenamento: vale só para agora */
+    }
+  }
   // relógio da barra (os terminais POS ficam muitas vezes em ecrã inteiro, sem o relógio do sistema)
   const [agora, setAgora] = useState(() => new Date());
   useEffect(() => {
@@ -246,6 +274,11 @@ export default function Pos() {
   const q = useDebounce(busca, 200);
   // equipamento: venda acabada mostrada no visor, ecrã inteiro e teclado no ecrã (terminais tácteis)
   const [fimVenda, setFimVenda] = useState<{ documento: string; total: number; pago: number; troco: number } | null>(null);
+  const [ultima, setUltima] = useState<UltimaVenda | null>(null);
+  // começada a venda seguinte, a anterior sai de cena (e não volta se esta for cancelada)
+  useEffect(() => {
+    if (linhas.length) setUltima(null);
+  }, [linhas.length]);
   const [cheio, setCheio] = useState(false);
   const [tecladoEcra, setTecladoEcra] = useState(false);
   const empresa = useEmpresa();
@@ -265,7 +298,7 @@ export default function Pos() {
   const caixa = useQuery({ queryKey: ["caixa"], queryFn: () => call<CaixaResumo | null>("caixa.estado") });
   const artigos = useQuery({
     queryKey: ["pos-artigos", q, familia],
-    queryFn: () => call<Artigo[]>("artigos.listar", { q, familia_id: familia, limite: 120 }),
+    queryFn: () => call<Artigo[]>("artigos.listar", familia === "vendidos" ? { q, mais_vendidos: true, limite: 60 } : { q, familia_id: familia, limite: 120 }),
     // stock em tempo real: as vendas dos outros postos aparecem sozinhas
     refetchInterval: 15_000,
   });
@@ -767,10 +800,26 @@ export default function Pos() {
     setPagar(true);
   }
 
+  /** O talão pela térmica directa, ou a folha pelo diálogo do sistema. */
+  function imprimirDocumento(id: number) {
+    if (termica && formatoEmitido === "ticket") call("impressao.talao", { id, vias: opcoes.vias }).catch((e) => toast.error((e as Error).message));
+    else setImpressaoAuto(id);
+    focar();
+  }
+
   function aposEmissao(d: DocCompleto) {
     setPagar(false);
     terminarVenda();
-    setVista("artigos");
+    setUltima({
+      id: d.documento.id,
+      numero: d.documento.numero_doc,
+      total: d.documento.total,
+      pago: d.documento.valor_entregue || d.documento.total,
+      troco: d.documento.troco,
+      credito: d.documento.tipo_codigo === "FT",
+    });
+    // no telemóvel, com troco a dar, fica-se na venda (é lá que ele se vê); sem troco, volta-se aos artigos
+    setVista(d.documento.troco > 0 ? "venda" : "artigos");
     // o visor mostra o total, o valor recebido e o troco durante uns segundos
     setFimVenda({ documento: d.documento.numero_doc, total: d.documento.total, pago: d.documento.valor_entregue || d.documento.total, troco: d.documento.troco });
     qc.invalidateQueries({ queryKey: ["caixa"] });
@@ -1115,11 +1164,14 @@ export default function Pos() {
           )}
 
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-            <Chip ativo={familia === null} onClick={() => setFamilia(null)}>
+            <Chip ativo={familia === null} onClick={() => escolherFamilia(null)}>
               Todos
             </Chip>
+            <Chip ativo={familia === "vendidos"} onClick={() => escolherFamilia("vendidos")}>
+              Mais vendidos
+            </Chip>
             {tabelas.data?.familias.map((f) => (
-              <Chip key={f.id} ativo={familia === f.id} onClick={() => setFamilia(f.id)}>
+              <Chip key={f.id} ativo={familia === f.id} onClick={() => escolherFamilia(f.id)}>
                 {f.descricao}
               </Chip>
             ))}
@@ -1130,7 +1182,7 @@ export default function Pos() {
               <div className="grid h-full place-items-center text-center text-ink-3">
                 <div>
                   <PackageSearch className="mx-auto mb-2 size-8" />
-                  Nenhum artigo encontrado.
+                  {familia === "vendidos" && !q ? "Ainda não há vendas nos últimos 90 dias." : "Nenhum artigo encontrado."}
                 </div>
               </div>
             ) : (
@@ -1318,7 +1370,15 @@ export default function Pos() {
           )}
 
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {linhas.length === 0 ? (
+            {linhas.length === 0 && ultima ? (
+              <VendaConcluida
+                v={ultima}
+                jaImpressa={opcoes.imprimir_auto && ultima.total >= (opcoes.valor_minimo_impressao || 0)}
+                onImprimir={() => imprimirDocumento(ultima.id)}
+                onVer={() => setDocEmitido(ultima.id)}
+                onNova={() => setVista("artigos")}
+              />
+            ) : linhas.length === 0 ? (
               <div className="grid h-full place-items-center px-8 text-center text-ink-3">
                 <div>
                   <div className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand">
@@ -1731,6 +1791,42 @@ function TecladoEcra({ onTecla, onEnter, onFechar }: { onTecla: (k: string) => v
   );
 }
 
+/** A venda que acabou de sair: o troco em grande, e o talão outra vez à mão. Desaparece com o primeiro artigo da seguinte. */
+function VendaConcluida({ v, jaImpressa, onImprimir, onVer, onNova }: { v: UltimaVenda; jaImpressa: boolean; onImprimir: () => void; onVer: () => void; onNova: () => void }) {
+  return (
+    <div className="grid h-full place-items-center px-6 py-6 text-center" aria-live="polite">
+      <div className="w-full max-w-72">
+        <div className="mx-auto mb-2 grid size-11 place-items-center rounded-full bg-ok-50 text-ok">
+          <CheckCircle2 className="size-6" />
+        </div>
+        <p className="font-medium">Venda concluída</p>
+        <p className="num text-[12.5px] text-ink-3">{v.numero}</p>
+        <div className={cn("mt-4 rounded-2xl px-4 py-4", v.troco > 0 ? "bg-ok-50" : "bg-sunken/60")}>
+          <div className={cn("text-[13px]", v.troco > 0 ? "font-medium text-ok" : "text-ink-2")}>{v.credito ? "A crédito" : v.troco > 0 ? "Troco a dar" : "Sem troco"}</div>
+          <div className={cn("num font-semibold tracking-tight", v.troco >= 100_000_000 ? "text-[24px] text-ok" : v.troco > 0 ? "text-[34px] leading-tight text-ok" : "text-[22px]")}>{kz(v.troco > 0 ? v.troco : v.total)}</div>
+          {v.troco > 0 && (
+            <div className="num mt-1 text-[12.5px] text-ink-2">
+              Recebeu {kz(v.pago)} de {kz(v.total)}
+            </div>
+          )}
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Button variant="secondary" size="sm" onClick={onImprimir}>
+            <Printer className="size-4" /> {jaImpressa ? "Outra via" : "Imprimir"}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={onVer}>
+            Ver documento
+          </Button>
+          {/* no telemóvel os artigos estão noutra vista */}
+          <Button className="col-span-2 md:hidden" onClick={onNova}>
+            Nova venda
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Linha2({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between gap-3">
@@ -1788,9 +1884,13 @@ function Pagamento({
   const moedas = useQuery({ queryKey: ["moedas"], queryFn: () => call<{ codigo: string; simbolo: string; cambio: number; ativo: number; pos?: number }[]>("moedas.listar"), staleTime: 300_000 })
     .data?.filter((m) => m.codigo !== "AOA" && m.ativo && m.pos && m.cambio > 0) ?? [];
   const [estrangeiras, setEstrangeiras] = useState<Record<string, string>>({});
+  // o numerário vem sugerido e acompanha o que se escreve nas outras formas, até alguém lhe mexer
+  const [nuSugerido, setNuSugerido] = useState(true);
+  const tactil = useAparencia((a) => a.tactil);
   const emMoeda = moedas.reduce((s, m) => s + Math.round(parseKz(estrangeiras[m.codigo] || "0") * m.cambio), 0);
   const [busy, setBusy] = useState(false);
   const nuRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const pago = Object.values(valores).reduce((s, v) => s + parseKz(v || "0"), 0) + emMoeda;
   const falta = Math.max(0, total - pago);
@@ -1798,11 +1898,63 @@ function Pagamento({
   // pagamento com pontos (SAF-T «DE»): até ao saldo e ao total; o resto fica em numerário
   const emPontos = parseKz(valores.DE || "0");
   const pontosUsados = pontos && pontos.valor_ponto > 0 ? Math.ceil(emPontos / pontos.valor_ponto) : 0;
+  const fmt = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+  const somaDe = (v: [string, string][]) => v.reduce((s, [, x]) => s + parseKz(x || "0"), 0);
+  // compensação de saldo: só para o cliente identificado que tem crédito (adiantamentos, notas de crédito)
+  const visiveis = modos.filter((m) => m.codigo !== "CS" || (cliente.id !== 1 && (cliente.credito ?? 0) > 0));
+  // uma tecla por forma de pagamento: a primeira letra livre do nome (N numerário, M Multicaixa, T transferência…)
+  const letras = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const x of visiveis) {
+      const nome = x.descricao.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+      const livre = [...nome].find((c) => /[A-Z]/.test(c) && !m.has(c));
+      if (livre) m.set(livre, x.codigo);
+    }
+    return m;
+  }, [visiveis.map((x) => x.codigo).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const letraDe = (codigo: string) => [...letras].find(([, c]) => c === codigo)?.[0];
+
+  function escrever(codigo: string, texto: string) {
+    const n: Record<string, string> = { ...valores, [codigo]: texto };
+    if (codigo === "NU") setNuSugerido(false);
+    else if (nuSugerido) {
+      const resto = total - emMoeda - somaDe(Object.entries(n).filter(([m]) => m !== "NU"));
+      n.NU = resto > 0 ? fmt(resto) : "";
+    }
+    setValores(n);
+  }
+
+  function escreverMoeda(moeda: string, texto: string) {
+    const n = { ...estrangeiras, [moeda]: texto };
+    setEstrangeiras(n);
+    if (!nuSugerido) return;
+    const resto = total - moedas.reduce((s, m) => s + Math.round(parseKz(n[m.codigo] || "0") * m.cambio), 0) - somaDe(Object.entries(valores).filter(([m]) => m !== "NU"));
+    setValores({ ...valores, NU: resto > 0 ? fmt(resto) : "" });
+  }
+
+  /** Tocar no nome da forma (ou na sua letra): fica com tudo o que ainda não se pôs à mão noutra. */
+  function tudoEm(codigo: string) {
+    let outras = Object.entries(valores).filter(([m, v]) => m !== codigo && parseKz(v || "0") > 0 && !(m === "NU" && nuSugerido));
+    let resto = total - emMoeda - somaDe(outras);
+    if (resto <= 0) {
+      // já estava tudo pago de outra maneira: muda-se tudo para esta (os pontos ficam)
+      outras = outras.filter(([m]) => m === "DE");
+      setEstrangeiras({});
+      resto = total - somaDe(outras);
+    }
+    const valor = Math.min(resto, codigo === "CS" ? (cliente.credito ?? 0) : resto);
+    const n: Record<string, string> = { ...Object.fromEntries(outras), [codigo]: fmt(valor) };
+    if (resto > valor) n.NU = fmt(resto - valor);
+    setValores(n);
+    setNuSugerido(codigo === "NU" || resto > valor);
+    // o foco fica no campo dela: Enter emite
+    requestAnimationFrame(() => formRef.current?.querySelector<HTMLInputElement>(`[data-modo="${codigo}"]`)?.select());
+  }
+
   function usarPontos() {
     if (!pontos) return;
     const outros = Object.entries(valores).filter(([m]) => m !== "DE" && m !== "NU").reduce((s, [, v]) => s + parseKz(v || "0"), 0);
     const usar = Math.max(0, Math.min(pontos.valor, total - outros));
-    const fmt = (c: number) => (c / 100).toFixed(2).replace(".", ",");
     setValores({ ...valores, DE: fmt(usar), NU: fmt(Math.max(0, total - outros - usar)) });
     // o foco volta ao numerário: Enter emite (e não volta a carregar no botão)
     requestAnimationFrame(() => nuRef.current?.select());
@@ -1843,7 +1995,7 @@ function Pagamento({
               ]
             : [],
       });
-      toast.success(`${d.documento.numero_doc} emitido.`);
+      toast.success(`${d.documento.numero_doc} emitido.`, d.documento.troco > 0 ? { description: `Troco: ${kz(d.documento.troco)}` } : undefined);
       onEmitido(d);
     } catch (e) {
       toast.error((e as Error).message);
@@ -1859,7 +2011,8 @@ function Pagamento({
   const rapidos =
     restante > 0
       ? [restante, ...[500, 1000, 2000, 5000, 10000].map((n) => Math.ceil(restante / (n * 100)) * n * 100), ...NOTAS_KZ.map((n) => n * 100)]
-          .filter((v) => v >= restante)
+          // com o valor certo e o que se dá mesmo: ninguém entrega uma nota a mais
+          .filter((v) => v === restante || (v > restante && v - restante < MAIOR_NOTA))
           .sort((x, y) => x - y)
           .filter((v, i, a) => a.indexOf(v) === i)
           .slice(0, 6)
@@ -1884,9 +2037,17 @@ function Pagamento({
       }
     >
       <form
+        ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
           emitir();
+        }}
+        onKeyDown={(e) => {
+          // os campos são só de números: uma letra escolhe a forma de pagamento
+          const codigo = tipo === "FR" && !e.ctrlKey && !e.altKey && !e.metaKey ? letras.get(e.key.toUpperCase()) : undefined;
+          if (!codigo) return;
+          e.preventDefault();
+          tudoEm(codigo);
         }}
       >
         <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-brand-700 px-4 py-3 text-white sm:mb-5 sm:px-5 sm:py-4">
@@ -1914,28 +2075,37 @@ function Pagamento({
           <div className="grid gap-4 sm:grid-cols-2 sm:gap-6">
             {/* uma linha por forma de pagamento: cabe no ecrã sem rolar até ao botão de emitir */}
             <div className="space-y-2">
-              {modos
-                // compensação de saldo: só para o cliente identificado que tem crédito (adiantamentos, notas de crédito)
-                .filter((m) => m.codigo !== "CS" || (cliente.id !== 1 && (cliente.credito ?? 0) > 0))
-                .map((m) => (
-                  <label key={m.codigo} className="grid grid-cols-[minmax(0,1fr)_minmax(110px,150px)] items-center gap-3">
-                    <span className="flex min-w-0 items-center gap-2 text-[13px] text-ink-2">
-                      {m.codigo === "NU" ? <Banknote className="size-4 shrink-0 text-ink-3" /> : <CreditCard className="size-4 shrink-0 text-ink-3" />}
-                      <span className="line-clamp-2 leading-tight" title={m.descricao}>
-                        {m.codigo === "CS" ? `Crédito do cliente (disponível ${kz(cliente.credito ?? 0)})` : m.descricao}
-                      </span>
-                    </span>
+              {visiveis.map((m) => {
+                const nome = m.codigo === "CS" ? `Crédito do cliente (disponível ${kz(cliente.credito ?? 0)})` : m.descricao;
+                const usada = parseKz(valores[m.codigo] || "0") > 0;
+                return (
+                  <div key={m.codigo} className="grid grid-cols-[minmax(0,1fr)_minmax(104px,128px)] items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => tudoEm(m.codigo)}
+                      title={`Pagar tudo assim: ${m.descricao}${letraDe(m.codigo) ? ` (tecla ${letraDe(m.codigo)})` : ""}`}
+                      className={cn(
+                        "flex min-h-9 min-w-0 items-center gap-2 rounded-lg border px-2.5 py-1 text-left text-[13px] transition active:scale-[0.99]",
+                        usada ? "border-brand/50 bg-brand-50 font-medium text-ink" : "border-line bg-surface text-ink-2 hover:border-brand/50 hover:text-ink",
+                      )}
+                    >
+                      <span className="line-clamp-2 flex-1 leading-tight">{nome}</span>
+                      {!tactil && letraDe(m.codigo) && <kbd className="shrink-0 max-sm:hidden">{letraDe(m.codigo)}</kbd>}
+                    </button>
                     <Input
                       ref={m.codigo === "NU" ? nuRef : undefined}
-                      className={cn("num h-9 text-right", m.codigo === "NU" && "font-medium")}
+                      data-modo={m.codigo}
+                      aria-label={nome}
+                      className={cn("num h-9 text-right", usada && "font-medium")}
                       inputMode="decimal"
                       value={valores[m.codigo] ?? ""}
                       placeholder="0,00"
-                      onChange={(e) => setValores({ ...valores, [m.codigo]: e.target.value })}
-                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => escrever(m.codigo, e.target.value)}
+                      {...tudoSeleccionado}
                     />
-                  </label>
-                ))}
+                  </div>
+                );
+              })}
               {pontos && (
                 <div className="mt-3 rounded-xl border border-accent/40 bg-accent-50/60 p-3">
                   <div className="mb-2 flex items-center justify-between gap-2 text-[13px]">
@@ -1954,7 +2124,7 @@ function Pagamento({
                       value={valores.DE ?? ""}
                       placeholder="0,00"
                       onChange={(e) => setValores({ ...valores, DE: e.target.value })}
-                      onFocus={(e) => e.target.select()}
+                      {...tudoSeleccionado}
                     />
                   </label>
                 </div>
@@ -1964,7 +2134,10 @@ function Pagamento({
               <div className="text-[12px] font-medium uppercase tracking-wide text-ink-2">Numerário rápido</div>
               <div className="grid grid-cols-3 gap-2">
                 {rapidos.map((v) => (
-                  <Button type="button" key={v} variant="secondary" size="lg" className="num" onClick={() => setValores({ ...(emPontos > 0 ? { DE: valores.DE } : {}), NU: (v / 100).toFixed(2).replace(".", ",") })}>
+                  <Button type="button" key={v} variant="secondary" size="lg" className="num" onClick={() => {
+                      setValores({ ...(emPontos > 0 ? { DE: valores.DE } : {}), NU: fmt(v) });
+                      setNuSugerido(false);
+                    }}>
                     {kzNum(v)}
                   </Button>
                 ))}
@@ -1983,12 +2156,8 @@ function Pagamento({
                             inputMode="decimal"
                             placeholder="0,00"
                             value={estrangeiras[m.codigo] ?? ""}
-                            onChange={(e) => {
-                              setEstrangeiras({ ...estrangeiras, [m.codigo]: e.target.value });
-                              // o numerário em Kz que estava sugerido deixa de ser preciso
-                              if (valores.NU && parseKz(valores.NU) === total) setValores({ ...valores, NU: "" });
-                            }}
-                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => escreverMoeda(m.codigo, e.target.value)}
+                            {...tudoSeleccionado}
                           />
                         </label>
                         <div className="mt-1 flex items-center justify-between gap-2 pl-[60px] text-[11.5px] text-ink-3">
@@ -2001,10 +2170,7 @@ function Pagamento({
                                 key={n}
                                 type="button"
                                 className="rounded border border-line px-1.5 py-0.5 hover:bg-sunken"
-                                onClick={() => {
-                                  setEstrangeiras({ ...estrangeiras, [m.codigo]: String(n) });
-                                  if (valores.NU && parseKz(valores.NU) === total) setValores({ ...valores, NU: "" });
-                                }}
+                                onClick={() => escreverMoeda(m.codigo, String(n))}
                               >
                                 {n}
                               </button>
@@ -2026,6 +2192,8 @@ function Pagamento({
                   <span className="font-medium">Troco</span>
                   <span className="num text-[24px] font-semibold text-ok">{kz(troco)}</span>
                 </div>
+                {/* ninguém dá uma nota a mais: um troco destes é quase sempre um zero a mais no que se escreveu */}
+                {troco >= MAIOR_NOTA && <p className="text-[12.5px] font-medium text-accent-ink">O troco passa da maior nota ({kz(MAIOR_NOTA)}). Confirme o que recebeu.</p>}
               </div>
             </div>
           </div>
@@ -2241,8 +2409,15 @@ function ProformasModal({ onClose, onAbrir }: { onClose: () => void; onAbrir: (i
 
 // ------------------------------------------------------------------ Abrir caixa
 function AbrirCaixa({ open, onOpened }: { open: boolean; onOpened: () => void }) {
-  const [valor, setValor] = useState("0,00");
+  const fundo = useFundoAnterior(open);
+  const [escrito, setValor] = useState<string | null>(null);
+  const valor = escrito ?? (fundo === null ? "0,00" : (fundo / 100).toFixed(2).replace(".", ","));
   const [busy, setBusy] = useState(false);
+  // o valor proposto chega depois de abrir: fica seleccionado, para se escrever por cima
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (open) ref.current?.select();
+  }, [open, fundo]);
   async function abrir() {
     setBusy(true);
     try {
@@ -2268,8 +2443,8 @@ function AbrirCaixa({ open, onOpened }: { open: boolean; onOpened: () => void })
       }
     >
       <p className="mb-4 text-ink-2">Indique o fundo de maneio (numerário inicial na gaveta).</p>
-      <Field label="Valor inicial (Kz)">
-        <Input autoFocus className="num text-right text-lg" value={valor} onChange={(e) => setValor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && abrir()} />
+      <Field label="Valor inicial (Kz)" hint={fundo && escrito === null ? "O mesmo fundo da última abertura. Confirme-o ou escreva outro." : undefined}>
+        <Input ref={ref} autoFocus className="num text-right text-lg" value={valor} onChange={(e) => setValor(e.target.value)} {...tudoSeleccionado} onKeyDown={(e) => e.key === "Enter" && abrir()} />
       </Field>
     </Modal>
   );

@@ -17,6 +17,16 @@ A regra é a de sempre: **tudo automático por omissão, e sempre com a opção 
   omissão. No de 58 mm escolhe-se, porque o talão fica comprido.
 - **As vendas online**, numa secção à parte (ver abaixo).
 
+## A janela do fecho (1.4.18)
+
+- **Conta-se de seguida:** cada nota mostra o seu subtotal e Enter passa ao campo seguinte. As contas (contado, esperado,
+  diferença) ficam sempre à vista, ao lado.
+- **«Confere»** põe numa forma de pagamento o valor do sistema, quando o talão do TPA ou o extracto dizem o mesmo. No
+  fecho cego não existe, nem se vê o esperado.
+- **A explicação da diferença** só se pede depois de contar, acima do limite do posto (`justificar_acima`).
+- **«A entregar»** é o contado menos o fundo de maneio. Está na janela e junto do relatório; não vai no papel nem se grava.
+- **A abertura** propõe o fundo da última sessão fechada no mesmo posto (`useFundoAnterior`, em `lib/hooks.ts`).
+
 ## O relatório completo (1.4.11)
 
 Pedido do dono a 27/11: «refinar o fecho da caixa com relatórios extensivos e arquivar».
