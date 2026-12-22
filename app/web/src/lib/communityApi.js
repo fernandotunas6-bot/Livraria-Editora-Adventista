@@ -30,7 +30,7 @@ function raise(error) {
  * Publicações (sem as respostas), com filtros e ordenação. Em "recentes" a página seguinte
  * pede-se com `before` (a data da última mostrada); nas outras ordens, com `offset`.
  */
-export async function listPosts({ topic = '', kind = '', sort = 'recentes', bookId = null, query = '', before = null, offset = 0, limit = PAGE_SIZE } = {}) {
+export async function listPosts({ topic = '', kind = '', sort = 'recentes', bookId = null, downloadId = null, query = '', before = null, offset = 0, limit = PAGE_SIZE } = {}) {
   const { data, error } = await supabase.rpc('community_list', {
     p_topic: topic || null,
     p_kind: kind || null,
@@ -40,6 +40,8 @@ export async function listPosts({ topic = '', kind = '', sort = 'recentes', book
     p_before: before || null,
     p_offset: offset || 0,
     p_limit: limit,
+    // Só quando se pede a conversa de um livro da Biblioteca.
+    ...(downloadId ? { p_download_id: downloadId } : {}),
   });
   raise(error);
   return data || [];

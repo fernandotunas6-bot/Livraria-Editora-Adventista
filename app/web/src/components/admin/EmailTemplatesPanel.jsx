@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Loader2, Monitor, RotateCw, Send, Smartphone } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, Monitor, RotateCw, Send, Smartphone } from '@/icones';
 import pb from '@/lib/dataClient';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';

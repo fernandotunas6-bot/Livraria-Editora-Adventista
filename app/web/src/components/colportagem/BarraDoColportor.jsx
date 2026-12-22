@@ -1,9 +1,10 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 import React, { useEffect, useState } from 'react';
-import { ChevronRight, Home, LayoutGrid, MessagesSquare, ShoppingBasket, Timer } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, Home, LayoutGrid, MessagesSquare, ShoppingBasket, Timer } from '@/icones';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { COLPORTEUR_AREAS, areaDaVista, colporteurView } from '@/lib/siteAreas';
+import { COLPORTEUR_AREAS, COLPORTEUR_LINKS, areaDaVista, colporteurView } from '@/lib/siteAreas';
 import { cn } from '@/lib/utils';
 import { Contador } from './NavegacaoDoColportor';
 
@@ -98,6 +99,20 @@ export default function BarraDoColportor({ tab, onTab, naoLidas = 0, contadores 
                 </ul>
               </section>
             ))}
+            <section aria-label="Ler">
+              <h3 className="mb-1 px-1 text-xs font-medium text-muted-foreground">Ler</h3>
+              <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border">
+                {COLPORTEUR_LINKS.map(({ to, label, icon: Icone }) => (
+                  <li key={to}>
+                    <Link to={to} onClick={() => setMais(false)} className="flex min-h-12 items-center gap-3 px-3.5 text-sm font-medium hover:bg-muted/60">
+                      <Icone className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{label}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
         </SheetContent>
       </Sheet>

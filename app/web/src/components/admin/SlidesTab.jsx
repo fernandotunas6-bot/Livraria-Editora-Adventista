@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Loader2, Plus, Pencil, Trash2, BookOpen, Eye, EyeOff, ArrowUp, ArrowDown, Copy, Crown, CalendarClock, AlertTriangle, RefreshCw,
-} from 'lucide-react';
+} from '@/icones';
 import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,7 @@ import { isUploadPending } from '@/lib/mediaUpload';
 import { embedOnlyVideoPlatform } from '@/lib/videoUrl';
 import { effectivePrice, isBookVisible, isSaleActive, toLocalInput, fromLocalInput } from '@/lib/pricing';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao } from '@/components/admin/shell/FerramentasDoTopo';
 
 const emptySlide = {
   title: '',
@@ -317,18 +318,17 @@ export default function SlidesTab({ onChange }) {
 
   return (
     <div className="space-y-6">
-      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui o estado e as acções. */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-        <p className="text-sm text-muted-foreground"><strong className="font-semibold text-foreground">{liveCount}</strong> no ar agora.</p>
+      <AccoesDaSeccao>
+        <span className="mr-1 text-sm text-muted-foreground"><strong className="font-semibold text-foreground">{liveCount}</strong> no ar agora</span>
         <Button className="btn-primary shrink-0" onClick={openCreate}>
-          <Plus className="h-4 w-4 mr-2" /> Novo slide
+          <Plus className="h-4 w-4" /> Novo slide
         </Button>
-      </div>
+      </AccoesDaSeccao>
 
       {loadError && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
           <span className="text-destructive">Não foi possível carregar os slides: {loadError}</span>
-          <Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-4 w-4 mr-1" /> Tentar de novo</Button>
+          <Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-4 w-4" /> Tentar de novo</Button>
         </div>
       )}
 
@@ -664,7 +664,7 @@ export default function SlidesTab({ onChange }) {
               <div className="flex gap-3 pt-2 border-t">
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setShowForm(false)}>Cancelar</Button>
                 <Button type="submit" className="flex-1 btn-primary" disabled={saving}>
-                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                   Guardar Slide
                 </Button>
               </div>

@@ -2,12 +2,13 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, Clock, Hand, Loader2, Mail, RefreshCw, Siren } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Clock, Hand, Loader2, Mail, RefreshCw, Siren } from '@/icones';
 import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { acknowledgeAlert, acknowledgeOrder } from '@/lib/opsApi';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao } from '@/components/admin/shell/FerramentasDoTopo';
 
 const fmtKz = (v) => `${Number(v || 0).toLocaleString('pt-AO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kz`;
 const fmtHours = (h) => (h >= 48 ? `${Math.floor(h / 24)} dias` : `${h} h`);
@@ -106,18 +107,14 @@ export default function OrderWatchPanel({ onOpenOrder }) {
 
   return (
     <div className="space-y-6">
-      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui as acções. */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">Resumo por email todos os dias às 07:29.</p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => run(false)} disabled={!!busy}>
-            {busy === 'run' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />} Verificar agora
+      <AccoesDaSeccao>
+          <Button variant="outline" onClick={() => run(false)} disabled={!!busy}>
+            {busy === 'run' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Verificar agora
           </Button>
-          <Button variant="outline" size="sm" onClick={() => run(true)} disabled={!!busy}>
-            {busy === 'summary' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />} Enviar resumo
+          <Button variant="outline" onClick={() => run(true)} disabled={!!busy} title="Sai sozinho por email todos os dias às 07:29">
+            {busy === 'summary' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />} Enviar resumo
           </Button>
-        </div>
-      </div>
+      </AccoesDaSeccao>
 
       {error && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>}
 
@@ -175,7 +172,7 @@ export default function OrderWatchPanel({ onOpenOrder }) {
                 <div className="flex shrink-0 gap-2">
                   {onOpenOrder && <Button size="sm" variant="outline" onClick={() => onOpenOrder(o.order_number)}>Ver</Button>}
                   <Button size="sm" className="btn-primary" onClick={() => takeOrder(o.order_id, o.order_number)} disabled={busy === `ack-${o.order_id}`}>
-                    {busy === `ack-${o.order_id}` ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />} Assumir
+                    {busy === `ack-${o.order_id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Assumir
                   </Button>
                 </div>
               </li>

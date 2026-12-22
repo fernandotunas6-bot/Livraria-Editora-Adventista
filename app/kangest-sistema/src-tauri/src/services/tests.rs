@@ -7810,6 +7810,33 @@ fn site_falso_para_entrar() -> u16 {
                     ("outraloja@x.ao", "certa") => (200, tokens("tok-outraloja")),
                     _ => (400, json!({ "error": "invalid_grant", "error_description": "Invalid login credentials" })),
                 },
+                // o primeiro arranque (sinc/primeiro.rs): as organizações e a autorização, pelo token de cada conta
+                "/app/kangest/organizacoes" => (200, json!({
+                    "organizacoes": [{ "id": "livraria", "nome": "Livraria Editora Adventista", "lojas": [{ "id": "l1", "nome": "Livraria — Huambo", "provincia": "Huambo" }] }],
+                    "site": "https://livraria.example.org", "auth": { "url": format!("http://127.0.0.1:{porta}"), "apikey": "chave-publica" },
+                })),
+                "/app/kangest/autorizar" => {
+                    let conta = match token.as_str() {
+                        "tok-caixa" => Some(("u-caixa", "Ana Caixa", "caixa@x.ao", "CAIXA")),
+                        "tok-gestor-aal2" => Some(("u-gestor", "Rui Direcção", "gestor@x.ao", "ADMIN")),
+                        _ => None,
+                    };
+                    match conta {
+                        Some((id, nome, email, perfil)) if corpo["store_id"] == "l1" && corpo["chave_publica"].as_str().is_some_and(|c| c.len() == 44) => (200, json!({
+                            "posto": { "id": "00000000-0000-4000-8000-0000000000aa", "nome": "Livraria — Huambo — PC", "loja": "Livraria — Huambo" },
+                            "centro": { "kid": "1", "chave_publica": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" },
+                            "auth": { "url": format!("http://127.0.0.1:{porta}"), "apikey": "chave-publica" }, "tempo_real": { "topico": "t" },
+                            "hora": chrono::Utc::now().timestamp(), "site": "https://livraria.example.org",
+                            "organizacao": { "nome": "Livraria Editora Adventista", "loja": "Livraria — Huambo" },
+                            "empresa": { "nome": "Livraria Editora Adventista, Lda", "nif": "5125004375", "telefone": "923 000 000", "bancos": [{ "banco": "BAI", "iban": "AO06" }], "logo": null },
+                            "pessoa": { "id": id, "nome": nome, "email": email, "telefone": null, "perfil": perfil, "posto_na_ficha": true },
+                            "autorizacao": { "numero": "KG-2026-00007", "nome": nome, "saudacao": "Bom dia, Ana", "versao": "1.4.17" },
+                            "outros_computadores": [],
+                        })),
+                        Some(_) => (403, json!({ "message": "A sua ficha de funcionário é de outra loja: escolha a sua.", "perfil": "CAIXA", "lojas_permitidas": ["l1"] })),
+                        None => (403, json!({ "message": "Esta conta ainda não faz parte da equipa da livraria.", "perfil": null, "lojas_permitidas": [] })),
+                    }
+                }
                 "/auth/v1/factors/f1/challenge" => (200, json!({ "id": "d1" })),
                 "/auth/v1/factors/f1/verify" => {
                     if corpo["code"] == "123456" {
@@ -7838,6 +7865,77 @@ fn site_falso_para_entrar() -> u16 {
         }
     });
     porta
+}
+
+/// O primeiro arranque pela livraria (sinc/primeiro.rs; pedido do dono a 22/12): num KanGest vazio escolhe-se a loja e
+/// entra-se com a conta do site, e fica tudo montado (a empresa, a ligação, a conta, a autorização) com a sessão aberta.
+/// Uma caixa nunca vê a senha da conta de recurso; um administrador vê-a uma vez, e ela entra.
+#[tokio::test]
+async fn o_primeiro_arranque_pela_livraria() {
+    let vazia = |nome: &'static str| async move {
+        let pasta = std::env::temp_dir().join(format!("kangest-{nome}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&pasta);
+        std::fs::create_dir_all(&pasta).unwrap();
+        let mut st = AppState::new(db::abrir(&pasta.join("kigest.db")).await.unwrap());
+        st.pasta_dados = pasta.clone();
+        st.pasta_exportacao = pasta.clone();
+        st.carregar_posto(1).await.unwrap();
+        (st, pasta)
+    };
+    let porta = site_falso_para_entrar();
+    let url = format!("http://127.0.0.1:{porta}/app");
+    let (st, pasta) = vazia("primeiro-caixa").await;
+
+    let o = rpc(&st, "primeiro.organizacoes", json!({ "url": url })).await;
+    assert_eq!(o["organizacoes"][0]["lojas"][0]["nome"], "Livraria — Huambo", "{o}");
+    assert!(o.to_string().find("chave-publica").is_none(), "o Auth não precisa de chegar ao ecrã");
+    // outro site não serve
+    assert!(rpc_err(&st, "primeiro.organizacoes", json!({ "url": "https://outro.example.org/app" })).await.contains("só começa pelo site da livraria"));
+    // sem sessão, não há progresso nem autorização para ler
+    assert!(st.sessao_opcional().is_none());
+    rpc_err(&st, "primeiro.progresso", Value::Null).await;
+
+    let entrar = |loja: &str, email: &str, senha: &str| json!({ "url": url, "store_id": loja, "email": email, "senha": senha });
+    assert!(rpc_err(&st, "primeiro.entrar", entrar("l1", "caixa@x.ao", "errada")).await.contains("Email ou senha errados"));
+    // uma loja que não é a dela, e uma conta de fora da equipa: o ecrã fica a saber porquê, e nada se grava
+    let r = rpc(&st, "primeiro.entrar", entrar("l2", "caixa@x.ao", "certa")).await;
+    assert_eq!((r["recusado"].as_str().unwrap().contains("outra loja"), r["lojas_permitidas"][0].as_str()), (true, Some("l1")), "{r}");
+    let r = rpc(&st, "primeiro.entrar", entrar("l1", "semacesso@x.ao", "certa")).await;
+    assert_eq!((r["perfil"].is_null(), r["lojas_permitidas"].as_array().map(Vec::len)), (true, Some(0)), "{r}");
+    assert_eq!(rpc(&st, "setup.estado", Value::Null).await["inicializado"], false);
+
+    // a caixa, na sua loja
+    let r = rpc(&st, "primeiro.entrar", entrar("l1", "caixa@x.ao", "certa")).await;
+    assert_eq!((r["sessao"]["perfil"].as_str(), r["sessao"]["nome"].as_str()), (Some("CAIXA"), Some("Ana Caixa")), "{r}");
+    assert_eq!(r["autorizacao"]["numero"], "KG-2026-00007");
+    assert!(r["recurso"].is_null(), "a senha de recurso só se mostra a um administrador: {r}");
+    let e = rpc(&st, "setup.estado", Value::Null).await;
+    assert_eq!((e["inicializado"].as_bool(), e["empresa"].as_str(), e["ligacao"]["loja"].as_str()), (Some(true), Some("Livraria Editora Adventista, Lda"), Some("Livraria — Huambo")), "{e}");
+    let (site, posto): (String, String) = sqlx::query_as("SELECT site_url, posto_id FROM sinc_ligacao WHERE id = 1 AND ativa = 1").fetch_one(&st.pool).await.unwrap();
+    assert_eq!((site.as_str(), posto.as_str()), ("https://livraria.example.org", "00000000-0000-4000-8000-0000000000aa"));
+    let modo: String = sqlx::query_scalar("SELECT valor FROM config WHERE chave = 'empresa.modo'").fetch_one(&st.pool).await.unwrap();
+    let ramo: String = sqlx::query_scalar("SELECT valor FROM config WHERE chave = 'empresa.ramo'").fetch_one(&st.pool).await.unwrap();
+    assert_eq!((modo.as_str(), ramo.as_str()), ("loja", "livraria"));
+    // a sincronização por fazer: as configurações, os artigos e as entidades
+    let p = rpc(&st, "primeiro.progresso", Value::Null).await;
+    assert_eq!((p["passos"].as_array().unwrap().len(), p["pronto"].as_bool()), (3, Some(false)), "{p}");
+    assert_eq!(rpc(&st, "primeiro.autorizacao", Value::Null).await["autorizacao"]["numero"], "KG-2026-00007");
+    // e não se repete
+    assert!(rpc_err(&st, "primeiro.entrar", entrar("l1", "caixa@x.ao", "certa")).await.contains("já está configurado"));
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
+
+    // um administrador com os dois passos: pede o código, e no fim mostra a conta de recurso, que entra
+    let (st, pasta) = vazia("primeiro-admin").await;
+    let com_codigo = |c: Option<&str>| json!({ "url": url, "store_id": "l1", "email": "gestor@x.ao", "senha": "certa", "codigo": c });
+    assert_eq!(rpc(&st, "primeiro.entrar", com_codigo(None)).await["dois_passos"], true);
+    let r = rpc(&st, "primeiro.entrar", com_codigo(Some("123456"))).await;
+    assert_eq!(r["sessao"]["perfil"], "ADMIN", "{r}");
+    let (login, senha) = (r["recurso"]["login"].as_str().unwrap().to_string(), r["recurso"]["senha"].as_str().unwrap().to_string());
+    rpc(&st, "auth.logout", Value::Null).await;
+    assert_eq!(rpc(&st, "auth.login", json!({ "login": login, "senha": senha, "trocar": true })).await["perfil"], "ADMIN");
+    st.pool.close().await;
+    let _ = std::fs::remove_dir_all(&pasta);
 }
 
 /// Entrar com a conta do site (parte J; src/sinc/entrada.rs, migração 0065): o site confirma a senha e o código dos

@@ -5,7 +5,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Plus, Loader2, Pencil, Trash2, CreditCard, ArrowUp, ArrowDown, AlertTriangle, RefreshCw, Banknote, Landmark, QrCode,
   Copy, Zap, CircleAlert, Info, ListChecks,
-} from 'lucide-react';
+} from '@/icones';
 import { Link } from 'react-router-dom';
 import pb from '@/lib/dataClient';
 import { supabase } from '@/lib/supabaseClient';
@@ -31,6 +31,7 @@ import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { adminHref } from '@/lib/adminSections';
 import { paymentSetupChecks } from '@/lib/paymentSetup';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao } from '@/components/admin/shell/FerramentasDoTopo';
 
 const empty = { name: '', code: '', type: 'p2p', enabled: true, instructions: '', account_info: '', payment_link: '', qr_url: '', icon: '', sort_order: 0, shipping_methods: [], gateway_provider: '' };
 
@@ -293,20 +294,12 @@ export default function PaymentsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-        <div>
-          <h3 className="font-bold text-lg">Métodos de pagamento</h3>
-          <p className="text-sm text-muted-foreground">
-            Multicaixa, Unitel Money, transferência, pagamento na entrega… A ordem aqui é a ordem no checkout.
-          </p>
-        </div>
-        <Button className="btn-primary" onClick={openNew}><Plus className="h-4 w-4 mr-2" /> Novo método</Button>
-      </div>
+      <AccoesDaSeccao><Button className="btn-primary" onClick={openNew}><Plus className="h-4 w-4" /> Novo método</Button></AccoesDaSeccao>
 
       {loadError && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
           <span className="text-destructive">Não foi possível carregar os métodos: {loadError}</span>
-          <Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-4 w-4 mr-1" /> Tentar de novo</Button>
+          <Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-4 w-4" /> Tentar de novo</Button>
         </div>
       )}
 
@@ -510,7 +503,7 @@ export default function PaymentsTab() {
               <div className="flex gap-2">
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setShowForm(false)} disabled={saving}>Cancelar</Button>
                 <Button type="submit" className="flex-1 btn-primary" disabled={saving}>
-                  {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Guardar
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}Guardar
                 </Button>
               </div>
             </form>
@@ -605,7 +598,7 @@ function GatewayCard({ gateway }) {
       <div className="flex flex-wrap items-center gap-2">
         <code className="rounded bg-background border px-2 py-1 text-xs break-all">{gateway.webhook_url}</code>
         <Button type="button" size="sm" variant="outline" className="h-8 text-xs" onClick={copy}>
-          <Copy className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Copiar
+          <Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copiar
         </Button>
       </div>
       <p className="text-[11px] text-muted-foreground">Assinatura no cabeçalho {gateway.signature_header}: HMAC-SHA256 do corpo. Contrato em docs/PAGAMENTOS.md.</p>

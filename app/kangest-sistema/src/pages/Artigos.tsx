@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { capaDoArtigo } from "@/lib/capaGerada";
-import { Camera, Copy, FileSpreadsheet, Image as ImageIcon, Layers, Package, Plus, Search, Tags, Trash2 } from "lucide-react";
+import { Camera, Copy, FileSpreadsheet, Image as ImageIcon, Layers, Package, Plus, Search, Tags, Trash2 } from "@/icones";
 import { Link, useSearchParams } from "react-router-dom";
 import { call } from "@/lib/api";
 import { useDebounce, useTabelas } from "@/lib/hooks";

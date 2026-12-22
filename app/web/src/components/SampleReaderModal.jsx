@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, ChevronLeft, ChevronRight, BookOpen, Minimize2 } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, BookOpen, Minimize2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { FloatingScrollTop } from '@/components/ui/FloatingScrollTop';
 
@@ -49,7 +49,7 @@ export default function SampleReaderModal({ pages = [], title = 'Amostra', open,
               Página {pageIndex + 1} de {urls.length}
             </span>
             <Button variant="ghost" size="sm" className="text-white/80 hover:text-white hover:bg-white/10" onClick={() => setReadingMode(false)}>
-              <Minimize2 className="h-4 w-4 mr-1" /> Sair
+              <Minimize2 className="h-4 w-4" /> Sair
             </Button>
             <Button variant="ghost" size="icon" className="text-white/80 hover:text-white" onClick={onClose}>
               <X className="h-5 w-5" />
@@ -75,11 +75,11 @@ export default function SampleReaderModal({ pages = [], title = 'Amostra', open,
 
         <footer className="flex items-center justify-between px-4 py-3 border-t border-white/10 shrink-0">
           <Button variant="outline" size="sm" className="border-white/20 text-white bg-transparent hover:bg-white/10" onClick={goPrev} disabled={pageIndex === 0}>
-            <ChevronLeft className="h-4 w-4 mr-1" /> Anterior
+            <ChevronLeft className="h-4 w-4" /> Anterior
           </Button>
           <p className="text-sm text-white/50 md:hidden">{pageIndex + 1} / {urls.length}</p>
           <Button variant="outline" size="sm" className="border-white/20 text-white bg-transparent hover:bg-white/10" onClick={goNext} disabled={pageIndex >= urls.length - 1}>
-            Seguinte <ChevronRight className="h-4 w-4 ml-1" />
+            Seguinte <ChevronRight className="h-4 w-4" />
           </Button>
         </footer>
       </div>
@@ -96,7 +96,7 @@ export default function SampleReaderModal({ pages = [], title = 'Amostra', open,
           </div>
           <div className="flex items-center gap-2">
             <Button size="sm" className="bg-primary hover:bg-marca/90 text-white" onClick={() => setReadingMode(true)}>
-              <BookOpen className="h-4 w-4 mr-1.5" /> Modo Leitura
+              <BookOpen className="h-4 w-4" /> Modo Leitura
             </Button>
             <Button variant="ghost" size="icon" onClick={onClose}><X className="h-5 w-5" /></Button>
           </div>

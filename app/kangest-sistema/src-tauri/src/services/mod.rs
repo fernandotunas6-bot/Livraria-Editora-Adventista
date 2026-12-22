@@ -58,7 +58,7 @@ mod relatorios;
 pub mod resumo_email;
 pub(crate) mod saft;
 mod series;
-mod setup;
+pub(crate) mod setup;
 pub mod sistema;
 mod suspensos;
 // a verificação da base depois de cada actualização e os ajustes de dados no ecrã (Sobre o KanGest)
@@ -67,7 +67,7 @@ mod ficheiros;
 pub mod fotos;
 mod inventario;
 mod ligacao;
-mod modos;
+pub(crate) mod modos;
 // trazer os dados do KanGest oficial deste computador
 mod oficial;
 mod quadro;
@@ -151,6 +151,9 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
     // novo aumenta a pilha que ele usa (nas compilações de desenvolvimento chegava ao limite da pilha).
     if let Some(resto) = metodo.strip_prefix("loja.") {
         return Box::pin(crate::sinc::loja::despachar(st, resto, params)).await;
+    }
+    if let Some(resto) = metodo.strip_prefix("primeiro.") {
+        return Box::pin(crate::sinc::primeiro::despachar(st, resto, params)).await;
     }
     if let Some(resto) = metodo.strip_prefix("sinc.") {
         return Box::pin(crate::sinc::despachar(st, resto, params)).await;

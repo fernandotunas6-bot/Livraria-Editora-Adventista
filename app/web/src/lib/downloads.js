@@ -12,6 +12,7 @@ export const DOWNLOAD_KINDS = [
   { value: 'licao', label: 'Lição' },
   { value: 'folheto', label: 'Folheto' },
   { value: 'livro', label: 'Livro' },
+  { value: 'estudo', label: 'Estudo' },
   { value: 'guia', label: 'Guia de estudo' },
   { value: 'outro', label: 'Outro' },
 ];

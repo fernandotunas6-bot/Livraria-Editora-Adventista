@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, X } from 'lucide-react';
+import { Clock, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { capaGerada } from '@/lib/capaGerada';
 import { clearRecentlyViewed, getRecentlyViewed, recentExcluding } from '@/lib/recentlyViewed';
@@ -41,7 +41,7 @@ export default function RecentlyViewed({ currentId = null, title = 'Vistos há p
             className="text-xs text-muted-foreground"
             onClick={() => setItens(clearRecentlyViewed())}
           >
-            <X className="mr-1 h-3.5 w-3.5" aria-hidden />
+            <X className="h-3.5 w-3.5" aria-hidden />
             Limpar
           </Button>
         </div>

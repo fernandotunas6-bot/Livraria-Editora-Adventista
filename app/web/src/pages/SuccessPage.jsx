@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
-import { CheckCircle, ArrowRight, Package, PackageSearch, User, MessageCircle, Download, Receipt } from 'lucide-react';
+import { CheckCircle, ArrowRight, Package, PackageSearch, User, MessageCircle, Download, Receipt } from '@/icones';
 import { Button } from '@/components/ui/button';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
@@ -82,7 +82,7 @@ const SuccessPage = () => {
       if (already) { setLocalShown(true); return; }
       const known = !!orderData.paymentType;
       showLocalNotification({
-        title: awaitsPayment ? 'Encomenda registada — falta o pagamento' : known ? 'Encomenda confirmada! 🎉' : 'Encomenda registada',
+        title: awaitsPayment ? 'Encomenda registada — falta o pagamento' : known ? 'Encomenda confirmada!' : 'Encomenda registada',
         body: orderNumber ? `Pedido ${orderNumber} registado com sucesso.` : 'A sua compra foi registada.',
         url: '/profile',
       }).then((shown) => setLocalShown(!!shown)).catch(() => setLocalShown(false));
@@ -286,7 +286,7 @@ const SuccessPage = () => {
                   className="btn-primary shrink-0"
                   onClick={() => openAuth({ reason: 'order', mode: 'signup', defaultEmail: orderData?.email || '', defaultName: orderData?.customerName || '' })}
                 >
-                  <User className="mr-2 h-4 w-4" aria-hidden="true" /> Criar conta
+                  <User className="h-4 w-4" aria-hidden="true" /> Criar conta
                 </Button>
               </div>
             )}
@@ -322,13 +322,13 @@ const SuccessPage = () => {
               <Button asChild size="lg" className="btn-primary w-full sm:w-auto">
                 <Link to="/shop">
                   Continuar a Comprar
-                  <ArrowRight className="ml-2 h-5 w-5" aria-hidden="true" />
+                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 </Link>
               </Button>
               {isAuthed ? (
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto border-marca text-primary">
                   <Link to="/profile?tab=orders">
-                    <User className="mr-2 h-5 w-5" aria-hidden="true" /> Ver {isWhatsApp ? 'Pedidos' : 'Compras'}
+                    <User className="h-5 w-5" aria-hidden="true" /> Ver {isWhatsApp ? 'Pedidos' : 'Compras'}
                   </Link>
                 </Button>
               ) : hasOrder && (orderNumber || orderData?.orderNumber) ? (
@@ -336,7 +336,7 @@ const SuccessPage = () => {
                 // em vez de ter de os copiar para o rastreio.
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto border-marca text-primary">
                   <Link to="/track" state={{ orderNumber: orderNumber || orderData.orderNumber, email: orderData?.email || '' }}>
-                    <PackageSearch className="mr-2 h-5 w-5" aria-hidden="true" /> Acompanhar a encomenda
+                    <PackageSearch className="h-5 w-5" aria-hidden="true" /> Acompanhar a encomenda
                   </Link>
                 </Button>
               ) : (

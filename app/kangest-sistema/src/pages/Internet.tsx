@@ -9,7 +9,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, ExternalLink, Globe, History, Lock, Search, ShieldCheck, Star, Trash2, X } from "lucide-react";
+import { Download, ExternalLink, Globe, History, Lock, Search, ShieldCheck, Star, Trash2, X } from "@/icones";
 import { Badge, Button, Card, Empty, Input, PageHeader, Carregando } from "@/components/ui";
 import { NA_APP } from "@/lib/api";
 import { dataHora } from "@/lib/format";

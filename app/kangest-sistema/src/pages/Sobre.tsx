@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, BookOpen, CheckCircle2, Database, DatabaseBackup, Download, FolderOpen, Info, Keyboard, ListChecks, Mail, Phone, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckCircle2, Database, DatabaseBackup, Download, FolderOpen, Info, Keyboard, ListChecks, Mail, Phone, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from "@/icones";
 import { call, MODO_WEB } from "@/lib/api";
 import { numero } from "@/lib/format";
 import { MENU } from "@/lib/menu";

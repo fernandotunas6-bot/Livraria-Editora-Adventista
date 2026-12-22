@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, Globe, Loader2, LogIn, LogOut, MessagesSquare, RefreshCw, Timer, Truck, UserPlus, WifiOff } from 'lucide-react';
+import { BookOpen, Globe, Loader2, LogIn, LogOut, MessagesSquare, RefreshCw, Timer, Truck, UserPlus, WifiOff } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 import { pluginBrowser } from '@/lib/nativeApp';

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Copy, Download, MessageCircle, Phone, Printer, Search } from 'lucide-react';
+import { Copy, Download, MessageCircle, Phone, Printer, Search } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CodeChip } from '@/components/admin/users/userFormat';
@@ -87,8 +87,8 @@ export default function InterestsPanel({ data, ops, idx }) {
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Procurar nome, telefone, bairro…" className="pl-8" aria-label="Procurar" />
         </div>
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" disabled={!total} onClick={() => print(groups)}><Printer className="mr-1.5 h-4 w-4" />Imprimir</Button>
-          <Button variant="outline" size="sm" disabled={!total} onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
+          <Button variant="outline" size="sm" disabled={!total} onClick={() => print(groups)}><Printer className="h-4 w-4" />Imprimir</Button>
+          <Button variant="outline" size="sm" disabled={!total} onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
         </div>
       </Toolbar>
 
@@ -124,10 +124,10 @@ export default function InterestsPanel({ data, ops, idx }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 {wa
-                  ? <Button size="sm" asChild><a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-4 w-4" />Enviar ao pastor</a></Button>
-                  : <Button size="sm" disabled title="O pastor não tem telefone no registo"><MessageCircle className="mr-1.5 h-4 w-4" />Enviar ao pastor</Button>}
-                <Button size="sm" variant="outline" onClick={() => copy(g)}><Copy className="mr-1.5 h-4 w-4" />Copiar texto</Button>
-                <Button size="sm" variant="outline" onClick={() => print([g])}><Printer className="mr-1.5 h-4 w-4" />Imprimir</Button>
+                  ? <Button size="sm" asChild><a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Enviar ao pastor</a></Button>
+                  : <Button size="sm" disabled title="O pastor não tem telefone no registo"><MessageCircle className="h-4 w-4" />Enviar ao pastor</Button>}
+                <Button size="sm" variant="outline" onClick={() => copy(g)}><Copy className="h-4 w-4" />Copiar texto</Button>
+                <Button size="sm" variant="outline" onClick={() => print([g])}><Printer className="h-4 w-4" />Imprimir</Button>
               </div>
             </div>
             <DataTable count={g.rows.length} head={['Nome', 'Telefone', 'Bairro / local', 'Pedido', 'Colportor', 'Igreja', 'Semana']}>

@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Sparkles, X } from '@/icones';
 import { ESTILOS, destinoDoAnuncio, kz, precoDoLivro } from '@/lib/anuncios';
 import { registarClique } from '@/lib/anunciosApi';
 import { toSiteRelativeUrl } from '@/lib/imageUrl';

@@ -111,6 +111,8 @@ export type EmailDoc = {
   heroAlt?: string;
   /** Faixa de livros a toda a largura, por baixo do cabeçalho. Decorativa: sem ela a mensagem diz o mesmo. */
   banner?: BannerKey;
+  /** O livro de que a mensagem fala, com a capa desenhada (sem imagem: vê-se com elas bloqueadas). */
+  cover?: { title: string; author?: string; url?: string };
   /** Livros sugeridos (novidades, desejos, vistos), no fim da mensagem. */
   suggestions?: Suggestions;
   title: string;
@@ -215,11 +217,31 @@ function badge(doc: EmailDoc): string {
   </td></tr>`;
 }
 
+function coverBlock(doc: EmailDoc): string {
+  if (!doc.cover?.title) return "";
+  const href = safeUrl(doc.cover.url);
+  const texto = (cor: string, conteudo: string) =>
+    href ? `<a href="${esc(href)}" style="color:${cor};text-decoration:none">${conteudo}</a>` : conteudo;
+  return `<tr><td align="center" style="background:${NAVY_DEEP};padding:32px 28px 34px;border-bottom:3px solid ${GOLD}">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="168" style="width:168px;background:#0d5a6d;border-radius:3px 9px 9px 3px;border-left:6px solid #094555"><tr>
+      <td height="236" align="center" valign="middle" style="height:236px;padding:10px">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border:1px solid #d9b25f"><tr>
+          <td height="212" align="center" valign="middle" style="height:212px;padding:0 10px">
+            <p style="margin:0;font:600 21px/1.25 ${SERIF};color:#ffffff">${texto("#ffffff", esc(doc.cover.title))}</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:12px auto"><tr><td width="28" height="1" style="width:28px;height:1px;background:#d9b25f;font-size:0;line-height:0">&nbsp;</td></tr></table>
+            ${doc.cover.author ? `<p style="margin:0;font:400 13px/1.4 ${FONT};color:${ON_NAVY}">${esc(doc.cover.author)}</p>` : ""}
+          </td>
+        </tr></table>
+      </td>
+    </tr></table>
+  </td></tr>`;
+}
+
 function heading(doc: EmailDoc): string {
   const sub = doc.subtitle
     ? `<p style="margin:10px 0 0;font:400 15px/1.6 ${FONT};color:${INK_SOFT}">${esc(doc.subtitle)}</p>`
     : "";
-  return `<tr><td align="center" style="padding:${doc.banner ? "34px" : "20px"} 32px 0">
+  return `<tr><td align="center" style="padding:${doc.banner || doc.cover ? "34px" : "20px"} 32px 0">
     <h1 style="margin:0;font:600 27px/1.25 ${SERIF};color:${INK}">${esc(doc.title)}</h1>
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:14px auto 0"><tr><td width="48" height="2" style="width:48px;height:2px;background:${GOLD};font-size:0;line-height:0">&nbsp;</td></tr></table>${sub}
   </td></tr>`;
@@ -432,7 +454,7 @@ export function emailDocument(brand: Brand, doc: EmailDoc): { html: string; text
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background:${PAPER};border:1px solid ${LINE};border-radius:18px;overflow:hidden;box-shadow:0 24px 48px -24px rgba(20,30,51,.35)">
       ${header(brand)}
       ${bannerBlock(doc)}
-      ${badge(doc)}
+      ${doc.cover ? coverBlock(doc) : badge(doc)}
       ${heading(doc)}
       ${paragraphs(doc.lead)}
       ${detailsBlock(doc)}
@@ -455,6 +477,7 @@ export function emailText(brand: Brand, doc: EmailDoc): string {
   const out: string[] = [brand.siteName.toUpperCase(), ""];
   out.push(doc.title);
   if (doc.subtitle) out.push(doc.subtitle);
+  if (doc.cover?.title) out.push(`${doc.cover.title}${doc.cover.author ? `, de ${doc.cover.author}` : ""}`);
   out.push("");
   for (const line of doc.lead || []) out.push(line, "");
   if (doc.details?.length) {

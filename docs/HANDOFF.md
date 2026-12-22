@@ -6,7 +6,7 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
 
 ## Estado em 2026-12-22
 
-- **`main`** em `e533682` (merge do #291). Não há PRs nem issues abertos. Cada sessão trabalha no seu ramo
+- **`main`:** o último trabalho entrou com o #293 (Biblioteca, KanGest pela conta, ícones, segurança). Cada sessão trabalha no seu ramo
   `claude/…` e abre um PR para o `main`.
 - **Publicar é automático no merge para o `main`** (o Actions funciona desde a migração do repositório):
   - `deploy-cloudflare.yml` publica o site no Cloudflare Pages (`livrariaadventista.ao`);
@@ -17,7 +17,8 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
 - **Último deploy (22/12):** o site passou, e o **KanGest Escolas 1.4.16** está publicado, com os três instaladores a
   descarregar (`/kangest/escolas/actualizacoes/`, Release `kangest-escolas-v1.4.16-b325`, em ensaio por falta dos
-  segredos da AGT). A migração `20261222100000` ainda não está aplicada: vai com o próximo merge que a leve ao `main`.
+  segredos da AGT). O balcão do colportor (#292) também já está em produção, com a
+  migração `20261222100000` aplicada.
 
 ### O que entrou de 15/11 a 20/12
 
@@ -54,8 +55,8 @@ escolas». As notas são [v1.4.16.md](../app/kangest-sistema/docs/versoes/v1.4.1
 
 ### Colportores: o balcão, os avisos e os menus (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
-A pedido do dono: gestão mais completa para os colportores, avisos organizados e menos excesso visual. **Está no ramo, sem
-PR.**
+A pedido do dono: gestão mais completa para os colportores, avisos organizados e menos excesso visual. **Em produção
+desde o #292.**
 
 - **Colportor:** vender em mão (também sem Internet), recibo por WhatsApp com avaliação do cliente, encomendas, clientes e
   pedidos de livros à livraria. As vendas entram sozinhas no relatório da semana; o stock e a conta só mudam quando a
@@ -72,11 +73,62 @@ PR.**
 O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do colportor», e em
 [PAINEL_ADMIN.md](PAINEL_ADMIN.md).
 
+### Biblioteca, KanGest pela conta e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
+
+Entrou com o **#293**, autorizado pelo dono a 22/12 («sim, publica tudo»). O KanGest Livraria **1.4.17** publica-se a seguir ao
+merge, à mão.
+
+- **Ícones e ecrãs:** uma só família de ícones (`@/icones`) no site, no painel, na app e no KanGest, e ecrãs mais limpos.
+- **Biblioteca** (antes «Materiais», agora dentro da Comunidade): 5354 livros e 1305 estudos em PDF, por 14 áreas, com
+  leitor, notas, planos de leitura com calendário, conversa, estrelas, gostos e partilha por WhatsApp, e a lição da Escola
+  Sabatina. As fontes são lidas todos os dias. [BIBLIOTECA.md](BIBLIOTECA.md).
+- **Quem descarrega** decide-se no painel; por omissão, quem comprou um livro em destaque ou escolhido. A regra só vale para
+  o **nosso** botão: a ligação à fonte oficial fica sempre aberta, porque o White Estate e as licenças Creative Commons
+  não deixam cobrar nem pôr condições.
+- **KanGest pela conta do site:** organização, entrada, sincronização e a autorização em nome de cada pessoa.
+  [KANGEST-AUTORIZACAO.md](KANGEST-AUTORIZACAO.md). Chega às pessoas com o KanGest 1.4.17.
+- **Sem Natal:** o ambiente de Natal foi feito e retirado no mesmo dia, a pedido do dono, antes de chegar à produção.
+- **Capas:** a da loja, a página de rosto do Internet Archive ou o ícone oficial de PDF ([BIBLIOTECA.md](BIBLIOTECA.md), «As
+  capas»).
+- **Livro de oferta por email:** o rascunho para todos, com «Caminho a Cristo» e a Biblioteca, está pronto no painel. O dono já
+  mandou enviar; **não saiu nada** porque o email da loja está desligado (ponto 1, em baixo).
+  [LIVRO-DE-OFERTA.md](LIVRO-DE-OFERTA.md).
+- **Segurança:** dependências sem falhas conhecidas nas ferramentas do site, `nodemailer` 10 no servidor, e quem apaga a conta
+  sai das campanhas (`20261222180000`).
+
+**Falta, e depende do dono:**
+
+1. **O email não sai em produção** (`/messaging/status`: `enabled: false`, SMTP sem servidor). Sem a chave da Brevo e os
+   registos DKIM no DNS, nem o livro de oferta nem os avisos das encomendas chegam a ninguém:
+   [AUTENTICACAO_E_EMAILS.md](AUTENTICACAO_E_EMAILS.md).
+2. **O DMARC está em `p=none`**, que só observa. Depois de o DKIM passar durante umas semanas, subir para `quarantine`.
+
+**Avisos conhecidos nas dependências do KanGest, sem correcção que caiba já:** `libsqlite3-sys` (preso pelo `sqlx` 0.8; só
+com um ficheiro `-wal` preparado no próprio computador) e `rsa` 0.9 (medir tempos; a assinatura é feita no computador, sem
+pedidos de fora). Os outros são de pacotes parados que vêm com o Tauri no Linux, que não publicamos.
+
+### Ícones novos e layouts mais limpos (`claude/dazzling-fermat-ncxa4i`, 22/12)
+
+A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou com o #293.
+
+- **Ícones:** uma só família no site, no painel, na app e no KanGest (Phosphor Icons, licença MIT), em vez do
+  `lucide-react`, que saiu das duas aplicações. Importam-se de `@/icones`; um ícone novo entra em
+  `scripts/icones/mapa.mjs` e gera-se com `node scripts/icones/gerar.mjs` (o teste `scripts/icones.test.mjs` falha se
+  faltar). As regras estão em [SPEC-COMPONENTES.md](SPEC-COMPONENTES.md), secção «Ícones».
+- **Site:** a faixa do topo das páginas é uma só (texto à esquerda, livros à direita, mais baixa); só a loja e as lojas
+  a fazem rodar. A conta abre logo nas encomendas.
+- **Painel:** os botões de cada secção ficam no cabeçalho, ao lado do título (`AccoesDaSeccao`), e «Expandir» e «Activar
+  som» na barra do topo. Eram três linhas por cima de cada lista. Os títulos repetidos saíram.
+- **KanGest:** a ajuda passou para a barra de cima (o botão no canto tapava os totais; quem o quiser liga-o nas
+  opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
+  ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
+
 ### Fica por fazer
 
-1. **Publicar o KanGest Livraria 1.4.16** (inclui a 1.4.15, as guias do colportor): **Actions → KanGest Livraria →
-   Run workflow**, no `main`, edição `livraria`, com «Publicar o instalador no site». O KanGest Escolas 1.4.16 já
-   está publicado. As duas edições saem de ensaio enquanto faltarem os segredos `KANGEST_AGT_*`.
+1. **Conferir o KanGest Livraria publicado:** `kangest-atualizacao.json` em `/kangest/actualizacoes/` tem de dizer 1.4.17
+   (inclui as guias do colportor da 1.4.15 e o visual da 1.4.16). O **KanGest Escolas** está na 1.4.16: os ícones e as
+   correcções da 1.4.17 chegam-lhe correndo o mesmo workflow com a edição `escolas`. As duas edições saem de ensaio
+   enquanto faltarem os segredos `KANGEST_AGT_*`.
 2. **Notificações com a app fechada:** falta o Firebase — `GOOGLE_SERVICES_JSON` no GitHub e
    `FCM_SERVICE_ACCOUNT` no Supabase ([APPS.md](APPS.md), passo 4; `scripts/firebase/ligar-notificacoes.mjs`
    confere). Até lá os avisos chegam ao sino, à janela com a app aberta e ao WhatsApp.

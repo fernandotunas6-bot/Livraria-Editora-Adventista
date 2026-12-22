@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
-import { Truck, Package, RotateCcw, MapPin, Zap } from 'lucide-react';
+import { Truck, Package, RotateCcw, MapPin, Zap } from '@/icones';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
@@ -61,8 +61,8 @@ const ShippingReturnsPage = () => {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider>
-        <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Envios e Devoluções</h1>
-        <p className="text-base text-white/85 sm:text-lg">Tudo o que precisa saber sobre entregas e devoluções</p>
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Envios e Devoluções</h1>
+        <p className="max-w-xl text-base text-white/85">Tudo o que precisa saber sobre entregas e devoluções</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background">

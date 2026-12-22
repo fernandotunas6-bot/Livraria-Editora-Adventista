@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useParams } from 'react-router-dom';
-import { BadgeCheck, Loader2, Star } from 'lucide-react';
+import { BadgeCheck, Loader2, Star } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { pageTitle } from '@/lib/brand';
@@ -55,7 +55,7 @@ function Avaliar({ recibo, codigo }) {
         <div className="mt-3 space-y-3">
           <Textarea value={comentario} onChange={(e) => setComentario(e.target.value)} maxLength={500} rows={3} placeholder="Quer dizer mais alguma coisa? (opcional)" aria-label="Comentário" />
           {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
-          <Button className="h-11 w-full" disabled={estado === 'a-enviar'} onClick={enviar}>{estado === 'a-enviar' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar avaliação</Button>
+          <Button className="h-11 w-full" disabled={estado === 'a-enviar'} onClick={enviar}>{estado === 'a-enviar' && <Loader2 className="h-4 w-4 animate-spin" />}Enviar avaliação</Button>
         </div>
       )}
     </section>

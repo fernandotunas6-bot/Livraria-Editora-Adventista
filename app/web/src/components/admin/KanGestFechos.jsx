@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, FileText, Printer, Sigma } from 'lucide-react';
+import { Download, FileText, Printer, Sigma } from '@/icones';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -102,7 +102,7 @@ export default function KanGestFechos({ lojas = [] }) {
             ))}
           </select>
           <Button size="sm" variant="outline" className="h-9" onClick={abrirResumo} disabled={!fechos.length} title="Os fechos do período somados: vendas, pagamentos, sobras e faltas, por dia, por loja e por quem fechou">
-            <Sigma className="mr-1.5 h-4 w-4" aria-hidden="true" />Resumo do período
+            <Sigma className="h-4 w-4" aria-hidden="true" />Resumo do período
           </Button>
         </div>
       </div>
@@ -123,7 +123,7 @@ export default function KanGestFechos({ lojas = [] }) {
                 {f.online_incluidas && Number(f.online_total) !== 0 && <Badge variant="outline">Online {kz(f.online_total)}</Badge>}
                 {f.reconstruido && <Badge variant="outline">Reconstruído</Badge>}
                 <Button size="sm" variant="ghost" onClick={() => setAberto(aberto === f.id ? null : f.id)}>{aberto === f.id ? 'Fechar' : 'Ver'}</Button>
-                <Button size="sm" variant="outline" onClick={() => setCompleto(f)}><FileText className="mr-1 h-3.5 w-3.5" aria-hidden="true" />Relatório completo</Button>
+                <Button size="sm" variant="outline" onClick={() => setCompleto(f)}><FileText className="h-3.5 w-3.5" aria-hidden="true" />Relatório completo</Button>
               </div>
               {aberto === f.id && (
                 <div className="mt-3 grid gap-4 text-sm md:grid-cols-2">
@@ -184,10 +184,10 @@ export default function KanGestFechos({ lojas = [] }) {
               )}
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => imprimirElemento(folhaResumo.current?.firstElementChild, { titulo: nomeDoResumo, pagina: PAGINAS.a4 })}>
-                  <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />Imprimir
+                  <Printer className="h-4 w-4" aria-hidden="true" />Imprimir
                 </Button>
                 <Button size="sm" variant="outline" onClick={descarregarCsv}>
-                  <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />Descarregar CSV (Excel)
+                  <Download className="h-4 w-4" aria-hidden="true" />Descarregar CSV (Excel)
                 </Button>
               </div>
               <div className="overflow-x-auto rounded-lg bg-neutral-200 p-3 dark:bg-neutral-800" ref={folhaResumo}>
@@ -213,7 +213,7 @@ export default function KanGestFechos({ lojas = [] }) {
               )}
               <div>
                 <Button size="sm" onClick={() => imprimirElemento(folha.current?.firstElementChild, { titulo: `Fecho Z-${completo.numero_z ?? ''} ${completo.posto || ''} ${String(completo.fechada_em || '').slice(0, 10)}`, pagina: PAGINAS.a4 })}>
-                  <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />Imprimir
+                  <Printer className="h-4 w-4" aria-hidden="true" />Imprimir
                 </Button>
               </div>
               <div className="overflow-x-auto rounded-lg bg-neutral-200 p-3 dark:bg-neutral-800" ref={folha}>

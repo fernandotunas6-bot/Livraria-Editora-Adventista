@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Mail } from "lucide-react";
+import { Mail } from "@/icones";
 import { call } from "@/lib/api";
 import { Button, Card, Field, Input, Select } from "./ui";
 

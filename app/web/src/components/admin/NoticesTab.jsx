@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, EyeOff, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Pencil, Plus, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,6 +16,7 @@ import {
   LABEL_MAX, MESSAGE_MAX, NOTICE_TONES, fromLocalInput, noticeFormError, noticeStatus, noticeTone, pickNotice, toLocalInput,
 } from '@/lib/siteNotices';
 import { AreaCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const EMPTY = { message: '', link_url: '', link_label: '', tone: 'info', dismissible: true, active: true, starts_at: '', ends_at: '' };
 
@@ -110,18 +111,11 @@ export default function NoticesTab() {
 
   return (
     <div className="space-y-4">
-      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui as acções. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Aparece um de cada vez: urgente, depois promoção, depois informação.</p>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Actualizar
-          </Button>
-          <Button size="sm" onClick={() => setForm({ ...EMPTY })}>
-            <Plus className="mr-1.5 h-4 w-4" /> Novo aviso
-          </Button>
-        </div>
-      </div>
+      <AccoesDaSeccao>
+        <BotaoActualizar onClick={load} loading={loading} />
+        <Button onClick={() => setForm({ ...EMPTY })}><Plus className="h-4 w-4" /> Novo aviso</Button>
+      </AccoesDaSeccao>
+      <p className="text-sm text-muted-foreground">Aparece um de cada vez: urgente, depois promoção, depois informação.</p>
 
       {!loading && (
         <div className="rounded-xl border bg-card p-3">
@@ -227,7 +221,7 @@ export default function NoticesTab() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="aviso-link">Link (opcional)</Label>
-                  <Input id="aviso-link" value={form.link_url} placeholder="/materiais ou https://…" onChange={(e) => set('link_url', e.target.value)} />
+                  <Input id="aviso-link" value={form.link_url} placeholder="/biblioteca ou https://…" onChange={(e) => set('link_url', e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="aviso-link-texto">Texto do link</Label>
@@ -261,7 +255,7 @@ export default function NoticesTab() {
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setForm(null)}>Cancelar</Button>
                 <Button type="submit" disabled={saving}>
-                  {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Gravar
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />} Gravar
                 </Button>
               </DialogFooter>
             </form>

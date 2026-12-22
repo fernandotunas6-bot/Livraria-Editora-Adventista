@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Pill } from '@/components/admin/igreja/registryUi';
@@ -55,7 +55,7 @@ export default function PedirLivros({ balcao, catalogo, pedido, setPedido }) {
           <>
             <Campo label="Nota para a livraria (opcional)" htmlFor="bp-notas"><Input id="bp-notas" value={pedido.notas} onChange={(e) => setPedido((p) => ({ ...p, notas: e.target.value }))} maxLength={500} placeholder="Quando passa a buscar…" /></Campo>
             {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
-            <Button className="h-11 w-full sm:w-auto" disabled={busy} onClick={enviar}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar pedido · {n} {n === 1 ? 'livro' : 'livros'}, {kz(totalDasLinhas(pedido.linhas))}</Button>
+            <Button className="h-11 w-full sm:w-auto" disabled={busy} onClick={enviar}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Enviar pedido · {n} {n === 1 ? 'livro' : 'livros'}, {kz(totalDasLinhas(pedido.linhas))}</Button>
           </>
         )}
       </section>

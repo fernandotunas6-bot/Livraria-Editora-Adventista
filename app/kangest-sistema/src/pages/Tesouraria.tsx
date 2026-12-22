@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Ban, Banknote, Building2, Plus, Printer, Settings2 } from "lucide-react";
+import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Ban, Banknote, Building2, Plus, Printer, Settings2 } from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO, inicioMesISO, kz, parseKz } from "@/lib/format";
 import { imprimir } from "@/lib/print";

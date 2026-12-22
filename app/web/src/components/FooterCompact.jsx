@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, Facebook, Instagram, MapPin, MessageCircle, PackageSearch, ShieldCheck, Truck, Youtube } from 'lucide-react';
+import { CreditCard, Facebook, Instagram, MapPin, MessageCircle, PackageSearch, ShieldCheck, Truck, Youtube } from '@/icones';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { ligacaoKanguele } from '@/lib/kanguele';
 import { BRAND } from '@/lib/brand';
@@ -127,6 +127,9 @@ export default function FooterCompact() {
           </Link>
           <Link to="/termos" className={pe}>
             Termos e condições
+          </Link>
+          <Link to="/kangest" className={pe}>
+            KanGest
           </Link>
           <Link to="/faq" className={pe}>
             Perguntas frequentes

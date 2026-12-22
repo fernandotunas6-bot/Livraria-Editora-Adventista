@@ -20,7 +20,7 @@ import { googleWorkspaceErrorMessage } from '@/lib/googleWorkspaceErrors';
 import {
   FolderOpen, Calendar, Mail, Users, File, Trash2, Plus, LogOut,
   Send, User, Clock, Search, ArrowRight, UploadCloud, Loader2, CheckCircle2
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -356,12 +356,12 @@ const GoogleWorkspaceHub = () => {
           )}
           {token && (
             <Button variant="outline" size="sm" onClick={() => fetchData(subTab)} disabled={loadingData} className="h-9">
-              {loadingData ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : null}
+              {loadingData ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
               Sincronizar
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={handleDisconnect} className="text-destructive hover:text-destructive hover:bg-destructive/10 h-9">
-            <LogOut className="h-4 w-4 mr-1" /> Terminar
+            <LogOut className="h-4 w-4" /> Terminar
           </Button>
         </div>
       </div>
@@ -375,7 +375,7 @@ const GoogleWorkspaceHub = () => {
             onClick={() => setSubTab('drive')}
             className={`rounded-lg px-3 py-2 text-xs font-medium h-9 ${subTab === 'drive' ? 'bg-marca/10 text-primary hover:bg-marca/15' : ''}`}
           >
-            <FolderOpen className="h-4 w-4 mr-1.5" /> Google Drive
+            <FolderOpen className="h-4 w-4" /> Google Drive
           </Button>
           <Button
             variant={subTab === 'calendar' ? 'secondary' : 'ghost'}
@@ -383,7 +383,7 @@ const GoogleWorkspaceHub = () => {
             onClick={() => setSubTab('calendar')}
             className={`rounded-lg px-3 py-2 text-xs font-medium h-9 ${subTab === 'calendar' ? 'bg-marca/10 text-primary hover:bg-marca/15' : ''}`}
           >
-            <Calendar className="h-4 w-4 mr-1.5" /> Calendário
+            <Calendar className="h-4 w-4" /> Calendário
           </Button>
           <Button
             variant={subTab === 'gmail' ? 'secondary' : 'ghost'}
@@ -391,7 +391,7 @@ const GoogleWorkspaceHub = () => {
             onClick={() => setSubTab('gmail')}
             className={`rounded-lg px-3 py-2 text-xs font-medium h-9 ${subTab === 'gmail' ? 'bg-marca/10 text-primary hover:bg-marca/15' : ''}`}
           >
-            <Mail className="h-4 w-4 mr-1.5" /> Gmail
+            <Mail className="h-4 w-4" /> Gmail
           </Button>
           <Button
             variant={subTab === 'contacts' ? 'secondary' : 'ghost'}
@@ -399,7 +399,7 @@ const GoogleWorkspaceHub = () => {
             onClick={() => setSubTab('contacts')}
             className={`rounded-lg px-3 py-2 text-xs font-medium h-9 ${subTab === 'contacts' ? 'bg-marca/10 text-primary hover:bg-marca/15' : ''}`}
           >
-            <Users className="h-4 w-4 mr-1.5" /> Contactos
+            <Users className="h-4 w-4" /> Contactos
           </Button>
         </div>
 
@@ -553,7 +553,7 @@ const GoogleWorkspaceHub = () => {
                       </div>
                     </div>
                     <Button type="submit" disabled={actionLoading} className="w-full bg-primary hover:bg-marca/90 text-white h-9 text-xs font-semibold">
-                      {actionLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Calendar className="h-3.5 w-3.5 mr-1.5" />}
+                      {actionLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Calendar className="h-3.5 w-3.5" />}
                       Agendar Evento
                     </Button>
                   </form>
@@ -645,7 +645,7 @@ const GoogleWorkspaceHub = () => {
                       />
                     </div>
                     <Button type="submit" disabled={actionLoading} className="w-full bg-primary hover:bg-marca/90 text-white h-9 text-xs font-semibold">
-                      {actionLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Send className="h-3.5 w-3.5 mr-1.5" />}
+                      {actionLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                       Enviar Email
                     </Button>
                   </form>

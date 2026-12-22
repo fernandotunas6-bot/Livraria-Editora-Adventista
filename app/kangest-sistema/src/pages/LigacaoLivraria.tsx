@@ -8,7 +8,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, CloudOff, KeyRound, Link2, PackageCheck, RefreshCw, RotateCcw, ShieldCheck, Unplug } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CloudOff, KeyRound, Link2, PackageCheck, RefreshCw, RotateCcw, ShieldCheck, Unplug } from "@/icones";
 import { listen } from "@tauri-apps/api/event";
 import { call, NA_APP } from "@/lib/api";
 import { dataHora } from "@/lib/format";

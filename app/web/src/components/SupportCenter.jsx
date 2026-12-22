@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Bot, Check, ChevronLeft, Loader2, Lock, MessageCircle, RefreshCw, Send, Sparkles, Star, UserRound } from 'lucide-react';
+import { Bell, Bot, Check, ChevronLeft, Loader2, Lock, MessageCircle, RefreshCw, Send, Sparkles, Star, UserRound } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,6 +42,7 @@ import {
   updateSupportThread,
 } from '@/lib/supportApi';
 import { seccaoDoAvisoDoSistema } from '@/lib/avisosDoSistema';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 // Avisos da colportagem para a equipa → a vista da Colportagem onde se tratam.
 const COLPORTEUR_NOTICE_VIEW = { colporteur_application: 'candidaturas', colporteur_report: 'relatorios', colporteur_message: 'conversas', colporteur_pedido: 'guias' };
@@ -109,6 +110,7 @@ const NOTIFICATION_KINDS = {
   colporteur_pedido: 'Pedido de livros de colportor',
   production_receipt: 'Tiragem da Editora para receber',
   order_cancelled: 'Cancelada pelo cliente',
+  kangest_autorizacao: 'KanGest',
 };
 
 // Avisos da vigilância: levam ao Acompanhamento, onde se assume e trata.
@@ -309,6 +311,11 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
         navigate(`/admin?tab=${seccaoDoAvisoDoSistema(notification.title)}`);
         return;
       }
+      // A autorização do KanGest em nome da pessoa → a página dele; um pedido de acesso → as autorizações do painel.
+      if (staff && notification.kind === 'kangest_autorizacao') {
+        navigate(/^Pedido/.test(notification.title || '') ? '/admin?tab=kangest' : '/kangest');
+        return;
+      }
       // Preparar os livros, ou entrega que ficou com a equipa: o quadro das entregas mostra as duas.
       // Quem não vê a Colportagem abre a encomenda na lista, como os outros avisos.
       if (staff && notification.kind === 'colporteur_delivery' && (isAdmin || hasPermission('manage_colporteurs'))) {
@@ -428,7 +435,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     <div className="space-y-2">
       {!staff && (
         <Button type="button" className="w-full btn-primary" onClick={() => { setShowNewThread(true); setSelectedId(''); }}>
-          <MessageCircle className="mr-2 h-4 w-4" /> Nova conversa
+          <MessageCircle className="h-4 w-4" /> Nova conversa
         </Button>
       )}
       {staff && !compact && (
@@ -526,7 +533,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           <div className="min-w-0">
             {compact && (
               <Button type="button" size="sm" variant="ghost" className="-ml-2 mb-1 h-7" onClick={() => setSelectedId('')}>
-                <ChevronLeft className="mr-1 h-4 w-4" /> Conversas
+                <ChevronLeft className="h-4 w-4" /> Conversas
               </Button>
             )}
             <h3 className="text-base font-semibold leading-snug">{threadTitle(selectedThread)}</h3>
@@ -704,7 +711,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
         // Uma conversa ainda com o assistente continua no assistente (é lá que ele responde).
         <div className="border-t p-3 text-center">
           <Button type="button" size="sm" className="btn-primary" onClick={() => onOpenAssistant?.()} disabled={!onOpenAssistant}>
-            <Sparkles className="mr-1.5 h-4 w-4" /> Continuar no assistente
+            <Sparkles className="h-4 w-4" /> Continuar no assistente
           </Button>
         </div>
       ) : selectedThread.status !== 'closed' ? (
@@ -863,24 +870,24 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
       )}
       <Textarea value={newBody} onChange={(event) => setNewBody(event.target.value)} maxLength={4000} rows={4} placeholder="Como podemos ajudar?" required />
       <Button type="submit" className="w-full btn-primary" disabled={creating || !newSubject.trim() || !newBody.trim()}>
-        {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        {creating && <Loader2 className="h-4 w-4 animate-spin" />}
         Enviar mensagem
       </Button>
     </form>
   );
 
   return (
-    <div className={`space-y-4 ${compact ? '' : 'rounded-2xl border bg-background p-4 sm:p-6'}`}>
-      {!compact && (
+    <div className={`space-y-4 ${compact || staff ? '' : 'rounded-2xl border bg-background p-4 sm:p-6'}`}>
+      {/* No painel o título já está no cabeçalho da secção, e o botão vai para lá. */}
+      {staff && !compact && <AccoesDaSeccao><BotaoActualizar onClick={refresh} loading={loading} /></AccoesDaSeccao>}
+      {!staff && !compact && (
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold">{staff ? 'Atendimento ao cliente' : 'Notificações e atendimento'}</h2>
-            <p className="text-sm text-muted-foreground">
-              {staff ? 'Organize conversas, responsáveis, estados e contexto das encomendas.' : 'Acompanhe avisos e fale directamente com a equipa.'}
-            </p>
+            <h2 className="text-xl font-bold">Notificações e atendimento</h2>
+            <p className="text-sm text-muted-foreground">Acompanhe avisos e fale directamente com a equipa.</p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={refresh} disabled={loading}>
-            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Actualizar
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Actualizar
           </Button>
         </header>
       )}
@@ -894,7 +901,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           variant={section === 'notifications' ? 'default' : 'ghost'}
           onClick={() => { setSection('notifications'); setSelectedId(''); setShowNewThread(false); }}
         >
-          <Bell className="mr-1.5 h-4 w-4" />
+          <Bell className="h-4 w-4" />
           Notificações{unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}
         </Button>
         <Button
@@ -903,7 +910,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           variant={section === 'threads' ? 'default' : 'ghost'}
           onClick={() => { setSection('threads'); setShowNewThread(false); }}
         >
-          <MessageCircle className="mr-1.5 h-4 w-4" />
+          <MessageCircle className="h-4 w-4" />
           {staff ? 'Conversas' : 'Mensagens'}{unreadMessages > 0 ? ` (${unreadMessages})` : ''}
         </Button>
       </nav>

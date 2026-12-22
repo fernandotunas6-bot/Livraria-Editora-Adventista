@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownRight, ArrowUpRight, RefreshCw } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, RefreshCw } from '@/icones';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -127,7 +127,7 @@ export default function FinanceTab() {
             <div className="space-y-1"><Label htmlFor="cx-ate" className="text-xs">Até</Label><Input id="cx-ate" type="date" className="h-9" value={custom.to} min={custom.from} onChange={(e) => setCustom({ ...custom, to: e.target.value })} /></div>
           </div>
         )}
-        <Button variant="ghost" size="sm" className="ml-auto" onClick={() => load()}><RefreshCw className={cn('mr-1.5 h-4 w-4', loading && 'animate-spin')} />Actualizar</Button>
+        <Button variant="ghost" size="sm" className="ml-auto" onClick={() => load()}><RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />Actualizar</Button>
       </div>
 
       {error && <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">{error}</p>}

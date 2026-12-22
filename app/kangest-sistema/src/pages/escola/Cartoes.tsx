@@ -6,7 +6,7 @@
 // lectivo, a validade e o contacto do encarregado. Escolhe-se a turma e, se for preciso, só alguns alunos.
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { IdCard, Printer } from "lucide-react";
+import { IdCard, Printer } from "@/icones";
 import { call } from "@/lib/api";
 import { data } from "@/lib/format";
 import { imprimir } from "@/lib/print";

@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, Mail, MessageCircle } from "lucide-react";
+import { Copy, Mail, MessageCircle } from "@/icones";
 import { abrirExterno, call, copiarTexto } from "@/lib/api";
 import { Button, Field, Input, Modal } from "./ui";
 

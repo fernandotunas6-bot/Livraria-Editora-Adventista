@@ -6,8 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlarmClock, BookOpenCheck, CalendarClock, ChevronRight, Eye, EyeOff, GraduationCap, HandCoins, Percent, RefreshCw, UserCheck, UserPlus, UsersRound, Wallet,
-  type LucideIcon,
-} from "lucide-react";
+  type IconeTipo,
+} from "@/icones";
 import { call } from "@/lib/api";
 import { hojeISO, numero } from "@/lib/format";
 import { useKz, useOcultarValores } from "@/lib/privacidade";
@@ -57,7 +57,7 @@ interface Atalho {
   label: string;
   dica: string;
   to: string;
-  icon: LucideIcon;
+  icon: IconeTipo;
   cor: CorModulo;
   perm: "escola" | "escola.pedagogica";
 }

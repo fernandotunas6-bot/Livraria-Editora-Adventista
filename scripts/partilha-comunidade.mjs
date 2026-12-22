@@ -16,7 +16,7 @@ export const isPostId = (value) => /^[a-z0-9]{6,32}$/i.test(String(value || ''))
  * Imagem absoluta e segura: https, ou um caminho do próprio site (/images/capas/…) completado
  * com a origem. Um `javascript:`, `data:` ou `//outro-site` nunca chega às etiquetas.
  */
-function shareImage(url, origin) {
+export function shareImage(url, origin) {
   const value = String(url || '').trim();
   if (/^https:\/\/[^\s"'<>]+$/i.test(value)) return value;
   if (/^\/(?!\/)[^\s"'<>]*$/.test(value)) return `${origin}${value}`;
@@ -65,5 +65,5 @@ export function headersFor(text, pattern = '/*') {
   return out;
 }
 
-/** Só a página das publicações passa pela Function; o resto do site continua estático. */
-export const ROUTES = { version: 1, include: ['/comunidade/p/*'], exclude: [] };
+/** Só as páginas de uma publicação e de um livro da Biblioteca passam pelas Functions; o resto do site continua estático. */
+export const ROUTES = { version: 1, include: ['/comunidade/p/*', '/biblioteca/*'], exclude: [] };

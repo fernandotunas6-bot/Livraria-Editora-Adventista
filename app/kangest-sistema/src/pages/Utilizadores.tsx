@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { KeyRound, LockOpen, Plus, ShieldCheck, ShieldOff, Trash2, UserCog, UsersRound } from "lucide-react";
+import { KeyRound, LockOpen, Plus, ShieldCheck, ShieldOff, Trash2, UserCog, UsersRound } from "@/icones";
 import { call } from "@/lib/api";
 import { dataHora, hojeISO } from "@/lib/format";
 import { GRUPOS_PERMISSOES, TODAS_PERMISSOES } from "@/lib/permissoes";

@@ -5,7 +5,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, BadgeCheck, Church,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -207,7 +207,7 @@ export function GuestAuthButton({ className, fullWidth = false }) {
         className={cn('rounded-md bg-transparent border-marca/30 hover:bg-marca/10', fullWidth && 'w-full')}
         onClick={() => openAuth({ mode: 'login' })}
       >
-        <User className="h-4 w-4 mr-2" />
+        <User className="h-4 w-4" />
         Entrar
       </Button>
       <Button

@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, Loader2, Mail, MailCheck } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, MailCheck } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { pageTitle } from '@/lib/brand';
@@ -137,7 +137,7 @@ export default function ForgotPasswordPage() {
               {showEmailError && <p id="recuperar-email-erro" className="text-xs text-destructive">{emailError}</p>}
             </div>
             <Button type="submit" className="w-full btn-primary py-6 text-base" disabled={loading}>
-              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Mail className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Mail className="h-4 w-4" aria-hidden="true" />}
               Enviar o link
             </Button>
             <Link to="/login" className="flex items-center justify-center gap-1 py-2 text-sm text-muted-foreground hover:text-primary">

@@ -88,7 +88,7 @@ describe('o modo colportor', () => {
   });
 
   it('abre a área, a conta e as páginas sem sessão; o resto leva ao Início da área', () => {
-    for (const c of ['/colportor', '/colportor?tab=entregas', '/profile', '/perfil', '/login', '/termos', '/colportor/verificar/CPT-0001']) {
+    for (const c of ['/colportor', '/colportor?tab=entregas', '/profile', '/perfil', '/login', '/termos', '/colportor/verificar/CPT-0001', '/biblioteca', '/ler/caminho-a-cristo', '/leitura']) {
       expect(abreNoModoColportor(c.split('?')[0]), c).toBe(true);
       expect(destinoNoModoColportor(c.split('?')[0]), c).toBeNull();
     }

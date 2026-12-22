@@ -4,7 +4,7 @@
 import { useEffect } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Route as IconeRota } from "lucide-react";
+import { ExternalLink, Route as IconeRota } from "@/icones";
 import { useAjuda } from "@/components/Ajuda";
 import { Button, Card, PageHeader } from "@/components/ui";
 import { call } from "@/lib/api";

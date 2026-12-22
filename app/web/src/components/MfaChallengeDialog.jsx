@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { Loader2, ShieldCheck } from 'lucide-react';
+import { Loader2, ShieldCheck } from '@/icones';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,7 +75,7 @@ export default function MfaChallengeDialog({ factorId, onVerified, onLogout }) {
             {error && <p id="mfa-code-error" role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
           <Button type="submit" className="w-full" disabled={busy || code.length !== 6}>
-            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Confirmar
           </Button>
           <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={onLogout}>

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Loader2, Save, Mail, Bell, Sparkles, RotateCcw } from 'lucide-react';
+import { Loader2, Save, Mail, Bell, Sparkles, RotateCcw } from '@/icones';
 import pb from '@/lib/dataClient';
 import { applyOptionalColumns, hasColumn } from '@/lib/optionalColumns';
 import { ligacaoDaApp } from '@/lib/appDownload';
@@ -589,7 +589,7 @@ export default function SettingsTab() {
             <Switch checked={form.google_oauth_enabled} onCheckedChange={(v) => set('google_oauth_enabled', v)} aria-label="Login com Google" />
             <div>
               <Label>Login com Google</Label>
-              <p className="text-xs text-muted-foreground">Feito pelo Firebase Authentication (adicione o domínio do site em Authorized domains)</p>
+              <p className="text-xs text-muted-foreground">Feito pelo Supabase Auth: o fornecedor Google tem de estar activo no painel do Supabase.</p>
             </div>
           </div>
         </TabsContent>
@@ -1389,11 +1389,11 @@ export default function SettingsTab() {
         <div className="flex gap-2">
           {dirty && (
             <Button type="button" variant="outline" onClick={discard} disabled={saving}>
-              <RotateCcw className="mr-2 h-4 w-4" /> Descartar
+              <RotateCcw className="h-4 w-4" /> Descartar
             </Button>
           )}
           <Button type="submit" className="btn-primary" disabled={saving || !dirty}>
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Guardar configurações
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Guardar configurações
           </Button>
         </div>
       </div>

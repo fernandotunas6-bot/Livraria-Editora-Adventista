@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BookOpenCheck, Printer, Save } from "lucide-react";
+import { BookOpenCheck, Printer, Save } from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO } from "@/lib/format";
 import { imprimir } from "@/lib/print";

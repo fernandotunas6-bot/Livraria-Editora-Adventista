@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Camera, CheckCircle2, CircleAlert, Link2, Plus, ScanBarcode } from "lucide-react";
+import { Camera, CheckCircle2, CircleAlert, Link2, Plus, ScanBarcode } from "@/icones";
 import { call } from "@/lib/api";
 import { bip, gtinValido, intervaloMaximo, tipoCodigo, useConfigLeitor, type Leitura } from "@/lib/leitor";
 import type { Artigo } from "@/lib/types";

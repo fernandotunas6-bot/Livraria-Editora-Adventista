@@ -15,8 +15,8 @@ import {
   Truck,
   Briefcase,
   Wrench,
-  type LucideIcon,
-} from "lucide-react";
+  type IconeTipo,
+} from "@/icones";
 import type { Artigo } from "./types";
 
 /**
@@ -54,7 +54,7 @@ export interface Ramo {
   id: RamoId;
   nome: string;
   descricao: string;
-  icone: LucideIcon;
+  icone: IconeTipo;
   campos: Campo[];
   /** dados mostrados por baixo do nome do artigo (POS e lista) */
   resumo: string[];

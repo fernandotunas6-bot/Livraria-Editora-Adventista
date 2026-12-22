@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Link2, Upload, X, ImageIcon, Info, HardDrive, Loader2, Images, Check } from 'lucide-react';
+import { Link2, Upload, X, ImageIcon, Info, HardDrive, Loader2, Images, Check } from '@/icones';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -241,8 +241,8 @@ export default function ImageField({
               />
               <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => inputRef.current?.click()} disabled={uploading}>
                 {uploading
-                  ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> A enviar imagem…</>
-                  : <><Upload className="h-4 w-4 mr-2" /> Escolher ficheiro</>}
+                  ? <><Loader2 className="h-4 w-4 animate-spin" /> A enviar imagem…</>
+                  : <><Upload className="h-4 w-4" /> Escolher ficheiro</>}
               </Button>
               <p className="text-[10px] text-muted-foreground">
                 {uploadsNow ? 'A imagem é enviada para o servidor assim que a escolher.' : 'O ficheiro será guardado no servidor ao submeter o formulário.'}
@@ -253,7 +253,7 @@ export default function ImageField({
               <TabsContent value="drive" className="mt-2 space-y-2">
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={openPicker} disabled={!driveClientId}>
-                    <HardDrive className="h-4 w-4 mr-1" /> Abrir Google Drive
+                    <HardDrive className="h-4 w-4" /> Abrir Google Drive
                   </Button>
                   <Button type="button" variant="secondary" size="sm" onClick={loadDriveGallery} disabled={driveLoading || !driveFolderId}>
                     {driveLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Ver pasta do sistema'}
@@ -318,7 +318,7 @@ export default function ImageField({
 
           {(preview || value) && (
             <Button type="button" variant="ghost" size="sm" className="mt-2 text-destructive h-7" onClick={clear}>
-              <X className="h-3 w-3 mr-1" /> Remover
+              <X className="h-3 w-3" /> Remover
             </Button>
           )}
         </div>

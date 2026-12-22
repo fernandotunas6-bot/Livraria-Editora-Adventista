@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Download, Loader2, ShieldCheck, Trash2 } from 'lucide-react';
+import { Download, Loader2, ShieldCheck, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -113,7 +113,7 @@ export default function AccountPrivacy({ user, isStaff, onDeleted }) {
             Perfil, encomendas e pagamentos, lista de desejos, avaliações, publicações na comunidade, avisos e conversas de apoio.
           </p>
           <Button type="button" variant="outline" className="mt-3" onClick={download} disabled={exporting}>
-            {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="mr-2 h-4 w-4" aria-hidden="true" />}
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
             Descarregar (JSON)
           </Button>
         </div>
@@ -129,14 +129,15 @@ export default function AccountPrivacy({ user, isStaff, onDeleted }) {
           ) : (
             <>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Saem o perfil, a lista de desejos, as publicações e gostos na comunidade e os avisos. As encomendas ficam
-                (a lei obriga a guardá-las) e continuam a poder ser rastreadas com o número e o email.
+                Saem o perfil, a lista de desejos, as publicações e gostos na comunidade, a leitura e os avisos, e deixa de
+                receber novidades. As encomendas ficam (a lei obriga a guardá-las) e continuam a poder ser rastreadas com o
+                número e o email.
               </p>
               <Button
                 type="button" variant="outline" className="mt-3 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => { setTyped(''); setOpen(true); }}
               >
-                <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" /> Apagar a minha conta
+                <Trash2 className="h-4 w-4" aria-hidden="true" /> Apagar a minha conta
               </Button>
             </>
           )}
@@ -161,7 +162,7 @@ export default function AccountPrivacy({ user, isStaff, onDeleted }) {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={deleting}>Manter a conta</AlertDialogCancel>
             <Button variant="destructive" onClick={remove} disabled={!matches || deleting}>
-              {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {deleting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               Apagar a conta
             </Button>
           </AlertDialogFooter>

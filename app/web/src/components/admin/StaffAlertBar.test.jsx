@@ -98,11 +98,13 @@ describe('StaffAlertBar', () => {
   it('pede um clique para activar o som (regra dos browsers) e lembra-se neste aparelho', async () => {
     ops.listActionAlerts.mockResolvedValue([]);
     await mount();
-    const enable = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Activar som'));
+    // sem avisos por tratar não há barra, só o botão (na barra do topo, quando ela existe)
+    expect(host.querySelector('[role="region"]')).toBeNull();
+    const enable = host.querySelector('button[aria-label="Activar som"]');
     expect(enable).toBeTruthy();
     await act(async () => enable.click());
     await flush();
     expect(localStorage.getItem('livraria_alertas_som')).toBe('1');
-    expect([...host.querySelectorAll('button')].some((b) => b.textContent.includes('Activar som'))).toBe(false);
+    expect(host.querySelector('button[aria-label="Activar som"]')).toBeNull();
   });
 });

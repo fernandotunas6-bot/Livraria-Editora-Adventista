@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Store } from 'lucide-react';
+import { Store } from '@/icones';
 import { getPhysicalStores } from '@/api/PlatformApi';
 import { cidadeDaLoja, juntarNomes, provinciasServidas } from '@/lib/stores';
 import { lojasComProduto, marcasDosProdutos, quantidadesDosProdutos, textoDaQuantidade } from '@/lib/storeStock';

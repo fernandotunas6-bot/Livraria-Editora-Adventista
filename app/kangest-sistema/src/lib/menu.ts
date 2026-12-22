@@ -15,8 +15,8 @@ import {
   UsersRound,
   Wallet,
   Wrench,
-  type LucideIcon,
-} from "lucide-react";
+  type IconeTipo,
+} from "@/icones";
 import type { ModoId } from "./modos";
 import type { Perfil } from "./types";
 
@@ -53,7 +53,7 @@ export const COR_MODULO: Record<CorModulo, string> = {
 export interface GrupoMenu {
   id: string;
   titulo: string;
-  icon: LucideIcon;
+  icon: IconeTipo;
   itens: ItemMenu[];
   cor: CorModulo;
   /** só aparece nestes tipos de gestão (sem isto, em todos) */

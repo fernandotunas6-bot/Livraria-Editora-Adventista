@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Coins, Plus } from "lucide-react";
+import { Coins, Plus } from "@/icones";
 import { call } from "@/lib/api";
 import type { Moeda } from "@/lib/types";
 import { useSession } from "@/store/session";

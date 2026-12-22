@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Eraser, PenLine, CheckCircle2 } from 'lucide-react';
+import { Eraser, PenLine, CheckCircle2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 
@@ -129,7 +129,7 @@ const SignaturePad = forwardRef(function SignaturePad(
           {label}
         </Label>
         <Button type="button" variant="ghost" size="sm" onClick={clear} className="h-8 text-xs shrink-0" disabled={disabled}>
-          <Eraser className="h-3 w-3 mr-1" /> Limpar
+          <Eraser className="h-3 w-3" /> Limpar
         </Button>
       </div>
 
@@ -153,7 +153,7 @@ const SignaturePad = forwardRef(function SignaturePad(
         )}
         {!hasStroke && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 pointer-events-none text-muted-foreground/60">
-            <PenLine className="h-7 w-7 opacity-50" strokeWidth={1} aria-hidden="true" />
+            <PenLine className="h-7 w-7 opacity-50" aria-hidden="true" />
             {placeholder && <span className="text-sm font-medium">{placeholder}</span>}
           </div>
         )}

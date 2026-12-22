@@ -2,9 +2,10 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, Check, ChevronDown, Loader2, Siren, Volume2, X } from 'lucide-react';
+import { BellRing, Check, ChevronDown, Loader2, Siren, Volume2, X } from '@/icones';
 import { acknowledgeOrder, dismissAlert, listActionAlerts } from '@/lib/opsApi';
 import { useSignal } from '@/hooks/useSignal';
+import FerramentaDoTopo from '@/components/admin/shell/FerramentasDoTopo';
 import { cn } from '@/lib/utils';
 
 /** "3 avisos por tratar · 2 encomendas por assumir · 1 crítico" */
@@ -173,7 +174,10 @@ export default function StaffAlertBar({ onOpen }) {
     }
   };
 
-  if (!alerts.length && soundOn && !error) return null;
+  if (!alerts.length && !error) {
+    // Sem nada por tratar não há barra: só, na do topo, o botão para ligar o som das próximas.
+    return soundOn ? null : <FerramentaDoTopo icon={Volume2} label="Activar som" title="Activar som: som e notificação a cada encomenda nova, neste aparelho" onClick={enableSound} className="text-primary" />;
+  }
   const critical = alerts.some((a) => a.severity === 'critical');
   const [primeiro, ...outros] = porUrgencia(alerts);
   const alerta = (a, className) => <Alerta key={a.id} a={a} busy={busy} onTake={take} onOpen={onOpen} className={className} />;
@@ -184,14 +188,14 @@ export default function StaffAlertBar({ onOpen }) {
       aria-label="Alertas da operação"
       className={cn(
         'sticky top-0 z-30 border-b',
-        critical ? 'border-destructive/30 bg-red-50 dark:bg-red-950/60' : alerts.length ? 'border-amber-500/30 bg-amber-50 dark:bg-amber-950/60' : 'border-border bg-muted',
+        critical ? 'border-destructive/30 bg-red-50 dark:bg-red-950/60' : 'border-amber-500/30 bg-amber-50 dark:bg-amber-950/60',
       )}
     >
       <div className="container-custom py-1.5">
         <p className="sr-only" aria-live="polite">{alerts.length > 0 ? alertSummary(alerts) : ''}</p>
-        {(primeiro || !soundOn) && (
+        {primeiro && (
           <div className="flex items-center gap-2">
-            {primeiro ? alerta(primeiro, 'flex-1') : <p className="max-w-none flex-1 text-xs text-muted-foreground">Som e notificação a cada encomenda nova, neste aparelho.</p>}
+            {primeiro && alerta(primeiro, 'flex-1')}
             {outros.length > 0 && (
               <button
                 type="button" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}
@@ -206,7 +210,7 @@ export default function StaffAlertBar({ onOpen }) {
                 type="button" onClick={enableSound} aria-label="Activar som" title="Som e notificação do sistema a cada encomenda nova, neste aparelho"
                 className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-primary hover:bg-background/70"
               >
-                <Volume2 className="h-4 w-4" aria-hidden="true" /> <span className={cn(primeiro && 'max-lg:hidden')}>Activar som</span>
+                <Volume2 className="h-4 w-4" aria-hidden="true" /> <span className="max-lg:hidden">Activar som</span>
               </button>
             )}
           </div>

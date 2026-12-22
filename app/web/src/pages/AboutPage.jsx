@@ -4,8 +4,9 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { m as motion } from 'framer-motion';
-import { BookOpen, Users, Heart, Globe } from 'lucide-react';
+import { BookOpen, Users, Heart, Globe } from '@/icones';
 import Header from '@/components/Header.jsx';
+import PageBannerSlider from '@/components/PageBannerSlider';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
 import { pageTitle, BRAND } from '@/lib/brand';
@@ -40,18 +41,10 @@ const AboutPage = () => {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <main className="overflow-x-clip">
-        <section className="relative h-[60vh] min-h-[400px] flex items-center justify-center overflow-hidden">
-          <div className="absolute inset-0">
-            <img src={topImage} alt="Capas de livros do catálogo da livraria" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-linear-to-r from-[#0c4a6e]/80 to-marca/40" />
-          </div>
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: MOTION.base }} className="relative z-10 container-custom text-center text-white">
-            <h1 className="text-5xl md:text-6xl font-bold mb-6">A Nossa História</h1>
-            <p className="text-xl md:text-2xl text-white/90 max-w-2xl mx-auto">
-              Difundindo literatura que transforma vidas desde o coração de Angola
-            </p>
-          </motion.div>
-        </section>
+        <PageBannerSlider images={[topImage]}>
+          <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">A Nossa História</h1>
+          <p className="max-w-xl text-base text-white/85">Difundindo literatura que transforma vidas desde o coração de Angola</p>
+        </PageBannerSlider>
 
         <section className="section-spacing bg-background">
           <div className="container-custom">

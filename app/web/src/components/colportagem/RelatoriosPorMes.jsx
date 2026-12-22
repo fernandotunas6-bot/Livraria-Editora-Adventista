@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React from 'react';
-import { BookMarked, BookOpen, ChevronDown, Printer } from 'lucide-react';
+import { BookMarked, BookOpen, ChevronDown, Printer } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/admin/igreja/registryUi';
 import { kz } from '@/lib/colporteurCommission';
@@ -65,7 +65,7 @@ export default function RelatoriosPorMes({ reports = [], onAbrir, onImprimir }) 
               )}
               {onImprimir && (
                 <Button type="button" size="sm" variant="outline" onClick={() => onImprimir(m)} data-imprimir-mes={m.mes}>
-                  <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />Imprimir o mês
+                  <Printer className="h-4 w-4" aria-hidden="true" />Imprimir o mês
                 </Button>
               )}
               <ul className="divide-y divide-border text-sm">

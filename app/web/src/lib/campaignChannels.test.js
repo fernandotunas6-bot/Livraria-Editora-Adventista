@@ -24,6 +24,10 @@ const DEFINICOES = [
   { order_email_enabled: true, smtp_host: 'smtp.exemplo.ao' },
   { order_email_enabled: true, email_provider: 'sendgrid', smtp_host: 'smtp.exemplo.ao' },
   { order_email_enabled: true, email_provider: 'sendgrid', sendgrid_api_key: 'SG.x' },
+  { order_email_enabled: true, email_provider: 'brevo', smtp_host: 'smtp.exemplo.ao' },
+  { order_email_enabled: true, email_provider: 'brevo', brevo_api_key: 'xkeysib-x' },
+  { order_email_enabled: true, email_provider: 'cloudflare', cloudflare_email_token: 't' },
+  { order_email_enabled: true, email_provider: 'cloudflare', cloudflare_email_token: 't', cloudflare_account_id: 'a' },
 ];
 
 describe('campaignChannels e a Edge Function dizem o mesmo', () => {

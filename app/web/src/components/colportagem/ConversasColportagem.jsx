@@ -5,7 +5,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import {
   ArrowLeft, Camera, Check, CheckCheck, Download, Headset, ImageIcon, Loader2, MessageSquarePlus, Reply, Search, Send, Users, WifiOff,
   X, Zap,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -391,9 +391,9 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
     <div className={cn('min-w-0 space-y-3', aberta && 'hidden md:block')}>
       {modo === 'colportor' && (
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={abrirEquipa}><Headset className="mr-1.5 h-4 w-4" />Falar com a equipa</Button>
+          <Button size="sm" variant="outline" onClick={abrirEquipa}><Headset className="h-4 w-4" />Falar com a equipa</Button>
           <Button size="sm" variant="outline" onClick={() => (colegas ? setColegas(null) : carregarColegas().then(setColegas).catch(() => setColegas([])))}>
-            <MessageSquarePlus className="mr-1.5 h-4 w-4" />Com um colega
+            <MessageSquarePlus className="h-4 w-4" />Com um colega
           </Button>
         </div>
       )}
@@ -548,7 +548,7 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
           {vista && <img src={vista.url} alt="Fotografia enviada na conversa" className="max-h-[70vh] w-full rounded-lg object-contain" />}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setVista(null)}>Fechar</Button>
-            <Button onClick={guardarFoto}><Download className="mr-1.5 h-4 w-4" />Guardar no telemóvel</Button>
+            <Button onClick={guardarFoto}><Download className="h-4 w-4" />Guardar no telemóvel</Button>
           </div>
         </DialogContent>
       </Dialog>

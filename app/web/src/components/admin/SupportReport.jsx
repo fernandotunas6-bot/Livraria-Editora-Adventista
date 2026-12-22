@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Loader2 } from 'lucide-react';
+import { BarChart3, Loader2 } from '@/icones';
 import { loadSupportReport } from '@/lib/opsApi';
 import { AreaCarregando } from '@/components/ui/carregando';
 
@@ -77,7 +77,7 @@ export default function SupportReport() {
         <Card label="Primeira resposta (mediana)" value={fmtDuration(t.first_response_minutes)} hint={`${pct(t.first_response_within_sla)} dentro do prazo`} />
         <Card label="Resolução (mediana)" value={fmtDuration(t.resolution_minutes)} hint={`${pct(t.resolution_within_sla)} dentro do prazo`} />
         <Card label="Satisfação (4–5 estrelas)" value={pct(t.csat_satisfied)} hint={t.csat_responses ? `${t.csat_responses} avaliação(ões) · média ${t.csat_average}` : 'sem avaliações'} />
-        <Card label="Conversas com o assistente" value={data.assistant.conversations} hint={`${pct(data.assistant.handoff_rate)} passaram à equipa · ${data.assistant.helpful} 👍 ${data.assistant.not_helpful} 👎`} />
+        <Card label="Conversas com o assistente" value={data.assistant.conversations} hint={`${pct(data.assistant.handoff_rate)} passaram à equipa · ajudou ${data.assistant.helpful}, não ajudou ${data.assistant.not_helpful}`} />
         <Card label="Encomendas assumidas em (mediana)" value={fmtDuration(data.orders.acknowledged_minutes)} hint={`${data.orders.created} encomendas novas`} />
         <Card
           label="Escaladas e atrasos"

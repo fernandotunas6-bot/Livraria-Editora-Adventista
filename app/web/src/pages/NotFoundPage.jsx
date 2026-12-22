@@ -4,7 +4,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Home, MessageCircle, Truck } from 'lucide-react';
+import { BookOpen, Home, MessageCircle, Truck } from '@/icones';
 import { pageTitle } from '@/lib/brand';
 
 // Quem chega aqui veio quase sempre de um link antigo ou partilhado. Antes só havia "Voltar ao

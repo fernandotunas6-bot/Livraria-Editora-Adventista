@@ -77,7 +77,7 @@ describe('useCommunity', () => {
   it('passa os filtros e pagina por posição fora de "recentes"', async () => {
     api.listPosts.mockResolvedValue(Array.from({ length: 20 }, (_, i) => post(`x${i}`)));
     await render({ topic: 'familia', kind: 'pergunta', sort: 'em_alta', query: 'lar' });
-    expect(api.listPosts).toHaveBeenLastCalledWith({ bookId: null, topic: 'familia', kind: 'pergunta', sort: 'em_alta', query: 'lar', before: null, offset: 0 });
+    expect(api.listPosts).toHaveBeenLastCalledWith({ bookId: null, downloadId: null, topic: 'familia', kind: 'pergunta', sort: 'em_alta', query: 'lar', before: null, offset: 0 });
     expect(state.hasMore).toBe(true);
     api.listPosts.mockResolvedValue([post('y1')]);
     await act(async () => { await state.loadMore(); });
@@ -102,7 +102,7 @@ describe('useCommunity', () => {
 
   it('carrega publicações, respostas e os gostos próprios', async () => {
     await render({ bookId: 'b1' });
-    expect(api.listPosts).toHaveBeenCalledWith({ bookId: 'b1', topic: '', kind: '', sort: 'recentes', query: '', before: null, offset: 0 });
+    expect(api.listPosts).toHaveBeenCalledWith({ bookId: 'b1', downloadId: null, topic: '', kind: '', sort: 'recentes', query: '', before: null, offset: 0 });
     expect(state.posts.map((p) => p.id)).toEqual(['p1', 'p2']);
     expect(state.replies.p1.map((r) => r.id)).toEqual(['r1']);
     expect(state.liked.has('p2')).toBe(true);

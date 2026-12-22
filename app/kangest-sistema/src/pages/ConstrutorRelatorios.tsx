@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BarChart3, Calculator, ChartBarBig, ChartLine, FileSpreadsheet, FileText, Filter, Plus, Printer, Rows3, Save, Sigma, Table2, Trash2, Undo2, X } from "lucide-react";
+import { BarChart3, Calculator, ChartBarBig, ChartLine, FileSpreadsheet, FileText, Filter, Plus, Printer, Rows3, Save, Sigma, Table2, Trash2, Undo2, X } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce } from "@/lib/hooks";
 import { data, hojeISO, kz, numero, parseKz } from "@/lib/format";

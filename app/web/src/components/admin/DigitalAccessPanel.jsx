@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ban, CreditCard, Loader2, LockOpen, RefreshCw, Search } from 'lucide-react';
+import { Ban, CreditCard, Loader2, LockOpen, Search } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +17,7 @@ import {
 import { kwanza } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { AreaCarregando } from '@/components/ui/carregando';
+import { BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const dateOnly = (value) => {
   const d = new Date(value);
@@ -35,7 +36,7 @@ function paymentLine(row) {
 }
 
 /**
- * Painel → Catálogo → Materiais → Acessos e pagamentos.
+ * Painel → Catálogo → Biblioteca → Acessos e pagamentos.
  *
  * Quem comprou cada livro digital, o pagamento da encomenda e o acesso. Abrir não é um botão à
  * parte: o livro abre sozinho quando o pagamento é confirmado (pelo gateway ou por quem tem
@@ -141,9 +142,7 @@ export default function DigitalAccessPanel() {
             aria-label="Procurar nos acessos"
           />
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw className={cn('mr-1.5 h-4 w-4', loading && 'animate-spin')} aria-hidden="true" /> Actualizar
-        </Button>
+        <BotaoActualizar onClick={load} loading={loading} />
       </div>
 
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar pelo estado do acesso">
@@ -204,7 +203,7 @@ export default function DigitalAccessPanel() {
                   {['payment_review', 'awaiting_payment', 'partially_paid'].includes(row.state) && (canOpenOrders ? (
                     <Button size="sm" variant={row.state === 'payment_review' ? 'default' : 'outline'} asChild>
                       <Link to={orderHref}>
-                        <CreditCard className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                        <CreditCard className="h-4 w-4" aria-hidden="true" />
                         {row.state === 'payment_review' ? 'Confirmar o pagamento' : 'Ver a encomenda'}
                       </Link>
                     </Button>
@@ -213,12 +212,12 @@ export default function DigitalAccessPanel() {
                   ))}
                   {row.state === 'open' && row.customer_id && (
                     <Button size="sm" variant="outline" disabled={working} onClick={() => { setBlockFor(row); setReason(''); }}>
-                      <Ban className="mr-1.5 h-4 w-4" aria-hidden="true" /> Bloquear
+                      <Ban className="h-4 w-4" aria-hidden="true" /> Bloquear
                     </Button>
                   )}
                   {row.state === 'blocked' && row.customer_id && (
                     <Button size="sm" variant="outline" disabled={working} onClick={() => doUnblock(row)}>
-                      {working ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <LockOpen className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+                      {working ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LockOpen className="h-4 w-4" aria-hidden="true" />}
                       Desbloquear
                     </Button>
                   )}
@@ -247,7 +246,7 @@ export default function DigitalAccessPanel() {
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setBlockFor(null)}>Cancelar</Button>
             <Button variant="destructive" onClick={doBlock} disabled={reason.trim().length < 3 || !!busy}>
-              {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />} Bloquear
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Bloquear
             </Button>
           </DialogFooter>
         </DialogContent>

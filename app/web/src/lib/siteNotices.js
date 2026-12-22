@@ -78,7 +78,7 @@ export function noticeFormError(form) {
   if (!message) return 'Escreva o aviso.';
   if (message.length > MESSAGE_MAX) return `O aviso tem mais de ${MESSAGE_MAX} caracteres.`;
   if (String(form?.link_url || '').trim() && !noticeLinkKind(form.link_url)) {
-    return 'O link tem de ser uma página do site (/materiais) ou um endereço que comece por https://.';
+    return 'O link tem de ser uma página do site (/biblioteca) ou um endereço que comece por https://.';
   }
   if (String(form?.link_label || '').trim().length > LABEL_MAX) return `O texto do link tem mais de ${LABEL_MAX} caracteres.`;
   const start = time(form?.starts_at);

@@ -27,7 +27,7 @@ use crate::error::AppResult;
 use crate::state::AppState;
 
 /// As chaves da `config` que são de cada loja e nunca vêm de outra.
-const CHAVES_DA_LOJA: [&str; 12] = ["fe.", "email", "web.", "rede.", "licenca", "copias.", "sinc.", "agt.", "impressao", "posto", "loja", "balanca"];
+const CHAVES_DA_LOJA: [&str; 13] = ["autorizacao", "fe.", "email", "web.", "rede.", "licenca", "copias.", "sinc.", "agt.", "impressao", "posto", "loja", "balanca"];
 
 /// Uma opção que é desta loja (ou um segredo): não vem do modelo.
 pub fn chave_da_loja(chave: &str) -> bool {

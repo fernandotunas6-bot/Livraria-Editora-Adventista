@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Activity, AlertTriangle, ArrowRightLeft, CheckCircle2, DatabaseBackup, Globe, ImagePlus, Inbox, Monitor, MonitorSmartphone, Network, Plus, Printer, ScanBarcode, Server, Wifi, XCircle } from "lucide-react";
+import { Activity, AlertTriangle, ArrowRightLeft, CheckCircle2, DatabaseBackup, Globe, ImagePlus, Inbox, Monitor, MonitorSmartphone, Network, Plus, Printer, ScanBarcode, Server, Wifi, XCircle } from "@/icones";
 import { abrirVisorEcra, logoParaRaster } from "@/lib/equipamento";
 import { CabecalhoEmpresa, useEmpresa } from "@/components/PrintCabecalho";
 import { PrintPortal } from "@/components/DocumentoPrint";
@@ -60,7 +60,7 @@ export default function Configuracoes() {
   return (
     <>
       <PageHeader title="Configurações" subtitle="Empresa, postos, rede, email, tabelas auxiliares, cópias de segurança e certificação" />
-      <div className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
+      <div className="mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
         {visiveis.map((a) => (
           <button
             key={a}

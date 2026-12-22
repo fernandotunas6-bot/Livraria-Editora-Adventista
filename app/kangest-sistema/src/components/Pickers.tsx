@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Search } from "lucide-react";
+import { Search } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce } from "@/lib/hooks";
 import { bip } from "@/lib/leitor";

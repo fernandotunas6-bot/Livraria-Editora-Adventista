@@ -5,7 +5,7 @@
 // URL: <SUPABASE_URL>/functions/v1/app/<rota>  — as rotas mantêm os caminhos de /api/app/*.
 // Deploy com verify_jwt=false: a autenticação é feita aqui (token do Supabase Auth, quando existe).
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
-import nodemailer from "npm:nodemailer@6.9.16";
+import nodemailer from "npm:nodemailer@10.6.6";
 import {
   brandFromSettings, categoryStates, emailDocument, formatKz, isCategoryEnabled,
   isEmail as isDeliverableEmail, isRetriableFailure, retryDelaySeconds, secretsMatch, type BannerKey, type Brand, type FailureSource,
@@ -88,6 +88,9 @@ import {
   verificadorValido,
 } from "./kangestEntrada.ts";
 import {
+  empresaParaOKanGest, lojasPermitidas, nomeDoPosto, perfilNoKanGest, porqueNaoInstala, primeiroNome, regraDeAutorizar, saudacaoDaHora, versaoLimpa,
+} from "./kangestAutorizacao.ts";
+import {
   type AcessoAberto, type AcessoComSessao, type Access, equipa, permissao, permissaoCom, publica, recusa, segredo, sessao,
 } from "./access.ts";
 import { createRateLimit, funcaoEmFalta } from "./rateLimit.ts";
@@ -119,6 +122,9 @@ import { type PushPayload, apnsConfig, apnsEndpoint, apnsTokenOf, isApnsToken, s
 import { fcmConfig, fcmEndpoint, fcmTokenOf, isFcmToken, sendFcm } from "./fcm.ts";
 import { avisoDoColportor } from "./colporteurPush.ts";
 import { cleanTelemetry } from "./telemetry.ts";
+import * as acervo from "./library.ts";
+import { GIFT_BATCH, type GiftBook, bookGiftLetter, cleanGift } from "./bookGift.ts";
+import { type Plan as ReadingPlan, calendar as readingCalendar } from "./readingPlan.ts";
 import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPrivacy.ts";
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
 
@@ -424,6 +430,10 @@ const brevoKey = (settings: Row | null) => Deno.env.get("BREVO_API_KEY") || sett
 const cloudflareEmailToken = (settings: Row | null) => Deno.env.get("CLOUDFLARE_EMAIL_TOKEN") || settings?.cloudflare_email_token || "";
 const emailReady = (settings: Row | null) =>
   emailProviderReady(settings, { brevo: brevoKey(settings), cloudflareToken: cloudflareEmailToken(settings), sendgrid: sendgridKey(settings) });
+/** O email sai mesmo? Ligado e com as chaves do fornecedor, estejam no painel ou nos segredos da função. */
+const emailDelivers = (settings: Row | null) => emailEntrega(settings && {
+  ...settings, brevo_api_key: brevoKey(settings), cloudflare_email_token: cloudflareEmailToken(settings), sendgrid_api_key: sendgridKey(settings),
+});
 
 /** Envio por API HTTP (Brevo, Cloudflare): a resposta diz se foi aceite e se vale a pena repetir. */
 async function deliverByApi(provider: string, request: { url: string; init: RequestInit }, read: (status: number, body: Row | null) => ProviderResult): Promise<SendOutcome> {
@@ -795,7 +805,8 @@ const SUGGESTION_CONTEXTS = new Set(["order", "order_status", "payment", "receip
 
 /** Acrescenta a faixa e as sugestões a um modelo, antes de o compor. */
 async function decorateLetter(brand: Brand, letter: Letter, context: string, to: string) {
-  letter.doc.banner ||= bannerFor(context);
+  // com a capa de um livro no topo, a faixa de livros estava a mais
+  if (!letter.doc.cover) letter.doc.banner ||= bannerFor(context);
   if (!letter.doc.suggestions && SUGGESTION_CONTEXTS.has(context)) {
     letter.doc.suggestions = await emailSuggestions(brand, to);
   }
@@ -3818,7 +3829,6 @@ route("GET", "/kangest/auth", publica("o endereço e a chave pública do Auth do
 route("POST", "/kangest/ligar-com-a-conta", permissao("manage_settings"), async ({ body, auth, ip }) => {
   if (!await sincConfigurada()) throw new HttpError(503, SINC_POR_CONFIGURAR);
   if (!await checkRateLimit("kangest-ligar-conta", ip, 10)) throw tooMany("Demasiadas tentativas. Espere um minuto.");
-  const chaves = chavesSinc();
   const loja = String(body.store_id ?? "").trim();
   let nomeLoja = "";
   if (loja) {
@@ -3827,20 +3837,202 @@ route("POST", "/kangest/ligar-com-a-conta", permissao("manage_settings"), async 
     nomeLoja = String(s.name ?? "");
   }
   const nome = (String(body.nome ?? "").trim() || (nomeLoja ? `KanGest — ${nomeLoja}` : "KanGest")).slice(0, 80);
+  const ligacao = await postoLigado({ nome, loja, autor: auth.id, chave: body.chave_publica, versao: body.versao });
+  console.log("KanGest: posto ligado com a conta de", auth.id, "—", nome);
+  return json(ligacao);
+});
+
+/**
+ * Cria um posto e emparelha-o no mesmo passo, com a chave pública que o KanGest gerou: o que devolve é a ligação que o
+ * KanGest guarda (o posto, a chave do centro, o Auth e o tempo real). O código de emparelhamento nasce e gasta-se aqui.
+ */
+async function postoLigado(p: { nome: string; loja: string; autor: string; chave: unknown; versao: unknown }): Promise<Row> {
+  const chaves = chavesSinc();
   const resumo = await resumoSinc(normalizarCodigo(codigoEmparelhamento()));
   const { error: eCriar } = await db.rpc("kangest_posto_criar", {
-    p_nome: nome, p_store_id: loja || null, p_codigo_resumo: resumo, p_criado_por: auth.id,
+    p_nome: p.nome, p_store_id: p.loja || null, p_codigo_resumo: resumo, p_criado_por: p.autor,
   });
   if (eCriar) throw new Error(eCriar.message);
   const { data, error } = await db.rpc("kangest_emparelhar", {
-    p_codigo_resumo: resumo, p_chave_publica: String(body.chave_publica ?? ""), p_versao: String(body.versao ?? ""),
+    p_codigo_resumo: resumo, p_chave_publica: String(p.chave ?? ""), p_versao: String(p.versao ?? ""),
   });
   if (error) throw bad(error.message);
-  console.log("KanGest: posto ligado com a conta de", auth.id, "—", nome);
-  return json({
+  return {
     posto: data, centro: { kid: chaves[0].kid, chave_publica: chaves[0].publica }, auth: authParaPostos(),
     tempo_real: { topico: (data as Row)?.topico ?? null }, hora: Math.floor(Date.now() / 1000),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// O KanGest e o site como um só (pedido do dono a 22/12; kangestAutorizacao.ts e docs/KANGEST-AUTORIZACAO.md)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** O endereço do site, sem a barra do fim. */
+const enderecoDoSite = async () => (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+
+/** As lojas da ficha de funcionário de uma pessoa (uma ficha de quem saiu não conta). */
+async function lojasDaFicha(id: string): Promise<string[]> {
+  const { data, error } = await db.from("staff_members").select("store_id").eq("profile_id", id).neq("status", "saiu").not("store_id", "is", null);
+  if (error) throw new Error(error.message);
+  return [...new Set((data || []).map((x: Row) => String(x.store_id)))];
+}
+
+/**
+ * A pessoa perante o KanGest: o papel, as lojas e a regra do painel. Uma conta da equipa a quem faltam os dois passos
+ * chega aqui como cliente (getAuth): diz-se-lhe isso, em vez de «não é da equipa».
+ */
+async function pessoaNoKanGest(auth: NonNullable<Auth>) {
+  const [settings, lojas, { data: p }] = await Promise.all([
+    getSettings(), lojasDaFicha(auth.id), db.from("profiles").select("name, phone, role").eq("id", auth.id).maybeSingle(),
+  ]);
+  const perfil = perfilNoKanGest(auth);
+  return {
+    perfil, lojas, regra: regraDeAutorizar(settings?.kangest_autorizar), gereConfiguracoes: can(auth, "manage_settings"),
+    nome: String(p?.name || "").trim() || auth.email, telefone: String(p?.phone || "").trim() || null,
+    faltamDoisPassos: !perfil && (p?.role === "admin" || p?.role === "manager"),
+  };
+}
+
+const FALTAM_DOIS_PASSOS = "A sua conta do site precisa dos dois passos: entre no painel do site, active-os (o painel pede-os) e volte a entrar aqui com o código.";
+const AUTORIZACAO_REVOGADA = "A autorização do KanGest desta conta foi revogada: fale com a direcção da livraria.";
+
+/** O que se manda da autorização: o número e o que o ecrã mostra, com a saudação já escrita. */
+function autorizacaoParaMostrar(a: Row): Row {
+  return {
+    numero: a.numero, nome: a.nome, ambito: a.ambito, perfil: a.perfil, versao: a.versao, estado: a.estado, emitida_em: a.emitida_em,
+    renovada_em: a.renovada_em, computadores: a.computadores, pedido_em: a.pedido_em,
+    saudacao: `${saudacaoDaHora()}, ${primeiroNome(a.nome)}`,
+  };
+}
+
+// O primeiro ecrã de um KanGest acabado de instalar: as organizações (a livraria, com as suas lojas) e o Auth do site,
+// para a pessoa entrar. Tudo isto já é público no site; nada aqui diz quem tem acesso.
+route("GET", "/kangest/organizacoes", publica("a livraria, as suas lojas activas (já públicas no site) e a chave pública do Auth; para o KanGest acabado de instalar"), async () => {
+  const auth = authParaPostos();
+  if (!auth || !await sincConfigurada()) return json({ message: "Rota não encontrada." }, 404);
+  const [settings, { data: lojas, error }] = await Promise.all([
+    getSettings(), db.from("physical_stores").select("id, name, province").eq("active", true).order("sort_order").order("name"),
+  ]);
+  if (error) throw new Error(error.message);
+  return json({
+    organizacoes: [{
+      id: "livraria", nome: String(settings?.site_name || "Livraria Editora Adventista"),
+      lojas: (lojas || []).map((l: Row) => ({ id: l.id, nome: l.name, provincia: l.province ?? null })),
+    }],
+    site: await enderecoDoSite(), auth,
   });
+});
+
+// A instalação com a conta: confere o papel e a loja, cria o posto já ligado, conta o computador na autorização da
+// pessoa e devolve tudo o que o KanGest precisa para não começar do zero (a empresa, a pessoa e a ligação). Fica no
+// registo de segurança e avisa quem gere as configurações. A sessão da pessoa só serve para este pedido.
+route("POST", "/kangest/autorizar", sessao("Entre com a sua conta do site."), async ({ body, auth, ip }) => {
+  if (!await sincConfigurada()) throw new HttpError(503, SINC_POR_CONFIGURAR);
+  if (!await checkRateLimit("kangest-autorizar", ip, 10) || !await checkRateLimit("kangest-autorizar-conta", auth.id, 5)) {
+    throw tooMany("Demasiadas tentativas. Espere um minuto.");
+  }
+  const pessoa = await pessoaNoKanGest(auth);
+  if (pessoa.faltamDoisPassos) throw new HttpError(403, FALTAM_DOIS_PASSOS);
+  const loja = String(body.store_id ?? "").trim();
+  let nomeLoja = "";
+  if (loja) {
+    const { data: s } = await db.from("physical_stores").select("id, name").eq("id", loja).eq("active", true).maybeSingle();
+    if (!s) throw bad("Essa loja não existe.");
+    nomeLoja = String(s.name ?? "");
+  }
+  const motivo = porqueNaoInstala({ ...pessoa, loja });
+  if (motivo) {
+    // o papel e as lojas dele vão na recusa, para o ecrã mostrar as lojas certas ou o pedido de acesso
+    return json({ message: motivo, perfil: pessoa.perfil, lojas_permitidas: lojasPermitidas(pessoa) }, 403);
+  }
+  const versao = versaoLimpa(body.versao);
+  const { data: antes } = await db.from("kangest_autorizacoes").select("estado").eq("profile_id", auth.id).maybeSingle();
+  if (antes?.estado === "revogada") throw new HttpError(403, AUTORIZACAO_REVOGADA);
+  // cinco computadores por dia chegam para montar uma loja: mais do que isso pede-se a quem gere as configurações
+  if (!pessoa.gereConfiguracoes) {
+    const { count } = await db.from("kangest_postos").select("id", { count: "exact", head: true })
+      .eq("criado_por", auth.id).gte("criado_em", new Date(Date.now() - 24 * 3600_000).toISOString());
+    if ((count ?? 0) >= 5) throw tooMany("Já ligou cinco computadores hoje: peça a um administrador, ou espere por amanhã.");
+  }
+  const nome = nomeDoPosto(body.computador, nomeLoja);
+  const ligacao = await postoLigado({ nome, loja, autor: auth.id, chave: body.chave_publica, versao: body.versao });
+  const posto = ligacao.posto as Row;
+  // uma instalação interrompida deixa um posto que nunca sincronizou: o novo toma o lugar dele
+  const { data: orfaos } = await db.from("kangest_postos").select("id").eq("criado_por", auth.id).eq("estado", "activo").is("ultima_sinc", null)
+    .eq("nome", nome).neq("id", posto.id).gte("criado_em", new Date(Date.now() - 24 * 3600_000).toISOString());
+  for (const o of (orfaos || []) as Row[]) await db.rpc("kangest_posto_revogar", { p_id: o.id });
+  const { data: a, error } = await db.rpc("kangest_autorizar", { p_profile: auth.id, p_perfil: pessoa.perfil, p_versao: versao, p_computador: true });
+  if (error) throw new Error(error.message);
+  await avisarQuemGereOKanGest(auth.id, `KanGest novo: ${pessoa.nome}`,
+    `${pessoa.nome} ligou um computador ao KanGest${nomeLoja ? ` da loja ${nomeLoja}` : ""} (${(a as Row).numero}). Se não o esperava, revogue-o em Configurações → KanGest.`);
+  const definicoes = await getSettings();
+  const { data: outros } = loja
+    ? await db.from("kangest_postos").select("nome, ultima_sinc").eq("store_id", loja).eq("estado", "activo").neq("id", posto.id).not("ultima_sinc", "is", null)
+      .order("ultima_sinc", { ascending: false }).limit(5)
+    : { data: [] };
+  console.log("KanGest: instalado com a conta de", auth.id, "—", nome);
+  return json({
+    ...ligacao,
+    organizacao: { nome: String(definicoes?.site_name || "Livraria Editora Adventista"), loja: nomeLoja || null },
+    empresa: empresaParaOKanGest(await fotografiaDaEmpresa(loja, String(posto.id)), definicoes),
+    pessoa: {
+      id: auth.id, nome: pessoa.nome, email: auth.email.toLowerCase(), telefone: pessoa.telefone, perfil: pessoa.perfil,
+      posto_na_ficha: loja && pessoa.lojas.length ? pessoa.lojas.includes(loja) : null,
+    },
+    autorizacao: autorizacaoParaMostrar(a as Row),
+    outros_computadores: (outros || []).map((o: Row) => ({ nome: o.nome, ultima_sinc: o.ultima_sinc })),
+    site: await enderecoDoSite(),
+  });
+});
+
+/** Os dados da empresa que outro posto já guardou no site: um da mesma loja, senão o que manda no catálogo, senão o último. */
+async function fotografiaDaEmpresa(loja: string, novo: string): Promise<unknown> {
+  const { data: postos } = await db.from("kangest_postos").select("id, store_id, manda_catalogo").neq("id", novo).limit(200);
+  const ordem = ((postos || []) as Row[]).sort((a, b) =>
+    Number(!!loja && b.store_id === loja) - Number(!!loja && a.store_id === loja) || Number(!!b.manda_catalogo) - Number(!!a.manda_catalogo));
+  for (const p of ordem.slice(0, 10)) {
+    const { data: c } = await db.from("kangest_configuracoes").select("empresa:dados->empresa").eq("posto_id", p.id)
+      .order("recebido_em", { ascending: false }).limit(1).maybeSingle();
+    const e = (c as Row | null)?.empresa;
+    if (e && typeof e === "object" && String(e.nif ?? "").trim()) return e;
+  }
+  return null;
+}
+
+/** Um aviso no painel a quem gere as configurações (e aos administradores), menos à própria pessoa. */
+async function avisarQuemGereOKanGest(menos: string, titulo: string, corpo: string) {
+  const { data: staff } = await db.from("profiles").select("id, role, permissions").in("role", ["admin", "manager"]);
+  const linhas = (staff || [])
+    .filter((p: Row) => p.id !== menos && (p.role === "admin" || p.permissions?.manage_settings === true))
+    .map((p: Row) => ({ staff_id: p.id, kind: "kangest_autorizacao", title: clipText(titulo, 120), body: clipText(corpo, 500) }));
+  if (!linhas.length) return;
+  const { error } = await db.from("staff_notifications").insert(linhas);
+  if (error) console.log("staff_notifications:", error.message);
+}
+
+// A página /kangest do site: a autorização de quem entrou, emitida sozinha à primeira vez. Uma conta da equipa recebe-a
+// para a livraria; qualquer outra, para a sua empresa ou escola (com o período de experiência de sempre).
+route("POST", "/kangest/a-minha-autorizacao", sessao("Entre com a sua conta."), async ({ body, auth }) => {
+  if (!await checkRateLimit("kangest-a-minha", auth.id, 20)) throw tooMany("Demasiados pedidos. Espere um minuto.");
+  const pessoa = await pessoaNoKanGest(auth);
+  const { data: a, error } = await db.rpc("kangest_autorizar", {
+    p_profile: auth.id, p_perfil: pessoa.perfil, p_versao: versaoLimpa(body.versao), p_computador: false,
+  });
+  if (error) throw new Error(error.message);
+  const permitidas = lojasPermitidas(pessoa);
+  const { data: lojas } = await db.from("physical_stores").select("id, name").eq("active", true).order("sort_order").order("name");
+  return json({
+    autorizacao: autorizacaoParaMostrar(a as Row), faltam_dois_passos: pessoa.faltamDoisPassos,
+    lojas: pessoa.perfil ? (lojas || []).filter((l: Row) => permitidas === null || permitidas.includes(l.id)).map((l: Row) => ({ id: l.id, nome: l.name })) : [],
+    motivo: pessoa.perfil && permitidas?.length === 0 ? porqueNaoInstala({ ...pessoa, loja: "" }) : null,
+  });
+});
+
+route("POST", "/kangest/pedir-acesso", sessao("Entre com a sua conta."), async ({ body, auth }) => {
+  if (!await checkRateLimit("kangest-pedir-acesso", auth.id, 3)) throw tooMany("Demasiados pedidos. Espere um minuto.");
+  const { data, error } = await db.rpc("kangest_pedir_acesso", { p_profile: auth.id, p_nota: String(body.nota ?? "") });
+  if (error) throw bad(error.message);
+  return json({ avisado: data === true });
 });
 
 // A entrada nos dois sentidos (pedido do dono a 27/11: «o login deve funcionar para os dois»; kangestEntrada.ts).
@@ -4998,7 +5190,7 @@ route("GET", "/contacts/stats", permissao("manage_users", "manage_marketing"), a
     buyers: await countRows("contacts", (q) => q.eq("is_buyer", true)),
     groups: await countRows("contact_groups"),
     active_campaigns: await countRows("contact_campaigns", (q) => q.eq("is_active", true)),
-    delivery: { email: emailEntrega(settings), whatsapp: !!(await getWhatsAppConfig()) },
+    delivery: { email: emailDelivers(settings), whatsapp: !!(await getWhatsAppConfig()) },
     scheduler: scheduler || null,
   });
 });
@@ -5060,7 +5252,7 @@ async function runDueCampaigns(ownerId: string | null, agendado: boolean) {
   const { data: campaigns } = await db.from("contact_campaigns").select("*").eq("is_active", true).limit(50);
   const settings = await getSettings();
   const digest = await getNewBooksDigest(settings);
-  const entrega = { email: emailEntrega(settings), whatsapp: !!(await getWhatsAppConfig()) };
+  const entrega = { email: emailDelivers(settings), whatsapp: !!(await getWhatsAppConfig()) };
   let processed = 0;
   const notifications: Row[] = [];
   const saltadas: Row[] = [];
@@ -5663,20 +5855,344 @@ route("POST", "/cron/order-watch", segredo("x-queue-token do agendador (EMAIL_QU
 });
 
 /** Envio dos avisos à equipa por email/WhatsApp/push (pg_cron de 2 em 2 minutos, só quando há algum). */
+/** «Hora de ler»: o lembrete do plano de leitura já está na conta; aqui sai para o telemóvel. */
+async function dispatchReadingReminders(limit = 200) {
+  const { data: pending, error } = await db.from("customer_notifications")
+    .select("id, customer_id, title, body, read_at, created_at")
+    .is("dispatched_at", null).eq("kind", "leitura").order("created_at", { ascending: true }).limit(limit);
+  if (error || !pending?.length) return { pending: 0, sent: 0 };
+  const settings = await getSettings();
+  let sent = 0;
+  for (const n of pending as Row[]) {
+    const { data: claimed } = await db.from("customer_notifications").update({ dispatched_at: nowISO() })
+      .eq("id", n.id).is("dispatched_at", null).select("id");
+    // Lido no site, ou com mais de três horas (o telemóvel esteve desligado): já não faz sentido tocar.
+    if (!claimed?.length || n.read_at || Date.now() - new Date(n.created_at).getTime() > 3 * 3600_000) continue;
+    try {
+      if (await sendUserPush(String(n.customer_id), settings, { title: String(n.title), body: clipText(String(n.body || ""), 160), url: "/leitura" }) > 0) sent++;
+    } catch (err) {
+      console.log("lembrete de leitura:", (err as Error)?.message || err);
+    }
+  }
+  return { pending: pending.length, sent };
+}
+
+// ---------------------------------------------------------------------------
+// Biblioteca (docs/BIBLIOTECA.md)
+// ---------------------------------------------------------------------------
+
+/** Lê uma fonte e junta o que é novo. Uma falha fica escrita na fonte (o painel mostra-a) e não pára as outras. */
+async function updateLibrarySource(src: Row): Promise<{ id: string; added: number; error: string }> {
+  const source: acervo.Source = { id: src.id, kind: src.kind, url: src.url, language: src.language, area: src.area, only_adventist: !!src.only_adventist, since: String(src.since) };
+  const items: acervo.Item[] = [];
+  let failure = "";
+  try {
+    let token = "";
+    for (let page = 0; page < 5; page++) {
+      const res = await fetch(acervo.sourceUrl(source, token), {
+        headers: { Accept: source.kind === "arquivo" ? "application/json" : "text/xml" }, signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) throw new Error(`A fonte respondeu ${res.status}.`);
+      if (source.kind === "arquivo") {
+        items.push(...acervo.parseArchive(await res.json(), source));
+        break;
+      }
+      const xml = (await res.text()).slice(0, 8_000_000);
+      const problem = acervo.oaiError(xml);
+      if (problem) throw new Error(problem);
+      const r = acervo.parseOai(xml, source);
+      items.push(...r.items);
+      token = r.next;
+      if (!token) break;
+    }
+  } catch (err) {
+    failure = clipText(String((err as Error)?.message || err), 200);
+  }
+  const { data, error } = await db.rpc("library_add", { p_source: source.id, p_items: items, p_error: failure });
+  if (error) return { id: source.id, added: 0, error: error.message };
+  return { id: source.id, added: Number(data || 0), error: failure };
+}
+
+/** Guarda na loja o PDF de um livro com licença. Devolve '' se ficou, ou a razão. */
+async function copyLibraryPdf(row: Row): Promise<string> {
+  const failed = async (why: string) => {
+    await db.from("downloads").update({ copy_failed_at: nowISO() }).eq("id", row.id);
+    return why;
+  };
+  try {
+    let url = String(row.external_url);
+    let res: Response | null = null;
+    // Os redireccionamentos seguem-se à mão: cada endereço tem de ser de uma das casas da lista.
+    for (let i = 0; i < 4; i++) {
+      if (!acervo.copyAllowed(url)) return await failed("endereço fora da lista");
+      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
+      const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      if (!next) break;
+      await res.body?.cancel();
+      url = new URL(next, url).href;
+      res = null;
+    }
+    if (!res || !res.ok || !res.body) return await failed(`a fonte respondeu ${res?.status ?? "com voltas a mais"}`);
+    const max = Math.min(acervo.COPY_MAX_BYTES, Number(row.room_bytes));
+    if (Number(res.headers.get("content-length") || 0) > max) { await res.body.cancel(); return await failed("ficheiro grande de mais"); }
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      size += chunk.length;
+      if (size > max) return await failed("ficheiro grande de mais");
+      parts.push(chunk);
+    }
+    const bytes = new Uint8Array(size);
+    let at = 0;
+    for (const p of parts) { bytes.set(p, at); at += p.length; }
+    if (!acervo.isPdf(bytes)) return await failed("não é um PDF");
+    const path = acervo.copyPath(String(row.id));
+    const up = await db.storage.from("downloads").upload(path, bytes, { contentType: "application/pdf", upsert: true, cacheControl: "31536000" });
+    if (up.error) return await failed(up.error.message);
+    const { error } = await db.from("downloads").update({
+      file_path: path, file_name: `${row.slug || row.id}.pdf`, file_size: size, copied_at: nowISO(), copy_failed_at: null,
+    }).eq("id", row.id).eq("file_path", "");
+    return error ? error.message : "";
+  } catch (err) {
+    return await failed(clipText(String((err as Error)?.message || err), 200));
+  }
+}
+
+async function runLibraryUpdate({ all = false, only = "" } = {}) {
+  const started = Date.now();
+  let q = db.from("library_sources").select("*").eq("enabled", true).order("last_run", { ascending: true, nullsFirst: true });
+  if (only) q = db.from("library_sources").select("*").eq("id", only);
+  else if (!all) q = q.or(`last_run.is.null,last_run.lt.${new Date(started - 20 * 3600_000).toISOString()}`);
+  const { data: sources, error } = await q.limit(all ? 20 : 3);
+  if (error) throw new HttpError(500, "Não foi possível ler as fontes da Biblioteca.");
+  const results: Row[] = [];
+  for (const src of (sources || []) as Row[]) {
+    if (Date.now() - started > 45_000) break;
+    results.push(await updateLibrarySource(src));
+  }
+  let copied = 0;
+  if (!only) {
+    const { data: next } = await db.rpc("library_copy_next", { p_limit: 5 });
+    for (const row of (next || []) as Row[]) {
+      if (Date.now() - started > 50_000) break;
+      const why = await copyLibraryPdf(row);
+      if (why) console.log("cópia da Biblioteca:", row.id, why);
+      else copied++;
+    }
+  }
+  return { sources: results, added: results.reduce((t, r) => t + Number(r.added || 0), 0), copied };
+}
+
+route("POST", "/cron/biblioteca", segredo("x-queue-token do agendador (EMAIL_QUEUE_TOKEN), conferido no handler"), async ({ req, ip }) => {
+  const expected = Deno.env.get("EMAIL_QUEUE_TOKEN") || "";
+  if (!expected) return json({ message: "Rota não encontrada." }, 404);
+  if (!await checkRateLimit("cron-biblioteca", ip, 30)) throw tooMany("Demasiados pedidos.");
+  if (!secretsMatch((req.headers.get("x-queue-token") || "").trim(), expected)) throw new HttpError(401, "Token inválido.");
+  const r = await runLibraryUpdate();
+  console.log("Biblioteca (cron):", JSON.stringify(r));
+  return json(r);
+});
+
+/** «Procurar novidades agora», no painel. */
+route("POST", "/admin/biblioteca/actualizar", permissao("manage_catalog"), async ({ body, auth }) => {
+  if (!await checkRateLimit("biblioteca-actualizar", String(auth.id), 6)) throw tooMany("Já procurou há pouco. Tente daqui a uns minutos.");
+  const only = /^[a-z0-9-]{2,40}$/.test(String(body?.source || "")) ? String(body.source) : "";
+  return json(await runLibraryUpdate({ all: true, only }));
+});
+
+/** Quem abre um estudo com licença faz com que a loja guarde a cópia: o seguinte já o lê daqui. */
+route("POST", "/biblioteca/copiar", publica("só livros gratuitos com licença, das casas da lista (library.ts); limite de pedidos e de espaço"), async ({ body, ip }) => {
+  const id = String(body?.id || "");
+  if (!/^[a-z0-9]{8,30}$/.test(id)) throw new HttpError(400, "Livro inválido.");
+  if (!await checkRateLimit("biblioteca-copiar", ip, 20)) throw tooMany("Muitos pedidos seguidos. Tente daqui a pouco.");
+  const { data } = await db.rpc("library_copy_next", { p_id: id, p_limit: 1 });
+  const row = (data || [])[0] as Row | undefined;
+  if (!row) return json({ stored: false });
+  const why = await copyLibraryPdf(row);
+  if (why) console.log("cópia da Biblioteca:", id, why);
+  return json({ stored: !why });
+});
+
+// ---------------------------------------------------------------------------
+// Livro de oferta por email (bookGift.ts e migração 20261222170000)
+// ---------------------------------------------------------------------------
+
+const giftId = (id: unknown) => {
+  if (!/^[0-9a-f-]{36}$/.test(String(id || ""))) throw bad("Oferta inválida.");
+  return String(id);
+};
+/** O que falta para a oferta sair, em palavras (vazio: nada). */
+function giftBlocked(settings: Row | null): string {
+  if (!settings?.order_email_enabled) return "O envio de emails está desligado em Configurações → Comunicações.";
+  const pronto = emailReady(settings);
+  if (!pronto.ready) return `Falta ${pronto.missing}, em Configurações → Comunicações.`;
+  if (!isCategoryEnabled(settings, "campaign")) return "As campanhas estão desligadas em Configurações → Comunicações.";
+  return emailBrand(settings).siteUrl ? "" : "Falta o endereço do site, em Configurações.";
+}
+async function giftBook(id: unknown): Promise<Row> {
+  const { data } = await db.from("downloads").select("id, slug, title, author, access, published").eq("id", String(id || "")).maybeSingle();
+  if (!data || !data.published || data.access !== "free") throw bad("Escolha um livro gratuito e publicado da Biblioteca.");
+  return data;
+}
+
+route("GET", "/ofertas", permissao("manage_marketing"), async () => {
+  const settings = await getSettings();
+  const [lista, publico] = await Promise.all([db.rpc("book_gift_list"), db.rpc("book_gift_audience")]);
+  if (lista.error || publico.error) throw lista.error || publico.error;
+  return json({ ofertas: lista.data || [], publico: publico.data, falta: giftBlocked(settings) });
+});
+
+/** Grava uma oferta que ainda não saiu. Depois de começar só muda o limite por dia: o email é igual para todos. */
+route("POST", "/ofertas", permissao("manage_marketing"), async ({ body, auth }) => {
+  const { gift, erro } = cleanGift(body);
+  if (erro || !gift) throw bad(erro || "Oferta inválida.");
+  await giftBook(gift.download_id);
+  if (!body.id) {
+    const { data, error } = await db.from("book_gifts").insert({ ...gift, created_by: auth.id }).select("id").single();
+    if (error) throw error;
+    return json({ id: data.id });
+  }
+  const id = giftId(body.id);
+  const { data: actual } = await db.from("book_gifts").select("status").eq("id", id).maybeSingle();
+  if (!actual) throw new HttpError(404, "Esta oferta já não existe.");
+  if (actual.status === "enviada") throw bad("Esta oferta já foi enviada.");
+  const { error } = await db.from("book_gifts")
+    .update({ ...(actual.status === "rascunho" ? gift : { per_day: gift.per_day }), updated: nowISO() }).eq("id", id).eq("status", actual.status);
+  if (error) throw error;
+  return json({ id });
+});
+
+route("POST", "/ofertas/apagar", permissao("manage_marketing"), async ({ body }) => {
+  const { data, error } = await db.from("book_gifts").delete().eq("id", giftId(body?.id)).eq("status", "rascunho").select("id");
+  if (error) throw error;
+  if (!data?.length) throw bad("Só se apaga uma oferta que ainda não saiu.");
+  return json({ ok: true });
+});
+
+/** Quatro livros da Ellen G. White em português para o fim do email, de preferência com capa. Sem eles, o email sai na mesma. */
+async function giftExtras(except: string): Promise<GiftBook[]> {
+  const { data } = await db.from("downloads").select("id, slug, title, author, cover").eq("area", "ellen-white").eq("language", "pt")
+    .eq("kind", "livro").eq("access", "free").eq("published", true).order("sort_order").limit(40);
+  return ((data || []) as Row[]).filter((b) => (b.slug || b.id) !== except).sort((a, b) => Number(!!b.cover) - Number(!!a.cover)).slice(0, 4)
+    .map((b) => ({ title: b.title, author: b.author, slug: b.slug || b.id, cover: b.cover }));
+}
+
+const accountName = async (id: string) => String((await db.from("profiles").select("name").eq("id", id).maybeSingle()).data?.name || "");
+
+/** O email tal como sai, com o nome de quem está a ver. */
+route("POST", "/ofertas/ver", permissao("manage_marketing"), async ({ body, auth }) => {
+  const { gift, erro } = cleanGift(body);
+  if (erro || !gift) throw bad(erro || "Oferta inválida.");
+  const book = await giftBook(gift.download_id);
+  const brand = emailBrand(await getSettings());
+  const letter = bookGiftLetter(brand, await accountName(auth.id), gift,
+    { title: book.title, author: book.author, slug: book.slug || book.id }, unsubscribeUrlFor(brand, "0".repeat(64)), await giftExtras(book.slug || book.id));
+  await decorateLetter(brand, letter, "campaign", "");
+  return json({ subject: letter.subject, html: emailDocument(brand, letter.doc).html });
+});
+
+/** Um teste, só para quem o pede. */
+route("POST", "/ofertas/teste", permissao("manage_marketing"), async ({ body, auth }) => {
+  if (!await checkRateLimit("oferta-teste", String(auth.id), 10)) throw tooMany("Muitos testes seguidos. Tente daqui a pouco.");
+  const { gift, erro } = cleanGift(body);
+  if (erro || !gift) throw bad(erro || "Oferta inválida.");
+  const to = normalizeEmail(auth.email || "");
+  if (!isEmail(to)) throw bad("A sua conta não tem email.");
+  const settings = await getSettings(true);
+  const falta = giftBlocked(settings);
+  if (falta) throw bad(falta);
+  const book = await giftBook(gift.download_id);
+  const nome = await accountName(auth.id);
+  const enviado = await sendLetter(settings, to, bookGiftLetter(emailBrand(settings), nome, gift,
+    { title: book.title, author: book.author, slug: book.slug || book.id }, "", await giftExtras(book.slug || book.id)), { context: "test", customer_name: nome });
+  if (!enviado) throw bad("O teste não saiu. O motivo está em Integrações → Registo de comunicações.");
+  return json({ para: to });
+});
+
+/** Começa ou continua. O envio é do agendador, aos poucos (`/cron/ofertas`). */
+route("POST", "/ofertas/enviar", permissao("manage_marketing"), async ({ body, auth }) => {
+  const id = giftId(body?.id);
+  const falta = giftBlocked(await getSettings(true));
+  if (falta) throw bad(falta);
+  const { data, error } = await db.rpc("book_gift_start", { p_gift: id, p_by: auth.id });
+  if (error) throw bad(error.message);
+  return json(data);
+});
+
+route("POST", "/ofertas/parar", permissao("manage_marketing"), async ({ body }) => {
+  const { data, error } = await db.from("book_gifts").update({ status: "parada", updated: nowISO() })
+    .eq("id", giftId(body?.id)).eq("status", "a_enviar").select("id");
+  if (error) throw error;
+  if (!data?.length) throw bad("Esta oferta não está a ser enviada.");
+  return json({ ok: true });
+});
+
+async function sendBookGifts(limit = GIFT_BATCH) {
+  const r = { sent: 0, queued: 0, failed: 0, blocked: "" };
+  const settings = await getSettings(true);
+  // Antes de reservar alguém: uma falha de configuração não pode gastar a vez de ninguém.
+  r.blocked = giftBlocked(settings);
+  if (r.blocked) return r;
+  const { data, error } = await db.rpc("book_gift_claim", { p_limit: limit });
+  if (error) throw error;
+  if (!data?.length) return r;
+  const brand = emailBrand(settings);
+  const extras = await giftExtras(data[0].book_slug); // cada lote é de uma só oferta
+  await mapLimit(data, 5, async (p: Row) => {
+    const dedupe = `oferta:${p.gift_id}:${p.contact_id}`;
+    const letter = bookGiftLetter(brand, p.name, { subject: p.subject, message: p.message },
+      { title: p.book_title, author: p.book_author, slug: p.book_slug }, unsubscribeUrlFor(brand, p.unsubscribe_token || ""), extras);
+    let status = "falhou";
+    if (await sendLetter(settings, p.email, letter, { context: "campaign", category: "campaign", customer_name: p.name, dedupe })) status = "enviado";
+    // Uma falha passageira fica na fila de emails, que repete; a oferta sabe-o por `book_gift_sync`.
+    else if (await countRows("email_queue", (q) => q.eq("dedupe_key", dedupe))) status = "fila";
+    r[status === "enviado" ? "sent" : status === "fila" ? "queued" : "failed"]++;
+    await db.from("book_gift_sends").update({ status, sent_at: nowISO() }).eq("gift_id", p.gift_id).eq("contact_id", p.contact_id);
+  });
+  return r;
+}
+
+route("POST", "/cron/ofertas", segredo("x-queue-token do agendador (EMAIL_QUEUE_TOKEN), conferido no handler"), async ({ req, ip }) => {
+  const expected = Deno.env.get("EMAIL_QUEUE_TOKEN") || "";
+  if (!expected) return json({ message: "Rota não encontrada." }, 404);
+  if (!await checkRateLimit("cron-ofertas", ip, 30)) throw tooMany("Demasiados pedidos.");
+  if (!secretsMatch((req.headers.get("x-queue-token") || "").trim(), expected)) throw new HttpError(401, "Token inválido.");
+  const r = await sendBookGifts();
+  console.log("Livro de oferta (cron):", JSON.stringify(r));
+  return json(r);
+});
+
+/** O calendário dos planos de leitura, para o Google Calendar, o iPhone e o Outlook. O código do endereço é a chave. */
+route("GET", "/leitura/calendario", publica("só com o código do calendário da conta (64 hexadecimais); só títulos e datas; limite de pedidos"), async ({ url, ip }) => {
+  const token = String(url.searchParams.get("c") || "");
+  if (!await checkRateLimit("leitura-calendario", ip, 120)) throw tooMany("Demasiados pedidos.");
+  if (!/^[0-9a-f]{64}$/.test(token)) throw new HttpError(404, "Calendário não encontrado.");
+  const { data: owner } = await db.from("reading_calendars").select("user_id").eq("token", token).maybeSingle();
+  if (!owner) throw new HttpError(404, "Calendário não encontrado.");
+  const { data: plans } = await db.from("reading_plans")
+    .select("id, title, kind, unit, total, progress, weekdays, start_date, end_date, remind_at")
+    .eq("user_id", owner.user_id).eq("status", "activo").limit(20);
+  const site = (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+  return new Response(readingCalendar((plans || []) as ReadingPlan[], { site }), {
+    status: 200,
+    headers: { ...CORS, ...PRIVATE_HEADERS, "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="leitura.ics"' },
+  });
+});
+
 route("POST", "/cron/staff-dispatch", segredo("x-queue-token do agendador (EMAIL_QUEUE_TOKEN), conferido no handler"), async ({ req, ip }) => {
   const expected = Deno.env.get("EMAIL_QUEUE_TOKEN") || "";
   if (!expected) return json({ message: "Rota não encontrada." }, 404);
   if (!await checkRateLimit("cron-staff-dispatch", ip, 60)) throw tooMany("Demasiados pedidos.");
   const given = (req.headers.get("x-queue-token") || "").trim();
   if (!secretsMatch(given, expected)) throw new HttpError(401, "Token inválido.");
-  const [staff, customers, community, colporteurs, releases, restock] = await Promise.all([
+  const [staff, customers, community, colporteurs, releases, restock, reading] = await Promise.all([
     dispatchStaffNotifications(), dispatchCustomerSupportNotifications(), dispatchCommunityNotifications(),
-    dispatchColporteurNotifications(), dispatchReleasePush(), dispatchRestockNotifications(),
+    dispatchColporteurNotifications(), dispatchReleasePush(), dispatchRestockNotifications(), dispatchReadingReminders(),
   ]);
-  if (staff.pending || customers.pending || community.pending || colporteurs.pending || releases.pending || restock.pending) {
-    console.log("Avisos (cron):", JSON.stringify({ staff, customers, community, colporteurs, releases, restock }));
+  if (staff.pending || customers.pending || community.pending || colporteurs.pending || releases.pending || restock.pending || reading.pending) {
+    console.log("Avisos (cron):", JSON.stringify({ staff, customers, community, colporteurs, releases, restock, reading }));
   }
-  return json({ ...staff, customers, community, colporteurs, releases, restock });
+  return json({ ...staff, customers, community, colporteurs, releases, restock, reading });
 });
 
 const DUTIES: Duty[] = ["new_order", "payment", "preparation", "pickup", "delivery", "support", "urgent"];
@@ -6243,7 +6759,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
   const orders = [...new Map([...byAccount, ...byEmail].map((o: Row) => [o.id, o])).values()]
     .sort((a: Row, b: Row) => String(b.created).localeCompare(String(a.created)));
   const orderIds = orders.map((o: Row) => o.id);
-  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes] = await Promise.all([
+  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings, kangest, gifts] = await Promise.all([
     orderIds.length
       ? listOr(db.from("order_payments").select("order_id, kind, status, amount, method_name, reference, created, decided_at, decision_reason").in("order_id", orderIds).limit(2000))
       : [],
@@ -6257,6 +6773,13 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     email ? listOr(db.from("newsletter").select("email, created").ilike("email", likeExact(email)).limit(5)) : [],
     email ? listOr(db.from("contacts").select("name, email, phone, source, tags, created, marketing_opt_out_at").ilike("email", likeExact(email)).limit(20)) : [],
     listOr(db.from("push_subscriptions").select("user_agent, created").eq("user", auth.id).limit(50)),
+    listOr(db.from("library_shelf").select("saved, page, total, finished_at, updated, downloads (title, author)").eq("user_id", auth.id).limit(2000)),
+    listOr(db.from("library_notes").select("page, quote, note, created, downloads (title)").eq("user_id", auth.id).limit(2000)),
+    listOr(db.from("reading_plans").select("title, kind, unit, total, progress, weekdays, start_date, end_date, remind_at, status, created, reading_plan_days (day, amount)").eq("user_id", auth.id).limit(200)),
+    listOr(db.from("library_likes").select("created, downloads (title)").eq("user_id", auth.id).limit(5000)),
+    listOr(db.from("library_ratings").select("stars, updated, downloads (title)").eq("user_id", auth.id).limit(5000)),
+    listOr(db.from("kangest_autorizacoes").select("numero, nome, ambito, perfil, versao, estado, computadores, emitida_em, renovada_em, pedido_em, pedido_nota").eq("profile_id", auth.id).limit(1)),
+    email ? listOr(db.from("book_gift_sends").select("status, sent_at, book_gifts (subject)").eq("email", email).limit(200)) : [],
   ]);
   const threadIds = threads.map((t: Row) => t.id);
   // As notas internas da equipa ("note") não são do cliente: ficam de fora, como no site.
@@ -6286,20 +6809,24 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     lista_de_desejos: wishlist,
     avaliacoes: reviews,
     comunidade: { publicacoes: posts, gostos: likes },
+    biblioteca: { estante: shelf, notas: notes, planos_de_leitura: plans, gostos: bookLikes, avaliacoes: bookRatings },
     avisos: notices,
     atendimento: threads.map((t: Row) => ({ ...t, mensagens: messages.filter((m: Row) => m.thread_id === t.id).map(({ thread_id: _t, ...m }: Row) => m) })),
     aparelhos: devices,
     notificacoes_push: pushes,
     newsletter,
     contactos_de_marketing: contacts,
+    livros_de_oferta: gifts,
+    autorizacao_do_kangest: kangest[0] || null,
   });
 });
 
 /**
  * O cliente apaga a sua conta (direito ao apagamento, Lei n.º 22/11). Pede o email da conta
  * escrito à mão, como confirmação. Vale o mesmo que apagar no painel: saem o perfil, a lista
- * de desejos, as publicações e gostos da comunidade e os avisos; as encomendas ficam (estão
- * ligadas ao email e a lei fiscal obriga a guardá-las) e continuam a poder ser rastreadas.
+ * de desejos, as publicações e gostos da comunidade, a leitura e os avisos, e o contacto fica
+ * com «não contactar» (gatilho `profiles_sem_campanhas`); as encomendas ficam (estão ligadas ao
+ * email e a lei fiscal obriga a guardá-las) e continuam a poder ser rastreadas.
  * As contas da equipa e dos colportores apagam-se pela administração, que trata do que está
  * pendurado nelas (permissões, guias, comissões).
  */

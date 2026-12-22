@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Pencil, Plus, RefreshCw, Trash2, UserCog, Users } from 'lucide-react';
+import { Loader2, Pencil, Plus, Trash2, UserCog, Users } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,6 +21,7 @@ import {
 } from '@/lib/staffRolesApi';
 import { PermissionMenuPreview, PermissionSwitches } from './PermissionAreas';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const people = (n) => `${n} ${n === 1 ? 'pessoa' : 'pessoas'}`;
 
@@ -93,17 +94,15 @@ export default function StaffRolesPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          <strong className="font-semibold text-foreground">{state.roles.length}</strong> cargos · quem tem um cargo tem as permissões dele, e mudar o cargo muda-as a toda a gente que o tem.
-        </p>
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={load}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
-          <Button size="sm" onClick={() => setEditing({ name: '', description: '', permissions: { ...DEFAULT_PERMISSIONS } })}>
-            <Plus className="mr-1.5 h-4 w-4" />Novo cargo
-          </Button>
-        </div>
-      </div>
+      <AccoesDaSeccao>
+        <BotaoActualizar onClick={load} />
+        <Button onClick={() => setEditing({ name: '', description: '', permissions: { ...DEFAULT_PERMISSIONS } })}>
+          <Plus className="h-4 w-4" />Novo cargo
+        </Button>
+      </AccoesDaSeccao>
+      <p className="text-sm text-muted-foreground">
+        <strong className="font-semibold text-foreground">{state.roles.length}</strong> cargos · quem tem um cargo tem as permissões dele, e mudar o cargo muda-as a toda a gente que o tem.
+      </p>
       {state.error && <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{state.error}</p>}
 
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -127,8 +126,8 @@ export default function StaffRolesPanel() {
                 )) : <span className="text-xs text-muted-foreground">Sem permissões: só o Início.</span>}
               </div>
               <div className="mt-auto flex gap-2 pt-4">
-                <Button size="sm" variant="outline" onClick={() => setEditing({ ...role })}><Pencil className="mr-1.5 h-4 w-4" />Editar</Button>
-                <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRemoving(role)}><Trash2 className="mr-1.5 h-4 w-4" />Apagar</Button>
+                <Button size="sm" variant="outline" onClick={() => setEditing({ ...role })}><Pencil className="h-4 w-4" />Editar</Button>
+                <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setRemoving(role)}><Trash2 className="h-4 w-4" />Apagar</Button>
               </div>
             </li>
           );
@@ -162,7 +161,7 @@ export default function StaffRolesPanel() {
               </div>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setEditing(null)} disabled={saving}>Cancelar</Button>
-                <Button type="submit" disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar</Button>
+                <Button type="submit" disabled={saving}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</Button>
               </DialogFooter>
             </form>
           )}

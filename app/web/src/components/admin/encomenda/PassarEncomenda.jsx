@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -105,7 +105,7 @@ export default function PassarEncomenda({ modo, order, actual, lojas = [], equip
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={aGravar}>Cancelar</Button>
             <Button type="submit" disabled={!pronto || aGravar}>
-              {aGravar && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {aGravar && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {t.titulo}
             </Button>
           </DialogFooter>

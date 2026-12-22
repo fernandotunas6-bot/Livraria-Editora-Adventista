@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -38,7 +38,7 @@ export function AccountsPanel({ data, ops, run }) {
     <div>
       <Toolbar>
         <p className="text-sm text-muted-foreground">Saldo positivo: o colportor deve à Livraria (livros à consignação ou vendidos por pagar). Negativo: a Livraria deve-lhe. Total a receber: <strong>{kz(owed)}</strong>.</p>
-        <Button variant="outline" size="sm" className="ml-auto" onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
+        <Button variant="outline" size="sm" className="ml-auto" onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
       </Toolbar>
       <DataTable count={rows.length} head={['Colportor', 'Estado', 'À consignação', 'Saldo', 'Comissão do ano', 'Último relatório']} empty="Ainda não há colportores aprovados.">
         {rows.map((x) => {
@@ -105,7 +105,7 @@ export function AccountsPanel({ data, ops, run }) {
               </details>
               <div className="flex items-center justify-between">
                 <h4 className="font-semibold">Extracto</h4>
-                <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: c, entries, inHand: ov.get(c.id)?.in_hand || [] }))}><Printer className="mr-1.5 h-4 w-4" />Imprimir</Button>
+                <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: c, entries, inHand: ov.get(c.id)?.in_hand || [] }))}><Printer className="h-4 w-4" />Imprimir</Button>
               </div>
               <DataTable head={['Data', 'Movimento', 'Descrição', 'Valor', 'Saldo']} empty="Sem movimentos.">
                 {statement.map((e) => (

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { Fragment, forwardRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { ArrowLeft, Building2, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Building2, Check, Eye, EyeOff, ShieldCheck } from "@/icones";
 import { abrirExterno } from "@/lib/api";
 import { cn } from "@/components/ui";
 import { Logo } from "@/components/Logo";

@@ -49,7 +49,10 @@ const PrivacyPage = lazy(() => import('@/pages/PrivacyPage.jsx'));
 const TermsPage = lazy(() => import('@/pages/TermsPage.jsx'));
 const CommunityPostPage = lazy(() => import('@/pages/CommunityPostPage.jsx'));
 const ReaderProfilePage = lazy(() => import('@/pages/ReaderProfilePage.jsx'));
-const MaterialsPage = lazy(() => import('@/pages/MaterialsPage.jsx'));
+const BibliotecaPage = lazy(() => import('@/pages/BibliotecaPage.jsx'));
+const LivroPage = lazy(() => import('@/pages/LivroPage.jsx'));
+const LerPage = lazy(() => import('@/pages/LerPage.jsx'));
+const LeituraPage = lazy(() => import('@/pages/LeituraPage.jsx'));
 const ShippingReturnsPage = lazy(() => import('@/pages/ShippingReturnsPage.jsx'));
 const SuccessPage = lazy(() => import('@/pages/SuccessPage.jsx'));
 const LoginPage = lazy(() => import('@/pages/LoginPage.jsx'));
@@ -72,6 +75,7 @@ const ColporteurAreaPage = lazy(() => import('@/pages/ColporteurAreaPage.jsx'));
 const ChurchSpacePage = lazy(() => import('@/pages/ChurchSpacePage.jsx'));
 const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
 const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
+const KanGestPage = lazy(() => import('@/pages/KanGestPage.jsx'));
 const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
 const KanGestEntrarComOSitePage = lazy(() => import('@/pages/KanGestEntrarComOSitePage.jsx'));
 
@@ -351,7 +355,11 @@ function App() {
               <Route path="/termos-e-condicoes" element={<Navigate to="/termos" replace />} />
               <Route path="/comunidade/p/:id" element={<CommunityPostPage />} />
               <Route path="/comunidade/leitor/:key" element={<ReaderProfilePage />} />
-              <Route path="/materiais" element={<MaterialsPage />} />
+              <Route path="/biblioteca" element={<BibliotecaPage />} />
+              <Route path="/biblioteca/:chave" element={<LivroPage />} />
+              <Route path="/ler/:chave" element={<LerPage />} />
+              <Route path="/leitura" element={<LeituraPage />} />
+              <Route path="/materiais" element={<Navigate to="/biblioteca" replace />} />
               <Route path="/novidades" element={<NovidadesPage />} />
               <Route path="/versoes" element={<Navigate to="/novidades" replace />} />
               <Route path="/app" element={<AppDownloadPage />} />
@@ -381,6 +389,7 @@ function App() {
               <Route path="/colportores" element={<Navigate to="/colportor/candidatura" replace />} />
 
               {/* a entrada nos dois sentidos com o KanGest (pedido do dono a 27/11) */}
+              <Route path="/kangest" element={<KanGestPage />} />
               <Route path="/kangest/abrir" element={<KanGestAbrirPage />} />
               <Route path="/kangest/entrar-com-o-site" element={<KanGestEntrarComOSitePage />} />
 

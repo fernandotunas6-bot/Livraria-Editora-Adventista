@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpCircle, RefreshCw } from "lucide-react";
+import { ArrowUpCircle, RefreshCw } from "@/icones";
 import { toast } from "sonner";
 import { call, NA_APP } from "@/lib/api";
 import { Button, Modal } from "@/components/ui";

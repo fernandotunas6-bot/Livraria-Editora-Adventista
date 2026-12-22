@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Download, GitMerge, History, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Download, GitMerge, History, Pencil, Plus, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -76,8 +76,8 @@ export default function PastorsPanel({ reg, idx, canEdit, run }) {
           <option value="all">Todos</option>
         </NativeSelect>
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
-          {canEdit && <Button size="sm" onClick={() => setEditing({ ...EMPTY, field_id: fieldFilter || reg.fields[0]?.id || '' })}><Plus className="mr-1.5 h-4 w-4" />Novo pastor</Button>}
+          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
+          {canEdit && <Button size="sm" onClick={() => setEditing({ ...EMPTY, field_id: fieldFilter || reg.fields[0]?.id || '' })}><Plus className="h-4 w-4" />Novo pastor</Button>}
         </div>
       </Toolbar>
 
@@ -157,7 +157,7 @@ export default function PastorsPanel({ reg, idx, canEdit, run }) {
           <DialogFooter className="gap-2 sm:justify-between">
             {editing?.id ? (
               <Button variant="ghost" className="text-destructive" onClick={() => run(async () => { await deleteRecord('pastor', editing.id); setEditing(null); }, 'Pastor apagado.')}>
-                <Trash2 className="mr-1.5 h-4 w-4" />Apagar
+                <Trash2 className="h-4 w-4" />Apagar
               </Button>
             ) : <span />}
             <Button onClick={() => run(save, 'Pastor guardado.')}>Guardar</Button>

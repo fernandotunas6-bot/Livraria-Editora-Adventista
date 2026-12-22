@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronsRight, Download, Handshake, Loader2, RefreshCw } from 'lucide-react';
+import { ChevronsRight, Download, Handshake, Loader2, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useSignal } from '@/hooks/useSignal';
 import { useToast } from '@/hooks/use-toast';
@@ -13,6 +13,7 @@ import { downloadCsv } from '@/lib/churchRegistryApi';
 import { DELIVERY_OFFER_STATUS, colporteurRatings, handoverDelivery, loadDeliveriesBoard, mensagemDaPassagem, passDelivery, ratingText } from '@/lib/colporteurApi';
 import { kz } from '@/lib/colporteurCommission';
 import { ESTADOS, disponibilidade } from '@/lib/disponibilidadeColportores';
+import { BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }) : '');
 const PERIODS = { 7: 'Últimos 7 dias', 30: 'Últimos 30 dias', 90: 'Últimos 3 meses', 365: 'Último ano' };
@@ -154,7 +155,7 @@ export default function DeliveriesPanel({ onCount, colporteurs = null, provinceN
       <div className="rounded-xl border border-border p-4 text-sm">
         <p className="font-medium">Não foi possível abrir o quadro das entregas.</p>
         <p className="mt-1 text-muted-foreground">{error}</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={load}><RefreshCw className="mr-1.5 h-4 w-4" />Tentar de novo</Button>
+        <Button variant="outline" size="sm" className="mt-3" onClick={load}><RefreshCw className="h-4 w-4" />Tentar de novo</Button>
       </div>
     );
   }
@@ -176,7 +177,7 @@ export default function DeliveriesPanel({ onCount, colporteurs = null, provinceN
         <NativeSelect value={days} onChange={setDays} className="w-auto" aria-label="Período">
           {Object.entries(PERIODS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </NativeSelect>
-        <Button variant="ghost" size="sm" onClick={load}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
+        <BotaoActualizar onClick={load} title="Actualizar as entregas" />
         {error && <p role="alert" className="text-xs text-destructive">Não foi possível actualizar: {error}</p>}
       </Toolbar>
 
@@ -221,7 +222,7 @@ export default function DeliveriesPanel({ onCount, colporteurs = null, provinceN
                   {s.detail && <span className="text-xs text-muted-foreground">{s.detail}</span>}
                   {s.key === 'prepare' && (
                     <Button size="sm" className="h-8 text-xs" disabled={!!busy} onClick={() => handover(d)}>
-                      {busy === d.id ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Handshake className="mr-1 h-3.5 w-3.5" />}
+                      {busy === d.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Handshake className="h-3.5 w-3.5" />}
                       Entregue ao colportor
                     </Button>
                   )}
@@ -250,7 +251,7 @@ export default function DeliveriesPanel({ onCount, colporteurs = null, provinceN
                   {o.reason && <span className="block text-xs text-muted-foreground">{o.reason}</span>}
                 </span>
                 <Button size="sm" variant="outline" className="h-8 text-xs" disabled={!!busy} onClick={() => oferecer(o)}>
-                  {busy === `p-${o.order_id}` ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <ChevronsRight className="mr-1 h-3.5 w-3.5" />}
+                  {busy === `p-${o.order_id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ChevronsRight className="h-3.5 w-3.5" />}
                   Oferecer aos colportores
                 </Button>
               </li>
@@ -262,7 +263,7 @@ export default function DeliveriesPanel({ onCount, colporteurs = null, provinceN
       <section aria-labelledby="entregas-por-colportor" className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="entregas-por-colportor" className="text-sm font-semibold">Por colportor ({period})</h3>
-          <Button variant="outline" size="sm" onClick={exportCsv} disabled={!board.by_colporteur.length}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
+          <Button variant="outline" size="sm" onClick={exportCsv} disabled={!board.by_colporteur.length}><Download className="h-4 w-4" />Excel</Button>
         </div>
         <DataTable count={board.by_colporteur.length} empty="Ainda nenhum colportor recebeu entregas neste período."
           head={['Colportor', 'Oferecidas', 'Entregues', 'Recusadas', 'Sem resposta', 'Devolvidas', 'Em curso', 'Ganhou', 'Avaliação']}>

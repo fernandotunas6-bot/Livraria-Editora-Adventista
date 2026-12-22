@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { useToast } from '@/hooks/use-toast';
@@ -232,8 +232,8 @@ export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx,
             </NativeSelect>
           )}
           <div className="ml-auto flex gap-2">
-            <Button variant="outline" size="sm" onClick={print}><Printer className="mr-1.5 h-4 w-4" />Imprimir</Button>
-            <Button variant="outline" size="sm" onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
+            <Button variant="outline" size="sm" onClick={print}><Printer className="h-4 w-4" />Imprimir</Button>
+            <Button variant="outline" size="sm" onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
           </div>
         </Toolbar>
         {pendingNote && (

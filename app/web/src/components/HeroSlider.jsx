@@ -6,7 +6,7 @@ import SafeLink from '@/components/SafeLink.jsx';
 import { playableVideoUrl } from '@/lib/videoUrl';
 import { safeLinkUrl } from '@/lib/safeLink';
 import { m as motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, ArrowRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowRight, Pause, Play } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { getHeroSlides } from '@/api/EcommerceApi';
 import { sortSlides, getTransition, getSlideDuration } from '@/lib/slideTransitions';
@@ -107,7 +107,7 @@ function SlideContent({ slide }) {
     <SafeLink to={slide.cta_link}>
       <Button size="lg" className="btn-primary text-base md:text-lg px-6 md:px-8 py-5 md:py-6 rounded-md mt-6">
         {slide.cta_text || 'Explorar'}
-        <ArrowRight className="ml-2 h-5 w-5" />
+        <ArrowRight className="h-5 w-5" />
       </Button>
     </SafeLink>
   ) : null;

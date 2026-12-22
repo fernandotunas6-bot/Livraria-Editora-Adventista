@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { Download, Loader2, RefreshCw, RotateCcw, Save, Settings2 } from 'lucide-react';
+import { Download, Loader2, RefreshCw, RotateCcw, Save, Settings2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -99,9 +99,9 @@ function EditorDasRegras({ regras, onGravado }) {
         </fieldset>
         {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={gravar} disabled={aGravar}>{aGravar ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}Gravar as regras</Button>
+          <Button type="button" onClick={gravar} disabled={aGravar}>{aGravar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Gravar as regras</Button>
           <Button type="button" variant="outline" onClick={() => setForm({ ...REGRAS_DE_OMISSAO, estrelas: REGRAS_DE_OMISSAO.estrelas.map(String) })}>
-            <RotateCcw className="mr-1.5 h-4 w-4" />Repor as de omissão
+            <RotateCcw className="h-4 w-4" />Repor as de omissão
           </Button>
         </div>
       </div>
@@ -134,7 +134,7 @@ export default function PontuacaoPanel({ soMissao = false }) {
           <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={carregar} disabled={aCarregar} aria-label="Actualizar">
             <RefreshCw className={cn('h-4 w-4', aCarregar && 'animate-spin')} aria-hidden="true" />
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={exportar} disabled={!lista.length}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
+          <Button type="button" variant="outline" size="sm" onClick={exportar} disabled={!lista.length}><Download className="h-4 w-4" />Excel</Button>
         </div>
       </div>
 

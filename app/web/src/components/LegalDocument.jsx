@@ -56,8 +56,8 @@ export default function LegalDocument({ title, description, updated, sections })
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider>
-        <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">{title}</h1>
-        <p className="text-base text-white/85 sm:text-lg">Última actualização: {updated}</p>
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">{title}</h1>
+        <p className="max-w-xl text-base text-white/85">Última actualização: {updated}</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background">

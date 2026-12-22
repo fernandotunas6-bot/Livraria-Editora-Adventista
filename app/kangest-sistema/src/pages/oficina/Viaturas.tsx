@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Car, ClipboardPlus, Plus, Search } from "lucide-react";
+import { Car, ClipboardPlus, Plus, Search } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce } from "@/lib/hooks";
 import type { Entidade, Viatura } from "@/lib/types";

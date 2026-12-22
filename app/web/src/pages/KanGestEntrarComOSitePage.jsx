@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation } from 'react-router-dom';
-import { CheckCircle2, Loader2, MonitorSmartphone, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Loader2, MonitorSmartphone, ShieldAlert } from '@/icones';
 import { Button } from '@/components/ui/button';
 import BrandLogo from '@/components/BrandLogo';
 import { pageTitle } from '@/lib/brand';
@@ -105,7 +105,7 @@ export default function KanGestEntrarComOSitePage() {
         {estado === 'erro' && <p className="mt-3 text-sm text-destructive" role="alert">{mensagem}</p>}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
           <Button className="flex-1" onClick={entrar} disabled={estado === 'a_pedir'}>
-            {estado === 'a_pedir' && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+            {estado === 'a_pedir' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Entrar no KanGest
           </Button>
           <Button variant="outline" className="flex-1" onClick={cancelar} disabled={estado === 'a_pedir'}>Cancelar</Button>

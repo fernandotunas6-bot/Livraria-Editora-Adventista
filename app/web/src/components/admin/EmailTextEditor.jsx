@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Eye, History, Loader2, RotateCcw, Save } from 'lucide-react';
+import { Eye, History, Loader2, RotateCcw, Save } from '@/icones';
 import pb from '@/lib/dataClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -163,7 +163,7 @@ export default function EmailTextEditor({ templateKey, onDraftPreview, onSaved }
 
       <div className="space-y-1.5">
         <Label htmlFor="tpl-note">Nota da versão (opcional)</Label>
-        <Input id="tpl-note" value={note} maxLength={200} placeholder="Ex.: texto da campanha de Natal" onChange={(e) => setNote(e.target.value)} />
+        <Input id="tpl-note" value={note} maxLength={200} placeholder="Ex.: texto da campanha de Janeiro" onChange={(e) => setNote(e.target.value)} />
       </div>
 
       <div className="flex flex-wrap gap-2">

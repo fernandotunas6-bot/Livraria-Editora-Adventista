@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Crown, Flag, Loader2, MessageCircle, Trash2, UserPlus } from 'lucide-react';
+import { Crown, Flag, Loader2, MessageCircle, Trash2, UserPlus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -103,7 +103,7 @@ export default function GruposDoColportor({ me, onConversa }) {
                   <h3 className="font-semibold">{g.nome}{g.sou_lider && <Pill tone="amber">é o líder</Pill>}</h3>
                   <p className="text-xs text-muted-foreground">{campanha ? campanha.nome : 'Grupo sem campanha'} · {p.membros} {p.membros === 1 ? 'colportor' : 'colportores'}</p>
                 </div>
-                {g.conversa_id && <Button size="sm" variant="outline" onClick={() => onConversa?.(g.conversa_id)}><MessageCircle className="mr-1.5 h-4 w-4" />Conversa</Button>}
+                {g.conversa_id && <Button size="sm" variant="outline" onClick={() => onConversa?.(g.conversa_id)}><MessageCircle className="h-4 w-4" />Conversa</Button>}
               </header>
               <div className="mb-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
                 {[['Horas', p.horas], ['Visitas', p.visitas], ['Estudos', p.estudos], ['Vendas', kz(p.vendas)]].map(([l, v]) => (
@@ -134,7 +134,7 @@ export default function GruposDoColportor({ me, onConversa }) {
                     <option value="">{colegas === null ? 'A carregar os colegas…' : livres.length ? '— juntar um colega —' : 'Todos os colegas já estão no grupo'}</option>
                     {livres.map((c) => <option key={c.id} value={c.id}>{c.full_name} · {c.code}</option>)}
                   </NativeSelect>
-                  <Button size="sm" disabled={!novo[g.id]} onClick={() => mudar(g, novo[g.id], true)}><UserPlus className="mr-1.5 h-4 w-4" />Juntar</Button>
+                  <Button size="sm" disabled={!novo[g.id]} onClick={() => mudar(g, novo[g.id], true)}><UserPlus className="h-4 w-4" />Juntar</Button>
                 </div>
               )}
             </article>

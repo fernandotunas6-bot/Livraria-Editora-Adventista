@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -28,7 +28,7 @@ export default function FieldsPanel({ reg, idx, canEdit, run }) {
     <div>
       <Toolbar>
         <p className="text-sm text-muted-foreground">União, Associação ou Missão. Cada distrito pertence a um campo; um campo pode pertencer a outro (ex.: Missão → União).</p>
-        {canEdit && <Button size="sm" className="ml-auto" onClick={() => setEditing({ ...EMPTY })}><Plus className="mr-1.5 h-4 w-4" />Novo campo</Button>}
+        {canEdit && <Button size="sm" className="ml-auto" onClick={() => setEditing({ ...EMPTY })}><Plus className="h-4 w-4" />Novo campo</Button>}
       </Toolbar>
       <DataTable head={['Campo', 'Tipo', 'Pertence a', 'Distritos', 'Pastores', '']} empty='Ainda não há campos. A importação cria-os.'>
         {reg.fields.map((f) => (
@@ -77,7 +77,7 @@ export default function FieldsPanel({ reg, idx, canEdit, run }) {
           <DialogFooter className="gap-2 sm:justify-between">
             {editing?.id ? (
               <Button variant="ghost" className="text-destructive" onClick={() => run(async () => { await deleteRecord('field', editing.id); setEditing(null); }, 'Campo apagado.')}>
-                <Trash2 className="mr-1.5 h-4 w-4" />Apagar
+                <Trash2 className="h-4 w-4" />Apagar
               </Button>
             ) : <span />}
             <Button onClick={() => run(save, 'Campo guardado.')}>Guardar</Button>

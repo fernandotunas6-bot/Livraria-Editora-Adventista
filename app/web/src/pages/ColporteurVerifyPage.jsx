@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Loader2, ShieldAlert, ShieldCheck, ShieldX } from 'lucide-react';
+import { BadgeCheck, Loader2, ShieldAlert, ShieldCheck, ShieldX } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -86,7 +86,7 @@ export default function ColporteurVerifyPage() {
               <Label htmlFor="v-check">Código de verificação</Label>
               <Input id="v-check" value={check} onChange={(e) => setCheck(e.target.value.toUpperCase())} placeholder="ABCD-1234" autoComplete="off" className="font-mono tracking-wider" />
             </div>
-            <Button type="submit" disabled={estado.loading}>{estado.loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BadgeCheck className="mr-2 h-4 w-4" />}Verificar</Button>
+            <Button type="submit" disabled={estado.loading}>{estado.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <BadgeCheck className="h-4 w-4" />}Verificar</Button>
           </form>
           {estado.erro && <p className="text-sm text-destructive" role="alert">{estado.erro}</p>}
           {v && (

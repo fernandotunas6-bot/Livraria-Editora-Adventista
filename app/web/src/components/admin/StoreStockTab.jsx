@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Store, X } from 'lucide-react';
+import { Check, Store, X } from '@/icones';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -280,8 +280,8 @@ export default function StoreStockTab() {
       {seleccao.size > 0 && (
         <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-background/95 p-3 shadow-sm backdrop-blur">
           <span className="text-sm font-medium">{seleccao.size} seleccionado{seleccao.size === 1 ? '' : 's'}</span>
-          <Button size="sm" onClick={() => emLote(true)} disabled={aGuardar}><Check className="mr-1 h-4 w-4" />Temos</Button>
-          <Button size="sm" variant="outline" onClick={() => emLote(false)} disabled={aGuardar}><X className="mr-1 h-4 w-4" />Não temos</Button>
+          <Button size="sm" onClick={() => emLote(true)} disabled={aGuardar}><Check className="h-4 w-4" />Temos</Button>
+          <Button size="sm" variant="outline" onClick={() => emLote(false)} disabled={aGuardar}><X className="h-4 w-4" />Não temos</Button>
           <Button size="sm" variant="ghost" onClick={() => emLote(null)} disabled={aGuardar}>Por marcar</Button>
           <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setSeleccao(new Set())}>Limpar a selecção</Button>
         </div>
@@ -345,7 +345,7 @@ export default function StoreStockTab() {
                       onClick={() => alternar(p, true)}
                       disabled={aGuardar || aCarregar}
                     >
-                      <Check className="mr-1 h-4 w-4" />Temos
+                      <Check className="h-4 w-4" />Temos
                     </Button>
                     <Button
                       size="sm"
@@ -355,7 +355,7 @@ export default function StoreStockTab() {
                       onClick={() => alternar(p, false)}
                       disabled={aGuardar || aCarregar}
                     >
-                      <X className="mr-1 h-4 w-4" />Não temos
+                      <X className="h-4 w-4" />Não temos
                     </Button>
                     <CampoQuantidade produto={p} linha={qtd} disabled={aCarregar} onGuardar={guardarContagem} />
                   </div>

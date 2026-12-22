@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Calculator, Plus } from 'lucide-react';
+import { AlertTriangle, Calculator, Plus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -88,7 +88,7 @@ export default function CommissionPanel({ data, run }) {
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="font-semibold">Por tipo de produto</h3>
           <Button size="sm" variant="outline" onClick={() => setEdit({ category: null, productType: 'biblia', saleMode: null, pct: '', from: today(), notes: '', own: null, pickType: true })}>
-            <Plus className="mr-1.5 h-4 w-4" />Regra por tipo
+            <Plus className="h-4 w-4" />Regra por tipo
           </Button>
         </div>
         <DataTable head={['Tipo de produto', 'Categoria', 'Modo', '%', 'Desde', '']} empty="Nenhuma — todos os produtos seguem a tabela de cima.">

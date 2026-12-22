@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarClock, FileCheck2, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { CalendarClock, FileCheck2, Pencil, Plus, Repeat, Trash2 } from "@/icones";
 import { call } from "@/lib/api";
 import { data, kz, parseKz, toInputKz } from "@/lib/format";
 import type { Artigo, Entidade } from "@/lib/types";

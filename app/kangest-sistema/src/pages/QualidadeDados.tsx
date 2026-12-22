@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { AlertTriangle, ArrowRight, CheckCircle2, ListChecks, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, ListChecks, RefreshCw, ShieldCheck, XCircle } from "@/icones";
 import { call } from "@/lib/api";
 import { data, kz, numero, qtd } from "@/lib/format";
 import { Badge, BlocoCarregando, Button, Card, Empty, PageHeader, cn } from "@/components/ui";

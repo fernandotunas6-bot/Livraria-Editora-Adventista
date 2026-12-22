@@ -29,10 +29,11 @@ export function nextCursor(page) {
  * livro ou uma pesquisa activos, uma publicação de outro tema aparecia no topo de uma lista
  * onde não devia estar.
  */
-export function matchesFilters(row, { bookId = null, topic = '', kind = '', query = '' } = {}) {
+export function matchesFilters(row, { bookId = null, downloadId = null, topic = '', kind = '', query = '' } = {}) {
   if (!row || row.parent_id) return false;
   if (query) return false;
   if (bookId && row.book_id !== bookId) return false;
+  if (downloadId && row.download_id !== downloadId) return false;
   if (topic && row.topic !== topic) return false;
   if (kind && row.kind !== kind) return false;
   return true;
@@ -58,10 +59,10 @@ export function countNew(fresh, current) {
  *   tentar sem parar com a rede em baixo; o feed mostra "Tentar outra vez" no fim da lista;
  * - cada publicação traz só as respostas que o cartão mostra (`FEED_REPLIES_PER_POST`).
  */
-export function useCommunity({ bookId = null, topic = '', kind = '', sort = 'recentes', query = '' } = {}) {
+export function useCommunity({ bookId = null, downloadId = null, topic = '', kind = '', sort = 'recentes', query = '' } = {}) {
   const { user, isAuthed } = useAuth();
   const userId = isAuthed ? user?.id : null;
-  const key = feedKey({ bookId, topic, kind, sort, query });
+  const key = feedKey({ bookId, downloadId, topic, kind, sort, query });
   const cached = useRef(readFeed(key)).current;
   const [posts, setPosts] = useState(() => cached?.posts || []);
   const [replies, setReplies] = useState(() => cached?.replies || {});
@@ -89,11 +90,11 @@ export function useCommunity({ bookId = null, topic = '', kind = '', sort = 'rec
   }, [userId]);
 
   const fetchPage = useCallback(async ({ before = null, offset = 0 } = {}) => {
-    const page = await listPosts({ bookId, topic, kind, sort, query, before, offset });
+    const page = await listPosts({ bookId, downloadId, topic, kind, sort, query, before, offset });
     const reps = await loadReplies(page.map((p) => p.id), { perParent: FEED_REPLIES_PER_POST });
     await loadLikes([...page, ...reps].map((p) => p.id));
     return { page, reps };
-  }, [bookId, topic, kind, sort, query, loadLikes]);
+  }, [bookId, downloadId, topic, kind, sort, query, loadLikes]);
 
   const reload = useCallback(async () => {
     // Com publicações à vista (outro filtro, ou "novas publicações"), ficam até chegar as novas.
@@ -168,19 +169,19 @@ export function useCommunity({ bookId = null, topic = '', kind = '', sort = 'rec
   const checkNew = useCallback(async () => {
     if (sort !== 'recentes' || !postsRef.current.length) return 0;
     try {
-      const fresh = await listPosts({ bookId, topic, kind, sort, query, before: null, offset: 0, limit: 10 });
+      const fresh = await listPosts({ bookId, downloadId, topic, kind, sort, query, before: null, offset: 0, limit: 10 });
       const n = countNew(fresh, postsRef.current);
       setNewCount(n);
       return n;
     } catch {
       return 0;
     }
-  }, [bookId, topic, kind, sort, query]);
+  }, [bookId, downloadId, topic, kind, sort, query]);
 
   /** Publica ou responde. Devolve `''` quando correu bem, ou a mensagem de erro. */
   const publish = useCallback(async (fields) => {
     if (!userId) return 'Entre na sua conta para publicar.';
-    const prepared = preparePost({ ...fields, bookId: fields.bookId ?? bookId });
+    const prepared = preparePost({ ...fields, bookId: fields.bookId ?? bookId, downloadId: fields.parentId ? null : fields.downloadId ?? downloadId });
     if (prepared.error) return prepared.error;
     const extra = fields.parentId ? {} : { topic: fields.topic || null, kind: fields.kind || 'discussao' };
     try {
@@ -191,7 +192,7 @@ export function useCommunity({ bookId = null, topic = '', kind = '', sort = 'rec
       if (row.parent_id) {
         setReplies((prev) => ({ ...prev, [row.parent_id]: [...(prev[row.parent_id] || []), row] }));
         setPosts((prev) => prev.map((p) => (p.id === row.parent_id ? { ...p, replies_count: (p.replies_count || 0) + 1 } : p)));
-      } else if (matchesFilters(row, { bookId, topic, kind, query })) {
+      } else if (matchesFilters(row, { bookId, downloadId, topic, kind, query })) {
         setPosts((prev) => [row, ...prev]);
       }
       return '';
@@ -201,7 +202,7 @@ export function useCommunity({ bookId = null, topic = '', kind = '', sort = 'rec
         ? e.message
         : 'Não foi possível publicar. Tente de novo.';
     }
-  }, [userId, bookId, topic, kind, query]);
+  }, [userId, bookId, downloadId, topic, kind, query]);
 
   const mapAll = useCallback((fn) => {
     setPosts((prev) => prev.map(fn));

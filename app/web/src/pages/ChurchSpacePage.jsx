@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, Church, Copy, Loader2, MessageCircle, Phone, Share2, UserCheck, X } from 'lucide-react';
+import { Check, Church, Copy, Loader2, MessageCircle, Phone, Share2, UserCheck, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -115,7 +115,7 @@ export default function ChurchSpacePage() {
             <ul className="my-4 list-disc space-y-1 pl-5 text-sm">{O_QUE_FAZ.map((t) => <li key={t}>{t}</li>)}</ul>
             {isAuthed ? (
               <Button onClick={aceitar} disabled={aAceitar}>
-                {aAceitar ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserCheck className="mr-2 h-4 w-4" />}Aceitar e cuidar desta igreja
+                {aAceitar ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserCheck className="h-4 w-4" />}Aceitar e cuidar desta igreja
               </Button>
             ) : (
               <>
@@ -219,9 +219,9 @@ export function EspacoDaIgreja({ churchId, papel }) {
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input readOnly value={link} onFocus={(ev) => ev.target.select()} className="font-mono text-sm" aria-label="Link de candidatura" />
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={copiar}><Copy className="mr-1.5 h-4 w-4" />Copiar</Button>
+            <Button type="button" variant="outline" onClick={copiar}><Copy className="h-4 w-4" />Copiar</Button>
             <Button type="button" asChild>
-              <a href={whatsappCom(`Quer ser colportor? Candidate-se pela ${c.name}: ${link}`)} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-4 w-4" />WhatsApp</a>
+              <a href={whatsappCom(`Quer ser colportor? Candidate-se pela ${c.name}: ${link}`)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a>
             </Button>
           </div>
         </div>
@@ -318,10 +318,10 @@ function Candidaturas({ lista, onMudou }) {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" disabled={!!busy} onClick={() => responder(k, 'sim')}>
-                {busy === `${k.id}-sim` ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}Confirmo
+                {busy === `${k.id}-sim` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Confirmo
               </Button>
               <Button size="sm" variant="outline" disabled={!!busy} onClick={() => responder(k, 'nao')}>
-                <X className="mr-1.5 h-4 w-4" />Não confirmo
+                <X className="h-4 w-4" />Não confirmo
               </Button>
               {k.church_confirmed && <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => responder(k, '')}>Retirar a resposta</Button>}
             </div>
@@ -362,7 +362,7 @@ function Contactos({ churchId, igreja, onGuardado }) {
         <div className="space-y-1.5"><Label htmlFor="ig-resp">Responsável (ancião ou secretário)</Label><Input id="ig-resp" maxLength={120} value={f.responsible_name} onChange={(ev) => setF({ ...f, responsible_name: ev.target.value })} /></div>
         <div className="space-y-1.5"><Label htmlFor="ig-membros">Membros</Label><Input id="ig-membros" type="number" min="0" max="100000" value={f.members_count} onChange={(ev) => setF({ ...f, members_count: ev.target.value })} /></div>
         <div className="sm:col-span-2">
-          <Button type="submit" disabled={busy}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar os contactos</Button>
+          <Button type="submit" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar os contactos</Button>
         </div>
       </form>
     </section>

@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { useRef, useState } from 'react';
-import { Camera, Loader2, Trash2 } from 'lucide-react';
+import { Camera, Loader2, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { removeColporteurPhotoFile, uploadColporteurPhoto } from '@/lib/colporteurApi';
 import { problemaDoFicheiro } from '@/lib/fotografia';
@@ -95,11 +95,11 @@ export default function FotografiaColportor({ colporteurId, nome, photo, onGrava
         ) : (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => entrada.current?.click()} disabled={aGravar}>
-              <Camera className="mr-1.5 h-4 w-4" aria-hidden="true" />{photo ? 'Trocar a fotografia' : 'Carregar fotografia'}
+              <Camera className="h-4 w-4" aria-hidden="true" />{photo ? 'Trocar a fotografia' : 'Carregar fotografia'}
             </Button>
             {photo && (
               <Button size="sm" variant="ghost" onClick={() => setConfirmar(true)} disabled={aGravar}>
-                <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />Retirar
+                <Trash2 className="h-4 w-4" aria-hidden="true" />Retirar
               </Button>
             )}
           </div>

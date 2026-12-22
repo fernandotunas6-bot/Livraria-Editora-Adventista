@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronRight, Loader2 } from '@/icones';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from '@/components/ui/drawer';
 import { getProducts } from '@/api/EcommerceApi';
 import { buildShowcaseCategories, categoryShopLink } from '@/lib/catalogCategories';
@@ -57,7 +57,7 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
             <p className="rotulo px-3 pb-1 text-muted-foreground">Mais na livraria</p>
             <div className="grid grid-cols-2 gap-1">
               {[
-                ['/comunidade', 'Comunidade'], ['/materiais', 'Materiais para descarregar'],
+                ['/comunidade', 'Comunidade'], ['/biblioteca', 'Biblioteca'], ['/leitura', 'Planos de leitura'],
               ].map(([to, label]) => (
                 <Link key={to} to={to} className="rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted">{label}</Link>
               ))}

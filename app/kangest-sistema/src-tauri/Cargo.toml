@@ -1,6 +1,6 @@
 [package]
 name = "kigest"
-version = "1.4.16"
+version = "1.4.17"
 description = "KanGest — Gestão Comercial e POS"
 authors = ["Valentino Canguele <valentinocanguele@gmail.com>"]
 license-file = "../LICENSE"
@@ -45,7 +45,7 @@ flate2 = "1"
 quick-xml = "0.42"
 # Folhas de cálculo de outros programas ou feitas à mão (Excel .xlsx/.xls, LibreOffice .ods) e CSV em Windows-1252.
 # O calamine usa o mesmo quick-xml; o encoding_rs já vem com outras dependências.
-calamine = { version = "=0.38.0", default-features = false }
+calamine = { version = "=0.39.0", default-features = false }
 encoding_rs = "0.8"
 # Portas em IPv4 e IPv6 ao mesmo tempo (IPV6_V6ONLY desligado também no Windows).
 socket2 = "0.6"

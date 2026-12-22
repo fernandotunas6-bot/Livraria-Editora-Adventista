@@ -8,7 +8,7 @@ import { AnimatePresence, m as motion } from 'framer-motion';
 import {
   ChevronDown, BookOpen, Star, PackageCheck, Layers, Truck, Search, Info, Mail, HelpCircle,
   RotateCcw, MessageCircle, MapPin, ArrowRight,
-} from 'lucide-react';
+} from '@/icones';
 import { getFeaturedProducts, getProducts } from '@/api/EcommerceApi';
 import { getCollections, getPhysicalStores } from '@/api/PlatformApi';
 import { fotoDaLoja, lojaSrcSet } from '@/lib/stores';
@@ -385,8 +385,8 @@ export default function MegaMenu() {
             </div>
           );
         })}
-        {/* Links simples, como o "Início": Comunidade, Materiais e Sobre não precisam de painel. */}
-        {[{ to: '/comunidade', label: 'Comunidade' }, { to: '/materiais', label: 'Materiais' }].map(({ to, label }) => (
+        {/* Links simples, como o "Início": Comunidade, Biblioteca e Sobre não precisam de painel. */}
+        {[{ to: '/comunidade', label: 'Comunidade' }, { to: '/biblioteca', label: 'Biblioteca' }].map(({ to, label }) => (
           <Link
             key={to}
             to={to}

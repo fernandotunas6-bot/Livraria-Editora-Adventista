@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BadgeCheck, ChevronRight, Copy, Globe, MessageCircle, Pause, Play, ShoppingBasket, Timer,
-} from 'lucide-react';
+} from '@/icones';
 import { myPhoto } from '@/lib/colporteurApi';
 import { kz } from '@/lib/colporteurCommission';
 import { somaDasSessoes } from '@/lib/colporteurMissoes';

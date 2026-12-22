@@ -12,9 +12,11 @@ import type { Sessao } from "@/lib/types";
 import { Button } from "@/components/ui";
 import AppShell from "@/components/layout/AppShell";
 import Setup from "@/pages/Setup";
+import Comecar from "@/pages/Comecar";
 import { useAparencia } from "@/lib/aparencia";
 import type { Cores } from "@/lib/cores";
 import Login from "@/pages/Login";
+import { ESCOLAS } from "@/lib/edicao";
 import Dashboard from "@/pages/Dashboard";
 import Pos from "@/pages/Pos";
 import { AprovacaoPin } from "@/components/AprovacaoPin";
@@ -144,6 +146,7 @@ function Principal() {
   // a sessão deste aparelho mudou noutra janela (outra conta entrou, ou terminou noutro aparelho): confere-se ao
   // voltar a esta janela e de minuto a minuto
   const [mudou, setMudou] = useState<Sessao | null>(null);
+  const [aComecar, setAComecar] = useState(false);
   useEffect(() => {
     if (!sessao) return;
     const conferir = async () => {
@@ -218,7 +221,20 @@ function Principal() {
       </div>
     );
   }
-  if (!estado.data?.inicializado) return <Setup onDone={() => estado.refetch()} />;
+  // no KanGest Livraria, a organização e a conta do site primeiro (Comecar.tsx); fica até a pessoa carregar em «Começar»,
+  // mesmo com a sessão já aberta e os dados a chegar
+  if (!estado.data?.inicializado || aComecar)
+    return ESCOLAS ? (
+      <Setup onDone={() => estado.refetch()} />
+    ) : (
+      <Comecar
+        onDentro={() => setAComecar(true)}
+        onDone={() => {
+          setAComecar(false);
+          void estado.refetch();
+        }}
+      />
+    );
   if (!sessao) return <Login empresa={estado.data.empresa} />;
   if (sessao.mudar_senha) return <MudarSenhaObrigatoria />;
   if (mudou && mudou.id !== sessao.id) {

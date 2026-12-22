@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileJson, Upload } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileJson, Upload } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { buildImportPlan, parseRegistryFile } from '@/lib/churchImport';
@@ -172,7 +172,7 @@ export default function RegistryImport({ reg, run, canEdit }) {
 
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={doImport} disabled={!canEdit || p.counts.errors > 0}>
-              <Upload className="mr-1.5 h-4 w-4" />Importar
+              <Upload className="h-4 w-4" />Importar
             </Button>
             {!canEdit && <span className="text-sm text-muted-foreground">Precisa da permissão "Registo da Igreja".</span>}
             {p.counts.errors > 0 && <span className="text-sm text-destructive">Corrija os erros no ficheiro antes de importar.</span>}

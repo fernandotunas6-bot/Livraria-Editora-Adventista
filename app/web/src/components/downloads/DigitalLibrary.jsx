@@ -3,7 +3,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Download, ExternalLink, FileText, Loader2, MessageCircle, Wallet } from 'lucide-react';
+import { BookOpen, Download, ExternalLink, Loader2, MessageCircle, Wallet } from '@/icones';
+import IconePdf from '@/components/biblioteca/IconePdf';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { getDownloadUrl } from '@/lib/downloadsApi';
@@ -60,8 +61,8 @@ function LibraryItem({ item, onOpened }) {
       {item.cover ? (
         <img src={item.cover} alt="" loading="lazy" className="h-28 w-20 shrink-0 rounded-md border object-cover" />
       ) : (
-        <div className="flex h-28 w-20 shrink-0 items-center justify-center rounded-md border bg-muted/40" aria-hidden="true">
-          <FileText className="h-8 w-8 text-muted-foreground" />
+        <div className="flex h-28 w-20 shrink-0 items-center justify-center rounded-md border bg-white" aria-hidden="true">
+          <IconePdf className="h-9" />
         </div>
       )}
       <div className="min-w-0 flex-1">
@@ -78,24 +79,24 @@ function LibraryItem({ item, onOpened }) {
         <div className="mt-2.5 flex flex-wrap gap-2">
           {actions.includes('open') && (
             <Button size="sm" onClick={() => open('open')} disabled={!!busy}>
-              {busy === 'open' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <BookOpen className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+              {busy === 'open' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <BookOpen className="h-4 w-4" aria-hidden="true" />}
               Abrir
             </Button>
           )}
           {actions.includes('download') && (
             <Button size="sm" variant={actions.includes('open') ? 'outline' : 'default'} onClick={() => open('download')} disabled={!!busy}>
-              {busy === 'download' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+              {busy === 'download' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
               Descarregar
             </Button>
           )}
           {actions.includes('pay') && (
             <Button size="sm" variant="outline" asChild>
-              <Link to="/profile?tab=orders"><Wallet className="mr-1.5 h-4 w-4" aria-hidden="true" />Ver a encomenda e pagar</Link>
+              <Link to="/profile?tab=orders"><Wallet className="h-4 w-4" aria-hidden="true" />Ver a encomenda e pagar</Link>
             </Button>
           )}
           {actions.includes('contact') && (
             <Button size="sm" variant="outline" asChild>
-              <Link to="/contact"><MessageCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />Falar connosco</Link>
+              <Link to="/contact"><MessageCircle className="h-4 w-4" aria-hidden="true" />Falar connosco</Link>
             </Button>
           )}
         </div>
@@ -163,7 +164,7 @@ export default function DigitalLibrary({ userId }) {
       )}
       <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        Os materiais gratuitos estão em <Link to="/materiais" className="text-primary hover:underline">Materiais</Link>.
+        Há milhares de livros gratuitos na <Link to="/biblioteca" className="text-primary hover:underline">Biblioteca</Link>.
       </p>
     </div>
   );

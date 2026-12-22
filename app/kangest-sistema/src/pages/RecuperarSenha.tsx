@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { CheckCircle2, ShieldCheck, Smartphone } from "lucide-react";
+import { CheckCircle2, ShieldCheck, Smartphone } from "@/icones";
 import { call } from "@/lib/api";
 import { Button } from "@/components/ui";
 import { CampoFlutuante, PaginaAcesso, Passos, type SeccaoAjuda } from "@/components/Acesso";

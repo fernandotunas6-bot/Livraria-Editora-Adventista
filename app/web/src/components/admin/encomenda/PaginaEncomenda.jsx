@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle, ArrowLeft, ArrowRightLeft, Check, CheckCircle2, CircleDot, Hand, Loader2, MapPin, MessageCircle, Package,
   Phone, Receipt, Store, Truck, Users, XCircle,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -168,10 +168,10 @@ export default function PaginaEncomenda({
             <p className="text-2xl font-bold tabular-nums text-primary">{kwanza(o.total)}</p>
             {!cancelada && emFalta > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">{kwanza(emFalta)} por receber</p>}
             <div className="mt-3 flex flex-wrap justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => onRecibo?.(o)}><Receipt className="mr-1.5 h-4 w-4" aria-hidden="true" />Recibo</Button>
+              <Button size="sm" variant="outline" onClick={() => onRecibo?.(o)}><Receipt className="h-4 w-4" aria-hidden="true" />Recibo</Button>
               {podeGerir && !cancelada && o.status !== 'delivered' && (
                 <Button size="sm" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" onClick={() => depois(onEstado?.(o, 'cancelled'))}>
-                  <XCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />Cancelar
+                  <XCircle className="h-4 w-4" aria-hidden="true" />Cancelar
                 </Button>
               )}
             </div>
@@ -193,7 +193,7 @@ export default function PaginaEncomenda({
           </div>
           {accaoDoPasso && podeGerir && (
             <Button size="sm" onClick={accaoDoPasso.fazer} disabled={aAssumir}>
-              {aAssumir && passo.accao === 'assumir' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <accaoDoPasso.icone className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+              {aAssumir && passo.accao === 'assumir' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <accaoDoPasso.icone className="mr-1.5 h-4 w-4" aria-hidden="true" />}
               {accaoDoPasso.rotulo}
             </Button>
           )}
@@ -365,7 +365,7 @@ export default function PaginaEncomenda({
                 </div>
                 {podeGerir && (
                   <Button size="sm" variant="ghost" className="h-8 shrink-0" onClick={() => setPassar('loja')} disabled={!!semMudarLoja} title={semMudarLoja || 'Passar para outra loja (com o motivo)'}>
-                    <ArrowRightLeft className="mr-1 h-3.5 w-3.5" aria-hidden="true" />Mudar
+                    <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />Mudar
                   </Button>
                 )}
               </div>
@@ -376,7 +376,7 @@ export default function PaginaEncomenda({
                 </div>
                 {podeGerir && (
                   <Button size="sm" variant="ghost" className="h-8 shrink-0" onClick={() => setPassar('equipa')} title="Passar para outra equipa (com o motivo)">
-                    <ArrowRightLeft className="mr-1 h-3.5 w-3.5" aria-hidden="true" />Mudar
+                    <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />Mudar
                   </Button>
                 )}
               </div>
@@ -391,7 +391,7 @@ export default function PaginaEncomenda({
                 </div>
                 {podeGerir && !cancelada && (
                   <Button size="sm" variant={assumidaEm ? 'ghost' : 'default'} className="h-8 shrink-0" onClick={assumir} disabled={aAssumir}>
-                    {aAssumir ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Hand className="mr-1 h-3.5 w-3.5" aria-hidden="true" />}
+                    {aAssumir ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Hand className="h-3.5 w-3.5" aria-hidden="true" />}
                     {assumidaEm ? 'Passar para mim' : 'Assumir'}
                   </Button>
                 )}

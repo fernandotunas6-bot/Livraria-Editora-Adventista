@@ -3,7 +3,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { CalendarRange, ChevronDown, ChevronRight, Hand, Keyboard, KeyRound, LayoutDashboard, Lock, LogOut, Menu as IconeMenu, Monitor, MonitorSmartphone, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, ShieldCheck, ShoppingCart, Star, Sun, UserRound, Wallet, X, type LucideIcon } from "lucide-react";
+import { CalendarRange, ChevronDown, ChevronRight, Hand, Keyboard, KeyRound, LayoutDashboard, Lock, LogOut, Menu as IconeMenu, Monitor, MonitorSmartphone, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, ShieldCheck, ShoppingCart, Star, Sun, UserRound, Wallet, X, type IconeTipo } from "@/icones";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { call, NA_APP } from "@/lib/api";
@@ -15,7 +15,7 @@ import { useSession } from "@/store/session";
 import { Button, Field, Input, MenuItem, Modal, Popover, Segmentado, cn } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 import { bloquearSessao } from "@/components/Sessao";
-import { AvisoLicenca } from "@/components/AvisoLicenca";
+import { AvisoLicenca, EtiquetaLicenca } from "@/components/AvisoLicenca";
 import { AvisoIdentidade } from "@/components/AvisoIdentidade";
 import { CapasDoSite } from "@/components/CapasDoSite";
 import { EstadoLivraria } from "@/components/EstadoLivraria";
@@ -32,7 +32,7 @@ import { useEmpresa } from "@/components/PrintCabecalho";
 import { useQuery } from "@tanstack/react-query";
 import { modoPorId } from "@/lib/modos";
 import type { Sessao } from "@/lib/types";
-import { CentroAjuda, SinoAvisos } from "@/components/Ajuda";
+import { BotaoAjuda, CentroAjuda, SinoAvisos } from "@/components/Ajuda";
 import { BarraDeActividade, LimiteDoEcra, PaginaCarregando } from "@/components/Carregamentos";
 import { useCamada } from "@/lib/camadas";
 
@@ -161,7 +161,7 @@ export default function AppShell() {
 
   /** Menu lateral completo (no ecrã largo ao lado; nos estreitos, numa gaveta por cima). */
   const menuCompleto = (naGaveta: boolean) => (
-    <aside className={cn("flex shrink-0 flex-col border-r border-line bg-surface", naGaveta ? "h-full w-[280px] max-w-[85vw]" : "w-[248px]")}>
+    <aside className={cn("flex shrink-0 flex-col border-r border-line bg-surface", naGaveta ? "h-full w-[280px] max-w-[85vw]" : "w-[264px]")}>
       <div className="flex h-14 shrink-0 items-center gap-2.5 pl-4 pr-2">
         <Logo className="size-8 rounded-[22%]" />
         <div className="min-w-0 flex-1 leading-tight">
@@ -235,7 +235,7 @@ export default function AppShell() {
                 <ChevronDown className={cn("size-4 text-ink-3 transition-transform", estaAberto && "rotate-180")} />
               </button>
               {estaAberto && (
-                <div className="mb-1.5 ml-[21px] mt-0.5 border-l border-line pl-2.5">
+                <div className="mb-1.5 ml-[21px] mt-0.5 border-l border-line pl-2">
                   {g.itens.map((i) => (
                     <ItemNav
                       key={i.label}
@@ -251,6 +251,7 @@ export default function AppShell() {
           );
         })}
       </nav>
+      <EtiquetaLicenca />
     </aside>
   );
 
@@ -281,8 +282,8 @@ export default function AppShell() {
             {destino?.grupo ? (
               <>
                 <IconeModulo icon={destino.grupo.icon} cor={destino.grupo.cor} tamanho="sm" className="hidden sm:grid" />
-                <span className="hidden truncate text-ink-3 sm:inline">{tituloDo(destino.grupo)}</span>
-                <ChevronRight className="hidden size-3.5 shrink-0 text-ink-3/70 sm:block" />
+                <span className="hidden shrink-0 text-ink-3 xl:inline">{tituloDo(destino.grupo)}</span>
+                <ChevronRight className="hidden size-3.5 shrink-0 text-ink-3/70 xl:block" />
               </>
             ) : (
               destino?.to === "/" && <IconeModulo icon={LayoutDashboard} cor="petroleo" tamanho="sm" className="hidden sm:grid" />
@@ -313,7 +314,7 @@ export default function AppShell() {
             title="Pesquisar ecrãs, documentos, clientes e artigos"
           >
             <Search className="size-4" />
-            <span className="flex-1 text-left">Pesquisar ou ir para…</span>
+            <span className="min-w-0 flex-1 truncate text-left">Pesquisar ou ir para…</span>
             <kbd>{mac ? "⌘" : "Ctrl"}</kbd>
             <kbd>K</kbd>
           </button>
@@ -322,6 +323,7 @@ export default function AppShell() {
           {escola && <AnoLectivo />}
           {/* os avisos e a ajuda (também a tecla F1): components/Ajuda.tsx */}
           <SinoAvisos />
+          <BotaoAjuda />
           {/* uma versão nova do KanGest: «Actualizar» num clique (components/AvisoActualizacao.tsx) */}
           <BotaoActualizar />
           <EstadoLivraria />
@@ -376,7 +378,8 @@ function ItemNav({ d, ativo, favorito, onFavorito }: { d: Destino; ativo: boolea
       <NavLink
         to={d.to}
         className={cn(
-          "block rounded-md py-1.5 pl-2.5 pr-8 text-[13px] transition",
+          "block rounded-md py-1.5 pl-2.5 text-[13px] transition",
+          favorito ? "pr-7" : "pr-1.5",
           ativo ? "bg-brand-50 font-medium text-brand-700" : "text-ink-2 hover:bg-sunken hover:text-ink",
         )}
       >
@@ -386,7 +389,7 @@ function ItemNav({ d, ativo, favorito, onFavorito }: { d: Destino; ativo: boolea
         onClick={onFavorito}
         title={favorito ? "Remover dos favoritos" : "Adicionar aos favoritos"}
         className={cn(
-          "absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 transition hover:bg-line",
+          "absolute right-1 top-1/2 -translate-y-1/2 rounded bg-surface p-1 transition hover:bg-line",
           favorito ? "text-accent opacity-90" : "text-ink-3 opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100",
         )}
       >
@@ -410,7 +413,7 @@ function MenuRecolhido({
   favoritos: Destino[];
   ativo: (to?: string) => boolean;
   painel: boolean;
-  accao: { label: string; icon: LucideIcon; titulo: string };
+  accao: { label: string; icon: IconeTipo; titulo: string };
   onExpandir: () => void;
   onAccao: () => void;
 }) {

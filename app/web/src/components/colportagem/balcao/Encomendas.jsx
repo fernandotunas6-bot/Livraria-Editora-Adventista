@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { CalendarDays, ChevronDown, Loader2, MapPin, MessageCircle, PackagePlus, Pencil, Plus, ShoppingBag } from 'lucide-react';
+import { CalendarDays, ChevronDown, Loader2, MapPin, MessageCircle, PackagePlus, Pencil, Plus, ShoppingBag } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Pill } from '@/components/admin/igreja/registryUi';
@@ -42,7 +42,7 @@ export function FolhaDaEncomenda({ encomenda = null, cliente = null, balcao, cat
   return (
     <Folha
       aberta onFechar={onFechar} titulo={encomenda ? 'Mudar a encomenda' : 'Nova encomenda'} dados="encomenda"
-      rodape={<>{erro && <p className="mb-2 text-sm text-destructive" role="alert">{erro}</p>}<Button className="h-11 w-full" disabled={busy} onClick={gravar}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar{linhas.length ? ` · ${kz(totalDasLinhas(linhas))}` : ''}</Button></>}
+      rodape={<>{erro && <p className="mb-2 text-sm text-destructive" role="alert">{erro}</p>}<Button className="h-11 w-full" disabled={busy} onClick={gravar}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar{linhas.length ? ` · ${kz(totalDasLinhas(linhas))}` : ''}</Button></>}
     >
       <div className="space-y-5">
         <section className="space-y-2"><p className="text-sm font-medium">Cliente</p><EscolherCliente clientes={balcao.clientes} valor={quem} onMudar={setQuem} obrigatorio /></section>
@@ -117,7 +117,7 @@ export default function Encomendas({ balcao, catalogo, setVenda, setPedido, onIr
     setVenda({ linhas: carrinho, encomenda: e, falta, cliente: balcao.clientes.find((c) => c.id === e.cliente_id) || null });
     onIr('vender');
   };
-  const nova = <Button className="h-10" onClick={() => setFolha({})}><Plus className="mr-1.5 h-4 w-4" />Nova encomenda</Button>;
+  const nova = <Button className="h-10" onClick={() => setFolha({})}><Plus className="h-4 w-4" />Nova encomenda</Button>;
   return (
     <div data-encomendas>
       {abertas.length === 0 ? (

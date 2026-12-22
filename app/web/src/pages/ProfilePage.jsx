@@ -6,9 +6,9 @@ import { Helmet } from 'react-helmet';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
 import {
-  User, Mail, Shield, ShoppingBag, LogOut, Loader2, ChevronRight, BookOpen, LayoutDashboard, Truck,
+  User, Shield, ShoppingBag, LogOut, Loader2, ChevronRight, BookOpen, LayoutDashboard, Truck,
   Heart, Trash2, Bell, Copy, Check, Wallet, BadgeCheck, ShoppingCart as CartIcon,
-} from 'lucide-react';
+} from '@/icones';
 import { toast as notify } from 'sonner';
 import DigitalLibrary from '@/components/downloads/DigitalLibrary';
 import NotificationsTab from '@/components/community/NotificationsTab';
@@ -71,7 +71,7 @@ const dateOnly = (value) => {
 };
 
 /** Código (CLI-… ou FUN-…) com botão de copiar: é o que se dita ao telefone à loja. */
-function CodeChip({ label, code, icon: Icon }) {
+function CodeChip({ label, code, icon: Icon, title }) {
   const [copied, setCopied] = useState(false);
   if (!code) return null;
   const copy = async () => {
@@ -84,7 +84,7 @@ function CodeChip({ label, code, icon: Icon }) {
     }
   };
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pl-2.5 pr-1 text-xs font-medium text-muted-foreground">
+    <span title={title} className="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pl-2.5 pr-1 text-xs font-medium text-muted-foreground">
       <Icon className="h-3 w-3" aria-hidden="true" />
       {label} <span className="font-mono text-foreground">{code}</span>
       <button
@@ -98,25 +98,17 @@ function CodeChip({ label, code, icon: Icon }) {
   );
 }
 
-function SummaryTile({ icon: Icon, value, label, hint, tone = 'default', onClick, to }) {
+function SummaryTile({ icon: Icon, value, label, tone = 'default', onClick, to }) {
   const body = (
     <>
-      <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10',
-        tone === 'action' ? 'bg-amber-500/15 text-amber-700' : 'bg-marca/10 text-primary')}
-      >
-        <Icon className="h-5 w-5" aria-hidden="true" />
+      <Icon className={cn('h-5 w-5 shrink-0', tone === 'action' ? 'text-amber-600' : 'text-primary')} aria-hidden="true" />
+      <span className="min-w-0">
+        {value !== undefined && <span className="mr-1 text-base font-semibold tabular-nums text-foreground">{value}</span>}
+        <span className={cn('text-sm', value !== undefined ? 'text-muted-foreground' : 'font-medium text-foreground')}>{label}</span>
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium leading-snug text-foreground sm:text-base">
-          {value !== undefined && <span className="mr-1 tabular-nums">{value}</span>}{label}
-        </span>
-        <span className="hidden truncate text-xs text-muted-foreground sm:block">{hint}</span>
-      </span>
-      <ChevronRight className="hidden h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary sm:block" aria-hidden="true" />
     </>
   );
-  const cls = cn('group flex items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-marca/40 sm:p-4',
-    tone === 'action' && 'border-amber-300/70');
+  const cls = cn('icone-duo flex min-h-14 items-center gap-3 px-4 py-3 text-left transition-colors', tone === 'action' ? 'bg-amber-50 hover:bg-amber-100/70' : 'bg-card hover:bg-muted/50');
   return to
     ? <Link to={to} className={cls}>{body}</Link>
     : <button type="button" onClick={onClick} className={cls}>{body}</button>;
@@ -475,58 +467,34 @@ const ProfilePage = () => {
           {!modoColportor && <AreaBreadcrumb items={[{ label: 'A minha conta', to: '/profile' }, activeView && { label: activeView.label }]} />}
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
             {/* Cabeçalho do perfil: compacto no telemóvel, para as encomendas aparecerem cedo. */}
-            <div className="mb-5 rounded-2xl border bg-linear-to-br from-marca/10 via-background to-background p-4 sm:p-6 md:mb-6 md:p-8">
-              <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-                <UserAvatar user={user} size="lg" className="h-14 w-14 text-lg ring-4 ring-marca/20 sm:h-20 sm:w-20 sm:text-2xl" />
-                <div className="min-w-0 flex-1">
-                  <h1 className="truncate text-xl font-bold sm:text-2xl md:text-3xl">{getUserDisplayName(user)}</h1>
-                  <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-                    <Mail className="h-4 w-4 shrink-0" aria-hidden="true" /> <span className="truncate">{user?.email}</span>
-                  </p>
-                </div>
-                <div className={cn('flex gap-2', canAccessAdmin ? 'w-full sm:w-auto' : 'ml-auto')}>
-                  {canAccessAdmin && (
-                    <Button asChild size="sm" className="btn-primary flex-1 sm:flex-none">
-                      <Link to="/admin"><LayoutDashboard className="mr-2 h-4 w-4" aria-hidden="true" /> Painel</Link>
-                    </Button>
+            <div className="mb-6 flex flex-wrap items-center gap-4 sm:gap-5">
+              <UserAvatar user={user} size="lg" className="h-14 w-14 text-lg sm:h-16 sm:w-16 sm:text-xl" />
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-xl font-bold sm:text-2xl">{getUserDisplayName(user)}</h1>
+                <p className="mt-0.5 max-w-none truncate text-sm text-muted-foreground">{user?.email}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
+                  {isStaff && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-marca/15 px-2.5 py-0.5 text-xs font-medium text-primary">
+                      <Shield className="h-3 w-3" aria-hidden="true" /> Equipa · {roleLabel}
+                    </span>
                   )}
-                  <Button variant="outline" size="sm" className={cn(canAccessAdmin && 'flex-1 sm:flex-none')} onClick={() => { logout(); navigate('/'); }}>
-                    <LogOut className="mr-2 h-4 w-4" aria-hidden="true" /> Sair
-                  </Button>
+                  {isStaff && <CodeChip label="Funcionário" code={user?.staff_code} icon={BadgeCheck} />}
+                  <CodeChip label="Cliente" code={user?.customer_code} icon={User} title="Diga o código de cliente quando falar com a loja: encontram as suas encomendas mais depressa." />
+                  {dateOnly(user?.created) && <span className="text-xs text-muted-foreground">Desde {dateOnly(user?.created)}</span>}
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {isStaff && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-marca/15 px-2.5 py-0.5 text-xs font-medium text-primary">
-                    <Shield className="h-3 w-3" aria-hidden="true" /> Equipa · {roleLabel}
-                  </span>
+              <div className={cn('flex gap-2', canAccessAdmin ? 'w-full sm:w-auto' : 'ml-auto')}>
+                {canAccessAdmin && (
+                  <Button asChild size="sm" className="btn-primary flex-1 sm:flex-none">
+                    <Link to="/admin"><LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Painel</Link>
+                  </Button>
                 )}
-                {isStaff && <CodeChip label="Funcionário" code={user?.staff_code} icon={BadgeCheck} />}
-                <CodeChip label="Cliente" code={user?.customer_code} icon={User} />
-                {dateOnly(user?.created) && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                    Desde {dateOnly(user?.created)}
-                  </span>
-                )}
+                <Button variant="outline" size="sm" className={cn(canAccessAdmin && 'flex-1 sm:flex-none')} onClick={() => { logout(); navigate('/'); }}>
+                  <LogOut className="h-4 w-4" aria-hidden="true" /> Sair
+                </Button>
               </div>
-              {user?.customer_code && (
-                <p className="mt-2 text-xs text-muted-foreground">Diga o código de cliente quando falar com a loja: encontram as suas encomendas mais depressa.</p>
-              )}
             </div>
 
-            {/* Resumo: o que precisa de si primeiro. No modo colportor não há loja: sem o resumo das compras. */}
-            {!modoColportor && (<>
-            <div className="mb-6 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 md:mb-8">
-              <SummaryTile icon={ShoppingBag} value={summary.active} label="em curso" hint={`${orders.length} ${orders.length === 1 ? 'encomenda' : 'encomendas'} no total`} onClick={() => openTab('orders')} />
-              <SummaryTile icon={Wallet} value={summary.toPay} label="por pagar" hint={summary.toPay ? 'Pague e indique a referência' : 'Nada pendente'} tone={summary.toPay ? 'action' : 'default'} onClick={() => openTab('orders')} />
-              <SummaryTile icon={Heart} value={wishlist.length} label="na lista de desejos" hint="Livros guardados para depois" onClick={() => openTab('wishlist')} />
-              <SummaryTile icon={Truck} label="Rastrear encomenda" hint="Com o número e o email" to="/track" />
-            </div>
-            <ReaderLevelCard status={reader} className="mb-6 md:mb-8" />
-            <div className="mb-6 empty:hidden md:mb-8 [&>a]:max-w-md"><ColporteurProfileLink /></div>
-            </>)}
-
-            {/* Tabs principais */}
             {/* Tabs principais. No computador, o menu da conta à esquerda (a conta, as ferramentas
                 da equipa e as outras áreas da pessoa); no telemóvel, a fila de separadores. As
                 vistas vêm de lib/siteAreas.js e a aberta fica no endereço (?tab=…). */}
@@ -589,6 +557,15 @@ const ProfilePage = () => {
 
               <div className="min-w-0">
               <TabsContent value="orders">
+                {/* O que precisa de si primeiro, e as encomendas logo a seguir. No modo colportor não há loja. */}
+                {!modoColportor && (
+                  <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4" data-resumo-da-conta>
+                    <SummaryTile icon={ShoppingBag} value={summary.active} label="em curso" onClick={() => openTab('orders')} />
+                    <SummaryTile icon={Wallet} value={summary.toPay} label="por pagar" tone={summary.toPay ? 'action' : 'default'} onClick={() => openTab('orders')} />
+                    <SummaryTile icon={Heart} value={wishlist.length} label="na lista de desejos" onClick={() => openTab('wishlist')} />
+                    <SummaryTile icon={Truck} label="Rastrear encomenda" to="/track" />
+                  </div>
+                )}
                 <CustomerOrders
                   orders={orders}
                   loading={loadingOrders}
@@ -598,6 +575,12 @@ const ProfilePage = () => {
                   onChanged={loadOrders}
                   onCartOpen={() => setIsCartOpen(true)}
                 />
+                {!modoColportor && (
+                  <div className="mt-6 space-y-4 empty:hidden">
+                    <ReaderLevelCard status={reader} />
+                    <ColporteurProfileLink />
+                  </div>
+                )}
               </TabsContent>
 
               <TabsContent value="notifications">
@@ -650,7 +633,7 @@ const ProfilePage = () => {
                           <p className="text-[11px] text-muted-foreground">Usado para pré-preencher a compra e para o contacto na entrega.</p>
                         </div>
                         <Button type="submit" className="btn-primary" disabled={saving}>
-                          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                          {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                           Guardar alterações
                         </Button>
                       </form>
@@ -724,7 +707,7 @@ const ProfilePage = () => {
                           <Input id="pw-confirm" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
                         </div>
                         <Button type="submit" variant="outline" disabled={saving}>
-                          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                          {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                           Alterar a palavra-passe
                         </Button>
                       </form>
@@ -736,7 +719,7 @@ const ProfilePage = () => {
                         Nos outros, a sessão fecha no máximo dentro de uma hora.
                       </p>
                       <Button type="button" variant="outline" onClick={handleLogoutEverywhere} disabled={endingSessions}>
-                        {endingSessions ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />}
+                        {endingSessions ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
                         Terminar sessão em todos os aparelhos
                       </Button>
                     </div>
@@ -798,7 +781,7 @@ const ProfilePage = () => {
                           </Link>
                           <div className="flex gap-2 border-t bg-muted/10 p-3">
                             <Button size="sm" className="btn-primary flex-1 text-xs" onClick={() => moveToCart(item.bookId)} disabled={movingToCart === item.bookId}>
-                              {movingToCart === item.bookId ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <CartIcon className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
+                              {movingToCart === item.bookId ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <CartIcon className="h-3.5 w-3.5" aria-hidden="true" />}
                               Juntar ao carrinho
                             </Button>
                             <Button

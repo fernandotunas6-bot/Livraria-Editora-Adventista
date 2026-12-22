@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { BookOpen, CloudOff, Loader2, Minus, Plus, RefreshCw, Search, UserPlus, X } from 'lucide-react';
+import { BookOpen, CloudOff, Loader2, Minus, Plus, RefreshCw, Search, UserPlus, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -212,7 +212,7 @@ export function EscolherCliente({ clientes, valor, onMudar, obrigatorio = false 
         </Lista>
       )}
       <Button type="button" variant="outline" size="sm" className="h-10 w-full sm:h-9" onClick={() => onMudar({ novo: true, id: novoId(), nome: procura.trim(), telefone: '' })}>
-        <UserPlus className="mr-1.5 h-4 w-4" />Cliente novo
+        <UserPlus className="h-4 w-4" />Cliente novo
       </Button>
     </div>
   );

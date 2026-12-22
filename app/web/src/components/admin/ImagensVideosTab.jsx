@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, ImagePlus, Images, Loader2, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Copy, ImagePlus, Images, Loader2, Plus, RefreshCw, Search, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -153,7 +153,7 @@ function BibliotecaPanel() {
               Com «Fotografias da biblioteca» no menu Exportar, os vídeos usam as activas, primeiro as de natureza, com um zoom lento. {activas} {activas === 1 ? 'activa' : 'activas'}.
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={carregar} disabled={aCarregar}><RefreshCw className="mr-1.5 h-4 w-4" /> Actualizar</Button>
+          <Button variant="outline" size="sm" onClick={carregar} disabled={aCarregar}><RefreshCw className="h-4 w-4" /> Actualizar</Button>
         </div>
 
         {podeGerir && (
@@ -170,10 +170,10 @@ function BibliotecaPanel() {
             </div>
             <input ref={ficheiro} type="file" accept={ALLOWED_IMAGE_ACCEPT} multiple className="hidden" onChange={(e) => enviar(e.target.files)} />
             <Button onClick={() => ficheiro.current?.click()} disabled={!!aEnviar}>
-              {aEnviar ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ImagePlus className="mr-1.5 h-4 w-4" />}
+              {aEnviar ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
               {aEnviar || 'Enviar fotografias'}
             </Button>
-            <Button variant="outline" onClick={abrirSite}><Images className="mr-1.5 h-4 w-4" /> Juntar imagens do site</Button>
+            <Button variant="outline" onClick={abrirSite}><Images className="h-4 w-4" /> Juntar imagens do site</Button>
             <p className="w-full text-xs text-muted-foreground">PNG, JPG, WebP ou GIF até 8 MB. As largas (paisagem, 16:9) enchem o vídeo; as estreitas vão inteiras, ao centro, sobre uma cópia desfocada delas.</p>
           </div>
         )}
@@ -352,7 +352,7 @@ function MaisVendidosPanel() {
             {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
           </select>
         </div>
-        <Button variant="outline" size="sm" onClick={carregar} disabled={aCarregar}><RefreshCw className="mr-1.5 h-4 w-4" /> Actualizar</Button>
+        <Button variant="outline" size="sm" onClick={carregar} disabled={aCarregar}><RefreshCw className="h-4 w-4" /> Actualizar</Button>
       </div>
       {erro && <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">{erro}</p>}
 
@@ -405,7 +405,7 @@ function MaisVendidosPanel() {
                 <div className="space-y-1"><Label htmlFor="mv-unid">Unidades</Label><Input id="mv-unid" type="number" min={0} step="1" value={novo.unidades} onChange={(e) => setNovo((n) => ({ ...n, unidades: e.target.value }))} className="h-9 w-24" /></div>
                 <div className="space-y-1"><Label htmlFor="mv-valor">Valor (Kz) <span className="font-normal text-muted-foreground">opcional</span></Label><Input id="mv-valor" type="number" min={0} step="0.01" value={novo.valor} onChange={(e) => setNovo((n) => ({ ...n, valor: e.target.value }))} className="h-9 w-36" /></div>
                 <div className="min-w-[10rem] flex-1 space-y-1"><Label htmlFor="mv-nota">Nota <span className="font-normal text-muted-foreground">opcional</span></Label><Input id="mv-nota" value={novo.nota} maxLength={300} onChange={(e) => setNovo((n) => ({ ...n, nota: e.target.value }))} placeholder="Ex.: do KiGest" className="h-9" /></div>
-                <Button onClick={() => juntar(novo)} disabled={!novo.titulo.trim() || !(Number(novo.unidades) > 0)}><Plus className="mr-1.5 h-4 w-4" /> Juntar</Button>
+                <Button onClick={() => juntar(novo)} disabled={!novo.titulo.trim() || !(Number(novo.unidades) > 0)}><Plus className="h-4 w-4" /> Juntar</Button>
               </div>
             </div>
           )}
@@ -418,7 +418,7 @@ function MaisVendidosPanel() {
               <p className="text-xs text-muted-foreground">Encomendas pagas desta loja (levantamentos e entregas na província).</p>
             </div>
             {podeLancar && sistema && sistema.length > 0 && (
-              <Button variant="outline" size="sm" onClick={() => copiarSistema(sistema.slice(0, 5))}><Copy className="mr-1.5 h-4 w-4" /> Copiar os 5</Button>
+              <Button variant="outline" size="sm" onClick={() => copiarSistema(sistema.slice(0, 5))}><Copy className="h-4 w-4" /> Copiar os 5</Button>
             )}
           </div>
           {sistema == null ? (

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { FileDown } from 'lucide-react';
+import { FileDown } from '@/icones';
 import DownloadItem from '@/components/downloads/DownloadItem';
 import { loadDownloads } from '@/lib/downloadsApi';
 import { useAuth } from '@/hooks/useAuth';

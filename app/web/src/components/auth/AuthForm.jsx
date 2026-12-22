@@ -3,7 +3,7 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Mail, Lock, User, ArrowRight, Eye, EyeOff, MailCheck, UserCheck } from 'lucide-react';
+import { Loader2, Mail, Lock, User, ArrowRight, Eye, EyeOff, MailCheck, UserCheck } from '@/icones';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -403,7 +403,7 @@ export default function AuthForm({
         </div>
 
         <Button type="submit" className="w-full btn-primary py-6 text-base" disabled={loading}>
-          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="mr-2 h-4 w-4" aria-hidden="true" />}
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
           {mode === 'login' ? 'Entrar' : 'Criar conta'}
         </Button>
         {mode === 'signup' && (

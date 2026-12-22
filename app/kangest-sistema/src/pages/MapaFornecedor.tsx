@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FileSpreadsheet, Printer, Truck, X } from "lucide-react";
+import { FileSpreadsheet, Printer, Truck, X } from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO, inicioMesISO, kz } from "@/lib/format";
 import { exportarExcel, kzXL } from "@/lib/csv";

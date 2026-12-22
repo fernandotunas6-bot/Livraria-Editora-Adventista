@@ -77,8 +77,8 @@ export function esquecerPorta(armazem = globalThis.localStorage) {
  * (/profile) fica com os avisos, os dados pessoais e a segurança. A equipa continua a ver tudo.
  */
 
-/** As páginas do modo colportor: a área, a conta e as que abrem sem sessão (entrar, as regras). */
-const DO_COLPORTOR = [/^\/colportor(\/|$)/, /^\/profile(\/|$)/, /^\/perfil(\/|$)/];
+/** As páginas do modo colportor: a área, a conta, a Biblioteca (ler e estudar) e as que abrem sem sessão (entrar, as regras). */
+const DO_COLPORTOR = [/^\/colportor(\/|$)/, /^\/profile(\/|$)/, /^\/perfil(\/|$)/, /^\/(biblioteca|ler|leitura)(\/|$)/];
 export const abreNoModoColportor = (pathname = '/') => abreSemSessao(pathname) || DO_COLPORTOR.some((re) => re.test(pathname || '/'));
 
 /** Para onde vai quem está no modo colportor e abriu outra página: o Início da sua área. `null` se pode ficar. */

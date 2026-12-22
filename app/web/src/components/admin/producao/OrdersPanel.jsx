@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, PackagePlus, Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, PackagePlus, Plus, Trash2, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -81,7 +81,7 @@ export default function OrdersPanel({ data, canEdit, canPay, run, today }) {
         <SearchBox value={query} onChange={setQuery} placeholder="Código, título, gráfica…" />
         {canEdit && (
           <Button size="sm" className="ml-auto" onClick={() => setCreating({ ...EMPTY_ORDER })}>
-            <Plus className="mr-1.5 h-4 w-4" />Nova ordem
+            <Plus className="h-4 w-4" />Nova ordem
           </Button>
         )}
       </Toolbar>
@@ -360,7 +360,7 @@ function OrderDialog({ order, stages, costs, payments, data, canEdit, canPay, ru
               }}
             >
               <Input value={newStage} onChange={(e) => setNewStage(e.target.value)} placeholder="Acrescentar etapa (ex.: Tradução)" maxLength={80} />
-              <Button type="submit" variant="outline" size="sm" className="h-auto"><Plus className="mr-1 h-4 w-4" />Acrescentar</Button>
+              <Button type="submit" variant="outline" size="sm" className="h-auto"><Plus className="h-4 w-4" />Acrescentar</Button>
             </form>
           )}
         </section>
@@ -409,7 +409,7 @@ function OrderDialog({ order, stages, costs, payments, data, canEdit, canPay, ru
               </NativeSelect>
               <Input type="number" inputMode="decimal" min={0} step="0.01" value={cost.amount} onChange={(e) => setCost({ ...cost, amount: e.target.value })} placeholder="Kz" aria-label="Valor do custo" />
               <Input type="date" value={cost.incurred_on} onChange={(e) => setCost({ ...cost, incurred_on: e.target.value })} aria-label="Data do custo" />
-              <Button type="submit" variant="outline" size="sm" className="h-auto"><Plus className="mr-1 h-4 w-4" />Custo</Button>
+              <Button type="submit" variant="outline" size="sm" className="h-auto"><Plus className="h-4 w-4" />Custo</Button>
             </form>
           )}
         </section>
@@ -478,7 +478,7 @@ function OrderDialog({ order, stages, costs, payments, data, canEdit, canPay, ru
                     return r.kangest
                       ? `Ordem ${r.code} concluída: ${r.received} exemplares para ${r.loja}. A loja foi avisada para os registar no KanGest.`
                       : `Ordem ${r.code} concluída: ${r.received} exemplares no stock (agora ${r.stock}).`;
-                  })}><CheckCircle2 className="mr-1.5 h-4 w-4" />{doKangest ? 'Concluir e avisar a loja' : 'Concluir'}</Button>
+                  })}><CheckCircle2 className="h-4 w-4" />{doKangest ? 'Concluir e avisar a loja' : 'Concluir'}</Button>
                   <Button variant="ghost" onClick={() => setClosing(null)}>Voltar</Button>
                 </div>
               </>
@@ -497,7 +497,7 @@ function OrderDialog({ order, stages, costs, payments, data, canEdit, canPay, ru
                 await cancelOrder(order.id, closing.reason);
                 setClosing(null);
                 return `Ordem ${order.code} cancelada.`;
-              })}><X className="mr-1.5 h-4 w-4" />Cancelar a ordem</Button>
+              })}><X className="h-4 w-4" />Cancelar a ordem</Button>
               <Button variant="ghost" onClick={() => setClosing(null)}>Voltar</Button>
             </div>
           </div>
@@ -509,14 +509,14 @@ function OrderDialog({ order, stages, costs, payments, data, canEdit, canPay, ru
               {order.status === 'planeada' && (
                 <Button variant="ghost" className="text-destructive" onClick={() => confirm(`Apagar a ordem ${order.code}? Só se apagam as planeadas.`)
                   && run(async () => { await deleteOrder(order.id); onClose(); return 'Ordem apagada.'; })}>
-                  <Trash2 className="mr-1.5 h-4 w-4" />Apagar
+                  <Trash2 className="h-4 w-4" />Apagar
                 </Button>
               )}
               <Button variant="ghost" onClick={() => setClosing({ kind: 'cancel', reason: '' })}>Cancelar a ordem</Button>
             </div>
             {/* Sempre activo: o painel que abre diz o que falta (um botão desligado escondia o porquê). */}
             <Button onClick={() => setClosing({ kind: 'complete', received: String(order.quantity) })}>
-              <PackagePlus className="mr-1.5 h-4 w-4" />Concluir e pôr no stock
+              <PackagePlus className="h-4 w-4" />Concluir e pôr no stock
             </Button>
           </DialogFooter>
         )}

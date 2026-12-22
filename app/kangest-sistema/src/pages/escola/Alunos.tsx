@@ -6,7 +6,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Camera, FileText, FolderOpen, LogOut, Plus, Printer, Search, UserRound } from "lucide-react";
+import { Camera, FileText, FolderOpen, LogOut, Plus, Printer, Search, UserRound } from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO, kz } from "@/lib/format";
 import { imprimir } from "@/lib/print";

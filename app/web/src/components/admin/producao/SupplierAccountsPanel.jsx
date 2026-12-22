@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Ban, HandCoins } from 'lucide-react';
+import { Ban, HandCoins } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -47,7 +47,7 @@ export default function SupplierAccountsPanel({ data, canPay, run }) {
             Por pagar a fornecedores: <strong className="text-foreground">{kwanza(owed)}</strong>
             {!canPay && <span className="block text-xs">Os pagamentos registam-se com a permissão "Finanças (saídas)".</span>}
           </p>
-          {canPay && <Button size="sm" className="ml-auto" onClick={() => startPay()}><HandCoins className="mr-1.5 h-4 w-4" />Registar pagamento</Button>}
+          {canPay && <Button size="sm" className="ml-auto" onClick={() => startPay()}><HandCoins className="h-4 w-4" />Registar pagamento</Button>}
         </Toolbar>
         <DataTable head={['Fornecedor', 'Custos', 'Pago', 'Por pagar', '']} empty="Ainda não há custos nem pagamentos de fornecedores.">
           {balances.map((r) => (
@@ -82,7 +82,7 @@ export default function SupplierAccountsPanel({ data, canPay, run }) {
               <td className="px-3 py-2 text-right">
                 {canPay && p.status === 'pago' && (
                   <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setVoiding({ id: p.id, reason: '', label: `${kwanza(p.amount)} a ${supplier(p.supplier_id)?.name}` })}>
-                    <Ban className="mr-1 h-3.5 w-3.5" />Anular
+                    <Ban className="h-3.5 w-3.5" />Anular
                   </Button>
                 )}
               </td>

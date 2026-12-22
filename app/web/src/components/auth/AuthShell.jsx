@@ -4,7 +4,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
-import { ShieldCheck, Server } from 'lucide-react';
+import { ShieldCheck, Server } from '@/icones';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import BrandLogo from '@/components/BrandLogo';
 import { withCacheBust } from '@/lib/imageUrl';

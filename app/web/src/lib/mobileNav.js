@@ -32,8 +32,9 @@ export function requestCartOpen() {
 // - o painel, a entrada, a recuperação de palavra-passe e o cancelamento de subscrição são
 //   ecrãs de tarefa, sem carrinho nem catálogo por trás;
 // - a área do colportor tem a sua própria barra (colportagem/BarraDoColportor.jsx);
-// - o recibo de uma venda de um colportor é uma folha só.
-const HIDDEN = [/^\/product\//, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/colportor\/?$/, /^\/recibo\//];
+// - o recibo de uma venda de um colportor é uma folha só;
+// - o leitor da Biblioteca ocupa o ecrã todo e tem a barra das páginas no fundo.
+const HIDDEN = [/^\/product\//, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/colportor\/?$/, /^\/recibo\//, /^\/ler\//];
 
 export function bottomNavVisible(pathname = '/') {
   return !HIDDEN.some((re) => re.test(pathname));
@@ -43,7 +44,8 @@ export function bottomNavVisible(pathname = '/') {
 export function activeTab(pathname = '/') {
   if (pathname === '/') return 'inicio';
   if (pathname.startsWith('/shop') || pathname.startsWith('/colecoes')) return 'categorias';
-  if (pathname === '/comunidade' || pathname.startsWith('/comunidade/')) return 'comunidade';
+  // A Biblioteca e os planos de leitura são parte da Comunidade.
+  if (/^\/(comunidade|biblioteca|leitura)(\/|$)/.test(pathname)) return 'comunidade';
   if (pathname.startsWith('/profile')) return 'conta';
   return null;
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ChevronDown, FileCode2, FileSpreadsheet, PackageSearch, Printer, X } from "lucide-react";
+import { ChevronDown, FileCode2, FileSpreadsheet, PackageSearch, Printer, X } from "@/icones";
 import { call, levarFicheiro } from "@/lib/api";
 import { data, hojeISO, inicioMesISO, kz, numero, qtd } from "@/lib/format";
 import { useSession } from "@/store/session";
@@ -395,7 +395,7 @@ export default function Relatorios() {
         }
       />
       {inventario && <InventarioSaft onClose={() => setInventario(false)} />}
-      <div className="mb-3 flex gap-1 overflow-x-auto border-b border-line">
+      <div className="mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
         {CATEGORIAS.map((c) => (
           <button
             key={c.id}

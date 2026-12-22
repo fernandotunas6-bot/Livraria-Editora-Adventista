@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BellRing, FileSpreadsheet, Printer, Search } from "lucide-react";
+import { BellRing, FileSpreadsheet, Printer, Search } from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO, kz } from "@/lib/format";
 import { dataXL, exportarExcel, kzXL } from "@/lib/csv";

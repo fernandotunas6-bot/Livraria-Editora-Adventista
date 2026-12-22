@@ -24,7 +24,7 @@ export const SORTS = [
 ];
 const SORT_VALUES = new Set(SORTS.map((s) => s.value));
 
-/** Ícones que um tema pode ter (nomes do lucide). Outro nome vira o livro aberto. */
+/** Ícones que um tema pode ter (nomes de src/icones). Outro nome vira o livro aberto. */
 export const TOPIC_ICONS = ['book-open', 'scroll-text', 'calendar-days', 'users', 'heart-pulse', 'sunrise', 'sparkles', 'hand-heart', 'music', 'globe', 'graduation-cap', 'church'];
 export const topicIcon = (name) => (TOPIC_ICONS.includes(name) ? name : 'book-open');
 

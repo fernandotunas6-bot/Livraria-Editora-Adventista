@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, Apple, Copy, Download, GraduationCap, Link2, Monitor, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Apple, Copy, Download, GraduationCap, Link2, Monitor, ShieldCheck } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { lerInstaladores, PASTA_ESCOLAS, PASTA_INSTALADOR, sistemaDoAparelho, tamanhoLegivel } from '@/lib/kangestInstalador';
 
@@ -89,7 +89,7 @@ export default function KanGestDescarregar({ edicao = 'livraria' }) {
                 <p className="text-xs text-muted-foreground">{i.detalhe}{i.tamanho ? ` · ${tamanhoLegivel(i.tamanho)}` : ''}</p>
                 <div className="flex gap-1.5">
                   <Button asChild size="sm" variant={destaque(i) ? 'default' : 'outline'} className="min-w-0 flex-1">
-                    <a href={i.endereco} download={i.ficheiro}><Download className="mr-1 h-4 w-4" />Descarregar</a>
+                    <a href={i.endereco} download={i.ficheiro}><Download className="h-4 w-4" />Descarregar</a>
                   </Button>
                   {escolas && (
                     <Button

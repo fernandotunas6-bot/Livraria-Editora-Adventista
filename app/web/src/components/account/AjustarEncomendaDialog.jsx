@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2, LocateFixed } from 'lucide-react';
+import { Loader2, LocateFixed } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -143,7 +143,7 @@ export default function AjustarEncomendaDialog({ order, onClose, onSaved }) {
                   {valores.delivery_gps_lat !== undefined ? 'Localização nova marcada.' : temPonto ? 'O ponto de entrega já está marcado.' : 'Sem ponto no mapa.'}
                 </span>
                 <Button type="button" size="sm" variant="outline" onClick={localizar} disabled={aLocalizar}>
-                  {aLocalizar ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+                  {aLocalizar ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="h-4 w-4" aria-hidden="true" />}
                   Usar onde estou agora
                 </Button>
               </div>
@@ -169,7 +169,7 @@ export default function AjustarEncomendaDialog({ order, onClose, onSaved }) {
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={aGravar}>Fechar</Button>
             <Button type="submit" disabled={aGravar || !mudouAlgo}>
-              {aGravar && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {aGravar && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               Guardar as alterações
             </Button>
           </DialogFooter>

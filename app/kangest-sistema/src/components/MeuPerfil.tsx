@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Camera, ImagePlus, KeyRound, Trash2 } from "lucide-react";
+import { Camera, ImagePlus, KeyRound, Trash2 } from "@/icones";
 import { call } from "@/lib/api";
 import { fotoDePerfil, useMeuPerfil } from "@/lib/perfil";
 import type { Sessao } from "@/lib/types";

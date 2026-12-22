@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CloudOff, Globe, ShieldCheck } from "lucide-react";
+import { ArrowRight, CloudOff, Globe, ShieldCheck } from "@/icones";
 import { NA_APP, call } from "@/lib/api";
 import { useSession } from "@/store/session";
 import type { Sessao } from "@/lib/types";
@@ -15,6 +15,7 @@ import { TecladoPin, inicioDe, usePolitica, useTecladoFisicoPin } from "@/compon
 import RecuperarSenha from "@/pages/RecuperarSenha";
 import PerguntasAcesso from "@/pages/PerguntasAcesso";
 import { ESCOLAS, NOME_PRODUTO } from "@/lib/edicao";
+import { ouvirRetornoDoNavegador, recusaDoNavegador, type ViaNavegador } from "@/lib/entradaNavegador";
 
 const OBRIGATORIO = "Este campo é obrigatório";
 
@@ -90,32 +91,20 @@ export default function Login({ empresa }: { empresa: string | null }) {
     }
   }
 
-  useEffect(() => {
-    if (!NA_APP) return;
-    let desligar: (() => void) | undefined;
-    let fechado = false;
-    void import("@tauri-apps/api/event").then(({ listen }) =>
-      listen<{ estado: string; code: string | null; erro: string | null }>("kangest-google", (ev) => {
-        const r = ev.payload;
+  useEffect(
+    () =>
+      ouvirRetornoDoNavegador((r) => {
         if (googleRef.current !== "a_espera") return;
         if (r.erro || !r.code) {
-          const quem = viaRef.current === "site" ? "O site" : "O Google";
           setGoogle("parado");
-          setErro(r.erro ? `${quem} não deixou entrar: ${r.erro}` : `${quem} não devolveu a entrada: tente outra vez.`);
+          setErro(recusaDoNavegador(viaRef.current, r.erro));
           return;
         }
         void concluirGoogle({ estado: r.estado, code: r.code });
-      }).then((f) => {
-        if (fechado) f();
-        else desligar = f;
       }),
-    );
-    return () => {
-      fechado = true;
-      desligar?.();
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    [],
+  );
 
   async function iniciarGoogle(por: ViaNavegador) {
     setErro("");
@@ -449,7 +438,6 @@ function RetomarSessao({ empresa, pessoa, onAjuda, onOutraConta }: { empresa: st
 }
 
 type LigacaoEntrada = { ligado: boolean; loja?: string; em_linha?: boolean; versao?: string };
-type ViaNavegador = "google" | "site";
 
 /**
  * «Entrar com o Google» (KANGEST ONE, fase A) e «Entrar com a sessão do site» (pedido do dono a 27/11): só no programa
@@ -516,7 +504,7 @@ function EntrarComGoogle({
 }
 
 /** O «G» do Google, com as cores dele (as regras de marca do Google pedem o logótipo tal como é). */
-function LogoGoogle() {
+export function LogoGoogle() {
   return (
     <svg viewBox="0 0 48 48" className="size-[18px]" aria-hidden>
       <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />

@@ -307,7 +307,8 @@
     --motion-slow: 420ms;
     --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
     --border: 210 18% 88%;
-    --input: 210 20% 94%;
+    /* A moldura dos campos. A 94% não se via onde o campo começava, sobre um fundo a 99%. */
+    --input: 212 18% 84%;
     /* A variante legível da cor da marca (ver `ensureContrastOnWhite`): é este token que
        serve os dois papéis onde o contraste conta — texto sobre fundo claro (`text-primary`,
        os preços) e fundo com texto branco por cima (`bg-primary`, botões e chips). A cor
@@ -436,8 +437,30 @@
      dentro dessa caixa e a caixa à esquerda — "Ainda não tem encomendas." aparecia desviado do
      ícone e do botão por cima e por baixo. Dentro de um `.text-center`, a caixa também centra.
      Está na camada base: qualquer `mx-*`/`ml-*` explícito continua a mandar. */
-  .text-center > p {
+  .text-center > p,
+  p.text-center {
     margin-inline: auto;
+  }
+
+  /* O cabeçalho de uma janela é centrado no telemóvel e à esquerda a partir de 640 px: a descrição curta ficava a meio,
+     desalinhada do título. */
+  @media (min-width: 640px) {
+    .sm\:text-left > p {
+      margin-inline: 0;
+    }
+  }
+
+  /* Um parágrafo que é uma caixa (um aviso, um estado vazio) tem a largura da caixa onde está, e não a do texto: com
+     65 caracteres, «Ainda não há avisos» ficava num cartão estreito ao lado de cartões inteiros. */
+  p[class*='rounded'] {
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  /* No painel, um título de bloco sem tamanho próprio é um título de cartão, não de página. */
+  #conteudo-painel :is(h2, h3, h4) {
+    font-size: 1rem;
+    line-height: 1.5rem;
   }
 
   .text-balance {
@@ -454,6 +477,31 @@
    campo. Nesta camada, a seguir às classes, a ordem e a especificidade voltam a ser as do 3.
    --------------------------------------------------------------------------- */
 @layer utilities {
+
+  /* A primeira secção de uma página com a faixa do topo (components/PageBannerSlider.jsx): a faixa já separa, e os 80 a
+     96 px do espaço entre secções punham o conteúdo a meio do ecrã. */
+  [data-faixa] + main.section-spacing,
+  [data-faixa] + main > .section-spacing:first-child,
+  [data-faixa] + .section-spacing {
+    padding-top: 2rem;
+  }
+  @media (min-width: 768px) {
+    [data-faixa] + main.section-spacing,
+    [data-faixa] + main > .section-spacing:first-child,
+    [data-faixa] + .section-spacing {
+      padding-top: 3rem;
+    }
+  }
+
+  /* Os `<select>` do navegador com a mesma seta e a mesma folga dos campos de escolha do site (components/ui/select.jsx). */
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%2364748b'%3E%3Cpath d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
+    background-position: right 0.6rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+    padding-inline-end: 2rem;
+  }
 
   /* Quem pediu menos movimento no sistema operativo recebe a interface sem ele.
      As animações não são removidas, são encurtadas para quase zero: uma animação que
@@ -932,4 +980,71 @@
     :where(.sm\:space-x-2 > :not(:last-child)) { margin-inline-end: 0; }
     .sm\:space-x-2 > :not([hidden]) ~ :not([hidden]) { --tw-space-x-reverse: 0; margin-right: calc(0.5rem * var(--tw-space-x-reverse)); margin-left: calc(0.5rem * calc(1 - var(--tw-space-x-reverse))); }
   }
+}
+
+/* A sombra dos ícones (src/icones): só no que está aberto ou escolhido, e nos ícones grandes, que são ilustração. */
+.icone-sombra {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.icone-sombra[data-visivel],
+.icone-duo .icone-sombra,
+:is(a, button, [role='tab'], [role='menuitem']):is([aria-current]:not([aria-current='false']), [data-active='true'], [data-state='active'], [aria-selected='true'], [aria-pressed='true']) .icone-sombra {
+  opacity: 0.2;
+}
+
+/* O leitor da Biblioteca (components/leitor): a camada de texto do PDF.js, transparente por cima da página para se poder
+   escolher uma passagem (as mesmas regras de pdfjs-dist/web/pdf_viewer.css, só o que se usa), e a página nos temas. */
+.camada-de-texto {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.camada-de-texto :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.camada-de-texto > :not(.markedContent),
+.camada-de-texto .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.camada-de-texto .markedContent {
+  display: contents;
+}
+.camada-de-texto ::selection {
+  background: rgb(10 116 143 / 0.3);
+}
+[data-tema='sepia'] .folha-pdf {
+  filter: sepia(0.35) brightness(0.97);
+}
+[data-tema='escuro'] .folha-pdf {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+/* A luz que passa devagar no topo da página do KanGest (pages/KanGestPage.jsx), a mesma do primeiro ecrã do programa. */
+@keyframes kangest-aurora {
+  from { transform: translate3d(-4%, -2%, 0); }
+  to { transform: translate3d(5%, 4%, 0); }
+}
+.kangest-aurora {
+  background:
+    radial-gradient(38% 34% at 72% 24%, rgb(224 154 43 / 0.2), transparent 70%),
+    radial-gradient(44% 40% at 26% 72%, rgb(255 255 255 / 0.1), transparent 70%);
+  animation: kangest-aurora 16s ease-in-out infinite alternate;
 }

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, FileText, FolderOpen, History, Lock, Plus, Printer, ShoppingCart, Sigma, Trash2, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, FileText, FolderOpen, History, Lock, Plus, Printer, ShoppingCart, Sigma, Trash2, Wallet } from "@/icones";
 import { call } from "@/lib/api";
 import { useTabelas, useTalao58 } from "@/lib/hooks";
 import { dataHora, extenso, kz, kzNum, parseKz, qtd } from "@/lib/format";

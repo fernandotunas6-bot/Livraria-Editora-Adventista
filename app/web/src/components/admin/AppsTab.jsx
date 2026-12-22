@@ -4,8 +4,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Loader2, Mail, MessageSquare, RotateCw, Terminal, CheckCircle2, XCircle, MinusCircle,
-  Trash2, RefreshCw, Search, Play, BookOpen
-} from 'lucide-react';
+  Trash2, RefreshCw, Search, Play, BookOpen, Bell, FolderOpen, KeyRound, Map, MessageCircle, MonitorSmartphone, Settings2, Smartphone,
+} from '@/icones';
 import pb from '@/lib/dataClient';
 import EmailTemplatesPanel from '@/components/admin/EmailTemplatesPanel.jsx';
 import { pbErrorMessage } from '@/lib/mediaSave';
@@ -73,16 +73,18 @@ const DEFAULT_APPS = [
     config: { sender: '', otp: true, orders: false, colporteurs: false, staff: false, daily_limit: 200 },
   },
 ];
+// O desenho de cada integração. A coluna `icon` da tabela guarda um emoji antigo, que já não se mostra.
+const DESENHO = { google_drive: FolderOpen, whatsapp_business: MessageCircle, pro2sms: Smartphone };
 const ACTIVE_CODES = DEFAULT_APPS.map((a) => a.code);
 
 // Funcionalidades que se ligam e configuram noutros separadores (antes tinham aqui
 // interruptores que não faziam nada).
 const ELSEWHERE = [
-  { icon: '🔐', name: 'Login com Google', where: 'Configurações → Marca', note: 'Feito pelo Supabase Auth. O fornecedor Google também tem de estar activo no painel do Supabase.' },
-  { icon: '📧', name: 'Email (SMTP ou SendGrid)', where: 'Configurações → Email, push e chat', note: 'Servidor, utilizador, palavra-passe e remetente. Teste o envio no separador "Registo de envios".' },
-  { icon: '🔔', name: 'Notificações push', where: 'Configurações → Email, push e chat' },
-  { icon: '🗺️', name: 'Google Maps nas lojas', where: 'Configurações → Tema visual', note: 'Chave de incorporação usada nos mapas das lojas e do rodapé.' },
-  { icon: '📱', name: 'App instalável (PWA)', where: 'Configurações → PWA / telemóvel' },
+  { icon: KeyRound, name: 'Login com Google', where: 'Configurações → Marca', note: 'Feito pelo Supabase Auth. O fornecedor Google também tem de estar activo no painel do Supabase.' },
+  { icon: Mail, name: 'Email (SMTP ou SendGrid)', where: 'Configurações → Email, push e chat', note: 'Servidor, utilizador, palavra-passe e remetente. Teste o envio no separador "Registo de envios".' },
+  { icon: Bell, name: 'Notificações push', where: 'Configurações → Email, push e chat' },
+  { icon: Map, name: 'Google Maps nas lojas', where: 'Configurações → Tema visual', note: 'Chave de incorporação usada nos mapas das lojas e do rodapé.' },
+  { icon: MonitorSmartphone, name: 'App instalável (PWA)', where: 'Configurações → PWA / telemóvel' },
 ];
 
 function WhatsAppBusinessConfigForm({ app, onSave }) {
@@ -191,7 +193,7 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
         <Label className="text-xs font-semibold">Testar envio</Label>
         <PhoneInput value={testPhone} onChange={setTestPhone} />
         <Button type="button" size="sm" variant="outline" onClick={handleTest} disabled={testing}>
-          {testing && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
+          {testing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           Enviar mensagem de teste
         </Button>
       </div>
@@ -415,7 +417,6 @@ export default function AppsTab() {
 
       {activeSubTab === 'apps' ? (
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">Active e configure as integrações externas usadas pelo site.</p>
           {loadError && (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
               <span className="text-destructive">Não foi possível carregar as integrações: {loadError}</span>
@@ -423,11 +424,13 @@ export default function AppsTab() {
             </div>
           )}
           
-          {apps.map((app) => (
+          {apps.map((app) => {
+            const Desenho = DESENHO[app.code] || Settings2;
+            return (
             <div key={app.id} className="bg-card border rounded-xl p-5 space-y-4 shadow-2xs hover:shadow-md transition-shadow duration-base">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-3xl p-2 bg-muted rounded-xl">{app.icon || '⚙️'}</span>
+                  <span className="icone-duo grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Desenho className="h-5 w-5" /></span>
                   <div>
                     <p className="font-bold text-sm md:text-base text-foreground">{app.name}</p>
                     <p className="text-xs text-muted-foreground max-w-xl">{app.description}</p>
@@ -455,7 +458,8 @@ export default function AppsTab() {
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
 
           <div className="bg-muted/20 border rounded-xl p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -467,7 +471,7 @@ export default function AppsTab() {
             <ul className="grid sm:grid-cols-2 gap-3">
               {ELSEWHERE.map((item) => (
                 <li key={item.name} className="flex gap-3 text-sm">
-                  <span className="text-xl leading-none">{item.icon}</span>
+                  <item.icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   <span>
                     <span className="font-medium">{item.name}</span>
                     <span className="block text-xs text-muted-foreground">{item.where}</span>
@@ -512,7 +516,7 @@ export default function AppsTab() {
                 <RefreshCw className={`h-4 w-4 ${loadingLogs ? 'animate-spin' : ''}`} />
               </Button>
               <Button variant="destructive" size="sm" onClick={clearAllLogs} className="text-xs h-8">
-                <Trash2 className="h-3.5 w-3.5 mr-1" />
+                <Trash2 className="h-3.5 w-3.5" />
                 Limpar Logs
               </Button>
             </div>
@@ -630,7 +634,7 @@ export default function AppsTab() {
                             />
                           ) : (
                             <div className="p-3 rounded-lg bg-teal-50/50 border border-teal-100 text-xs text-slate-700 leading-relaxed max-w-md font-medium">
-                              💬 <strong className="text-teal-900">WhatsApp Business:</strong> {log.content}
+                              <strong className="text-teal-900">WhatsApp Business:</strong> {log.content}
                             </div>
                           )}
                         </div>

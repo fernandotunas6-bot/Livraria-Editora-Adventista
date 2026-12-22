@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Copy, Loader2, MessageCircle, Receipt, Star, Undo2 } from 'lucide-react';
+import { ChevronRight, Copy, Loader2, MessageCircle, Receipt, Star, Undo2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { Input } from '@/components/ui/input';
@@ -92,15 +92,15 @@ export function FolhaDaVenda({ venda, balcao, me, onFechar }) {
             <Opcoes rotulo="Como pagou" valor={metodo} onMudar={setMetodo} opcoes={METODOS} />
             <div className="flex gap-2">
               <Input inputMode="decimal" className="h-11" aria-label="Quanto recebeu" placeholder={String(falta)} value={valor} onChange={(e) => setValor(e.target.value)} />
-              <Button className="h-11 shrink-0" disabled={busy} onClick={() => fazer(() => balcao.receber(venda.id, Number(String(valor || falta).replace(',', '.')), metodo), 'Pagamento registado.')}>{busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Receber</Button>
+              <Button className="h-11 shrink-0" disabled={busy} onClick={() => fazer(() => balcao.receber(venda.id, Number(String(valor || falta).replace(',', '.')), metodo), 'Pagamento registado.')}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Receber</Button>
             </div>
           </section>
         )}
 
         {venda.estado === 'feita' && link && (
           <div className="grid grid-cols-2 gap-2">
-            <Button asChild variant="outline" className="h-11"><a href={whatsapp(venda.telefone, textoDoRecibo(venda, me))} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-4 w-4" />Recibo</a></Button>
-            <Button variant="outline" className="h-11" onClick={async () => { try { await navigator.clipboard.writeText(link); toast({ title: 'Ligação do recibo copiada.' }); } catch { /* sem área de transferência */ } }}><Copy className="mr-1.5 h-4 w-4" />Copiar ligação</Button>
+            <Button asChild variant="outline" className="h-11"><a href={whatsapp(venda.telefone, textoDoRecibo(venda, me))} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Recibo</a></Button>
+            <Button variant="outline" className="h-11" onClick={async () => { try { await navigator.clipboard.writeText(link); toast({ title: 'Ligação do recibo copiada.' }); } catch { /* sem área de transferência */ } }}><Copy className="h-4 w-4" />Copiar ligação</Button>
           </div>
         )}
         {venda.estado === 'feita' && !venda.porEnviar && (

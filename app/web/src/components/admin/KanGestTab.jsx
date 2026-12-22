@@ -3,7 +3,7 @@
 
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle2, ChevronDown, Circle, Copy, RefreshCw, RotateCcw, Stethoscope, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Circle, Copy, RefreshCw, RotateCcw, Stethoscope, XCircle } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabaseClient';
 import { kangestEstado, kangestRepetir, kangestSincronizar, kangestTestar } from '@/api/PlatformApi';
@@ -13,6 +13,7 @@ const ACCOES = { ne: 'Nota de encomenda', fr: 'Factura/Recibo', anular: 'Anulaç
 const KanGestConfigurador = lazy(() => import('./KanGestConfigurador'));
 const KanGestPostos = lazy(() => import('./KanGestPostos'));
 const KanGestDescarregar = lazy(() => import('./KanGestDescarregar'));
+const KanGestAutorizacoes = lazy(() => import('./KanGestAutorizacoes'));
 const KanGestFechos = lazy(() => import('./KanGestFechos'));
 const KanGestFinanceiro = lazy(() => import('./KanGestFinanceiro'));
 const KanGestLivroDeStock = lazy(() => import('./KanGestLivroDeStock'));
@@ -125,6 +126,7 @@ export default function KanGestTab() {
       {/* O KanGest Livraria: o instalador e os postos (docs/KANGEST.md, «A edição da livraria»). */}
       <Suspense fallback={null}>
         <KanGestDescarregar />
+        <KanGestAutorizacoes />
         <KanGestPostos lojas={lojas} />
         <KanGestFechos lojas={lojas} />
         <KanGestFinanceiro />
@@ -155,7 +157,7 @@ export default function KanGestTab() {
               <li key={e.id} className="flex flex-wrap items-center gap-2 p-3 text-sm">
                 <span className="font-semibold">{ACCOES[e.accao] || e.accao}</span>
                 <span className="text-xs text-muted-foreground">encomenda {e.order_id} · {e.tentativas} tentativa(s) · {dataHora(e.actualizado)}</span>
-                <Button size="sm" variant="outline" className="ml-auto h-7" onClick={() => repetir(e.id)}><RotateCcw className="mr-1 h-3.5 w-3.5" />Repetir</Button>
+                <Button size="sm" variant="outline" className="ml-auto h-7" onClick={() => repetir(e.id)}><RotateCcw className="h-3.5 w-3.5" />Repetir</Button>
                 <p className="w-full text-xs text-red-700 dark:text-red-400">{e.erro}</p>
               </li>
             ))}
@@ -192,10 +194,10 @@ export default function KanGestTab() {
         </span>
         <span className="text-sm text-muted-foreground">Última sincronização: {dataHora(sincronizado)}</span>
         <Button size="sm" variant="outline" className="ml-auto" onClick={testar} disabled={aTestar}>
-          <Stethoscope className={cn('mr-1.5 h-4 w-4', aTestar && 'animate-pulse')} />{aTestar ? 'A testar…' : 'Testar ligação'}
+          <Stethoscope className={cn('h-4 w-4', aTestar && 'animate-pulse')} />{aTestar ? 'A testar…' : 'Testar ligação'}
         </Button>
         <Button size="sm" onClick={sincronizar} disabled={aSincronizar}>
-          <RefreshCw className={cn('mr-1.5 h-4 w-4', aSincronizar && 'animate-spin')} />{aSincronizar ? 'A sincronizar…' : 'Sincronizar já'}
+          <RefreshCw className={cn('h-4 w-4', aSincronizar && 'animate-spin')} />{aSincronizar ? 'A sincronizar…' : 'Sincronizar já'}
         </Button>
       </div>
 
@@ -270,7 +272,7 @@ export default function KanGestTab() {
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 text-xs">{aviso}</code>
-                <Button size="sm" variant="outline" className="h-7" onClick={() => copiar(aviso)}><Copy className="mr-1 h-3.5 w-3.5" />Copiar</Button>
+                <Button size="sm" variant="outline" className="h-7" onClick={() => copiar(aviso)}><Copy className="h-3.5 w-3.5" />Copiar</Button>
               </div>
             </div>
           );

@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, FileSpreadsheet, Info } from "lucide-react";
+import { AlertTriangle, FileSpreadsheet, Info } from "@/icones";
 import { call } from "@/lib/api";
 import { data, kz, qtd } from "@/lib/format";
 import { dataXL, exportarExcel, kzXL, type CelulaXL } from "@/lib/csv";

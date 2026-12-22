@@ -5,7 +5,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Loader2, Plus, Pencil, Trash2, MapPin, Store, Search, ArrowUp, ArrowDown, Clock, Phone,
   Navigation, LocateFixed, ExternalLink, PackageCheck, AlertTriangle, MessageCircle, Mail, Camera, ArrowRightLeft,
-} from 'lucide-react';
+} from '@/icones';
 import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -37,6 +37,7 @@ import { codigoSugerido, codigoValido, lojaComOMesmoNome, soLetras } from '@/lib
 import { kangestPostos } from '@/api/PlatformApi';
 import KanGestDaLoja from '@/components/admin/KanGestDaLoja';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao } from '@/components/admin/shell/FerramentasDoTopo';
 
 const ANGOLA_PROVINCES = ANGOLA_PROVINCES_2024;
 
@@ -353,13 +354,12 @@ export default function StoresTab() {
 
   return (
     <div className="space-y-6">
-      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui as acções. */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <a href="/lojas" target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">Ver a página /lojas</a>
+      <AccoesDaSeccao>
+        <Button asChild variant="outline"><a href="/lojas" target="_blank" rel="noreferrer">Ver a página /lojas</a></Button>
         <Button className="btn-primary shrink-0" onClick={openCreate} type="button">
-          <Plus className="h-4 w-4 mr-2" /> Nova loja
+          <Plus className="h-4 w-4" /> Nova loja
         </Button>
-      </div>
+      </AccoesDaSeccao>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
@@ -647,7 +647,7 @@ export default function StoresTab() {
                 </p>
               )}
               <Button type="button" variant="outline" size="sm" onClick={useCurrentLocation} disabled={locating}>
-                {locating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <LocateFixed className="h-4 w-4 mr-2" />}
+                {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
                 Usar a minha localização actual
               </Button>
               {previewEmbed ? (
@@ -693,7 +693,7 @@ export default function StoresTab() {
             <div className="flex gap-3 pt-1">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setShowForm(false)}>Cancelar</Button>
               <Button type="submit" className="flex-1 btn-primary" disabled={saving}>
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                 Guardar loja
               </Button>
             </div>

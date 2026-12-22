@@ -21,7 +21,7 @@ import {
   ShoppingCart as ShoppingCartIcon, Loader2, ChevronLeft, ChevronRight, CheckCircle, 
   XCircle, Minus, Plus, BookOpen, User, Layers, Eye, MessageCircle, Heart, Star, Sparkles, Trash2, ThumbsUp, MessagesSquare,
   Truck, Wallet, Youtube, Share2,
-} from 'lucide-react';
+} from '@/icones';
 import { useWishlist } from '@/hooks/useWishlist';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
@@ -644,7 +644,7 @@ function ProductDetailPage() {
                 className="flex-1 btn-primary text-lg py-6"
                 disabled={!canAddToCart || !product.purchasable}
               >
-                <ShoppingCartIcon className="mr-2 h-5 w-5" />
+                <ShoppingCartIcon className="h-5 w-5" />
                 Comprar Agora
               </Button>
               <Button
@@ -678,7 +678,7 @@ function ProductDetailPage() {
                 variant="outline"
                 className="w-full mb-3 border-marca/40 text-primary hover:bg-marca/5 py-6 text-lg rounded-xl"
               >
-                <BookOpen className="mr-2 h-5 w-5" />
+                <BookOpen className="h-5 w-5" />
                 Ler Amostra Grátis (Primeiras Páginas)
               </Button>
             )}
@@ -693,12 +693,12 @@ function ProductDetailPage() {
                   className="min-h-11 flex-1 border-green-500/40 text-green-700 hover:bg-green-50"
                   onClick={() => shareBookOnWhatsApp(product, settings.whatsapp || settings.contact_phone)}
                 >
-                  <MessageCircle className="mr-2 h-5 w-5" aria-hidden="true" />
+                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
                   Perguntar pelo WhatsApp
                 </Button>
               )}
               <Button variant="outline" className="min-h-11 flex-1" onClick={shareBook}>
-                <Share2 className="mr-2 h-5 w-5" aria-hidden="true" />
+                <Share2 className="h-5 w-5" aria-hidden="true" />
                 Partilhar
               </Button>
             </div>
@@ -828,7 +828,7 @@ function ProductDetailPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                   <p className="text-sm text-muted-foreground">Explore as primeiras páginas antes de comprar.</p>
                   <Button size="sm" className="bg-primary hover:bg-marca/90 text-white" onClick={() => setSampleReaderOpen(true)}>
-                    <BookOpen className="h-4 w-4 mr-1.5" /> Modo Leitura
+                    <BookOpen className="h-4 w-4" /> Modo Leitura
                   </Button>
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -952,7 +952,7 @@ function ProductDetailPage() {
                                 onClick={() => { if (window.confirm('Eliminar a sua avaliação deste livro?')) deleteReview(); }}
                                 className="text-destructive hover:text-destructive hover:bg-destructive/10 h-7 px-2"
                               >
-                                <Trash2 className="h-3.5 w-3.5 mr-1" /> Eliminar
+                                <Trash2 className="h-3.5 w-3.5" /> Eliminar
                               </Button>
                             </div>
                           </div>
@@ -1007,7 +1007,7 @@ function ProductDetailPage() {
                         <Button type="submit" disabled={submitting} className="w-full btn-primary h-11 bg-primary text-white hover:bg-marca/90">
                           {submitting ? (
                             <>
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              <Loader2 className="h-4 w-4 animate-spin" />
                               A enviar avaliação...
                             </>
                           ) : (

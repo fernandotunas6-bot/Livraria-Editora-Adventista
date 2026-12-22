@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Star } from 'lucide-react';
+import { Loader2, Star } from '@/icones';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { colporteurReviews } from '@/lib/colporteurApi';
 import { Estrelas } from '@/components/admin/colportagem/ColporteurExtras';

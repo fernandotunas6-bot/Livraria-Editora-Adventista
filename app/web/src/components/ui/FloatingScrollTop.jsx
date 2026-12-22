@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { m as motion, AnimatePresence } from 'framer-motion';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp } from '@/icones';
 import { cn } from '@/lib/utils';
 
 /**

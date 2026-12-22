@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { EyeOff, History, Loader2, NotebookPen } from 'lucide-react';
+import { EyeOff, History, Loader2, NotebookPen } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
@@ -98,7 +98,7 @@ export default function HistoricoEncomenda({ orderId, versao = 0, podeAnotar = f
           />
           <div className="flex justify-end">
             <Button type="submit" size="sm" variant="outline" disabled={!nota.trim() || aGravar}>
-              {aGravar ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <NotebookPen className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
+              {aGravar ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <NotebookPen className="h-3.5 w-3.5" aria-hidden="true" />}
               Anotar
             </Button>
           </div>

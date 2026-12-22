@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Crown, Flag, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react';
+import { Crown, Flag, Pencil, Plus, Trash2, UserPlus, Users } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -100,8 +100,8 @@ export default function CampanhasPanel({ data, idx, reg, run, soMissao = false, 
           As campanhas e os grupos vêem-se na aplicação do colportor (Grupos), com a conversa de cada grupo. O líder junta e retira os colegas da sua missão; a livraria e a missão também, aqui.
         </p>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => setGrupo({ nome: '', campanha_id: '', field_id: soMissao ? missoes[0]?.id || '' : '', lider_id: '', activo: true })}><Users className="mr-1.5 h-4 w-4" />Novo grupo</Button>
-          <Button size="sm" onClick={() => setCampanha({ ...CAMPANHA_VAZIA, field_id: soMissao ? missoes[0]?.id || '' : '', inicio: hoje() })}><Plus className="mr-1.5 h-4 w-4" />Nova campanha</Button>
+          <Button size="sm" variant="outline" onClick={() => setGrupo({ nome: '', campanha_id: '', field_id: soMissao ? missoes[0]?.id || '' : '', lider_id: '', activo: true })}><Users className="h-4 w-4" />Novo grupo</Button>
+          <Button size="sm" onClick={() => setCampanha({ ...CAMPANHA_VAZIA, field_id: soMissao ? missoes[0]?.id || '' : '', inicio: hoje() })}><Plus className="h-4 w-4" />Nova campanha</Button>
         </div>
       </div>
 

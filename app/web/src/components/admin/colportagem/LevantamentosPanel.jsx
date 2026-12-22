@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Download, Loader2, Printer } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Printer } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { DataTable, NativeSelect, Toolbar } from '@/components/admin/igreja/registryUi';
@@ -47,7 +47,7 @@ export default function LevantamentosPanel() {
   if (aberto) {
     return (
       <div className="space-y-3">
-        <Button type="button" variant="ghost" size="sm" onClick={() => setAberto(null)}><ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />Todos os colportores</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setAberto(null)}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Todos os colportores</Button>
         <Levantamentos colporteurId={aberto.colporteur_id} titulo={aberto.name} />
       </div>
     );
@@ -76,8 +76,8 @@ export default function LevantamentosPanel() {
           </NativeSelect>
         )}
         <div className="ml-auto flex gap-1.5">
-          <Button variant="outline" size="sm" disabled={!resumo} onClick={() => openPrint(resumoHtml({ ...resumo, linhas }, { loja }))}><Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />Imprimir</Button>
-          <Button variant="outline" size="sm" disabled={!resumo} onClick={exportar}><Download className="mr-1.5 h-4 w-4" aria-hidden="true" />Excel</Button>
+          <Button variant="outline" size="sm" disabled={!resumo} onClick={() => openPrint(resumoHtml({ ...resumo, linhas }, { loja }))}><Printer className="h-4 w-4" aria-hidden="true" />Imprimir</Button>
+          <Button variant="outline" size="sm" disabled={!resumo} onClick={exportar}><Download className="h-4 w-4" aria-hidden="true" />Excel</Button>
         </div>
       </Toolbar>
       <p className="text-xs text-muted-foreground">{periodoTexto(resumo?.periodo || periodo(periodoId))}</p>

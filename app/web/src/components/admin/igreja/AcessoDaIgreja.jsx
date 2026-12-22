@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Copy, KeyRound, Loader2, MessageCircle, UserMinus } from 'lucide-react';
+import { Copy, KeyRound, Loader2, MessageCircle, UserMinus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -97,7 +97,7 @@ export default function AcessoDaIgreja({ church }) {
                     <span className="text-muted-foreground"> · {PAPEIS_NA_IGREJA[t.role] || t.role} · desde {quando(t.granted_at)}</span>
                   </span>
                   <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => correr(`r-${t.id}`, () => retirarAcesso(t.id), 'Acesso retirado.')}>
-                    <UserMinus className="mr-1.5 h-4 w-4" />Retirar
+                    <UserMinus className="h-4 w-4" />Retirar
                   </Button>
                 </li>
               ))}
@@ -117,7 +117,7 @@ export default function AcessoDaIgreja({ church }) {
               <Input id={`nota-${church.id}`} value={nota} maxLength={200} onChange={(e) => setNota(e.target.value)} placeholder="Pr. João, ancião da igreja" />
             </div>
             <Button size="sm" disabled={!!busy} onClick={gerar}>
-              {busy === 'gerar' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <KeyRound className="mr-1.5 h-4 w-4" />}Gerar link de acesso
+              {busy === 'gerar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}Gerar link de acesso
             </Button>
           </div>
 
@@ -126,9 +126,9 @@ export default function AcessoDaIgreja({ church }) {
               <p className="text-sm font-medium">Link de acesso{novo.nota ? ` para ${novo.nota}` : ''}: só se mostra agora. Serve uma vez e vale 7 dias.</p>
               <Input readOnly value={novo.link} onFocus={(e) => e.target.select()} className="font-mono text-xs" aria-label="Link de acesso" />
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => copiar(novo.link)}><Copy className="mr-1.5 h-4 w-4" />Copiar</Button>
+                <Button size="sm" variant="outline" onClick={() => copiar(novo.link)}><Copy className="h-4 w-4" />Copiar</Button>
                 <Button size="sm" asChild>
-                  <a href={whatsappCom(mensagem(novo.link))} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-4 w-4" />Mandar por WhatsApp</a>
+                  <a href={whatsappCom(mensagem(novo.link))} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Mandar por WhatsApp</a>
                 </Button>
               </div>
             </div>

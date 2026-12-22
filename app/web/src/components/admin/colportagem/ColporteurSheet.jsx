@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Copy, MessageCircle, Trash2, Unlink } from 'lucide-react';
+import { Copy, MessageCircle, Trash2, Unlink } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -125,7 +125,7 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
             ))}
             {!c.code && (
               <Button size="sm" variant="ghost" className="ml-auto text-destructive" onClick={() => run(async () => { await deleteCandidate(c.id); onClose(); }, 'Candidatura apagada.')}>
-                <Trash2 className="mr-1.5 h-4 w-4" />Apagar
+                <Trash2 className="h-4 w-4" />Apagar
               </Button>
             )}
           </div>
@@ -149,7 +149,7 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
             {c.profile_id ? (
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Pill tone="green">ligada</Pill> O colportor entra em /colportor com a sua conta.
-                <Button size="sm" variant="ghost" onClick={() => run(() => unlinkAccount(c.id, 'Desligada pela equipa'), 'Conta desligada.')}><Unlink className="mr-1.5 h-4 w-4" />Desligar</Button>
+                <Button size="sm" variant="ghost" onClick={() => run(() => unlinkAccount(c.id, 'Desligada pela equipa'), 'Conta desligada.')}><Unlink className="h-4 w-4" />Desligar</Button>
               </div>
             ) : (
               <>
@@ -160,8 +160,8 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
                     <p className="break-all font-mono text-xs">{inviteLink(invite.token)}</p>
                     <p className="text-muted-foreground">Válido até {new Date(invite.expires_at).toLocaleDateString('pt-AO')}. Gerar outro invalida este.</p>
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" onClick={() => copy(inviteLink(invite.token))}><Copy className="mr-1.5 h-4 w-4" />Copiar link</Button>
-                      <Button size="sm" asChild><a href={inviteWhatsApp(c, invite.token)} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-4 w-4" />Enviar por WhatsApp</a></Button>
+                      <Button size="sm" variant="outline" onClick={() => copy(inviteLink(invite.token))}><Copy className="h-4 w-4" />Copiar link</Button>
+                      <Button size="sm" asChild><a href={inviteWhatsApp(c, invite.token)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Enviar por WhatsApp</a></Button>
                     </div>
                   </div>
                 )}

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useId, useState } from 'react';
-import { Loader2, MapPin, Phone, Users } from 'lucide-react';
+import { Loader2, MapPin, Phone, Users } from '@/icones';
 import { getGeoMunicipalities, getGeoProvinces, getGeoLocalities } from '@/api/PlatformApi';
 import geoFallback from '@/data/angola-geo-2024.json';
 import { Label } from '@/components/ui/label';

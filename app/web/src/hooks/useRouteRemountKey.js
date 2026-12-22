@@ -30,10 +30,12 @@ import { useLocation, useNavigationType } from 'react-router-dom';
  * A área do colportor também não remonta quando só muda a vista (`?tab=…`), mesmo por um link ou pelo «voltar»: lê tudo do
  * endereço, e remontar recarregava os livros, o balcão e as conversas a cada toque, e perdia a venda a meio.
  *
+ * A Biblioteca também não: os filtros estão todos no endereço, e a barra da pesquisa não pode perder o foco.
+ *
  * Um `<Navigate replace>` para outro caminho (por exemplo `/loja` → `/shop`) muda o caminho,
  * por isso continua a remontar.
  */
-const SO_MUDA_A_VISTA = /^\/colportor\/?$/;
+const SO_MUDA_A_VISTA = /^\/(colportor|biblioteca)\/?$/;
 
 export function useRouteRemountKey() {
   const location = useLocation();

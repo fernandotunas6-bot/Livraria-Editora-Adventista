@@ -7,7 +7,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Check, FileUp, Landmark, Link2, Lock, Plus, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, Check, FileUp, Landmark, Link2, Lock, Plus, Trash2, Undo2 } from "@/icones";
 import { call } from "@/lib/api";
 import { data, kz, numero } from "@/lib/format";
 import { Badge, BlocoCarregando, Button, Card, Confirmar, Empty, Field, Input, LinhasCarregando, Modal, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";

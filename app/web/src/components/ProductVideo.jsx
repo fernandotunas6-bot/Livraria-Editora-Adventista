@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { ExternalLink, Play } from 'lucide-react';
+import { ExternalLink, Play } from '@/icones';
 import { parseYoutube } from '@/lib/youtube';
 
 /**

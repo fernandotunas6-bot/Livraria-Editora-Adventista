@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Boxes, CalendarClock, Coins, FileSpreadsheet, PackageX, Printer, Snowflake, Tags, TrendingUp } from "lucide-react";
+import { AlertTriangle, Boxes, CalendarClock, Coins, FileSpreadsheet, PackageX, Printer, Snowflake, Tags, TrendingUp } from "@/icones";
 import { call } from "@/lib/api";
 import { useTabelas } from "@/lib/hooks";
 import { data, kz, numero, qtd } from "@/lib/format";

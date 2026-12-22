@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useRef, useState } from 'react';
-import { CheckCircle2, Loader2, PenLine } from 'lucide-react';
+import { CheckCircle2, Loader2, PenLine } from '@/icones';
 import { confirmDelivery } from '@/api/PlatformApi';
 import SignaturePad from '@/components/SignaturePad';
 import { Button } from '@/components/ui/button';
@@ -104,7 +104,7 @@ export default function DeliveryConfirmPanel({ orderNumber, email, order, onConf
       />
 
       <Button type="submit" className="w-full btn-primary" disabled={submitting}>
-        {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
+        {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
         Confirmar e assinar recepção
       </Button>
     </form>

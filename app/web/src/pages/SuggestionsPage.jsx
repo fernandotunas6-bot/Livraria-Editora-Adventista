@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
-import { Sparkles, History, BookOpen, Heart } from 'lucide-react';
+import { Sparkles, History, BookOpen, Heart } from '@/icones';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ShoppingCart from '@/components/ShoppingCart';
@@ -78,8 +78,8 @@ export default function SuggestionsPage() {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider>
-        <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Sugestões para si</h1>
-        <p className="text-base text-white/85 sm:text-lg">
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Sugestões para si</h1>
+        <p className="max-w-xl text-base text-white/85">
           {data?.personal ? 'Escolhidas a partir dos livros que viu, guardou e comprou.' : 'As novidades da livraria e os livros que andou a ver.'}
         </p>
       </PageBannerSlider>

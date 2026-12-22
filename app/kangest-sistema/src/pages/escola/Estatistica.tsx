@@ -6,7 +6,7 @@
 // avaliados, aprovados, reprovados e por decidir —, com os totais e a taxa de aprovação. Imprime-se em A4.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3, Printer } from "lucide-react";
+import { BarChart3, Printer } from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO, numero } from "@/lib/format";
 import { imprimir } from "@/lib/print";

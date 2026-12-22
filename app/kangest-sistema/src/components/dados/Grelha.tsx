@@ -4,7 +4,7 @@
 // várias colunas (clique ordena; Shift + clique junta mais uma coluna) e formata cada valor pelo tipo do campo.
 // Feita com as peças de components/ui (Table, Td, LinhasCarregando, Empty), para ter o aspecto do resto do programa.
 import type { MouseEvent } from "react";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Table2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Table2 } from "@/icones";
 import { alinhaDireita, mostrar, type OrdemDados, type ResultadoDados } from "@/lib/dados";
 import { numero } from "@/lib/format";
 import { Empty, LinhasCarregando, Table, Td, cn } from "@/components/ui";

@@ -5,7 +5,7 @@
 // cada aviso (com o nome, a cor e o filtro onde cai), os filtros e os grupos por dia, em hora de Luanda.
 //
 // Os tipos são os da base (o check de customer_notifications.kind): order, payment, delivery, colportagem,
-// community, support e reposicao. Um tipo novo, que o site ainda não conheça, cai em «Outros» e nunca some.
+// community, support, reposicao e leitura. Um tipo novo, que o site ainda não conheça, cai em «Outros» e nunca some.
 
 export const NOTIFICATION_KINDS = {
   order: { label: 'Encomenda', filter: 'encomendas', tone: 'petroleo' },
@@ -15,6 +15,7 @@ export const NOTIFICATION_KINDS = {
   community: { label: 'Comunidade', filter: 'comunidade', tone: 'violeta' },
   support: { label: 'Atendimento', filter: 'atendimento', tone: 'tinta' },
   reposicao: { label: 'De volta ao stock', filter: 'encomendas', tone: 'verde' },
+  leitura: { label: 'Leitura', filter: 'leitura', tone: 'petroleo' },
 };
 
 const OUTRO = { label: 'Aviso', filter: 'outros', tone: 'tinta' };
@@ -32,6 +33,7 @@ export const NOTIFICATION_FILTERS = [
   { id: 'entregas', label: 'Entregas' },
   { id: 'colportagem', label: 'Colportagem' },
   { id: 'comunidade', label: 'Comunidade' },
+  { id: 'leitura', label: 'Leitura' },
   { id: 'atendimento', label: 'Atendimento' },
   { id: 'outros', label: 'Outros' },
 ];

@@ -3,7 +3,8 @@
 
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Download, FileText, Loader2, Lock, ShoppingBag } from 'lucide-react';
+import { Download, Loader2, Lock, ShoppingBag } from '@/icones';
+import IconePdf from '@/components/biblioteca/IconePdf';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -46,8 +47,8 @@ export default function DownloadItem({ item, product = null, compact = false }) 
         item.cover ? (
           <img src={item.cover} alt="" loading="lazy" className="h-24 w-18 shrink-0 rounded-md border object-cover" />
         ) : (
-          <div className="flex h-24 w-18 shrink-0 items-center justify-center rounded-md border bg-muted/40" aria-hidden="true">
-            <FileText className="h-8 w-8 text-muted-foreground" />
+          <div className="flex h-24 w-18 shrink-0 items-center justify-center rounded-md border bg-white" aria-hidden="true">
+            <IconePdf className="h-9" />
           </div>
         )
       )}
@@ -72,13 +73,13 @@ export default function DownloadItem({ item, product = null, compact = false }) 
         <div className="mt-2">
           {action.kind === 'download' && (
             <Button size="sm" onClick={download} disabled={busy}>
-              {busy ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />}
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
               {action.label}
             </Button>
           )}
           {action.kind === 'login' && (
             <Button size="sm" variant="outline" asChild>
-              <Link to={loginTo}><Lock className="mr-1.5 h-4 w-4" />{action.label}</Link>
+              <Link to={loginTo}><Lock className="h-4 w-4" />{action.label}</Link>
             </Button>
           )}
           {action.kind === 'buy' && (compact ? (
@@ -91,7 +92,7 @@ export default function DownloadItem({ item, product = null, compact = false }) 
           ) : (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Button size="sm" variant="outline" asChild disabled={!item.book_id}>
-                <Link to={`/product/${item.book_id}`}><ShoppingBag className="mr-1.5 h-4 w-4" />{action.label}</Link>
+                <Link to={`/product/${item.book_id}`}><ShoppingBag className="h-4 w-4" />{action.label}</Link>
               </Button>
               {/* Quem já o comprou e ainda não pagou vê na biblioteca o que falta para abrir. */}
               {isAuthed && (

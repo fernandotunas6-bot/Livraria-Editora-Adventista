@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { useState } from 'react';
-import { Check, Copy, Download, ExternalLink, KeyRound, Plus, Smartphone } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, KeyRound, Plus, Smartphone } from '@/icones';
 import { Button } from '@/components/ui/button';
 
 /** As páginas oficiais do Google Authenticator nas lojas de aplicações. */
@@ -24,16 +24,16 @@ export function AppsAutenticadoras({ className = '' }) {
     <div className={`flex flex-wrap gap-2 ${className}`}>
       <Button asChild variant="outline" size="sm">
         <a href={GOOGLE_AUTHENTICATOR.ios} target="_blank" rel="noopener noreferrer">
-          <Smartphone className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          <Smartphone className="h-4 w-4" aria-hidden="true" />
           Google Authenticator para iPhone
-          <ExternalLink className="ml-1.5 h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+          <ExternalLink className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
         </a>
       </Button>
       <Button asChild variant="outline" size="sm">
         <a href={GOOGLE_AUTHENTICATOR.android} target="_blank" rel="noopener noreferrer">
-          <Smartphone className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          <Smartphone className="h-4 w-4" aria-hidden="true" />
           Google Authenticator para Android
-          <ExternalLink className="ml-1.5 h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+          <ExternalLink className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
         </a>
       </Button>
     </div>
@@ -89,7 +89,7 @@ function ChaveParaCopiar({ chave }) {
         {chaveEmGrupos(chave)}
       </code>
       <Button type="button" variant="ghost" size="sm" onClick={copiar}>
-        {copiada ? <Check className="mr-1.5 h-4 w-4" aria-hidden="true" /> : <Copy className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+        {copiada ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
         {copiada ? 'Copiada' : 'Copiar a chave'}
       </Button>
     </div>
@@ -130,7 +130,7 @@ export function PassosAutenticador({ uri, qrCode, secret, children }) {
             <p className="mt-0.5 text-xs">Toque aqui: a aplicação abre já com a conta. Depois volte a esta página para o passo 3.</p>
             <Button asChild size="sm" className="mt-2">
               <a href={uri}>
-                <KeyRound className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
                 Abrir na aplicação autenticadora
               </a>
             </Button>

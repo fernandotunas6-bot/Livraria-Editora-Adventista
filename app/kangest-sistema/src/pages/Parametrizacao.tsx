@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Pencil } from "lucide-react";
+import { Pencil } from "@/icones";
 import { call } from "@/lib/api";
 import type { OpcoesImpresso, PoliticaSemStock, TipoDocumento } from "@/lib/types";
 import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn, Carregando } from "@/components/ui";

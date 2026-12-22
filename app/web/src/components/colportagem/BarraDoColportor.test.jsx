@@ -3,6 +3,7 @@
 
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import BarraDoColportor, { EM_MAIS, NA_BARRA } from './BarraDoColportor';
 import { MenuDoColportor, VistasDaSeccao } from './NavegacaoDoColportor';
@@ -16,7 +17,7 @@ async function render(el) {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => { root.render(el); });
+  await act(async () => { root.render(<MemoryRouter>{el}</MemoryRouter>); });
   return host;
 }
 afterEach(() => {

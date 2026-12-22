@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import PostSkeleton from '@/components/community/PostSkeleton';
 import Header from '@/components/Header.jsx';
@@ -84,7 +84,7 @@ export default function CommunityPostPage() {
               <h1 className="text-2xl font-semibold text-editorial-tinta">Não foi possível abrir a publicação</h1>
               <p className="mt-2 text-sm text-editorial-tinta-suave">Verifique a ligação à internet e tente outra vez.</p>
               <Button type="button" variant="outline" onClick={() => reload()} className="mt-4 border-editorial-filete bg-editorial-papel">
-                <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Tentar outra vez
+                <RefreshCw className="h-4 w-4" aria-hidden="true" /> Tentar outra vez
               </Button>
             </div>
           )}

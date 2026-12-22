@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Ban, Banknote, ChevronLeft, ChevronRight, Sparkles, Trash2 } from 'lucide-react';
+import { Ban, Banknote, ChevronLeft, ChevronRight, Sparkles, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -77,10 +77,10 @@ export default function PayrollPanel({ data }) {
           <Button size="sm" variant="outline" onClick={() => run(async () => {
             const n = await generatePayroll(period);
             return n ? `${n} ${n === 1 ? 'linha criada' : 'linhas criadas'} a partir do salário de cada um.` : 'Já estão todos no mês (ou falta o salário base nas fichas).';
-          })}><Sparkles className="mr-1.5 h-4 w-4" />Gerar o mês</Button>
+          })}><Sparkles className="h-4 w-4" />Gerar o mês</Button>
           {due.length > 0 && (
             <Button size="sm" onClick={() => setPaying({ ids: due.map((l) => l.id), label: `${due.length} ${due.length === 1 ? 'salário' : 'salários'} por pagar · ${kwanza(totals.due)}`, paid_on: todayLuanda(), method: 'transferencia', reference: '' })}>
-              <Banknote className="mr-1.5 h-4 w-4" />Pagar os por pagar ({due.length})
+              <Banknote className="h-4 w-4" />Pagar os por pagar ({due.length})
             </Button>
           )}
         </div>

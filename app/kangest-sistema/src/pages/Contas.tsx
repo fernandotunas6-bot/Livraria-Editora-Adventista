@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { AlertTriangle, FileText, HandCoins, Printer, Scale, Undo2 } from "lucide-react";
+import { AlertTriangle, FileText, HandCoins, Printer, Scale, Undo2 } from "@/icones";
 import { call } from "@/lib/api";
 import { data, kz, parseKz } from "@/lib/format";
 import { imprimir } from "@/lib/print";

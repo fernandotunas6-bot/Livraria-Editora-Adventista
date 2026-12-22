@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, BookOpen } from 'lucide-react';
+import { ArrowUp, BookOpen } from '@/icones';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -61,7 +61,7 @@ export default function CatalogInfiniteTail({ sentinelRef, hasMore, loadMore, sh
           className="h-10 rounded-full"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         >
-          <ArrowUp className="mr-1 h-4 w-4" aria-hidden="true" /> Voltar ao topo
+          <ArrowUp className="h-4 w-4" aria-hidden="true" /> Voltar ao topo
         </Button>
       </div>
     </div>

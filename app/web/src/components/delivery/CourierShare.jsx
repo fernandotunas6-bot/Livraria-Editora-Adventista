@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, MapPin, Navigation, Radio, Square } from 'lucide-react';
+import { Loader2, MapPin, Navigation, Radio, Square } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { distanciaKm, mensagemDeErro } from '@/lib/localizacao';
@@ -251,10 +251,10 @@ export default function CourierShare({ orderId, deliveryStatus, compact = false,
       {links && (
         <div className="flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline">
-            <a href={links.google} target="_blank" rel="noreferrer"><MapPin className="mr-1.5 h-4 w-4" aria-hidden="true" />Navegar (Google Maps)</a>
+            <a href={links.google} target="_blank" rel="noreferrer"><MapPin className="h-4 w-4" aria-hidden="true" />Navegar (Google Maps)</a>
           </Button>
           <Button asChild size="sm" variant="outline">
-            <a href={links.waze} target="_blank" rel="noreferrer"><Navigation className="mr-1.5 h-4 w-4" aria-hidden="true" />Waze</a>
+            <a href={links.waze} target="_blank" rel="noreferrer"><Navigation className="h-4 w-4" aria-hidden="true" />Waze</a>
           </Button>
         </div>
       )}
@@ -273,7 +273,7 @@ export default function CourierShare({ orderId, deliveryStatus, compact = false,
                 : 'Deixe esta página aberta durante a entrega: fechar pára a partilha.'}
             </p>
             <Button type="button" size="sm" variant="outline" onClick={() => stop(true)}>
-              <Square className="mr-1.5 h-4 w-4" aria-hidden="true" /> Parar de partilhar
+              <Square className="h-4 w-4" aria-hidden="true" /> Parar de partilhar
             </Button>
           </div>
         ) : (
@@ -287,7 +287,7 @@ export default function CourierShare({ orderId, deliveryStatus, compact = false,
               </p>
             )}
             <Button type="button" size="sm" onClick={start} data-partilhar>
-              <Radio className="mr-1.5 h-4 w-4" aria-hidden="true" /> Partilhar a minha localização com o cliente
+              <Radio className="h-4 w-4" aria-hidden="true" /> Partilhar a minha localização com o cliente
             </Button>
           </div>
         )

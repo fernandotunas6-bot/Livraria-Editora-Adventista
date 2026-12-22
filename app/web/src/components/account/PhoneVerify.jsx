@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { BadgeCheck, Loader2 } from 'lucide-react';
+import { BadgeCheck, Loader2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { useToast } from '@/hooks/use-toast';
@@ -81,7 +81,7 @@ export default function PhoneVerify({ phone, user, onConfirmed }) {
   if (!sent) {
     return (
       <Button type="button" size="sm" variant="outline" disabled={busy || !isValidAngolaPhone(phone)} onClick={send}>
-        {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         Confirmar por SMS
       </Button>
     );

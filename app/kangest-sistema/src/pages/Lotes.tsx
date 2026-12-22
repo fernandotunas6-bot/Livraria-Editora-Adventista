@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, CalendarClock, Layers, PackageCheck, Printer, Search } from "lucide-react";
+import { AlertTriangle, CalendarClock, Layers, PackageCheck, Printer, Search } from "@/icones";
 import { call } from "@/lib/api";
 import { useTabelas } from "@/lib/hooks";
 import { data, hojeISO, kz, qtd } from "@/lib/format";

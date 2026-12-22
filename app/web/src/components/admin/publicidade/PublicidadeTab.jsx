@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Copy, ImagePlus, Loader2, MousePointerClick, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Copy, ImagePlus, Loader2, MousePointerClick, Pencil, Plus, Search, Trash2, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -226,12 +226,12 @@ function CarregarImagem({ pasta, rosto = false, imagem, onMudar }) {
       <div className="flex flex-wrap items-center gap-3">
         {imagem && <img src={imagem} alt="" className={cn('rounded-lg object-cover', rosto ? 'h-20 w-15' : 'h-16 w-24')} />}
         <Button type="button" size="sm" variant="outline" onClick={() => entrada.current?.click()} disabled={aCarregar}>
-          {aCarregar ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+          {aCarregar ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
           {imagem ? 'Trocar a imagem' : rosto ? 'Carregar uma fotografia' : 'Carregar uma imagem'}
         </Button>
         {imagem && (
           <Button type="button" size="sm" variant="ghost" onClick={() => onMudar('')}>
-            <X className="mr-1.5 h-4 w-4" aria-hidden="true" />Retirar
+            <X className="h-4 w-4" aria-hidden="true" />Retirar
           </Button>
         )}
       </div>
@@ -503,7 +503,7 @@ function Editor({ inicial, livroInicial, colportorInicial, onFechar, onGravado }
         <DialogFooter>
           <Button variant="ghost" onClick={onFechar} disabled={aGravar}>Cancelar</Button>
           <Button onClick={gravar} disabled={aGravar}>
-            {aGravar && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+            {aGravar && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {a.id ? 'Gravar' : 'Criar o anúncio'}
           </Button>
         </DialogFooter>
@@ -584,7 +584,7 @@ export default function PublicidadeTab() {
           Os anúncios da livraria nos espaços do site: entre as secções do início, por cima da loja, na página dos livros,
           nas laterais dos ecrãs largos e num cartão flutuante. Escolha um modelo pronto e troque só o que quiser.
         </p>
-        <Button onClick={() => setGaleria(true)}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />Novo anúncio</Button>
+        <Button onClick={() => setGaleria(true)}><Plus className="h-4 w-4" aria-hidden="true" />Novo anúncio</Button>
       </div>
       {erro && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{erro}</p>}
 
@@ -617,9 +617,9 @@ export default function PublicidadeTab() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="flex items-center gap-2 text-sm"><Switch checked={a.activo} onCheckedChange={() => alternar(a)} aria-label={a.activo ? 'Desligar' : 'Ligar'} />{a.activo ? 'Ligado' : 'Desligado'}</label>
-                  <Button size="sm" variant="outline" onClick={() => abrir(a)}><Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />Editar</Button>
+                  <Button size="sm" variant="outline" onClick={() => abrir(a)}><Pencil className="h-4 w-4" aria-hidden="true" />Editar</Button>
                   <Button size="sm" variant="ghost" onClick={() => setEditar({ anuncio: { ...a, id: undefined, nome: `${a.nome} (cópia)`, activo: false, cliques: 0 }, livro: dados.livros.get(a.conteudo?.produto_id) || null, colportor: dados.colportores.get(a.conteudo?.colportor_id) || null })}>
-                    <Copy className="mr-1.5 h-4 w-4" aria-hidden="true" />Duplicar
+                    <Copy className="h-4 w-4" aria-hidden="true" />Duplicar
                   </Button>
                   {apagar === a.id ? (
                     <>
@@ -627,7 +627,7 @@ export default function PublicidadeTab() {
                       <Button size="sm" variant="ghost" onClick={() => setApagar(null)}>Não</Button>
                     </>
                   ) : (
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setApagar(a.id)}><Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />Apagar</Button>
+                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setApagar(a.id)}><Trash2 className="h-4 w-4" aria-hidden="true" />Apagar</Button>
                   )}
                 </div>
               </li>

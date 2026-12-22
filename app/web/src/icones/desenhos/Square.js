@@ -1,0 +1,7 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+// Desenhos: Phosphor Icons (https://phosphoricons.com), © Phosphor Icons, licença MIT.
+// GERADO por scripts/icones/gerar.mjs a partir de scripts/icones/mapa.mjs: não se muda à mão.
+import { icone } from '../icone';
+
+export const Square = /* @__PURE__ */ icone('Square', 'M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,176H48V48H208V208Z', 'M216,48V208a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8H208A8,8,0,0,1,216,48Z');

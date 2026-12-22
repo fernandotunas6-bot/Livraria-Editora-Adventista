@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CloudUpload, FileKey2, ListChecks, Plus, RefreshCw, Send } from "lucide-react";
+import { CloudUpload, FileKey2, ListChecks, Plus, RefreshCw, Send } from "@/icones";
 import { call } from "@/lib/api";
 import { data, dataHora, kz } from "@/lib/format";
 import { Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, Table, Td, Th, cn, BlocoCarregando } from "@/components/ui";

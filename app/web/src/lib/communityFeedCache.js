@@ -16,8 +16,8 @@ const MAX_ENTRIES = 12;
 const cache = new Map();
 
 /** Chave dos filtros do feed: as mesmas que o pedido ao servidor. */
-export function feedKey({ bookId = null, topic = '', kind = '', sort = 'recentes', query = '' } = {}) {
-  return JSON.stringify([bookId || '', topic || '', kind || '', sort || 'recentes', query || '']);
+export function feedKey({ bookId = null, downloadId = null, topic = '', kind = '', sort = 'recentes', query = '' } = {}) {
+  return JSON.stringify([bookId || '', topic || '', kind || '', sort || 'recentes', query || '', ...(downloadId ? [downloadId] : [])]);
 }
 
 /** O que estava carregado para estes filtros, ou `null` (nunca carregado ou já velho). */

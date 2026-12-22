@@ -24,8 +24,12 @@ function loadLeaflet() {
 }
 
 // Marcadores em HTML (divIcon): as imagens por omissão do Leaflet partem com o empacotador.
-const HOME = `<div style="width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#0e7490;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);font-size:16px;line-height:1">🏠</span></div>`;
-const COURIER = (stale) => `<div style="position:relative;width:26px;height:26px">${stale ? '' : '<span style="position:absolute;inset:-8px;border-radius:50%;background:rgba(37,99,235,.25);animation:mapa-pulso 1.8s ease-out infinite"></span>'}<span style="position:absolute;inset:0;border-radius:50%;background:${stale ? '#94a3b8' : '#2563eb'};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:13px">🛵</span></div>`;
+// Os desenhos são da mesma família dos ícones do site (src/icones, Phosphor Icons, licença MIT).
+const desenho = (d, t) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="${t}" height="${t}" fill="#fff" aria-hidden="true"><path d="${d}"/></svg>`;
+const CASA = 'M224,120v96a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a15.87,15.87,0,0,1,4.69-11.32l80-80a16,16,0,0,1,22.62,0l80,80A15.87,15.87,0,0,1,224,120Z';
+const MOTA = 'M216,128a39.3,39.3,0,0,0-6.27.5L175.49,37.19A8,8,0,0,0,168,32H136a8,8,0,0,0,0,16h26.46l32.3,86.13a40.13,40.13,0,0,0-18,25.87H136.54l-25-66.81A8,8,0,0,0,104,88H24a8,8,0,0,0,0,16h8v13.39A56.12,56.12,0,0,0,0,168a8,8,0,0,0,8,8h8.8a40,40,0,0,0,78.4,0h81.6A40,40,0,1,0,216,128ZM56,192a24,24,0,0,1-22.62-16H78.62A24,24,0,0,1,56,192Zm160,0a24,24,0,0,1-15.43-42.36l7.94,21.17a8,8,0,0,0,15-5.62L215.55,144H216a24,24,0,0,1,0,48Z';
+const HOME = `<div style="width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#0e7490;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center"><span style="transform:rotate(45deg);display:flex">${desenho(CASA, 16)}</span></div>`;
+const COURIER = (stale) => `<div style="position:relative;width:26px;height:26px">${stale ? '' : '<span style="position:absolute;inset:-8px;border-radius:50%;background:rgba(37,99,235,.25);animation:mapa-pulso 1.8s ease-out infinite"></span>'}<span style="position:absolute;inset:0;border-radius:50%;background:${stale ? '#94a3b8' : '#2563eb'};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center">${desenho(MOTA, 14)}</span></div>`;
 const ME = '<div style="width:18px;height:18px;border-radius:50%;background:#16a34a;border:3px solid #fff;box-shadow:0 0 0 2px rgba(22,163,74,.35)"></div>';
 
 const valid = (p) => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng));

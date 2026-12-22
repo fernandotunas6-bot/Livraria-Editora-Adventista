@@ -2,7 +2,8 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useRef } from 'react';
-import { COLPORTEUR_AREAS, areaDaVista, colporteurView } from '@/lib/siteAreas';
+import { Link } from 'react-router-dom';
+import { COLPORTEUR_AREAS, COLPORTEUR_LINKS, areaDaVista, colporteurView } from '@/lib/siteAreas';
 import { cn } from '@/lib/utils';
 
 /** O número ao lado de uma secção: cheio quando pede resposta (mensagens por ler), discreto quando só informa. */
@@ -42,6 +43,15 @@ export function MenuDoColportor({ tab, onTab, naoLidas = 0, contadores = {} }) {
             </li>
           );
         })}
+      </ul>
+      <ul className="mt-3 space-y-0.5 border-t border-border pt-3">
+        {COLPORTEUR_LINKS.map(({ to, label, icon: Icone }) => (
+          <li key={to}>
+            <Link to={to} className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground">
+              <Icone className="h-[18px] w-[18px] shrink-0" aria-hidden="true" /> <span className="truncate">{label}</span>
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

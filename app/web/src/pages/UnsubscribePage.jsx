@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Loader2, MailX } from 'lucide-react';
+import { CheckCircle2, Loader2, MailX } from '@/icones';
 import { Button } from '@/components/ui/button';
 import BrandLogo from '@/components/BrandLogo';
 import { pageTitle } from '@/lib/brand';
@@ -85,7 +85,7 @@ export default function UnsubscribePage() {
                   <p className="mt-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive" role="alert">{message}</p>
                 )}
                 <Button className="mt-5 w-full btn-primary py-6" onClick={confirm} disabled={state === 'loading'}>
-                  {state === 'loading' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {state === 'loading' && <Loader2 className="h-4 w-4 animate-spin" />}
                   Confirmar cancelamento
                 </Button>
               </>

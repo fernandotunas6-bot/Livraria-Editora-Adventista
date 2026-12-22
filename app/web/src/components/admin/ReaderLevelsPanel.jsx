@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, RefreshCw, Save } from 'lucide-react';
+import { Loader2, Save } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import ReaderBadge from '@/components/community/ReaderBadge';
 import { loadReaderRules, loadReaderSummary, saveReaderRules } from '@/lib/readerApi';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 function NumberField({ id, label, hint, value, onChange, min, max }) {
   return (
@@ -85,14 +86,12 @@ export default function ReaderLevelsPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <AccoesDaSeccao><BotaoActualizar onClick={load} /></AccoesDaSeccao>
         <p className="max-w-3xl text-sm text-muted-foreground">
           A conta começa como <strong className="text-foreground">Conta nova</strong>: lê, gosta e responde. Ao pagar o primeiro livro
           (livro, Bíblia ou lição) passa a <strong className="text-foreground">Leitor</strong> e pode criar publicações. Depois sobe pelos livros comprados.
           São distintivos: não mudam preços.
         </p>
-        <Button variant="ghost" size="sm" onClick={load}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
-      </div>
 
       {summary && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -135,7 +134,7 @@ export default function ReaderLevelsPanel() {
               value={rules.tier_honra} onChange={(v) => set({ tier_honra: v })} />
           </div>
         </fieldset>
-        <Button type="submit" disabled={saving}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar regras</Button>
+        <Button type="submit" disabled={saving}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Guardar regras</Button>
       </form>
     </div>
   );

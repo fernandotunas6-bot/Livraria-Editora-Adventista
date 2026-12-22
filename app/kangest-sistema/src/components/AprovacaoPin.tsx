@@ -6,7 +6,7 @@
 // para o ecrã que fez a operação, como se o diálogo não existisse.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { KeyRound } from "lucide-react";
+import { KeyRound } from "@/icones";
 import { definirPedidoAprovacao } from "@/lib/api";
 import { Button, Field, Input, Modal } from "@/components/ui";
 

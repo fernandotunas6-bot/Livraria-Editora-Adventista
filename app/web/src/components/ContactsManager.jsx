@@ -5,8 +5,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Users, Search, RefreshCw, Download, Send, MessageCircle, Mail,
   Plus, Trash2, Edit2, Loader2, User, Tag, Bell, CalendarClock,
-  ChevronRight, Check, UserPlus, Megaphone, Filter, Phone, AlertCircle
-} from 'lucide-react';
+  ChevronRight, Check, UserPlus, Filter, Phone, AlertCircle
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +31,7 @@ import {
   SOURCE_LABELS, CHANNEL_LABELS, FREQUENCY_LABELS
 } from '@/api/ContactsApi';
 import { listAllGoogleContacts, sendGmailMessage, getCachedGoogleToken } from '@/lib/googleAuth';
+import LivroDeOferta from '@/components/admin/LivroDeOferta';
 import { estadoDoAgendador, planearCanais } from '@/lib/campaignChannels';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { fetchMessagingStatus, isWhatsAppApiActive } from '@/lib/messaging';
@@ -599,7 +600,18 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
         </div>
       )}
 
-      {messagingStatus && (
+      {/* As vistas primeiro; por baixo, só o que é da vista aberta */}
+      <AdminViewNav
+        state={sv}
+        className="mb-0"
+        badges={{
+          contacts: { count: totalContacts, tone: 'count' },
+          groups: { count: groups.length, tone: 'count' },
+          campaigns: { count: campaigns.length, tone: 'count' },
+        }}
+      />
+
+      {messagingStatus && sv.view !== 'ofertas' && (
         <div className={`rounded-xl border p-3 text-sm flex flex-wrap items-center gap-2 ${isWhatsAppApiActive(messagingStatus) ? 'bg-green-500/5 border-green-500/30 text-green-800' : 'bg-amber-500/5 border-amber-500/30 text-amber-900'}`}>
           <MessageCircle className="h-4 w-4 shrink-0" />
           {isWhatsAppApiActive(messagingStatus) ? (
@@ -613,59 +625,52 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
         </div>
       )}
 
-      {/* Stats bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[
-          { label: 'Total', value: stats?.total ?? totalContacts, icon: Users },
-          { label: 'Google', value: stats?.google ?? 0, icon: RefreshCw },
-          { label: 'Compradores', value: stats?.buyers ?? 0, icon: Tag },
-          { label: 'Grupos', value: stats?.groups ?? groups.length, icon: UserPlus },
-          { label: 'Campanhas', value: stats?.active_campaigns ?? 0, icon: Megaphone },
-        ].map(({ label, value, icon: Icon }) => (
-          <div key={label} className="border rounded-xl p-4 bg-card text-center">
-            <Icon className="h-4 w-4 mx-auto text-primary mb-1" />
-            <p className="text-2xl font-bold">{value}</p>
-            <p className="text-[11px] text-muted-foreground">{label}</p>
+      {sv.view === 'contacts' && (
+        <>
+          {/* Os contactos em números (os grupos e as campanhas contam-se nas vistas) */}
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: 'Total', value: stats?.total ?? totalContacts, icon: Users },
+              { label: 'Google', value: stats?.google ?? 0, icon: RefreshCw },
+              { label: 'Compradores', value: stats?.buyers ?? 0, icon: Tag },
+            ].map(({ label, value, icon: Icon }) => (
+              <div key={label} className="border rounded-xl p-4 bg-card text-center">
+                <Icon className="h-4 w-4 mx-auto text-primary mb-1" />
+                <p className="text-2xl font-bold">{value}</p>
+                <p className="text-[11px] text-muted-foreground">{label}</p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Action bar */}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={handleSyncGoogle} disabled={actionLoading || !token} className="bg-primary hover:bg-marca/90 text-white">
-          {actionLoading && syncProgress ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <RefreshCw className="h-3.5 w-3.5 mr-1.5" />}
-          Sincronizar Google {syncProgress?.total ? `(${syncProgress.loaded || 0}/${syncProgress.total})` : syncProgress?.loaded ? `(${syncProgress.loaded})` : ''}
-        </Button>
-        <Button size="sm" variant="outline" onClick={loadAll} disabled={actionLoading}>
-          <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Actualizar
-        </Button>
-        <Button size="sm" variant="outline" onClick={handleImportSources} disabled={actionLoading}>
-          <Download className="h-3.5 w-3.5 mr-1.5" /> Importar Encomendas/Newsletter
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => { setEditingContact(null); setContactForm({ name: '', email: '', phone: '', notes: '', tags: '', optOut: false }); setShowContactForm(true); }}>
-          <Plus className="h-3.5 w-3.5 mr-1.5" /> Novo Contacto
-        </Button>
-        {selectedIds.length > 0 && (
-          <>
-            <Button size="sm" variant="secondary" onClick={() => openNotifyDialog()}>
-              <Send className="h-3.5 w-3.5 mr-1.5" /> Notificar ({selectedIds.length})
+          {/* Action bar */}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={handleSyncGoogle} disabled={actionLoading || !token} className="bg-primary hover:bg-marca/90 text-white">
+              {actionLoading && syncProgress ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              Sincronizar Google {syncProgress?.total ? `(${syncProgress.loaded || 0}/${syncProgress.total})` : syncProgress?.loaded ? `(${syncProgress.loaded})` : ''}
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#0ea5c9' }); setShowGroupForm(true); }}>
-              <UserPlus className="h-3.5 w-3.5 mr-1.5" /> Criar Grupo
+            <Button size="sm" variant="outline" onClick={loadAll} disabled={actionLoading}>
+              <RefreshCw className="h-3.5 w-3.5" /> Actualizar
             </Button>
-          </>
-        )}
-      </div>
+            <Button size="sm" variant="outline" onClick={handleImportSources} disabled={actionLoading}>
+              <Download className="h-3.5 w-3.5" /> Importar Encomendas/Newsletter
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => { setEditingContact(null); setContactForm({ name: '', email: '', phone: '', notes: '', tags: '', optOut: false }); setShowContactForm(true); }}>
+              <Plus className="h-3.5 w-3.5" /> Novo Contacto
+            </Button>
+            {selectedIds.length > 0 && (
+              <>
+                <Button size="sm" variant="secondary" onClick={() => openNotifyDialog()}>
+                  <Send className="h-3.5 w-3.5" /> Notificar ({selectedIds.length})
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#0ea5c9' }); setShowGroupForm(true); }}>
+                  <UserPlus className="h-3.5 w-3.5" /> Criar Grupo
+                </Button>
+              </>
+            )}
+          </div>
+        </>
+      )}
 
-      <AdminViewNav
-        state={sv}
-        className="mb-0"
-        badges={{
-          contacts: { count: totalContacts, tone: 'count' },
-          groups: { count: groups.length, tone: 'count' },
-          campaigns: { count: campaigns.length, tone: 'count' },
-        }}
-      />
       <ViewPanels value={sv.view}>
 
         {/* CONTACTOS */}
@@ -685,7 +690,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
                   </SelectContent>
                 </Select>
                 <Button variant="ghost" size="sm" onClick={toggleSelectAll} className="h-9 text-xs">
-                  {selectedIds.length === contacts.length && contacts.length ? <Check className="h-3 w-3 mr-1" /> : null}
+                  {selectedIds.length === contacts.length && contacts.length ? <Check className="h-3 w-3" /> : null}
                   {selectedIds.length === contacts.length && contacts.length ? 'Desmarcar' : 'Seleccionar todos'}
                 </Button>
               </div>
@@ -774,13 +779,13 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
 
                   <div className="grid grid-cols-2 gap-2">
                     <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white text-xs" onClick={() => handleQuickWhatsApp(selectedContact)} disabled={!selectedContact.phone}>
-                      <MessageCircle className="h-3.5 w-3.5 mr-1" /> WhatsApp
+                      <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
                     </Button>
                     <Button size="sm" variant="outline" className="text-xs" onClick={() => handleQuickEmail(selectedContact)} disabled={!selectedContact.email}>
-                      <Mail className="h-3.5 w-3.5 mr-1" /> Email
+                      <Mail className="h-3.5 w-3.5" /> Email
                     </Button>
                     <Button size="sm" variant="secondary" className="text-xs col-span-2" onClick={() => openNotifyDialog([selectedContact.id])}>
-                      <Send className="h-3.5 w-3.5 mr-1" /> Enviar Notificação
+                      <Send className="h-3.5 w-3.5" /> Enviar Notificação
                     </Button>
                   </div>
 
@@ -798,7 +803,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
 
                   <div className="flex gap-2 pt-2 border-t">
                     <Button size="sm" variant="ghost" className="flex-1 text-xs" onClick={() => openEditContact(selectedContact)}>
-                      <Edit2 className="h-3 w-3 mr-1" /> Editar
+                      <Edit2 className="h-3 w-3" /> Editar
                     </Button>
                     <Button size="sm" variant="ghost" className="text-destructive text-xs" onClick={() => handleDeleteContact(selectedContact.id, selectedContact.name)}>
                       <Trash2 className="h-3 w-3" />
@@ -820,7 +825,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
           <div className="flex justify-between mb-4">
             <p className="text-sm text-muted-foreground">Agrupe contactos para envios periódicos automáticos.</p>
             <Button size="sm" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#0ea5c9' }); setShowGroupForm(true); }}>
-              <Plus className="h-3.5 w-3.5 mr-1" /> Novo Grupo
+              <Plus className="h-3.5 w-3.5" /> Novo Grupo
             </Button>
           </div>
           {groups.length === 0 ? (
@@ -857,7 +862,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
                       </div>
                     )}
                     <Button size="sm" variant="outline" className="mt-3 w-full text-xs h-8" onClick={() => openNotifyDialog(g.member_ids || [], g.id)}>
-                      <Send className="h-3 w-3 mr-1" /> Notificar Grupo
+                      <Send className="h-3 w-3" /> Notificar Grupo
                     </Button>
                   </div>
                 );
@@ -872,11 +877,11 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
             <p className="text-sm text-muted-foreground">Envios periódicos com novidades da loja. Quando chega a data, saem pelo agendador; "Enviar pendentes" força o envio agora.</p>
             <div className="flex gap-2 shrink-0">
             <Button size="sm" variant="outline" disabled={!dueCampaigns.length || runningCampaigns} onClick={handleRunDueCampaigns}>
-              {runningCampaigns ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Send className="h-3.5 w-3.5 mr-1" />}
+              {runningCampaigns ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
               Enviar pendentes ({dueCampaigns.length})
             </Button>
             <Button size="sm" onClick={() => { setEditingCampaign(null); setCampaignForm({ name: '', group: '', channel: 'whatsapp', frequency: 'weekly', subject: 'Novidades — Livraria Adventista', message_template: DEFAULT_NOTIFY_BODY, include_new_books: true }); setShowCampaignForm(true); }}>
-              <Plus className="h-3.5 w-3.5 mr-1" /> Nova Campanha
+              <Plus className="h-3.5 w-3.5" /> Nova Campanha
             </Button>
             </div>
           </div>
@@ -959,6 +964,11 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
           )}
         </ViewPanel>
 
+        {/* LIVRO DE OFERTA */}
+        <ViewPanel value="ofertas" className="mt-4">
+          <LivroDeOferta />
+        </ViewPanel>
+
         {/* HISTÓRICO */}
         <ViewPanel value="history" className="mt-4">
           {notifications.length === 0 ? (
@@ -1039,7 +1049,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowNotifyDialog(false)}>Cancelar</Button>
             <Button onClick={handleSendNotification} disabled={actionLoading} className="bg-primary hover:bg-marca/90 text-white">
-              {actionLoading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
+              {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Enviar
             </Button>
           </DialogFooter>

@@ -250,3 +250,27 @@ Sem as migrações aplicadas, o site mostra "A comunidade abre em breve".
 - Teste unitário de regras: `app/web/src/lib/personDataChecks.test.js`.
 - O contraste AA dos estados partilhados: `packages/marca/contraste.test.mjs` (corre com o vitest do `app/web`).
 - Antes de fechar uma alteração de elemento: `npm run lint` em `app/web`, `npx vitest run`, e uma olhada na ficha e na lista com tema claro e escuro, e em telemóvel (16px de margem, sem scroll horizontal).
+
+## 11. Ícones (`@/icones`)
+
+Uma só família em todo o sistema: Phosphor Icons (MIT, `scripts/icones/LICENCA-PHOSPHOR.txt`). Nenhum ficheiro importa um pacote de ícones: as aplicações levam só os desenhos que usam.
+
+| Situação | Aspecto |
+|---|---|
+| Em repouso | linha |
+| Num separador, botão ou entrada de menu activos | linha com sombra suave (duas camadas da mesma cor) |
+| A partir de 24 px, ou com a classe `icone-duo` | com sombra |
+| Com uma classe `fill-…` (estrela dada, coração guardado) | cheio |
+
+Para usar um ícone novo:
+1. importar o nome de `@/icones`;
+2. se o nome ainda não estiver em `scripts/icones/mapa.mjs`, juntá-lo com o desenho da família;
+3. correr `node scripts/icones/gerar.mjs`.
+
+Os ficheiros em `src/icones/` são gerados (menos `icone.jsx` e `icone.tsx`): não se mudam à mão. Emojis não fazem de ícone.
+
+## 12. Botões da secção (`AccoesDaSeccao`)
+
+Os botões de uma secção do painel («Novo slide», «Actualizar») escrevem-se dentro de `<AccoesDaSeccao>` (`components/admin/shell/FerramentasDoTopo.jsx`) e aparecem no cabeçalho, ao lado do título; com a secção expandida, passam para a barra do «Voltar». Não se abre uma linha só para eles por cima da lista. «Actualizar» é sempre o `BotaoActualizar`, só com o ícone.
+
+Dentro de um `<Button>`, o ícone não leva margem: o botão já separa o ícone do texto (`gap-2`).

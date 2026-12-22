@@ -405,7 +405,7 @@ fn bloqueada_ate(row: &sqlx::sqlite::SqliteRow) -> Option<String> {
     row.get::<Option<String>, _>("bloqueado_ate").filter(|ate| *ate > db::agora())
 }
 
-async fn entrar(st: &AppState, row: &sqlx::sqlite::SqliteRow, como: &str) -> AppResult<Value> {
+pub(crate) async fn entrar(st: &AppState, row: &sqlx::sqlite::SqliteRow, como: &str) -> AppResult<Value> {
     let id: i64 = row.get("id");
     let login: String = row.get("login");
     // um utilizador de uma loja só entra nos postos dessa loja
@@ -648,7 +648,7 @@ async fn login_site(st: &AppState, pol: &Politica, email: &str, i: &LoginIn) -> 
 /// Depois de o site confirmar a pessoa (pela senha ou pelo Google): o perfil que o site diz, a conta local ligada a ela
 /// (criada, actualizada ou a que o administrador mandou ligar) e a sessão do site em memória para a Loja online. Com
 /// `senha`, a cópia local da senha também muda; sem ela (o Google), fica a que havia.
-async fn confirmar_conta_site(
+pub(crate) async fn confirmar_conta_site(
     st: &AppState,
     email: &str,
     guardada: Option<&sqlx::sqlite::SqliteRow>,

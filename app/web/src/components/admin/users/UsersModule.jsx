@@ -3,9 +3,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Loader2, Plus, Search, MoreHorizontal, Eye, Pencil, KeyRound, Ban, CheckCircle2, Trash2, UserPlus,
-  Users, UserCheck, ShoppingBag, ShieldAlert, Copy, MessageCircle, ChevronLeft, ChevronRight, RefreshCw, Download, LogOut, ShieldOff,
-} from 'lucide-react';
+  Loader2, Plus, Search, MoreHorizontal, Eye, Pencil, KeyRound, Ban, CheckCircle2, Trash2, UserPlus, Users, UserCheck, ShoppingBag, ShieldAlert, Copy, MessageCircle, ChevronLeft, ChevronRight, Download, LogOut, ShieldOff,
+} from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -31,6 +30,7 @@ import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminView
 import { listStaffRoles, loadTeamRoles } from '@/lib/staffRolesApi';
 import StaffRolesPanel from './StaffRolesPanel';
 import { Carregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const PER_PAGE = 20;
 
@@ -328,18 +328,18 @@ export default function UsersModule() {
     const can = permissionsFor(detail);
     return (
       <div className="flex flex-wrap gap-2">
-        {can.edit && <Button size="sm" variant="outline" onClick={() => openEdit(detail)}><Pencil className="h-4 w-4 mr-1" />Editar</Button>}
-        {can.createAccount && <Button size="sm" onClick={() => openCreate(detail)}><UserPlus className="h-4 w-4 mr-1" />Criar conta</Button>}
-        {can.accessLink && <Button size="sm" variant="outline" onClick={() => doAccessLink(detail)}><KeyRound className="h-4 w-4 mr-1" />Link de acesso</Button>}
-        {can.endSessions && <Button size="sm" variant="outline" onClick={() => askEndSessions(detail)}><LogOut className="h-4 w-4 mr-1" />Terminar sessões</Button>}
-        {can.resetMfa && <Button size="sm" variant="outline" onClick={() => askResetMfa(detail)}><ShieldOff className="h-4 w-4 mr-1" />Repor dois passos</Button>}
+        {can.edit && <Button size="sm" variant="outline" onClick={() => openEdit(detail)}><Pencil className="h-4 w-4" />Editar</Button>}
+        {can.createAccount && <Button size="sm" onClick={() => openCreate(detail)}><UserPlus className="h-4 w-4" />Criar conta</Button>}
+        {can.accessLink && <Button size="sm" variant="outline" onClick={() => doAccessLink(detail)}><KeyRound className="h-4 w-4" />Link de acesso</Button>}
+        {can.endSessions && <Button size="sm" variant="outline" onClick={() => askEndSessions(detail)}><LogOut className="h-4 w-4" />Terminar sessões</Button>}
+        {can.resetMfa && <Button size="sm" variant="outline" onClick={() => askResetMfa(detail)}><ShieldOff className="h-4 w-4" />Repor dois passos</Button>}
         {can.suspend && (
           <Button size="sm" variant="outline" onClick={() => askSuspend(detail)}>
-            {detail.suspended ? <CheckCircle2 className="h-4 w-4 mr-1" /> : <Ban className="h-4 w-4 mr-1" />}
+            {detail.suspended ? <CheckCircle2 className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
             {detail.suspended ? 'Reactivar' : 'Suspender'}
           </Button>
         )}
-        {can.remove && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => askDelete(detail)}><Trash2 className="h-4 w-4 mr-1" />Apagar</Button>}
+        {can.remove && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => askDelete(detail)}><Trash2 className="h-4 w-4" />Apagar</Button>}
       </div>
     );
     // As acções usam o estado actual; recalcular quando a ficha muda chega.
@@ -376,23 +376,13 @@ export default function UsersModule() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold">Utilizadores e Clientes</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Contas da equipa, clientes registados e quem comprou sem conta, num só lugar.
-          </p>
-        </div>
-        <div className="flex gap-2">
+      <AccoesDaSeccao>
           <Button variant="outline" onClick={exportCsv} disabled={exporting || !data.total} title="Exportar a lista filtrada">
-            {exporting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Download className="h-4 w-4 mr-1" />}Exportar
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Exportar
           </Button>
-          <Button variant="outline" size="icon" onClick={load} title="Recarregar" aria-label="Recarregar a lista">
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          </Button>
-          <Button onClick={() => openCreate(null)}><Plus className="h-4 w-4 mr-1" />Nova conta</Button>
-        </div>
-      </div>
+          <BotaoActualizar onClick={load} loading={loading} title="Recarregar a lista" />
+          <Button onClick={() => openCreate(null)}><Plus className="h-4 w-4" />Nova conta</Button>
+      </AccoesDaSeccao>
 
       {/* a verificação em dois passos da equipa: opcional ou obrigatória (só administradores) */}
       {isAdmin && <PoliticaDoisPassos />}
@@ -572,7 +562,7 @@ export default function UsersModule() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <MessageCircle className="h-4 w-4 mr-1" />Enviar por WhatsApp
+                  <MessageCircle className="h-4 w-4" />Enviar por WhatsApp
                 </a>
               </Button>
             )}

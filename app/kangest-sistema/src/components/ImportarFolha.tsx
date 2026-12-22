@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, FolderOpen, Info, Sheet } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FolderOpen, Info, Sheet } from "@/icones";
 import { call } from "@/lib/api";
 import { escolherFicheiro, useEscolherNoComputador } from "@/lib/dialogos";
 import { numero } from "@/lib/format";

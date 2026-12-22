@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Banknote, FileSpreadsheet, HeartPulse, Pencil, Plus, Trash2, Undo2, UserRoundCog } from "lucide-react";
+import { Banknote, FileSpreadsheet, HeartPulse, Pencil, Plus, Trash2, Undo2, UserRoundCog } from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO, kz, parseKz, qtd, toInputKz } from "@/lib/format";
 import { dataXL, exportarExcel, kzXL } from "@/lib/csv";

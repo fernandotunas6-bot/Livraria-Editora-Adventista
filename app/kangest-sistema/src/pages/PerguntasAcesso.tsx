@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { useEffect } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/icones";
 import { PaginaAcesso, type SeccaoAjuda } from "@/components/Acesso";
 
 /** As respostas seguem docs/UTILIZADORES.md e docs/WEB-PWA.md; quando o comportamento mudar, mudam as duas. */

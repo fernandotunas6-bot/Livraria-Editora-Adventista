@@ -8,8 +8,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ArrowDownRight, Calculator, CalendarRange, CheckCircle2, ChevronRight, FileX2, HandCoins, Mail, PackageX, Percent, Send, Snowflake, Sparkles, Tag,
-  TrendingDown, UserX, type LucideIcon,
-} from "lucide-react";
+  TrendingDown, UserX, type IconeTipo,
+} from "@/icones";
 import { call } from "@/lib/api";
 import { data, pct, qtd } from "@/lib/format";
 import { useKz } from "@/lib/privacidade";
@@ -68,7 +68,7 @@ function Esqueleto() {
   return <div className="h-[190px] animate-pulse rounded-lg bg-sunken/60" />;
 }
 
-function Titulo({ icon: Icon, titulo, sub, extra }: { icon: LucideIcon; titulo: string; sub: string; extra?: React.ReactNode }) {
+function Titulo({ icon: Icon, titulo, sub, extra }: { icon: IconeTipo; titulo: string; sub: string; extra?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-start justify-between gap-2">
       <div>
@@ -256,7 +256,7 @@ function CartaoPrevisoes({ p }: { p?: Previsoes }) {
   );
 }
 
-const ICONES: Record<string, LucideIcon> = {
+const ICONES: Record<string, IconeTipo> = {
   abaixo_custo: TrendingDown,
   caixa_diferenca: Calculator,
   anulacoes: FileX2,

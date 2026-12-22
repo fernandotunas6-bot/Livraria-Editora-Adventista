@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { Loader2, Eye, EyeOff, Star, StarOff, Percent, BadgeX, Download, X, Shapes } from 'lucide-react';
+import { Loader2, Eye, EyeOff, Star, StarOff, Percent, BadgeX, Download, X, Shapes } from '@/icones';
 import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -108,22 +108,22 @@ export default function BooksBulkBar({ selected, onClear, onDone }) {
     <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-marca/40 bg-marca/5 p-3">
       <span className="text-sm font-semibold mr-1">{selected.length} seleccionado(s)</span>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => run('Livros visíveis na loja', () => ({ active: true }))}>
-        <Eye className="h-4 w-4 mr-1" />Mostrar
+        <Eye className="h-4 w-4" />Mostrar
       </Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => run('Livros ocultos da loja', () => ({ active: false }))}>
-        <EyeOff className="h-4 w-4 mr-1" />Ocultar
+        <EyeOff className="h-4 w-4" />Ocultar
       </Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => run('Livros destacados', () => ({ featured: true }))}>
-        <Star className="h-4 w-4 mr-1" />Destacar
+        <Star className="h-4 w-4" />Destacar
       </Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => run('Destaque removido', () => ({ featured: false }))}>
-        <StarOff className="h-4 w-4 mr-1" />Tirar destaque
+        <StarOff className="h-4 w-4" />Tirar destaque
       </Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => setPromoOpen(true)}>
-        <Percent className="h-4 w-4 mr-1" />Promoção
+        <Percent className="h-4 w-4" />Promoção
       </Button>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => run('Promoção removida', () => ({ sale_price: null, sale_starts_at: null, sale_ends_at: null }))}>
-        <BadgeX className="h-4 w-4 mr-1" />Tirar promoção
+        <BadgeX className="h-4 w-4" />Tirar promoção
       </Button>
       <Select
         value={newType}
@@ -138,10 +138,10 @@ export default function BooksBulkBar({ selected, onClear, onDone }) {
         </SelectContent>
       </Select>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => exportCsv(selected)}>
-        <Download className="h-4 w-4 mr-1" />Exportar
+        <Download className="h-4 w-4" />Exportar
       </Button>
       <Button size="sm" variant="ghost" disabled={busy} onClick={onClear}>
-        {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <X className="h-4 w-4 mr-1" />}Limpar selecção
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}Limpar selecção
       </Button>
 
       <Dialog open={promoOpen} onOpenChange={setPromoOpen}>

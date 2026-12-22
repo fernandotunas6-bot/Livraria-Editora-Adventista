@@ -81,10 +81,14 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // colporteur_recibo e colporteur_recibo_avaliar: o recibo de uma venda directa de um colportor (20261222100000); só com o
 // código certo (um uuid ao acaso) mostra os livros, o valor, o colportor e o primeiro nome do cliente, e deixa dar as
 // estrelas dessa venda durante 60 dias; nunca o telefone nem outras vendas.
+// library_areas e library_talk: a Biblioteca (20261222110000 e 20261222120000); quantos livros gratuitos há por área e
+// quantas publicações visíveis tem cada livro. Só contagens, de livros publicados e de publicações que já são públicas.
+// library_gifts: os livros gratuitos já oferecidos por email (20261222170000), para a página mostrar que se descarregam sem
+// comprar. Só os identificadores dos livros, nunca os rascunhos nem a quem foram enviados.
 const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'church_invite_peek', 'colporteur_recibo',
   'colporteur_recibo_avaliar', 'colporteur_verify',
   'community_current_club', 'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja',
-  'provincias_de_lojas_fechadas', 'support_update_thread'];
+  'library_areas', 'library_gifts', 'library_talk', 'provincias_de_lojas_fechadas', 'support_update_thread'];
 const abertas = (await q(`
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef

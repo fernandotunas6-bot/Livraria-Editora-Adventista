@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, CheckCircle2, Clock, HeartHandshake, Loader2, MapPin } from 'lucide-react';
+import { BookOpen, CheckCircle2, Clock, HeartHandshake, Loader2, MapPin } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -256,7 +256,7 @@ export default function ColporteurApplyPage() {
               )}
               {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
               <Button type="submit" size="lg" disabled={sending} className="w-full sm:w-auto">
-                {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{aConfirmar ? 'A confirmar…' : 'Enviar candidatura'}
+                {sending && <Loader2 className="h-4 w-4 animate-spin" />}{aConfirmar ? 'A confirmar…' : 'Enviar candidatura'}
               </Button>
               <p className="text-sm text-muted-foreground">Já é colportor? <Link to="/colportor" className="text-primary hover:underline">Entre na sua área</Link>.</p>
             </form>

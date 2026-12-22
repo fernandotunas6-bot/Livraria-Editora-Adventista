@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { AdminViewNav, useReportViewBadges, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { Spinner } from '@/components/admin/igreja/registryUi';
@@ -19,6 +19,7 @@ import OrdersPanel from './OrdersPanel';
 import StagesPanel from './StagesPanel';
 import SuppliersPanel from './SuppliersPanel';
 import SupplierAccountsPanel from './SupplierAccountsPanel';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 /**
  * Produção da Editora: ordens de produção (etapas, responsáveis, prazos, custos; concluir põe a
@@ -97,7 +98,7 @@ export default function ProducaoTab() {
       <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-sm">
         <p className="font-semibold">Não foi possível abrir a produção.</p>
         <p className="mt-1 text-muted-foreground">{error}</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={reload}><RefreshCw className="mr-1.5 h-4 w-4" />Tentar de novo</Button>
+        <Button variant="outline" size="sm" className="mt-3" onClick={reload}><RefreshCw className="h-4 w-4" />Tentar de novo</Button>
       </div>
     );
   }
@@ -113,7 +114,7 @@ export default function ProducaoTab() {
           {summary.lateStages > 0 && <> · <strong className="font-semibold text-amber-700 dark:text-amber-400">{summary.lateStages}</strong> {summary.lateStages === 1 ? 'etapa atrasada' : 'etapas atrasadas'}</>}
           {summary.owed > 0 && <> · <strong className="font-semibold text-foreground">{kwanza(summary.owed)}</strong> por pagar a fornecedores</>}
         </p>
-        <Button variant="ghost" size="sm" onClick={reload}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
+        <AccoesDaSeccao><BotaoActualizar onClick={reload} /></AccoesDaSeccao>
       </div>
       <AdminViewNav state={sv} badges={viewBadges} />
       {sv.view === 'ordens' && <OrdersPanel {...props} />}

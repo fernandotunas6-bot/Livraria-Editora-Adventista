@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import * as React from 'react';
-import { ArrowRight, Truck } from 'lucide-react';
+import { ArrowRight, Truck } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Carregando } from '@/components/ui/carregando';
@@ -89,7 +89,7 @@ export default function OrderTransfers({ orderId }) {
               </span>
               {e.seguinte && (
                 <Button size="sm" variant="outline" className="h-8" disabled={aFazer === t.id} onClick={() => marcar(t, e.seguinte)}>
-                  <ArrowRight className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> {e.botao}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /> {e.botao}
                 </Button>
               )}
               {t.estado === 'pedida' && (

@@ -9,8 +9,8 @@ import { Helmet } from 'react-helmet';
 import { Link, useLocation } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
 import {
-  Search, Package, MapPin, Truck, CheckCircle2, Circle, Loader2, Phone, Users, Calendar, User, XCircle, Library,
-} from 'lucide-react';
+  Search, Package, MapPin, CheckCircle2, Circle, Loader2, Phone, Users, Calendar, User, XCircle, Library,
+} from '@/icones';
 import CancelOrderDialog from '@/components/account/CancelOrderDialog';
 import { customerOrderStage } from '@/lib/customerOrders';
 import { trackOrder } from '@/api/PlatformApi';
@@ -148,11 +148,8 @@ export default function TrackOrderPage() {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider>
-        <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 mb-4">
-          <Truck className="h-7 w-7" />
-        </div>
-        <h1 className="mb-2 text-2xl font-bold leading-tight sm:text-3xl/9 md:text-4xl/10">Rastrear Encomenda</h1>
-        <p className="text-sm text-white/85 sm:text-base">Acompanhe a entrega ao domicílio em tempo real</p>
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Rastrear Encomenda</h1>
+        <p className="max-w-xl text-base text-white/85">Acompanhe a entrega ao domicílio em tempo real</p>
       </PageBannerSlider>
 
       <main className="min-h-screen bg-muted/20 py-10">
@@ -187,7 +184,7 @@ export default function TrackOrderPage() {
                 <Input id="rastreio-email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
               <Button type="submit" className="w-full btn-primary py-6" disabled={loading}>
-                {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Search className="h-4 w-4 mr-2" />}
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                 Rastrear
               </Button>
               {error && <p className="text-sm text-destructive text-center">{error}</p>}
@@ -393,7 +390,7 @@ export default function TrackOrderPage() {
                       Ainda não está paga nem em preparação: pode cancelá-la, e os livros voltam à loja.
                     </p>
                     <Button type="button" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setCancelling(order.order_number)}>
-                      <XCircle className="mr-2 h-4 w-4" aria-hidden="true" /> Cancelar a encomenda
+                      <XCircle className="h-4 w-4" aria-hidden="true" /> Cancelar a encomenda
                     </Button>
                   </div>
                 )}

@@ -60,8 +60,9 @@ Todos entram no KanGest com a sua conta do site (o email, a senha e os dois pass
 
 ## 2. Pôr uma loja a funcionar
 
-1. **Instalar o KanGest Livraria** no computador servidor da loja. Os instaladores para Windows e para Mac estão no
-   painel, em *Sistema → Ligação ao KanGest → Descarregar*.
+1. **Instalar o KanGest Livraria** no computador servidor da loja. Os instaladores para Windows e para Mac estão na página
+   `/kangest` do site e no painel, em *Sistema → Ligação ao KanGest → Descarregar*. A partir da 1.4.17, o
+   primeiro arranque pede a organização e a conta do site e faz sozinho o passo 3: [KANGEST-AUTORIZACAO.md](KANGEST-AUTORIZACAO.md).
 2. **Trazer os dados:** do KanGest oficial, pela cópia de segurança; ou do KIGEST, pela importação, que pode ficar
    automática enquanto a loja ainda o usa.
 3. **Criar o posto da loja** no painel, em *Sistema → Ligação ao KanGest → Postos*. O código vale 10 minutos:
@@ -384,6 +385,11 @@ O ecrã do KanGest foi arrumado por módulos, com pouco ruído: neutros frios, s
   serve uma loja de demonstração na porta 7799. `services::tests_escola::servidor_demo_escola` serve uma escola
   de demonstração (turmas, alunos, propinas, notas, faltas e um horário). O ecrã serve-se com
   `scripts/auditoria/vite.config.mjs` ([scripts/auditoria/](../app/kangest-sistema/scripts/auditoria/)).
+
+**Desde 22/12:** os ícones são os do resto do sistema (`src/icones`, gerados por `scripts/icones/gerar.mjs`). A ajuda abre
+no «?» da barra de cima ou com o F1; o botão no canto do ecrã passou a ser uma opção, desligada de origem, porque tapava os
+totais das listas. O lembrete da licença, a mais de 30 dias do fim, é uma linha no fundo do menu (`EtiquetaLicenca`); a
+faixa em todos os ecrãs só aparece a partir dos 30.
 
 ### A licença da edição
 

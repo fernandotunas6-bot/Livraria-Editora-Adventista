@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, Banknote, ChevronDown, ChevronRight, FileSpreadsheet, HandCoins, Landmark, ListOrdered, Plus, Printer, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, Banknote, ChevronDown, ChevronRight, FileSpreadsheet, HandCoins, Landmark, ListOrdered, Plus, Printer, Trash2, Undo2 } from "@/icones";
 import { call } from "@/lib/api";
 import { data, dataHora, hojeISO, kz, parseKz, qtd } from "@/lib/format";
 import { csv, csvKz, exportarExcel, exportarFicheiro, kzXL } from "@/lib/csv";

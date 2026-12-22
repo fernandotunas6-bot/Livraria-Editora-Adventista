@@ -14,9 +14,9 @@
 // avisos e na política de privacidade).
 
 import {
-  Bell, BookOpen, ClipboardList, Contact, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
+  Bell, BookOpen, CalendarClock, ClipboardList, Contact, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
   MessagesSquare, PackageOpen, PackagePlus, Receipt, ShoppingBag, ShoppingBasket, Star, Timer, Trophy, Truck, Users,
-} from 'lucide-react';
+} from '@/icones';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
 
 /** A minha conta. `allowed(c)`: c = { canAccessAdmin, canManageContacts }. `staff`: ferramentas da equipa. */
@@ -91,6 +91,11 @@ export const COLPORTEUR_AREAS = [
   { id: 'trabalho', label: 'Trabalho', icon: Timer, views: ['trabalho', 'relatorio', 'historico'] },
   { id: 'comunidade', label: 'Comunidade', icon: MessagesSquare, views: ['conversas', 'grupos', 'pontos'] },
   { id: 'eu', label: 'Conta e perfil', icon: IdCard, views: ['conta', 'avaliacoes', 'perfil'] },
+];
+/** As páginas fora da área que o colportor também usa: abrem-se no fim da barra lateral e do «Mais». */
+export const COLPORTEUR_LINKS = [
+  { to: '/biblioteca', label: 'Biblioteca', icon: Library },
+  { to: '/leitura', label: 'Planos de leitura', icon: CalendarClock },
 ];
 export const colporteurView = (id) => COLPORTEUR_VIEWS.find((v) => v.id === id);
 /** A secção de uma vista (a do Início, se a vista não existir). */

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import {
   ArrowRightLeft, Ban, BarChart3, BookOpenCheck, CalendarClock, CalendarDays, ClipboardList, FileCheck2, FolderOpen, Globe, GraduationCap, HandCoins, IdCard, Plus, Printer, Search,
   Settings2, Trash2, UserCheck, Wallet,
-} from "lucide-react";
+} from "@/icones";
 import { call } from "@/lib/api";
 import { data, hojeISO, kz, parseKz, toInputKz } from "@/lib/format";
 import { imprimir } from "@/lib/print";
@@ -167,7 +167,7 @@ export default function Escola() {
         )}
       </div>
       {doModulo.length > 1 && (
-        <nav className="mb-5 flex gap-1 overflow-x-auto border-b border-line" aria-label={grupo?.titulo ?? "Partes da escola"}>
+        <nav className="mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line" aria-label={grupo?.titulo ?? "Partes da escola"}>
           {doModulo.map((v) => (
             <button
               key={v.id}

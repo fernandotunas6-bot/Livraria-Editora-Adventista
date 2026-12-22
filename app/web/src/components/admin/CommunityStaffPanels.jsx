@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, Pencil, Pin, PinOff, Plus, Search, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Pencil, Pin, PinOff, Plus, Search, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -67,7 +67,7 @@ export function PostsPanel() {
       <form className="flex gap-2" role="search" onSubmit={(e) => { e.preventDefault(); load(query); }}>
         <label htmlFor="staff-post-search" className="sr-only">Pesquisar publicações</label>
         <Input id="staff-post-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Pesquisar no texto das publicações" />
-        <Button type="submit" variant="outline"><Search className="mr-1.5 h-4 w-4" aria-hidden="true" /> Pesquisar</Button>
+        <Button type="submit" variant="outline"><Search className="h-4 w-4" aria-hidden="true" /> Pesquisar</Button>
       </form>
       {loading ? <Spinner /> : items.length === 0 ? <Empty>Nenhuma publicação encontrada.</Empty> : (
         <ul className="space-y-2">
@@ -86,17 +86,17 @@ export function PostsPanel() {
               <div className="mt-2 flex flex-wrap gap-2">
                 {!p.hidden && (
                   <Button size="sm" variant="outline" disabled={busy === p.id} onClick={() => run(p.id, () => setPinned(p.id, !p.pinned_at), p.pinned_at ? 'Publicação desafixada' : 'Publicação fixada no topo', () => load(query))}>
-                    {p.pinned_at ? <PinOff className="mr-1.5 h-4 w-4" aria-hidden="true" /> : <Pin className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+                    {p.pinned_at ? <PinOff className="h-4 w-4" aria-hidden="true" /> : <Pin className="h-4 w-4" aria-hidden="true" />}
                     {p.pinned_at ? 'Desafixar' : 'Fixar no topo'}
                   </Button>
                 )}
                 {p.hidden ? (
                   <Button size="sm" variant="outline" disabled={busy === p.id} onClick={() => run(p.id, () => restorePost(p.id), 'Publicação visível outra vez', () => load(query))}>
-                    <Eye className="mr-1.5 h-4 w-4" aria-hidden="true" /> Mostrar
+                    <Eye className="h-4 w-4" aria-hidden="true" /> Mostrar
                   </Button>
                 ) : (
                   <Button size="sm" variant="outline" disabled={busy === p.id} onClick={() => run(p.id, () => setHidden(p.id, true), 'Publicação oculta', () => load(query))}>
-                    <EyeOff className="mr-1.5 h-4 w-4" aria-hidden="true" /> Ocultar
+                    <EyeOff className="h-4 w-4" aria-hidden="true" /> Ocultar
                   </Button>
                 )}
                 {!p.hidden && <Button size="sm" variant="ghost" asChild><Link to={postPath(p.id)} target="_blank" rel="noopener">Abrir</Link></Button>}
@@ -135,7 +135,7 @@ export function TopicsPanel() {
   return (
     <div className="space-y-4">
       {!editing && (
-        <Button type="button" onClick={() => setEditing({ ...NEW_TOPIC, isNew: true })}><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Novo tema</Button>
+        <Button type="button" onClick={() => setEditing({ ...NEW_TOPIC, isNew: true })}><Plus className="h-4 w-4" aria-hidden="true" /> Novo tema</Button>
       )}
       {editing && (
         <form onSubmit={save} className="space-y-3 rounded-xl border bg-card p-4">
@@ -182,7 +182,7 @@ export function TopicsPanel() {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button type="submit" disabled={busy === 'save'}>{busy === 'save' && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}Guardar</Button>
+            <Button type="submit" disabled={busy === 'save'}>{busy === 'save' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}Guardar</Button>
             <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
           </div>
         </form>
@@ -260,7 +260,7 @@ export function ClubsPanel() {
       <p className="text-sm text-muted-foreground">Um livro por mês, em destaque no topo da comunidade, com a discussão filtrada por esse livro.</p>
       {!editing && (
         <Button type="button" onClick={() => setEditing({ id: null, book: null, month: thisMonth(), title: '', intro: '', active: true })}>
-          <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Escolher livro do mês
+          <Plus className="h-4 w-4" aria-hidden="true" /> Escolher livro do mês
         </Button>
       )}
       {editing && (
@@ -288,7 +288,7 @@ export function ClubsPanel() {
             <Label htmlFor="club-active">Mostrar na comunidade</Label>
           </div>
           <div className="flex gap-2">
-            <Button type="submit" disabled={!editing.book || busy === 'save'}>{busy === 'save' && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}Guardar</Button>
+            <Button type="submit" disabled={!editing.book || busy === 'save'}>{busy === 'save' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}Guardar</Button>
             <Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancelar</Button>
           </div>
         </form>

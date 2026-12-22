@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, MessageCircle, Package, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, BookOpen, MessageCircle, Package, Sparkles, Star } from '@/icones';
 import ProductsList from '@/components/ProductsList.jsx';
 import { capaGerada } from '@/lib/capaGerada';
 import CatalogInfiniteTail from '@/components/CatalogInfiniteTail';

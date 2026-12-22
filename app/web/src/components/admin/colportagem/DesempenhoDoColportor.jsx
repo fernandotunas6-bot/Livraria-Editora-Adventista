@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { BookMarked, Loader2, Trophy } from 'lucide-react';
+import { BookMarked, Loader2, Trophy } from '@/icones';
 import { carregarClassificacao, lugar, proximaEstrela } from '@/lib/pontuacao';
 import { carregarLivrosProprios } from '@/lib/livrosProprios';
 import { DetalheDosPontos, Estrelas, InsigniasDoColportor } from '@/components/colportagem/Pontuacao';

@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useParams } from 'react-router-dom';
-import { Award, BadgeCheck, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
+import { Award, BadgeCheck, ChevronRight, Loader2, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import PostSkeleton from '@/components/community/PostSkeleton';
 import Header from '@/components/Header.jsx';
@@ -87,7 +87,7 @@ export default function ReaderProfilePage() {
               <h1 className="text-2xl font-semibold text-editorial-tinta">Não foi possível abrir o perfil</h1>
               <p className="mt-2 text-sm text-editorial-tinta-suave">Verifique a ligação à internet e tente outra vez.</p>
               <Button type="button" variant="outline" onClick={() => setAttempt((n) => n + 1)} className="mt-4 border-editorial-filete bg-editorial-papel">
-                <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Tentar outra vez
+                <RefreshCw className="h-4 w-4" aria-hidden="true" /> Tentar outra vez
               </Button>
             </div>
           )}
@@ -148,7 +148,7 @@ export default function ReaderProfilePage() {
                   <div className="mt-4 flex flex-col items-center gap-2">
                     {moreState === 'error' && <p className="text-sm text-editorial-tinta" role="alert">Não foi possível carregar mais publicações.</p>}
                     <Button type="button" variant="outline" onClick={loadMore} disabled={moreState === 'loading'} className="border-editorial-filete bg-editorial-papel">
-                      {moreState === 'loading' && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+                      {moreState === 'loading' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                       {moreState === 'error' ? 'Tentar outra vez' : 'Ver mais publicações'}
                     </Button>
                   </div>

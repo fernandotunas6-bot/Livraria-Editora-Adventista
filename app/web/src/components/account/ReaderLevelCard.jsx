@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Feather, Sparkles } from 'lucide-react';
+import { BookOpen, Feather, Sparkles } from '@/icones';
 import ReaderBadge from '@/components/community/ReaderBadge';
 import { engagePath, isMember, levelInfo, nextTier } from '@/lib/readerLevels';
 

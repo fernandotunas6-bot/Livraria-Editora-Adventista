@@ -957,7 +957,7 @@ pub async fn abrir_site(i: AbrirIn) -> AppResult<Value> {
 
 /// Abre um endereço (já validado por quem chama) no navegador do sistema, sem passar pelo
 /// interpretador de comandos (no Windows, o `%` e o `&` dos endereços não são reinterpretados).
-pub(super) fn abrir_no_navegador(url: &str) -> AppResult<()> {
+pub(crate) fn abrir_no_navegador(url: &str) -> AppResult<()> {
     #[cfg(target_os = "windows")]
     let r = {
         let mut c = std::process::Command::new("rundll32");

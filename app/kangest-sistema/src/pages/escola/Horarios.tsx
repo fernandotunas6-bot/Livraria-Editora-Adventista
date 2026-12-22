@@ -6,7 +6,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarClock, Plus, Printer, Trash2 } from "lucide-react";
+import { CalendarClock, Plus, Printer, Trash2 } from "@/icones";
 import { call } from "@/lib/api";
 import { imprimir } from "@/lib/print";
 import { useSession } from "@/store/session";

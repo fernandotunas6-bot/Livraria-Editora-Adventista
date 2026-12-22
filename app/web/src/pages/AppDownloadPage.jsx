@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
-import { CheckCircle2, Download, Loader2, LogIn, MessagesSquare, RefreshCw, ShieldCheck, Timer, Truck, UserPlus } from 'lucide-react';
+import { CheckCircle2, Download, Loader2, LogIn, MessagesSquare, RefreshCw, ShieldCheck, Timer, Truck, UserPlus } from '@/icones';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
@@ -270,7 +270,7 @@ function CartaoAndroid({ oMeu, appWeb = '' }) {
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">{pedido.mensagem}</p>
           {estado === 'erro' && (
-            <Button type="button" variant="outline" onClick={() => setTentativa((n) => n + 1)}><RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Tentar outra vez</Button>
+            <Button type="button" variant="outline" onClick={() => setTentativa((n) => n + 1)}><RefreshCw className="h-4 w-4" aria-hidden="true" />Tentar outra vez</Button>
           )}
         </div>
       )}
@@ -371,8 +371,8 @@ export default function AppDownloadPage() {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider>
-        <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Descarregar a app</h1>
-        <p className="text-base text-white/85 sm:text-lg">Para os colportores e para a equipa da livraria: o trabalho do dia, as entregas e o grupo no telemóvel</p>
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Descarregar a app</h1>
+        <p className="max-w-xl text-base text-white/85">Para os colportores e para a equipa da livraria: o trabalho do dia, as entregas e o grupo no telemóvel</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background">
