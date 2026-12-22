@@ -15,10 +15,9 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   - `vigia-de-fora.yml` confere o site, a cópia semanal e o ensaio do restauro, e avisa quando algo pára.
 - **À mão, à ordem do dono:** o APK (Actions → «App Android»), a app iOS (`ios.yml`) e cada versão do
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
-- **Último deploy (22/12):** o site passou, e o **KanGest Escolas 1.4.16** está publicado, com os três instaladores a
-  descarregar (`/kangest/escolas/actualizacoes/`, Release `kangest-escolas-v1.4.16-b325`, em ensaio por falta dos
-  segredos da AGT). O balcão do colportor (#292) também já está em produção, com a
-  migração `20261222100000` aplicada.
+- **Último deploy (22/12):** o #293 está em produção (site, 11 migrações e Edge Function), e o **KanGest Livraria** e o
+  **KanGest Escolas** estão na **1.4.17**, com os três instaladores de cada um a descarregar (Releases
+  `kangest-livraria-v1.4.17-b329` e `kangest-escolas-v1.4.17-b330`, em ensaio por falta dos segredos da AGT).
 
 ### O que entrou de 15/11 a 20/12
 
@@ -75,8 +74,8 @@ O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do 
 
 ### Biblioteca, KanGest pela conta e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
-Entrou com o **#293**, autorizado pelo dono a 22/12 («sim, publica tudo»). O KanGest Livraria **1.4.17** publica-se a seguir ao
-merge, à mão.
+Entrou com o **#293**, autorizado pelo dono a 22/12 («sim, publica tudo»). O KanGest Livraria **1.4.17** publicou-se a
+seguir ao merge, com o KanGest Escolas.
 
 - **Ícones e ecrãs:** uma só família de ícones (`@/icones`) no site, no painel, na app e no KanGest, e ecrãs mais limpos.
 - **Biblioteca** (antes «Materiais», agora dentro da Comunidade): 5354 livros e 1305 estudos em PDF, por 14 áreas, com
@@ -98,7 +97,7 @@ merge, à mão.
 
 **Falta, e depende do dono:**
 
-1. **O email não sai em produção** (`/messaging/status`: `enabled: false`, SMTP sem servidor). Sem a chave da Brevo e os
+1. **O email não sai em produção** (`/messaging/status`: `enabled: false`). Sem a chave da Brevo e os
    registos DKIM no DNS, nem o livro de oferta nem os avisos das encomendas chegam a ninguém:
    [AUTENTICACAO_E_EMAILS.md](AUTENTICACAO_E_EMAILS.md).
 2. **O DMARC está em `p=none`**, que só observa. Depois de o DKIM passar durante umas semanas, subir para `quarantine`.
@@ -125,10 +124,8 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
 
 ### Fica por fazer
 
-1. **Conferir o KanGest Livraria publicado:** `kangest-atualizacao.json` em `/kangest/actualizacoes/` tem de dizer 1.4.17
-   (inclui as guias do colportor da 1.4.15 e o visual da 1.4.16). O **KanGest Escolas** está na 1.4.16: os ícones e as
-   correcções da 1.4.17 chegam-lhe correndo o mesmo workflow com a edição `escolas`. As duas edições saem de ensaio
-   enquanto faltarem os segredos `KANGEST_AGT_*`.
+1. **O email da loja:** o painel já tem a Brevo escolhida, mas o envio está desligado e faltam no DNS o código da Brevo e as
+   chaves DKIM. Depois de ligado: *Contactos e campanhas → Livro de oferta*, um teste e «Enviar aos clientes».
 2. **Notificações com a app fechada:** falta o Firebase — `GOOGLE_SERVICES_JSON` no GitHub e
    `FCM_SERVICE_ACCOUNT` no Supabase ([APPS.md](APPS.md), passo 4; `scripts/firebase/ligar-notificacoes.mjs`
    confere). Até lá os avisos chegam ao sino, à janela com a app aberta e ao WhatsApp.
