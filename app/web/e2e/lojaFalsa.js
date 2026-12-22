@@ -273,6 +273,8 @@ export class LojaFalsa {
     switch (rota) {
       case 'GET /settings': return json(this.definicoes);
       case 'GET /integrations': return json({});
+      // a página de sucesso pergunta se a loja envia o recibo sozinha (aqui não: segue pelo aparelho)
+      case 'GET /messaging/status': return json({ whatsapp: { enabled: false, configured: false }, email: { enabled: false, ready: false } });
       // O assistente fica desligado: não faz parte da compra e ocuparia o canto do ecrã.
       case 'GET /chat/config': return json({ enabled: false, ai: false, provider: 'faq', welcome: '', handoff: false, whatsapp: '' });
       case 'GET /payment-methods': return json({ methods: this.pagamentos });
