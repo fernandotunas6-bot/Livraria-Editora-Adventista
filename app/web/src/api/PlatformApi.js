@@ -5,6 +5,7 @@ import pb from '@/lib/dataClient';
 import { resolveShopBgMode } from '@/lib/shopTheme';
 import { storeGallery } from '@/lib/stores';
 import { APP_API_URL, supabase } from '@/lib/supabaseClient';
+import { contactoDaCompra } from '@/lib/contactoDaCompra';
 
 const DEFAULT_SETTINGS = {
   site_name: 'Livraria Adventista',
@@ -149,7 +150,8 @@ export async function getPaymentMethods() {
   }
 }
 
-export async function trackOrder(orderNumber, email) {
+/** `contacto`: o email ou o telefone da compra (lib/contactoDaCompra.js). */
+export async function trackOrder(orderNumber, contacto) {
   // Com a sessão da conta da encomenda, o servidor mostra tudo; sem ela, os telefones, a rua e o
   // ponto GPS saem mascarados (supabase/functions/app/trackPrivacy.ts).
   const { data: { session } = {} } = await supabase.auth.getSession().catch(() => ({ data: {} }));
@@ -159,7 +161,7 @@ export async function trackOrder(orderNumber, email) {
       'Content-Type': 'application/json',
       ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
     },
-    body: JSON.stringify({ orderNumber, email }),
+    body: JSON.stringify({ orderNumber, ...contactoDaCompra(contacto) }),
   });
   const data = await res.json().catch(() => null);
   if (!data) throw new Error('Não foi possível consultar a encomenda agora. Tente outra vez dentro de instantes.');

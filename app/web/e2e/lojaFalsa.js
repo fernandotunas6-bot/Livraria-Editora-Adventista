@@ -290,7 +290,7 @@ export class LojaFalsa {
       case 'POST /checkout': return this.#checkout(corpo, json, route);
       case 'POST /track': {
         const e = this.#procurar(corpo);
-        return e ? json(this.#rastreio(e)) : json({ message: 'Encomenda não encontrada. Verifique o número e o email.', status: 404 }, 404);
+        return e ? json(this.#rastreio(e)) : json({ message: 'Encomenda não encontrada. Verifique o número e o email ou telefone.', status: 404 }, 404);
       }
       case 'POST /track/live': {
         const e = this.#procurar(corpo);
@@ -312,8 +312,10 @@ export class LojaFalsa {
   #procurar(corpo) {
     const numero = texto(corpo.orderNumber || corpo.order_number);
     const email = texto(corpo.email).toLowerCase();
-    if (!numero || !email) return null;
-    return this.encomendas.find((e) => e.order_number === numero && e.customer_email.toLowerCase() === email) || null;
+    const telefone = email ? '' : texto(corpo.phone).replace(/\D/g, '').slice(-9);
+    if (!numero || (!email && telefone.length < 9)) return null;
+    return this.encomendas.find((e) => e.order_number === numero
+      && (email ? e.customer_email.toLowerCase() === email : String(e.phone).replace(/\D/g, '').slice(-9) === telefone)) || null;
   }
 
   #respostaCheckout(e, repetida = false) {

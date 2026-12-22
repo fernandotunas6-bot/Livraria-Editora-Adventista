@@ -438,7 +438,7 @@ function ProductDetailPage() {
             transition={{ duration: MOTION.base }}
           >
             <div
-              className="relative overflow-hidden rounded-2xl bg-muted aspect-3/4 max-h-[78vh] mx-auto w-full mb-4"
+              className="relative mx-auto mb-4 aspect-3/4 max-h-[50svh] w-full overflow-hidden rounded-2xl bg-muted lg:max-h-[78vh]"
               style={proporcao ? { aspectRatio: String(proporcao) } : undefined}
             >
               {/* A capa é o maior elemento da ficha (o LCP): pede-se antes das capas dos
@@ -641,7 +641,7 @@ function ProductDetailPage() {
               <Button
                 onClick={handleBuyNow}
                 size="lg"
-                className="flex-1 btn-primary text-lg py-6"
+                className="btn-primary min-h-12 flex-1 py-3 text-base sm:py-6 sm:text-lg"
                 disabled={!canAddToCart || !product.purchasable}
               >
                 <ShoppingCartIcon className="h-5 w-5" />
@@ -651,7 +651,7 @@ function ProductDetailPage() {
                 onClick={() => handleAddToCart(false)}
                 size="lg"
                 variant="outline"
-                className="flex-1 text-lg py-6 border-marca text-primary hover:bg-marca/10"
+                className="min-h-12 flex-1 border-marca py-3 text-base text-primary hover:bg-marca/10 sm:py-6 sm:text-lg"
                 disabled={!canAddToCart || !product.purchasable}
               >
                 Adicionar ao Carrinho
@@ -662,7 +662,7 @@ function ProductDetailPage() {
                 onClick={() => toggleWishlist(product)}
                 size="lg"
                 variant="outline"
-                className={`px-4 py-6 border-2 transition-all duration-base ${isWish ? 'border-red-500 text-red-500 hover:bg-red-50' : 'border-border hover:bg-muted'}`}
+                className={`min-h-12 border-2 px-4 py-2 transition-all duration-base sm:py-6 ${isWish ? 'border-red-500 text-red-500 hover:bg-red-50' : 'border-border hover:bg-muted'}`}
                 title={isWish ? "Remover dos Favoritos" : "Adicionar aos Favoritos"}
                 aria-label={isWish ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
                 aria-pressed={isWish}

@@ -29,6 +29,7 @@ import LiveTracking from '@/components/delivery/LiveTracking';
 import PageBannerSlider from '@/components/PageBannerSlider';
 import { getDeliveryStatusLabel, orderDeliveryAddress } from '@/lib/orderUtils';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
+import { contactoDaCompra } from '@/lib/contactoDaCompra';
 
 const STEPS = ['received', 'confirmed', 'preparing', 'shipped', 'in_transit', 'out_for_delivery', 'delivered'];
 
@@ -54,6 +55,7 @@ export default function TrackOrderPage() {
   const linkedNumber = new URLSearchParams(location.search).get('encomenda') || '';
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [orderNumber, setOrderNumber] = useState(location.state?.orderNumber || linkedNumber);
+  // O email ou o telefone da compra: quem levanta na loja pode não ter dado email (lib/contactoDaCompra.js).
   const [email, setEmail] = useState(location.state?.email || user?.email || '');
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState(null);
@@ -114,6 +116,10 @@ export default function TrackOrderPage() {
 
   const handleTrack = (e) => {
     e.preventDefault();
+    if (!contactoDaCompra(email)) {
+      setError('Escreva o email ou o telefone com que fez a compra.');
+      return;
+    }
     runTrack(orderNumber.trim(), email.trim(), { clear: true });
   };
 
@@ -149,7 +155,7 @@ export default function TrackOrderPage() {
 
       <PageBannerSlider>
         <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Rastrear Encomenda</h1>
-        <p className="max-w-xl text-base text-white/85">Acompanhe a entrega ao domicílio em tempo real</p>
+        <p className="max-w-xl text-base text-white/85">Veja em que ponto está, com o número e o email ou telefone da compra</p>
       </PageBannerSlider>
 
       <main className="min-h-screen bg-muted/20 py-10">
@@ -180,14 +186,14 @@ export default function TrackOrderPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="rastreio-email">Email usado na compra</Label>
-                <Input id="rastreio-email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <Label htmlFor="rastreio-email">Email ou telefone da compra</Label>
+                <Input id="rastreio-email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} required />
               </div>
               <Button type="submit" className="w-full btn-primary py-6" disabled={loading}>
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                 Rastrear
               </Button>
-              {error && <p className="text-sm text-destructive text-center">{error}</p>}
+              {error && <p className="text-center text-sm text-destructive" role="alert">{error}</p>}
             </form>
 
             {order && (
@@ -196,7 +202,7 @@ export default function TrackOrderPage() {
                 {order.payment_upfront && !['paid', 'refunded'].includes(order.payment_status) && order.status !== 'cancelled' && (
                   <PayLaterBox
                     orderNumber={order.order_number}
-                    email={trackedEmail}
+                    {...contactoDaCompra(trackedEmail)}
                     total={order.total}
                     methodName={order.payment_method_name}
                     accountInfo={order.payment_account_info}
@@ -369,8 +375,9 @@ export default function TrackOrderPage() {
                   </div>
                 )}
 
-                {/* "Recebi tudo bem" é da entrega: a edição digital não tem. */}
-                {!isDigital && (
+                {/* "Recebi tudo bem" é da entrega: a edição digital não tem. Assina-se com o email da compra: o telefone também o
+                    sabe quem entrega, e a recepção tem de ser confirmada por quem recebeu. */}
+                {!isDigital && contactoDaCompra(trackedEmail)?.email && (
                 <DeliveryConfirmPanel
                   orderNumber={order.order_number}
                   email={trackedEmail}

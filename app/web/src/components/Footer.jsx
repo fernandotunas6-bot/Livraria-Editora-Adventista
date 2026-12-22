@@ -161,7 +161,7 @@ const Footer = () => {
     getPaymentMethods().then((d) => setPayments(d?.methods || [])).catch(() => {});
   }, [afterLoad]);
 
-  // Rastreio rápido: a página /track recebe o número e o email já preenchidos.
+  // Rastreio rápido: a página /track recebe o número e o contacto já preenchidos.
   const handleTrackSubmit = (e) => {
     e.preventDefault();
     const num = trackNumber.trim();
@@ -348,7 +348,7 @@ const Footer = () => {
               Rastrear a sua encomenda
             </h4>
             <p className="text-sm text-background/60 mb-4">
-              Indique o número da encomenda e o email usado na compra.
+              Indique o número da encomenda e o email ou telefone da compra.
             </p>
             <form onSubmit={handleTrackSubmit} className="flex flex-col sm:flex-row gap-2">
               <Input
@@ -359,11 +359,11 @@ const Footer = () => {
                 className="bg-background/10 border-background/20 text-background placeholder:text-background/70"
               />
               <Input
-                type="email"
+                inputMode="email"
                 value={trackEmail}
                 onChange={(e) => setTrackEmail(e.target.value)}
-                placeholder="Email da compra"
-                aria-label="Email usado na compra"
+                placeholder="Email ou telefone"
+                aria-label="Email ou telefone da compra"
                 className="bg-background/10 border-background/20 text-background placeholder:text-background/70"
               />
               <Button type="submit" className="btn-primary shrink-0" disabled={!trackNumber.trim()}>

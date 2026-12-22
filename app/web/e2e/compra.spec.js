@@ -76,12 +76,12 @@ async function assinar(page, quadro) {
   await page.mouse.up();
 }
 
-test('compra sem conta, com entrega: do catálogo à confirmação de recepção', async ({ page, loja }) => {
-  // 1. O catálogo mostra o livro; tocar no cartão abre a visualização rápida, e dela vai-se
-  // à página do livro.
+test('compra sem conta, com entrega: do catálogo à confirmação de recepção', async ({ page, loja }, info) => {
+  // 1. O catálogo mostra o livro; no computador, o cartão abre a visualização rápida, e dela vai-se à página do livro. No
+  // telemóvel, tocar no cartão abre logo a página.
   await page.goto('/shop');
   await page.getByRole('link', { name: /^O Caminho a Cristo/ }).first().click();
-  await page.getByRole('link', { name: 'Ver Página Completa' }).click();
+  if (info.project.name !== 'telemovel') await page.getByRole('link', { name: 'Ver Página Completa' }).click();
   await expect(page).toHaveURL(/\/product\/livro-caminho/);
   await expect(page.getByRole('heading', { level: 1, name: 'O Caminho a Cristo' })).toBeVisible();
 
@@ -100,6 +100,9 @@ test('compra sem conta, com entrega: do catálogo à confirmação de recepção
   await expect(c.getByRole('radio', { name: /Pagamento na entrega/ })).toBeChecked();
   // "Pagar no Balcão" é só do levantamento: numa entrega não aparece.
   await expect(c.getByRole('radio', { name: /Pagar no Balcão/ })).toHaveCount(0);
+  // O que é opcional está recolhido, para o formulário caber no telemóvel.
+  await expect(c.locator('canvas')).toHaveCount(0);
+  await c.getByRole('button', { name: /Notas, NIF, colportor e assinatura/ }).click();
   await assinar(page, c.locator('canvas'));
 
   // 4. Confirmar: uma encomenda, com o que o servidor precisa.
@@ -168,7 +171,10 @@ test('o que falta é dito junto de cada campo, e nada segue para o servidor', as
 
   await expect(c.getByText('Escreva o seu nome.')).toBeVisible();
   await expect(c.getByText('O email serve para acompanhar a encomenda.')).toBeVisible();
-  await expect(c.getByText('Seleccione o município de entrega.')).toBeVisible();
+  // A morada diz tudo o que falta, junto de cada campo.
+  await expect(c.getByText('Seleccione a província de entrega.')).toBeVisible();
+  await expect(c.getByText('Indique a rua, avenida ou morada completa.')).toBeVisible();
+  await expect(c.getByText('Indique o telefone de contacto para a entrega.')).toBeVisible();
   await expect(c.getByLabel('Nome completo *')).toBeFocused();
 
   // Um email a meio é dito como tal, e o aviso do nome sai ao escrever.
@@ -181,6 +187,24 @@ test('o que falta é dito junto de cada campo, e nada segue para o servidor', as
   expect(loja.pedidosCheckout).toHaveLength(0);
   expect(loja.encomendas).toHaveLength(0);
   await expect(page).toHaveURL(/\/product\/livro-caminho/);
+});
+
+test('telefone do parente: tocar no campo e deixá-lo vazio não impede a compra', async ({ page, loja }) => {
+  await comprarLivro(page, 'livro-caminho');
+  const c = carrinho(page);
+  await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
+  await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
+  await c.getByLabel(/^Email/).fill(CLIENTE.email);
+  await preencherMorada(page);
+  await c.getByRole('button', { name: /Juntar um parente ou vizinho/ }).click();
+  const parente = c.getByLabel('Telefone do parente');
+  await parente.focus();
+  await expect(parente).toHaveValue('+244 ');
+  await c.getByLabel('Nome completo *').focus();
+  await expect(parente).toHaveValue('');
+  await c.getByRole('button', { name: /Confirmar Compra/ }).click();
+  await expect(page).toHaveURL(/\/success\?/);
+  expect(loja.pedidosCheckout[0]).toMatchObject({ deliveryRelativeName: '', deliveryRelativePhone: '' });
 });
 
 test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no balcão', async ({ page, loja }) => {
@@ -203,7 +227,8 @@ test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no ba
   // A loja mostra-se como quem vai lá a vê: fotografia, morada e horário.
   await expect(c.getByText('Seg–Qui 8h–17h30 · Sex, Dom e feriados 8h–13h')).toBeVisible();
   await c.getByRole('radio', { name: /Loja do Huambo/ }).click();
-  await c.getByRole('radio', { name: /Pagar no Balcão/ }).click();
+  // Quem levanta paga no balcão, sem ter de o escolher.
+  await expect(c.getByRole('radio', { name: /Pagar no Balcão/ })).toBeChecked();
   // Sem portes: o total é o preço do livro.
   await c.getByRole('button', { name: /Confirmar Compra · Kz 12[\s. ]?000(,00)?/ }).click();
 
@@ -214,6 +239,13 @@ test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no ba
     customerEmail: '', phone: '+244 923 456 789', checkoutSignature: '',
   });
   expect(loja.encomendas[0]).toMatchObject({ total: 12000, shipping_cost: 0, pickup_store: 'Loja do Huambo' });
+  // Quem vai à loja não lê que lhe levam os livros a casa…
+  await expect(page.getByText('Levante-a em Loja do Huambo com o número da encomenda.', { exact: false })).toBeVisible();
+  await expect(page.getByText(/na sua morada/)).toHaveCount(0);
+  // … e, sem ter dado email, segue a encomenda com o telefone.
+  await page.getByRole('link', { name: 'Acompanhar a encomenda' }).click();
+  await expect(page.getByRole('heading', { name: 'Estado do levantamento' })).toBeVisible();
+  await expect(page.getByText(loja.encomendas[0].order_number, { exact: true })).toBeVisible();
 });
 
 test('transferência: a encomenda fica registada, por pagar, com as instruções à vista', async ({ page, loja }) => {
@@ -341,10 +373,10 @@ test('o rastreio não abre com o email de outra pessoa', async ({ page, loja }) 
   await page.goto('/track');
   // O rodapé tem o seu próprio atalho de rastreio; aqui é o formulário da página.
   await page.getByRole('main').getByLabel('Número da Encomenda').fill(numero);
-  const email = page.getByRole('main').getByLabel('Email usado na compra');
+  const email = page.getByRole('main').getByLabel('Email ou telefone da compra');
   await email.fill('outra.pessoa@exemplo.invalid');
   await page.getByRole('button', { name: 'Rastrear' }).click();
-  await expect(page.getByText('Encomenda não encontrada. Verifique o número e o email.')).toBeVisible();
+  await expect(page.getByText('Encomenda não encontrada. Verifique o número e o email ou telefone.')).toBeVisible();
   await expect(page.getByText(CLIENTE.nome)).toHaveCount(0);
 
   await email.fill(CLIENTE.email);
@@ -368,13 +400,13 @@ test('rastreio pelo rodapé com o email mal escrito: corrige-se na página e enc
   await page.goto('/');
   const rodape = page.getByRole('contentinfo');
   await rodape.getByLabel('Número da encomenda').fill(numero);
-  await rodape.getByLabel('Email usado na compra').fill('maria.santso@exemplo.invalid');
+  await rodape.getByLabel('Email ou telefone da compra').fill('maria.santso@exemplo.invalid');
   await rodape.getByRole('button', { name: 'Seguir' }).click();
   await expect(page).toHaveURL(/\/track$/);
-  await expect(page.getByText('Encomenda não encontrada. Verifique o número e o email.')).toBeVisible();
+  await expect(page.getByText('Encomenda não encontrada. Verifique o número e o email ou telefone.')).toBeVisible();
 
   // Antes, o campo voltava ao email do rodapé a cada tecla e não havia forma de o corrigir.
-  const email = page.getByRole('main').getByLabel('Email usado na compra');
+  const email = page.getByRole('main').getByLabel('Email ou telefone da compra');
   await email.fill(CLIENTE.email);
   await expect(email).toHaveValue(CLIENTE.email);
   await page.getByRole('main').getByRole('button', { name: 'Rastrear' }).click();

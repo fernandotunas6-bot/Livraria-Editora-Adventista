@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import {
   ShoppingCart as ShoppingCartIcon, X, Loader2, ChevronLeft, Truck, CreditCard, MapPin, Shield, Lock, MessageCircle, ChevronDown, ChevronUp, PenLine, Copy,
-  Library, Store,
+  Library, Store, Check,
 } from '@/icones';
 import { useCart } from '@/hooks/useCart';
 import { capaGerada } from '@/lib/capaGerada';
@@ -24,6 +24,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useIntegrations } from '@/hooks/useIntegrations';
+import { useTecladoAberto } from '@/hooks/useTecladoAberto';
 import { getPaymentMethods, getPhysicalStores } from '@/api/PlatformApi';
 import { formatCurrency } from '@/api/EcommerceApi';
 import { openWhatsAppOrder } from '@/lib/whatsapp';
@@ -36,11 +37,10 @@ import { juntarNomes, lojaQueServe, provinciasQueAtende } from '@/lib/stores';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
 import { isPaidUpfront, paymentMethodsFor, paymentMoment } from '@/lib/paymentMethods';
 import { saveLastOrder } from '@/lib/receipt';
-import AngolaAddressSelector, { validateAngolaAddress, angolaAddressToPayload } from '@/components/AngolaAddressSelector';
+import AngolaAddressSelector, { CAMPOS_DA_MORADA, angolaAddressToPayload, errosDaMorada, errosQueFicam } from '@/components/AngolaAddressSelector';
 import SignaturePad from '@/components/SignaturePad';
 import PhoneInput from '@/components/PhoneInput';
 import { normalizeAngolaPhone, isValidAngolaPhone } from '@/lib/angolaPhone';
-import { FloatingScrollTop } from '@/components/ui/FloatingScrollTop';
 import { MOTION } from '@/lib/motion';
 import { OPEN_CART_EVENT } from '@/lib/mobileNav';
 import { getReferral, normalizeColporteurCode } from '@/lib/colporteurReferral';
@@ -88,13 +88,15 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   // entrega é a loja da compra (migração lojas_donas_dos_dados).
   const [allStores, setAllStores] = useState([]);
   const [shippingOpen, setShippingOpen] = useState(false);
-  const cartScrollRef = useRef(null);
 
   const [step, setStep] = useState('cart');
-  // Telemóvel: o rodapé do carrinho ocupava 485 px dos 886 do ecrã, deixando 288 px para um
-  // formulário de 2094 px. O detalhe (portes, subtotal, dados, avisos) passa a ficar atrás
-  // de um resumo recolhível; no computador (sm:) continua tudo aberto, como estava.
+  // Telemóvel: o que está fixo (cabeçalho e rodapé) não pode tirar o ecrã ao formulário. O detalhe (portes, subtotal,
+  // para quem vai) fica atrás do total, que o abre; no computador (sm:) continua tudo aberto.
   const [summaryOpen, setSummaryOpen] = useState(false);
+  // Com o teclado aberto, no telemóvel, o rodapé recolhe-se: sobrava uma linha do formulário para se ver o que se escreve.
+  const tecladoAberto = useTecladoAberto(isCartOpen && step === 'checkout');
+  // Notas, NIF, código do colportor e assinatura: opcionais, recolhidos até alguém os querer.
+  const [comOpcoes, setComOpcoes] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
   // O total que o servidor disse ser o certo, quando o do carrinho não batia (preço, promoção ou
   // portes mudaram entretanto). A próxima confirmação vai com ele; muda o carrinho, apaga-se.
@@ -131,7 +133,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   });
   const [deliveryAddress, setDeliveryAddress] = useState({
     provinceId: '',
-    provinceName: 'Luanda',
+    provinceName: '',
     municipalityId: '',
     municipalityName: '',
     localityId: '',
@@ -313,6 +315,16 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     }
   }, [availableMethods, form.paymentMethod]);
 
+  // Quem passa ao levantamento paga na loja: com um método só do balcão, é esse que fica escolhido, e não «na entrega».
+  const doBalcao = shipping === 'pickup'
+    ? availableMethods.find((m) => m.shipping_methods?.length === 1 && m.shipping_methods[0] === 'pickup')?.code : '';
+  useEffect(() => {
+    if (!doBalcao) return;
+    setForm((f) => (isPaidUpfront(paymentMethods.find((m) => m.code === f.paymentMethod)?.type) ? f : { ...f, paymentMethod: doBalcao, paymentReference: '' }));
+    // Só ao passar ao levantamento (ou quando a lista chega): depois manda o que a pessoa escolher.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doBalcao]);
+
   // Levantamento: o que cada loja marcou nos livros impressos do carrinho (painel → Disponibilidade
   // nas lojas; lib/storeStock.js). A loja que disse «não temos» a algum deixa de se poder escolher;
   // a que ainda não marcou continua como antes.
@@ -445,8 +457,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     else if (digitalOnly && !form.email.trim()) found.email = 'O recibo e o aviso do pagamento vão para este email.';
     else if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) found.email = 'Este email parece incompleto.';
     if (needsAddress) {
-      const addrErr = validateAngolaAddress(deliveryAddress, { requireDelivery: true });
-      if (addrErr) found.address = addrErr;
+      const daMorada = errosDaMorada(deliveryAddress);
+      if (Object.keys(daMorada).length) found.address = daMorada;
     } else if (digitalOnly) {
       if (effectivePhone && !isValidAngolaPhone(effectivePhone)) found.phone = 'Use o formato +244 9XX XXX XXX, ou deixe em branco.';
     } else if (!effectivePhone) {
@@ -457,7 +469,9 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     const first = ERROR_ORDER.find((k) => found[k]);
     if (first) {
       setErrors(found);
-      const target = document.getElementById(ERROR_TARGET[first]);
+      const id = first === 'address' ? `${ERROR_TARGET.address}-${CAMPOS_DA_MORADA.find((c) => found.address[c])}` : ERROR_TARGET[first];
+      // o bairro escreve-se à mão (`-outra`) quando não há lista para o município
+      const target = document.getElementById(id) || document.getElementById(`${id}-outra`);
       target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (target?.matches?.('input, textarea, button')) target.focus({ preventScroll: true });
       // Sem aviso flutuante: a mensagem está junto do campo (e é anunciada), e o aviso tapava
@@ -626,6 +640,19 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   const maxQty = (item) => (isDigitalCartItem(item) ? 1 : item.variant.manage_inventory ? item.variant.inventory_quantity : 99);
   // Edição digital sem forma de pagar pelo site (só há pagamento na entrega ou no balcão).
   const noDigitalPayment = digitalOnly && availableMethods.length === 0;
+  const totalMostrado = formatCurrency(serverTotal !== null ? Math.round(serverTotal * 100) : totalCents);
+  const comWhatsApp = !!(settings.whatsapp || settings.contact_phone);
+  const botaoWhatsApp = (
+    <Button
+      variant="outline"
+      className="w-full py-5 border-green-500/50 text-green-700 hover:bg-green-50"
+      onClick={() => handleCheckout(true)}
+      disabled={checkingOut || maintenanceMode || needsLogin}
+    >
+      <MessageCircle className="h-4 w-4" />
+      {waApiActive ? 'Confirmar e receber no WhatsApp' : 'Finalizar via WhatsApp'}
+    </Button>
+  );
 
   return (
     <AnimatePresence>
@@ -651,8 +678,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
             {/* Cabeçalho. No telemóvel com a app instalada, o painel começa no topo do ecrã:
                 a área segura de cima afasta o título e o fechar da barra de estado. */}
             <div
-              className="flex items-center justify-between p-5 border-b border-border"
-              style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))' }}
+              className="flex items-center justify-between border-b border-border px-4 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top,0px))] sm:p-5"
             >
               <div className="flex items-center gap-2">
                 {step === 'checkout' && (
@@ -660,8 +686,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 )}
-                <div>
-                  <h2 id="titulo-carrinho" className="text-xl font-bold">
+                <div className="flex items-baseline gap-2 sm:block">
+                  <h2 id="titulo-carrinho" className="text-lg font-bold sm:text-xl">
                     {step === 'cart' ? 'Carrinho' : 'Finalizar Compra'}
                   </h2>
                   {itemCount > 0 && (
@@ -676,7 +702,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
 
             {/* Steps indicator */}
             {cartItems.length > 0 && (
-              <ol className="flex gap-2 px-5 py-2.5 border-b border-border bg-muted/30 text-xs font-medium" aria-label="Passos da compra">
+              <ol className="flex gap-2 border-b border-border bg-muted/30 px-4 py-1.5 text-xs font-medium sm:px-5 sm:py-2.5" aria-label="Passos da compra">
                 {[['cart', '1. Carrinho'], ['checkout', '2. Dados e pagamento']].map(([id, label]) => (
                   <li key={id} className="flex-1 space-y-1" aria-current={step === id ? 'step' : undefined}>
                     <span className={step === id ? 'text-primary' : 'text-muted-foreground'}>{label}</span>
@@ -686,7 +712,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
               </ol>
             )}
 
-            <div className="grow overflow-y-auto overscroll-contain relative" ref={cartScrollRef}>
+            <div className="grow overflow-y-auto overscroll-contain relative">
               {step === 'cart' && (
                 <div className="p-5 space-y-4">
                   {cartItems.length === 0 ? (
@@ -803,7 +829,16 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
               )}
 
               {step === 'checkout' && (
-                <div className="p-5 space-y-4">
+                <div className="space-y-5 p-4 sm:p-5">
+                  {/* Entrar antes de escrever: preenche o formulário. Depois de o preencher já não servia de nada. */}
+                  {!user && !needsLogin && (
+                    <p className="text-xs text-muted-foreground">
+                      Não precisa de conta.{' '}
+                      <button type="button" className="-my-2 py-2 font-medium text-primary hover:underline" onClick={() => openAuth({ mode: 'login', defaultEmail: form.email, defaultName: form.name })}>
+                        Entrar
+                      </button>{' '}preenche os seus dados e guarda a encomenda no seu perfil.
+                    </p>
+                  )}
                   {digitalOnly ? (
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-sm font-medium text-primary">
@@ -937,10 +972,15 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     )}
                     {shipping !== 'pickup' && !digitalOnly && (
                       <>
-                        <div id="checkout-morada" tabIndex={-1} className="space-y-2 focus:outline-hidden">
-                          <AngolaAddressSelector value={deliveryAddress} onChange={(v) => { setDeliveryAddress(v); clearError('address'); }} />
-                          {errors.address && <p id="checkout-morada-erro" className="text-xs font-medium text-destructive" role="alert">{errors.address}</p>}
-                        </div>
+                        <AngolaAddressSelector
+                          idBase="checkout-morada"
+                          value={deliveryAddress}
+                          erros={errors.address}
+                          onChange={(v) => {
+                            setErrors((e) => (e.address ? { ...e, address: errosQueFicam(e.address, deliveryAddress, v) } : e));
+                            setDeliveryAddress(v);
+                          }}
+                        />
                         {/* De que loja é a compra: a que serve a província escolhida. */}
                         {deliveryAddress.provinceName && (
                           <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs" role="status" aria-live="polite">
@@ -965,13 +1005,13 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         {/* O ponto no mapa, como na página das lojas. A morada em Angola é
                             muitas vezes uma referência; isto dá ao estafeta o sítio exacto. */}
                         <div className="rounded-lg border border-border p-3 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <span className="text-xs text-muted-foreground">
                               {gps
                                 ? 'Localização guardada: a entrega vai a quem estiver mais perto de si'
                                 : 'Partilhe a localização: a entrega vai ao colportor mais perto de si e ele encontra a morada'}
                             </span>
-                            <Button type="button" size="sm" variant={gps ? 'secondary' : 'outline'} onClick={locate} disabled={locating}>
+                            <Button type="button" size="sm" className="h-11 sm:h-8" variant={gps ? 'secondary' : 'outline'} onClick={locate} disabled={locating}>
                               {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />}
                               <span className="ml-1.5 text-xs">{locating ? 'A afinar…' : gps ? 'Actualizar' : 'Usar a minha localização'}</span>
                             </Button>
@@ -1078,60 +1118,84 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     </RadioGroup>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="checkout-notas">Notas (opcional)</Label>
-                    <Textarea id="checkout-notas" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={digitalOnly ? 'Alguma observação para a loja...' : 'Instruções de entrega...'} />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="checkout-nif">NIF para a factura (opcional)</Label>
-                    <Input id="checkout-nif" autoComplete="off" inputMode="text" value={form.customerNif} maxLength={20}
-                      onChange={(e) => setForm({ ...form, customerNif: e.target.value })} placeholder="Ex.: 5000111222" />
-                    {form.customerNif && !nifLimpo(form.customerNif) && (
-                      <p className="text-xs text-destructive">O NIF tem 9 a 14 letras e algarismos.</p>
-                    )}
-                    {!form.customerNif && <p className="text-xs text-muted-foreground">Sem NIF, a factura sai a Consumidor Final.</p>}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="checkout-colportor">Código do colportor (opcional)</Label>
-                    <Input id="checkout-colportor" autoComplete="off" value={form.colporteurCode} onChange={(e) => setForm({ ...form, colporteurCode: e.target.value })} placeholder="CPT-0000" maxLength={12} />
-                    {form.colporteurCode && !normalizeColporteurCode(form.colporteurCode) && (
-                      <p className="text-xs text-destructive">O código tem a forma CPT-0000.</p>
-                    )}
-                  </div>
-
-                  {shipping !== 'pickup' && !digitalOnly && (
-                  <div className="space-y-3 pt-2 border-t border-border">
-                    <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                      <PenLine className="h-4 w-4" /> Assinatura <span className="text-muted-foreground font-normal">(opcional)</span>
+                  {comOpcoes ? (
+                    <>
+                    <div className="space-y-2">
+                      <Label htmlFor="checkout-notas">Notas (opcional)</Label>
+                      <Textarea id="checkout-notas" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={digitalOnly ? 'Alguma observação para a loja...' : 'Instruções de entrega...'} />
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Não é obrigatória: quem receber a encomenda assina na entrega. Se assinar aqui, a assinatura fica no recibo em preto e branco.
-                    </p>
-                    <SignaturePad
-                      ref={signatureRef}
-                      label="Assinatura do comprador"
-                      hint="Desenhe a assinatura do seu Bilhete de Identidade, com o dedo ou o rato, se quiser."
-                    />
-                  </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="checkout-nif">NIF para a factura (opcional)</Label>
+                      <Input id="checkout-nif" autoComplete="off" inputMode="text" value={form.customerNif} maxLength={20}
+                        onChange={(e) => setForm({ ...form, customerNif: e.target.value })} placeholder="Ex.: 5000111222" />
+                      {form.customerNif && !nifLimpo(form.customerNif) && (
+                        <p className="text-xs text-destructive">O NIF tem 9 a 14 letras e algarismos.</p>
+                      )}
+                      {!form.customerNif && <p className="text-xs text-muted-foreground">Sem NIF, a factura sai a Consumidor Final.</p>}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="checkout-colportor">Código do colportor (opcional)</Label>
+                      <Input id="checkout-colportor" autoComplete="off" value={form.colporteurCode} onChange={(e) => setForm({ ...form, colporteurCode: e.target.value })} placeholder="CPT-0000" maxLength={12} />
+                      {form.colporteurCode && !normalizeColporteurCode(form.colporteurCode) && (
+                        <p className="text-xs text-destructive">O código tem a forma CPT-0000.</p>
+                      )}
+                    </div>
+
+                    {shipping !== 'pickup' && !digitalOnly && (
+                    <div className="space-y-3 pt-2 border-t border-border">
+                      <div className="flex items-center gap-2 text-sm font-medium text-primary">
+                        <PenLine className="h-4 w-4" /> Assinatura <span className="text-muted-foreground font-normal">(opcional)</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Não é obrigatória: quem receber a encomenda assina na entrega. Se assinar aqui, a assinatura fica no recibo em preto e branco.
+                      </p>
+                      <SignaturePad
+                        ref={signatureRef}
+                        label="Assinatura do comprador"
+                        hint="Desenhe a assinatura do seu Bilhete de Identidade, com o dedo ou o rato, se quiser."
+                      />
+                    </div>
+                    )}
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setComOpcoes(true)}
+                      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-border p-3 text-left text-sm font-medium"
+                    >
+                      <span>
+                        Notas, NIF, colportor{shipping !== 'pickup' && !digitalOnly ? ' e assinatura' : ''} <span className="font-normal text-muted-foreground">(opcional)</span>
+                        {normalizeColporteurCode(form.colporteurCode) && (
+                          <span className="mt-0.5 flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                            <Check className="h-3.5 w-3.5 text-green-600" aria-hidden="true" /> Colportor {normalizeColporteurCode(form.colporteurCode)}
+                          </span>
+                        )}
+                      </span>
+                      <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    </button>
+                  )}
+
+                  {/* No telemóvel, o WhatsApp fica no fim do formulário: no rodapé tirava espaço a quem ainda está a escrever. */}
+                  {comWhatsApp && (
+                    <div className="space-y-2 border-t border-border pt-4 sm:hidden">
+                      <p className="text-xs text-muted-foreground">
+                        {waApiActive ? 'Prefere receber a confirmação no WhatsApp?' : 'Prefere combinar o resto pelo WhatsApp? O pedido fica registado e abre-se a conversa com a loja.'}
+                      </p>
+                      {botaoWhatsApp}
+                    </div>
                   )}
                 </div>
               )}
-              <FloatingScrollTop
-                mode="container"
-                containerRef={cartScrollRef}
-                threshold={180}
-                positionClass="absolute bottom-4 right-4 z-10"
-              />
             </div>
 
             {cartItems.length > 0 && (
               // A área segura de baixo: sem ela, o "Confirmar compra" ficava em cima da barra de
               // gestos do iPhone, onde o toque vai para o sistema.
               <div
-                className="p-4 sm:p-5 border-t border-border bg-muted/20 space-y-3"
-                style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
+                className={`space-y-2.5 border-t border-border bg-muted/20 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-2.5 sm:space-y-3 sm:p-5 ${tecladoAberto ? 'hidden sm:block' : ''}`}
+                data-rodape-do-carrinho
               >
                 {/* Avisos fora do resumo recolhível: no telemóvel o resumo vem fechado, e o aviso
                     ficava escondido — o cliente via o botão e não sabia o que lhe faltava. */}
@@ -1148,29 +1212,19 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     </button>{' '}para a comprar.
                   </p>
                 )}
-                {!user && !needsLogin && step === 'checkout' && (
-                  <p className="text-xs text-muted-foreground">
-                    Não precisa de conta: acompanhe a encomenda com o número e o email em <strong>Rastrear encomenda</strong>.{' '}
-                    <button type="button" className="text-primary font-medium hover:underline" onClick={() => openAuth({ mode: 'login', defaultEmail: form.email, defaultName: form.name })}>
-                      Entrar
-                    </button>{' '}guarda os seus dados para a próxima.
-                  </p>
-                )}
-                {/* Telemóvel: barra que abre/fecha o detalhe. No computador não aparece. */}
+                {/* Telemóvel: o total é também o botão que abre o detalhe. No computador não aparece. */}
                 <button
                   type="button"
                   onClick={() => setSummaryOpen((o) => !o)}
                   aria-expanded={summaryOpen}
-                  className="sm:hidden w-full flex items-center justify-between rounded-lg px-3 py-2 -mx-1 bg-background border border-border text-sm"
+                  className="-my-1 flex min-h-11 w-full items-center justify-between text-sm sm:hidden"
                 >
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <Truck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                    {summaryOpen ? 'Esconder resumo' : digitalOnly ? 'Ver resumo' : 'Ver resumo e portes'}
+                  <span className="flex items-center gap-1 text-foreground">
+                    Total{!digitalOnly && shippingCents > 0 ? ' com portes' : ''}
+                    {summaryOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+                    <span className="sr-only">{summaryOpen ? 'Esconder o resumo' : 'Ver o resumo'}</span>
                   </span>
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    {formatCurrency(totalCents)}
-                    {summaryOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                  </span>
+                  <span className="text-base font-bold text-primary">{totalMostrado}</span>
                 </button>
 
                 <div className={`${summaryOpen ? 'block' : 'hidden'} sm:block space-y-3`}>
@@ -1256,10 +1310,9 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                 </div>
                 </div>
 
-                {/* Total sempre à vista: no telemóvel é a única linha de valores fora do resumo. */}
-                <div className="flex justify-between font-bold text-base pt-1 border-t border-border">
+                <div className="hidden justify-between border-t border-border pt-1 text-base font-bold sm:flex">
                   <span>Total</span>
-                  <span className="text-primary">{formatCurrency(serverTotal !== null ? Math.round(serverTotal * 100) : totalCents)}</span>
+                  <span className="text-primary">{totalMostrado}</span>
                 </div>
 
                 {step === 'cart' ? (
@@ -1277,7 +1330,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     {/* Resumo de quem e para onde, só com o que o cliente já escreveu: antes mostrava
                         "— ·" e "Luanda, Angola" a quem ainda não tinha preenchido nada. */}
                     {(form.name.trim() || form.email.trim() || (shipping === 'pickup' ? form.pickupStore : deliveryAddress.street.trim())) && (
-                      <div className="text-xs text-muted-foreground bg-muted/40 rounded-lg p-2 space-y-0.5">
+                      <div className={`space-y-0.5 rounded-lg bg-muted/40 p-2 text-xs text-muted-foreground sm:block ${summaryOpen ? 'block' : 'hidden'}`}>
                         <p className="truncate sm:whitespace-normal">
                           {form.name.trim() && <strong>{form.name.trim()}</strong>}
                           {form.name.trim() && form.email.trim() ? ' · ' : ''}
@@ -1297,19 +1350,9 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="checkout" />
                     <Button className="w-full btn-primary py-6 text-base" onClick={() => handleCheckout(false)} disabled={checkingOut || maintenanceMode || noDigitalPayment}>
                       {checkingOut && <Loader2 className="h-4 w-4 animate-spin" />}
-                      Confirmar Compra · {formatCurrency(serverTotal !== null ? Math.round(serverTotal * 100) : totalCents)}
+                      Confirmar Compra · {totalMostrado}
                     </Button>
-                    {(settings.whatsapp || settings.contact_phone) && (
-                      <Button
-                        variant="outline"
-                        className="w-full py-5 border-green-500/50 text-green-700 hover:bg-green-50"
-                        onClick={() => handleCheckout(true)}
-                        disabled={checkingOut || maintenanceMode || needsLogin}
-                      >
-                        <MessageCircle className="h-4 w-4" />
-                        {waApiActive ? 'Confirmar e receber no WhatsApp' : 'Finalizar via WhatsApp'}
-                      </Button>
-                    )}
+                    {comWhatsApp && <div className="hidden sm:block">{botaoWhatsApp}</div>}
                     <p className="hidden sm:block text-xs text-center text-muted-foreground">
                       <strong>Compra online</strong> — {digitalOnly ? 'pagamento pela loja; o livro abre na sua biblioteca.' : 'pagamento e entrega pela loja.'}{' '}
                       {waApiActive ? (
@@ -1319,9 +1362,9 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                       )}
                     </p>
                     {/* Em todos os ecrãs, e num separador novo, para o carrinho não se perder a meio. */}
-                    <p className="text-xs text-center text-muted-foreground">
+                    <p className="text-center text-[11px] text-muted-foreground sm:text-xs">
                       Ao confirmar, aceita os{' '}
-                      <a href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">termos e condições</a>
+                      <a href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">termos<span className="hidden sm:inline"> e condições</span></a>
                       {' '}e a{' '}
                       <a href="/privacidade" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">política de privacidade</a>.
                     </p>

@@ -24,6 +24,7 @@ import { showLocalNotification, subscribeToPush, isPushSupported, pushDisponivel
 import { isPaidUpfront } from '@/lib/paymentMethods';
 import PayLaterBox from '@/components/PayLaterBox';
 import { kwanza } from '@/lib/money';
+import { proximosPassos } from '@/lib/proximosPassos';
 
 const SuccessPage = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -109,7 +110,7 @@ const SuccessPage = () => {
   const title = !hasOrder ? 'Nenhuma encomenda para mostrar'
     : isWhatsApp ? 'Pedido WhatsApp Registado!' : payLater ? 'Encomenda Registada!' : 'Compra Confirmada!';
   const subtitle = !hasOrder
-    ? 'Esta página aparece depois de uma compra. Se já comprou, encontre a encomenda em Rastrear encomenda, com o número e o email da compra.'
+    ? 'Esta página aparece depois de uma compra. Se já comprou, encontre a encomenda em Rastrear encomenda, com o número e o email ou telefone da compra.'
     : payLater
     ? 'Os livros estão reservados para si. Falta o pagamento: veja abaixo como pagar e onde indicar a referência.'
     : isWhatsApp
@@ -150,17 +151,7 @@ const SuccessPage = () => {
     }
   };
 
-  const nextSteps = isWhatsApp
-    ? [
-        { step: 1, title: 'WhatsApp', desc: 'A equipa confirma disponibilidade e forma de pagamento no chat.' },
-        { step: 2, title: 'Pagamento', desc: 'Efectue o pagamento conforme indicado (Multicaixa, transferência, etc.).' },
-        { step: 3, title: 'Entrega', desc: 'Após confirmação, coordenamos a entrega na sua morada.' },
-      ]
-    : [
-        { step: 1, title: 'Confirmação', desc: 'Verificamos a compra e o stock em 1-2 dias úteis.' },
-        { step: 2, title: 'Preparação', desc: 'Os livros são embalados com cuidado para envio.' },
-        { step: 3, title: 'Entrega', desc: 'Receberá contacto para coordenar a entrega na sua morada.' },
-      ];
+  const nextSteps = proximosPassos({ isWhatsApp, payLater, envio: orderData?.shippingMethod, loja: orderData?.pickupStore });
 
   return (
     <>
@@ -175,7 +166,7 @@ const SuccessPage = () => {
       <main className="section-spacing bg-background min-h-[60vh] flex items-center">
         <div className="container-custom">
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="max-w-2xl mx-auto text-center">
-            <div className={`inline-flex items-center justify-center w-20 h-20 rounded-full mb-6 ${isWhatsApp ? 'bg-green-500/10' : 'bg-marca/10'}`}>
+            <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full sm:h-20 sm:w-20 ${isWhatsApp ? 'bg-green-500/10' : 'bg-marca/10'}`}>
               {!hasOrder ? (
                 <Package className="h-10 w-10 text-primary" aria-hidden="true" />
               ) : isWhatsApp ? (
@@ -210,6 +201,18 @@ const SuccessPage = () => {
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Total</span>
                     <span className="font-bold">{kwanza(total)}</span>
+                  </div>
+                )}
+                {orderData?.shippingMethod && (
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="shrink-0 text-muted-foreground">{orderData.shippingMethod === 'pickup' ? 'Levantar em' : 'Entrega'}</span>
+                    <span className="text-right">{orderData.shippingMethod === 'pickup' ? orderData.pickupStore || 'Loja' : orderData.shippingMethod === 'digital' ? 'Na sua biblioteca' : orderData.address || orderData.shippingLabel}</span>
+                  </div>
+                )}
+                {orderData?.paymentMethod && (
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="shrink-0 text-muted-foreground">Pagamento</span>
+                    <span className="text-right">{orderData.paymentMethod}</span>
                   </div>
                 )}
               </div>
@@ -275,7 +278,8 @@ const SuccessPage = () => {
             {/* O melhor momento para sugerir conta: a pessoa acabou de comprar e quer saber da
                 encomenda. As encomendas ficam ligadas ao email, por isso a conta criada com o
                 email da compra mostra-a logo no perfil. */}
-            {ready && !isAuthed && hasOrder && !isWhatsApp && (
+            {/* Sem email na compra (levantamento), a conta não a encontraria: segue-se com o número e o telefone. */}
+            {ready && !isAuthed && hasOrder && !isWhatsApp && (!orderData || orderData.email) && (
               <div className="bg-primary/5 border border-primary/30 rounded-xl p-6 mb-6 text-left flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex-1">
                   <h2 className="text-lg font-semibold mb-1">Acompanhe esta encomenda na sua conta</h2>
@@ -338,7 +342,7 @@ const SuccessPage = () => {
                 // Sem conta, acompanhar a encomenda já aberta (número e email desta compra),
                 // em vez de ter de os copiar para o rastreio.
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto border-marca text-primary">
-                  <Link to="/track" state={{ orderNumber: orderNumber || orderData.orderNumber, email: orderData?.email || '' }}>
+                  <Link to="/track" state={{ orderNumber: orderNumber || orderData.orderNumber, email: orderData?.email || orderData?.phone || '' }}>
                     <PackageSearch className="h-5 w-5" aria-hidden="true" /> Acompanhar a encomenda
                   </Link>
                 </Button>

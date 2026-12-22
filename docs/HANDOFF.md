@@ -91,6 +91,23 @@ app Android, para todas as comunicações. O detalhe está em [CONVERSAS.md](CON
   cresce; a procura não faz caso dos acentos; «Mensagens» no menu da conta. A equipa responde com imagens no Atendimento, os
   rascunhos ficam no aparelho, e abrir uma conversa pede menos dados.
 
+### Comprar no telemóvel (`claude/comprar-no-telemovel`, 22/12)
+
+A segunda das quatro áreas. Percorreu-se a compra num ecrã de 390 × 780, do catálogo ao rastreio.
+
+- **O formulário tinha 318 px dos 780 do ecrã; tem 541.** O total abre o resumo, o rodapé fica com um botão, o cabeçalho encolheu, e
+  com o teclado aberto o rodapé recolhe-se (`hooks/useTecladoAberto.js`). O WhatsApp passou para o fim do formulário.
+- **Menos para preencher à vista** (2643 px de formulário → 1930): notas, NIF, colportor, assinatura e o contacto do parente estão recolhidos.
+- **Avisos junto de cada campo da morada** (`errosDaMorada`), e o ecrã vai ao primeiro que falta.
+- **Dois erros que impediam a compra ou a seguiam mal:** o «+244» que o campo do telefone põe ao tocar ficava lá, e no contacto do
+  parente, que é opcional, dava «telefone inválido»; o formulário dizia «Compra na loja de Luanda» sem província escolhida.
+- **Rastreio com o email ou o telefone** (`supabase/functions/app/orderContact.ts`, `lib/contactoDaCompra.js`). Quem levanta na loja
+  pode não dar email, e não conseguia ver a encomenda. Confirmar a recepção continua a pedir o email: o telefone também o sabe quem
+  entrega.
+- **Levantamento:** fica escolhido o pagamento do balcão, e a página de sucesso já não promete a entrega «na sua morada»
+  (`lib/proximosPassos.js`).
+- **Tocar num livro abre a página dele** no telemóvel; a visualização rápida fica para o computador. A capa ocupa metade do ecrã.
+
 ### Os papéis do colportor em PDF (`claude/papeis-em-pdf`, 22/12)
 
 Pedido do dono: «ainda vamos refinar, melhorar outras áreas importantes» (escolheu quatro; esta é a primeira). Antes abriam uma
