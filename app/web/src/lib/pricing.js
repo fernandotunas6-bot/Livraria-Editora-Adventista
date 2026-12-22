@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { versionIsDigital } from './digitalEditions';
+import { lerKz } from './valorKz';
 
 /**
  * Preço em vigor de um livro: o promocional (sale_price) se estiver activo nas datas definidas,
@@ -74,8 +75,8 @@ export function normalizeVersions(list) {
   // A edição digital (lib/digitalEditions.js) não tem stock: fica `digital: true` e sem stock.
   const toNumber = (v) => {
     if (v === null || v === undefined || String(v).trim() === '') return null;
-    const n = Number(String(v).replace(',', '.'));
-    return Number.isFinite(n) && n >= 0 ? n : null;
+    const n = lerKz(v);
+    return n >= 0 ? n : null;
   };
   return (Array.isArray(list) ? list : []).map((v) => {
     const out = { ...v, price: toNumber(v?.price), stock: toNumber(v?.stock) };

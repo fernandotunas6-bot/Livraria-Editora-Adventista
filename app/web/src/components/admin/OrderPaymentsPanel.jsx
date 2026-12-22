@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Check, Copy, Loader2, Plus, RotateCcw, Undo2, X } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,6 +18,7 @@ import {
 import { getPaymentStatusColor, getPaymentStatusLabel } from '@/lib/orderUtils';
 import { PAYMENT_ENTRY_STATUS, netReceived, outstanding, overpaid, refundDue } from '@/lib/payments';
 import { fromLocalInput, toLocalInput } from '@/lib/pricing';
+import { lerKz } from '@/lib/valorKz';
 
 const kz = (n) => `Kz ${Number(n || 0).toLocaleString('pt-AO', { minimumFractionDigits: 2 })}`;
 const when = (iso) => (iso ? new Date(iso).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }) : '');
@@ -108,7 +110,7 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
   const submit = (e) => {
     e.preventDefault();
     const f = form;
-    const amount = Number(String(f.amount ?? '').replace(',', '.'));
+    const amount = lerKz(f.amount);
     if (['confirm', 'record', 'refund'].includes(f.mode) && !(amount > 0)) {
       setForm({ ...f, error: 'Indique o valor.' });
       return;
@@ -155,12 +157,15 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
     </div>
   );
 
-  const field = (id, label, key, props = {}) => (
+  const field = (id, label, key, { kz: dinheiro = false, ...props } = {}) => {
+    const Campo = dinheiro ? CampoKz : Input;
+    return (
     <div className="space-y-1">
       <Label htmlFor={id} className="text-xs">{label}</Label>
-      <Input id={id} className="h-9" value={form[key] ?? ''} onChange={(e) => set(key, e.target.value)} {...props} />
+      <Campo id={id} className="h-9" value={form[key] ?? ''} onChange={(e) => set(key, e.target.value)} {...props} />
     </div>
-  );
+    );
+  };
 
   const fid = `pag-${order.id}`;
 
@@ -294,7 +299,7 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
           {(form.mode === 'confirm' || form.mode === 'record' || form.mode === 'refund') && (
             <div className="grid sm:grid-cols-2 gap-3">
               {field(`${fid}-valor`, form.mode === 'refund' ? 'Valor devolvido (Kz)' : 'Valor que entrou (Kz)', 'amount',
-                { type: 'number', min: '0', step: '0.01', inputMode: 'decimal', required: true })}
+                { kz: true, required: true })}
               {field(`${fid}-data`, form.mode === 'refund' ? 'Devolvido em' : 'Entrou em', form.mode === 'refund' ? 'refundedAt' : 'receivedAt',
                 { type: 'datetime-local' })}
               {form.mode !== 'confirm' && methodSelect(`${fid}-metodo`)}

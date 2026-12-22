@@ -12,11 +12,12 @@ import {
 import { kz } from '@/lib/colporteurCommission';
 import { weekLabel } from '@/lib/colporteurReports';
 import { cn } from '@/lib/utils';
+import { lerKz } from '@/lib/valorKz';
 import { Campo, Capa, EscolherCliente, Folha, Lista, Opcoes, Procura, Quantidade, Vazio, clienteDoCorpo, contem } from './pecas';
 
 export const VENDA_VAZIA = { linhas: [], cliente: null, encomenda: null, falta: 0 };
 
-const numero = (v) => { const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; };
+const numero = (v) => { const n = lerKz(v); return n > 0 ? n : 0; };
 
 /** «Concluir a venda»: o cliente, quanto pagou e como. Depois de gravada, o recibo. */
 function Concluir({ venda, setVenda, balcao, me, reports, onFechar }) {

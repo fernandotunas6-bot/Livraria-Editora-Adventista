@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Copy, MessageCircle } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -40,7 +41,9 @@ export function SettingsPanel({ data, run }) {
       <div className="grid gap-4 sm:grid-cols-2">
         {NUM.map(([k, label, hint]) => (
           <FormField key={k} label={label} hint={hint}>
-            <Input type="number" min={0} step={k === 'base_pct' ? '0.5' : '1'} value={form[k] ?? ''} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
+            {label.includes('(Kz)')
+              ? <CampoKz value={form[k] ?? ''} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
+              : <Input type="number" min={0} step={k === 'base_pct' ? '0.5' : '1'} value={form[k] ?? ''} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />}
           </FormField>
         ))}
       </div>
@@ -54,7 +57,9 @@ export function SettingsPanel({ data, run }) {
           <div className="grid gap-4 sm:grid-cols-3">
             {DELIVERY.map(([k, label, hint]) => (
               <FormField key={k} label={label} hint={hint}>
-                <Input type="number" min={1} step="1" value={form[k] ?? ''} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
+                {label.includes('(Kz)')
+                  ? <CampoKz value={form[k] ?? ''} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />
+                  : <Input type="number" min={1} step="1" value={form[k] ?? ''} onChange={(e) => setForm({ ...form, [k]: e.target.value })} />}
               </FormField>
             ))}
           </div>

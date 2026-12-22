@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { Pencil, Plus, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -159,8 +160,8 @@ export default function StaffPanel({ data, canEdit, canSeePay, run }) {
                 <fieldset className="space-y-3 rounded-xl border border-border p-3">
                   <legend className="px-1 text-sm font-semibold">Salário e pagamento <span className="font-normal text-muted-foreground">(só finanças)</span></legend>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <FormField label="Salário base (Kz/mês)"><Input type="number" inputMode="decimal" min={0} step="0.01" value={pay.base_salary} onChange={(e) => setPay({ ...pay, base_salary: e.target.value })} /></FormField>
-                    <FormField label="Subsídios fixos (Kz/mês)"><Input type="number" inputMode="decimal" min={0} step="0.01" value={pay.allowances} onChange={(e) => setPay({ ...pay, allowances: e.target.value })} /></FormField>
+                    <FormField label="Salário base (Kz/mês)"><CampoKz value={pay.base_salary} onChange={(e) => setPay({ ...pay, base_salary: e.target.value })} /></FormField>
+                    <FormField label="Subsídios fixos (Kz/mês)"><CampoKz value={pay.allowances} onChange={(e) => setPay({ ...pay, allowances: e.target.value })} /></FormField>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <FormField label="IBAN"><Input value={pay.iban} onChange={(e) => setPay({ ...pay, iban: e.target.value })} maxLength={40} placeholder="AO06 …" /></FormField>

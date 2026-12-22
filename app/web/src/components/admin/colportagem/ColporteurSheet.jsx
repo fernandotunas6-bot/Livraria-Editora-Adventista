@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, MessageCircle, Trash2, Unlink } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -232,7 +233,7 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
           <div className="grid gap-3 sm:grid-cols-3">
             <FormField label="Horas por semana"><Input type="number" min={0} max={80} value={form.weekly_hours ?? ''} onChange={(e) => set({ weekly_hours: e.target.value === '' ? '' : Number(e.target.value) })} /></FormField>
             <FormField label="Limite em consignação (Kz)" hint={`Vazio = ${Number(data.settings.default_credit_limit || 0).toLocaleString('pt-AO')} Kz`}>
-              <Input type="number" min={0} value={form.credit_limit ?? ''} onChange={(e) => set({ credit_limit: e.target.value })} />
+              <CampoKz value={form.credit_limit ?? ''} onChange={(e) => set({ credit_limit: e.target.value })} />
             </FormField>
             <FormField label="Escola (estudante)"><Input value={form.school} onChange={(e) => set({ school: e.target.value })} maxLength={120} /></FormField>
           </div>

@@ -4,6 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, PackagePlus, Plus, Trash2, X } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -407,7 +408,7 @@ function OrderDialog({ order, stages, costs, payments, data, canEdit, canPay, ru
                 <option value="">— sem fornecedor —</option>
                 {data.suppliers.filter((s) => s.active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </NativeSelect>
-              <Input type="number" inputMode="decimal" min={0} step="0.01" value={cost.amount} onChange={(e) => setCost({ ...cost, amount: e.target.value })} placeholder="Kz" aria-label="Valor do custo" />
+              <CampoKz value={cost.amount} onChange={(e) => setCost({ ...cost, amount: e.target.value })} placeholder="Kz" aria-label="Valor do custo" />
               <Input type="date" value={cost.incurred_on} onChange={(e) => setCost({ ...cost, incurred_on: e.target.value })} aria-label="Data do custo" />
               <Button type="submit" variant="outline" size="sm" className="h-auto"><Plus className="h-4 w-4" />Custo</Button>
             </form>
