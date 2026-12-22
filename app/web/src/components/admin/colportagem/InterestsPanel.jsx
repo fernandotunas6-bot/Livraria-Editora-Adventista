@@ -2,14 +2,15 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Copy, Download, MessageCircle, Phone, Printer, Search } from '@/icones';
+import { Copy, Download, FileText, MessageCircle, Phone, Search } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { useToast } from '@/hooks/use-toast';
 import { downloadCsv, matchesQuery } from '@/lib/churchRegistryApi';
 import { formatPhone, groupByDistrict, interestRows, pastorMessage, pastorWhatsApp, telHref } from '@/lib/colporteurInterests';
-import { interestsHtml, openPrint } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
+import { interessadosPapel } from '@/lib/colporteurPrint';
 import { REPORT_STATUSES, monthLabel, monthWeeks, recentWeeks, reportMonths, weekLabel } from '@/lib/colporteurReports';
 import { DataTable, NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
 
@@ -50,10 +51,8 @@ export default function InterestsPanel({ data, ops, idx }) {
   const toValidate = groups.reduce((s, g) => s + g.rows.filter((r) => r.status === 'enviado').length, 0);
   const noPastor = groups.filter((g) => g.districtId && !g.pastor).length;
 
-  const print = (list) => {
-    const html = interestsHtml({ groups: list, period: period.label, formatPhone, weekLabel });
-    if (!openPrint(html)) toast({ variant: 'destructive', title: 'Não foi possível abrir a lista', description: 'O browser bloqueou a janela de impressão. Permita janelas pop-up para este site.' });
-  };
+  const { abrir, aAbrir } = usePapel();
+  const abrirLista = (list) => abrir(interessadosPapel({ groups: list, period: period.label, formatPhone, weekLabel }));
   const copy = async (g) => {
     try {
       await navigator.clipboard.writeText(pastorMessage(g, period.label));
@@ -87,7 +86,7 @@ export default function InterestsPanel({ data, ops, idx }) {
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Procurar nome, telefone, bairro…" className="pl-8" aria-label="Procurar" />
         </div>
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" disabled={!total} onClick={() => print(groups)}><Printer className="h-4 w-4" />Imprimir</Button>
+          <Button variant="outline" size="sm" disabled={!total || aAbrir} onClick={() => abrirLista(groups)}><FileText className="h-4 w-4" />PDF</Button>
           <Button variant="outline" size="sm" disabled={!total} onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
         </div>
       </Toolbar>
@@ -127,7 +126,7 @@ export default function InterestsPanel({ data, ops, idx }) {
                   ? <Button size="sm" asChild><a href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Enviar ao pastor</a></Button>
                   : <Button size="sm" disabled title="O pastor não tem telefone no registo"><MessageCircle className="h-4 w-4" />Enviar ao pastor</Button>}
                 <Button size="sm" variant="outline" onClick={() => copy(g)}><Copy className="h-4 w-4" />Copiar texto</Button>
-                <Button size="sm" variant="outline" onClick={() => print([g])}><Printer className="h-4 w-4" />Imprimir</Button>
+                <Button size="sm" variant="outline" disabled={aAbrir} onClick={() => abrirLista([g])}><FileText className="h-4 w-4" />PDF</Button>
               </div>
             </div>
             <DataTable count={g.rows.length} head={['Nome', 'Telefone', 'Bairro / local', 'Pedido', 'Colportor', 'Igreja', 'Semana']}>

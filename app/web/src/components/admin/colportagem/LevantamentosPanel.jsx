@@ -3,15 +3,15 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePerguntaActual } from '@/hooks/usePerguntaActual';
-import { ArrowLeft, Download, Loader2, Printer } from '@/icones';
+import { ArrowLeft, Download, FileText, Loader2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { DataTable, NativeSelect, Toolbar } from '@/components/admin/igreja/registryUi';
 import Levantamentos, { PeriodoChips } from '@/components/colportagem/Levantamentos';
 import { downloadCsv } from '@/lib/churchRegistryApi';
-import { openPrint } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
 import {
-  kzTexto, linhasDoResumo, loadLevantamentosResumo, periodo, periodoTexto, resumoHtml, saldoTexto, totaisDoResumo,
+  kzTexto, linhasDoResumo, loadLevantamentosResumo, periodo, periodoTexto, resumoDosLevantamentosPapel, saldoTexto, totaisDoResumo,
 } from '@/lib/colporteurLevantamentos';
 
 /**
@@ -57,6 +57,7 @@ export default function LevantamentosPanel() {
     );
   }
 
+  const { abrir, aAbrir } = usePapel();
   const exportar = () => {
     const { cab, linhas: rows } = linhasDoResumo(linhas);
     downloadCsv('levantamentos-por-colportor', cab, rows);
@@ -68,7 +69,7 @@ export default function LevantamentosPanel() {
         <h3 className="text-lg font-bold">Levantamentos por colportor</h3>
         <p className="text-sm text-muted-foreground">
           Os livros que cada colportor levantou na loja, vendeu, devolveu e ainda tem, o dinheiro que entregou e as encomendas
-          do site que levantou para entregar. Abra um colportor para imprimir o relatório dele, com as assinaturas.
+          do site que levantou para entregar. Abra um colportor para ter o relatório dele em PDF, com as assinaturas.
         </p>
       </div>
       <Toolbar>
@@ -80,7 +81,7 @@ export default function LevantamentosPanel() {
           </NativeSelect>
         )}
         <div className="ml-auto flex gap-1.5">
-          <Button variant="outline" size="sm" disabled={!resumo} onClick={() => openPrint(resumoHtml({ ...resumo, linhas }, { loja }))}><Printer className="h-4 w-4" aria-hidden="true" />Imprimir</Button>
+          <Button variant="outline" size="sm" disabled={!resumo || aAbrir} onClick={() => abrir(resumoDosLevantamentosPapel({ ...resumo, linhas }, { loja }))}><FileText className="h-4 w-4" aria-hidden="true" />PDF</Button>
           <Button variant="outline" size="sm" disabled={!resumo} onClick={exportar}><Download className="h-4 w-4" aria-hidden="true" />Excel</Button>
         </div>
       </Toolbar>

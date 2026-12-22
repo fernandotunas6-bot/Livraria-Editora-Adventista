@@ -91,6 +91,19 @@ app Android, para todas as comunicações. O detalhe está em [CONVERSAS.md](CON
   cresce; a procura não faz caso dos acentos; «Mensagens» no menu da conta. A equipa responde com imagens no Atendimento, os
   rascunhos ficam no aparelho, e abrir uma conversa pede menos dados.
 
+### Os papéis do colportor em PDF (`claude/papeis-em-pdf`, 22/12)
+
+Pedido do dono: «ainda vamos refinar, melhorar outras áreas importantes» (escolheu quatro; esta é a primeira). Antes abriam uma
+janela para imprimir, que na aplicação Android não abre.
+
+- **Que papéis:** guias, extracto, relatório geral, individual e do mês, folha semanal, interessados, levantamentos e cartão.
+- **Como se faz:** `packages/pdf/papel.js` desenha qualquer papel a partir de blocos (título, texto, campos, caixas, tabela,
+  assinaturas); `lib/colporteurPrint.js` e `lib/colporteurLevantamentos.js` só dizem o que lá vai. O HTML para imprimir saiu.
+- **Como se abre:** `hooks/usePapel.js`. No telemóvel e na app (1.2.0 ou mais nova), a folha de partilha; no computador, um
+  separador com o PDF, ou a transferência se o navegador bloquear a janela.
+- **Excel e CSV:** passam todos por `guardarTexto` (`lib/enviarFicheiro.js`), porque a app também ignorava essas transferências.
+- **Ficou de fora:** o Painel de Vendas (`painel-vendas/exportar.js`) e os documentos do KanGest no painel ainda imprimem pela janela.
+
 ### O recibo segue em PDF (`claude/recibo-em-pdf`, 22/12)
 
 Pedido do dono: «quero que ao enviar o recibo por WhatsApp ou e-mail se envie em PDF».

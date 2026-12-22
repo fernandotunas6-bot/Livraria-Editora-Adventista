@@ -238,8 +238,8 @@ Pedido do dono a 2/12; migração `20261202230000_colportagem_missoes_horas_e_fo
   - Só vale para as missões que têm equipa: uma missão sem ninguém não atrasa a validação.
   - Para desligar a regra: Colportagem → Definições.
 - **Relatório geral e individual:**
-  - No Resumo há o filtro **Missão**. A impressão leva o cabeçalho do modelo em papel do Departamento de Publicações («UNIÃO SUDOESTE DE ANGOLA · MISSÃO CENTRO · DEPARTAMENTO DE PUBLICAÇÕES») e as assinaturas da missão.
-  - Por colportor, o botão da impressora dá o **relatório individual** do período: uma linha por semana com o estado e a confirmação da missão, os totais dos validados, as horas contadas na aplicação e as experiências. Assinam o colportor, o pastor da igreja e o director de publicações.
+  - No Resumo há o filtro **Missão**. O PDF leva o cabeçalho do modelo em papel do Departamento de Publicações («UNIÃO SUDOESTE DE ANGOLA · MISSÃO CENTRO · DEPARTAMENTO DE PUBLICAÇÕES») e as assinaturas da missão.
+  - Por colportor, o botão do documento dá o **relatório individual** do período, em PDF: uma linha por semana com o estado e a confirmação da missão, os totais dos validados, as horas contadas na aplicação e as experiências. Assinam o colportor, o pastor da igreja e o director de publicações.
 
 ### Na aplicação: o Trabalho, à mão ou a folha em papel (2/12)
 
@@ -306,8 +306,8 @@ Os colportores escrevem no relatório semanal as pessoas que pediram estudos bí
 - **Em cada distrito:**
   - **Enviar ao pastor** abre o WhatsApp para o telefone do pastor, com a lista já escrita: nome, telefone, bairro, pedido, quem a encontrou e a semana. Uma mensagem leva no máximo 40 pessoas e diz quantas ficaram de fora.
   - **Copiar texto** copia a mesma mensagem, para outro meio.
-  - **Imprimir** dá a folha do distrito, com o pastor e o espaço para assinar.
-- **Imprimir** (em cima) dá uma página por distrito; **Excel** dá a lista com o distrito e o pastor de cada pessoa.
+  - **PDF** dá a folha do distrito, com o pastor e o espaço para assinar.
+- **PDF** (em cima) dá uma página por distrito; **Excel** dá a lista com o distrito e o pastor de cada pessoa.
 - Um distrito sem pastor no registo, ou um pastor sem telefone, não tem o botão do WhatsApp, e o ecrã diz onde se corrige. Os colportores sem igreja no registo ficam em «Sem distrito».
 - A lista vê-se com a permissão **Colportagem**, a mesma dos relatórios. Não muda nada na base de dados: as mensagens saem do telemóvel ou do computador de quem as envia.
 
@@ -322,7 +322,7 @@ Exemplo: leva 10 livros de 1 000 Kz (+10 000), vende 6 a 30% (−1 800 de comiss
 
 - **Registar pagamento:** recebido do colportor, ou pago ao colportor, com o método (numerário, Multicaixa Express, transferência) e a referência.
 - **Correcção à mão:** só com explicação, e fica no extracto.
-- **Extracto** para imprimir, com o saldo depois de cada movimento e os livros em mão. O colportor vê o mesmo extracto na sua área.
+- **Extracto** em PDF, com o saldo depois de cada movimento e os livros em mão. O colportor vê o mesmo extracto na sua área.
 
 ### Reclassificação
 
@@ -352,13 +352,13 @@ O separador **Resumo** tem:
 
 - os números do momento: colportores activos, candidaturas e relatórios por decidir, livros à consignação e quanto há a receber;
 - uma tabela **por colportor, loja, igreja, distrito, província ou campo**, com uma linha de total, para **este ano**, **um mês** (o relatório mensal), os **últimos 3 meses** ou **desde o início**. As colunas são as perguntas do relatório: relatórios, horas, visitas, orações, literatura oferecida, estudos bíblicos, interessados e baptismos, e depois as vendas dos relatórios, as vendas no site e a comissão;
-- **Imprimir** (A4 deitado, com os totais, as notas do período e o espaço para as assinaturas da Livraria e do Director de Publicações; guarda-se em PDF pelo browser) e **Excel**.
+- **PDF** (A4 deitado, com os totais, as notas do período e o espaço para as assinaturas da Livraria e do Director de Publicações) e **Excel**.
 
 **Relatório mensal** (período «Um mês», e escolhe-se o mês, por exemplo Novembro de 2026):
 
 - **As semanas do mês.** Os relatórios são semanais, de segunda a domingo, e uma semana pode ter dias de dois meses. Cada semana conta inteira para o mês da sua **quinta-feira**, por isso um mês tem 4 ou 5 semanas, e nenhuma semana fica de fora nem conta duas vezes. Novembro de 2026 tem 4 semanas, de 02/11 a 29/11. A semana de 30/11 a 06/12 conta para Dezembro.
 - **Por colportor**, a coluna Relatórios diz quantas semanas do mês têm relatório validado, por exemplo «3/4».
-- **Só contam os relatórios validados.** Se houver relatórios do mês por validar, o ecrã avisa quantos são, e a impressão também.
+- **Só contam os relatórios validados.** Se houver relatórios do mês por validar, o ecrã avisa quantos são, e o PDF também.
 - **As vendas no site** são as encomendas com o código do colportor feitas do dia 1 ao último dia do mês (em hora de Angola), sem as canceladas nem as reembolsadas. A comissão do site é a que já entrou na conta corrente (a encomenda paga e entregue). Com esta função, as vendas no site entram em qualquer período, e não só em «Este ano».
 - Os meses que se podem escolher vão do mês actual até ao primeiro com relatórios ou com colportores a começar.
 
@@ -506,8 +506,8 @@ e plastificar.
 
 Como funciona:
 
-- **Emitir:** na ficha do colportor (Colportagem), botão **Imprimir cartão**. A primeira vez emite o
-  código de verificação. O colportor também imprime o seu na área dele (`/colportor`).
+- **Emitir:** na ficha do colportor (Colportagem), botão **Cartão em PDF**. A primeira vez emite o
+  código de verificação. O colportor também tira o seu na área dele (`/colportor`).
 - **Validade:** até 31 de Dezembro do ano em que foi emitido.
 - **Reemitir** (cartão perdido, ou um ano novo): dá outro código de verificação, e o cartão antigo
   deixa de ser válido. Fica no histórico da ficha.
@@ -646,9 +646,9 @@ da igreja é ter uma linha activa em `church_caretakers`, como ser colportor é 
   - `colporteur_reviews` (RLS: a equipa e o autor lêem; escreve-se só por `colporteur_review_save`), `colporteur_review_targets`, `colporteur_review_hide`, `colporteur_reviews_list` (o colportor sem dados do cliente) e `colporteur_ratings`;
   - `colporteur_top_books(p_colporteur_id, p_church_id, p_year, p_limit)`;
   - `book_reviews.hidden` e `hidden_reason`, com a guarda `book_reviews_oculta_guarda` (o autor não os muda), a política de leitura nova, `book_review_hide` e `book_reviews_recent` (permissão `manage_catalog`).
-- Ecrãs: `ColporteurExtras.jsx` (cartão, avaliações e livros na ficha), `ReviewsPanel.jsx` (vista Avaliações), `igreja/ChurchColporteurs.jsx` (ficha da igreja), `colportagem/MyCardReviews.jsx` (área do colportor), `ColporteurReviewPanel.jsx` (página da encomenda) e `pages/ColporteurVerifyPage.jsx` (`/colportor/verificar`). O cartão é `cardHtml` em `lib/colporteurPrint.js`, com o QR de `qrcode-generator`.
-- Interessados: `lib/colporteurInterests.js` (`interestRows`, `groupByDistrict`, `districtPastor`, `pastorMessage`, `pastorWhatsApp`), a impressão `interestsHtml` em `lib/colporteurPrint.js` e o ecrã `InterestsPanel.jsx` (vista `interessados`); testes em `colporteurInterests.test.js` e `InterestsPanel.test.jsx`.
-- Migração `20261114235000_colportagem_relatorio_mensal.sql`: `colporteur_site_period(p_from, p_to)` (só a equipa da colportagem) soma por colportor as encomendas do site no período, em hora de Angola, com o valor dos produtos e a comissão creditada. As semanas do mês e o resumo estão em `lib/colporteurReports.js` (`weekMonth`, `monthWeeks`, `reportMonths`, `summarize`); a impressão é `summaryHtml` em `lib/colporteurPrint.js`; o ecrã é `SummaryPanel.jsx`. Sem a migração, o Resumo funciona como antes, com as vendas no site só em «Este ano».
+- Ecrãs: `ColporteurExtras.jsx` (cartão, avaliações e livros na ficha), `ReviewsPanel.jsx` (vista Avaliações), `igreja/ChurchColporteurs.jsx` (ficha da igreja), `colportagem/MyCardReviews.jsx` (área do colportor), `ColporteurReviewPanel.jsx` (página da encomenda) e `pages/ColporteurVerifyPage.jsx` (`/colportor/verificar`). O cartão é `cartaoPapel` em `lib/colporteurPrint.js`, com o QR de `qrcode-generator`.
+- Interessados: `lib/colporteurInterests.js` (`interestRows`, `groupByDistrict`, `districtPastor`, `pastorMessage`, `pastorWhatsApp`), o papel `interessadosPapel` em `lib/colporteurPrint.js` e o ecrã `InterestsPanel.jsx` (vista `interessados`); testes em `colporteurInterests.test.js` e `InterestsPanel.test.jsx`.
+- Migração `20261114235000_colportagem_relatorio_mensal.sql`: `colporteur_site_period(p_from, p_to)` (só a equipa da colportagem) soma por colportor as encomendas do site no período, em hora de Angola, com o valor dos produtos e a comissão creditada. As semanas do mês e o resumo estão em `lib/colporteurReports.js` (`weekMonth`, `monthWeeks`, `reportMonths`, `summarize`); o papel é `resumoPapel` em `lib/colporteurPrint.js`; o ecrã é `SummaryPanel.jsx`. Sem a migração, o Resumo funciona como antes, com as vendas no site só em «Este ano».
 - Testes: 91 cenários em PGlite, em `scripts/pglite/colportores.mjs` (13 do relatório mensal: o fuso de Angola nos limites do mês, canceladas, por pagar e quem pode ver); `colporteurReports.test.js` (as semanas de cada mês ao longo de um ano) e `SummaryPanel.test.jsx` (o ecrã).
 - Migração `20261222100000_colportor_vendas_clientes_e_pedidos.sql`: tabelas `colporteur_clientes`, `colporteur_encomendas`, `colporteur_vendas` e `colporteur_pedidos` (escreve-se só pelas funções; dos clientes, das encomendas e das vendas a equipa só tem os totais).
   - Colportor: `colporteur_balcao()` (tudo o que os ecrãs mostram), `colporteur_venda_registar`/`_receber`/`_anular`, `colporteur_cliente_gravar`/`_apagar`, `colporteur_encomenda_gravar`/`_cancelar`, `colporteur_pedido_enviar`/`_cancelar`. O id da venda vem do telemóvel: repetir o envio devolve a mesma venda.

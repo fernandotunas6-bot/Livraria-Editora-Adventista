@@ -13,6 +13,8 @@ export interface Pdf {
   readonly paginas: number;
   novaPagina(): Pdf;
   irParaPagina(i: number): Pdf;
+  largura(texto: unknown, tamanho: number, negrito?: boolean): number;
+  partir(texto: unknown, largura: number, tamanho: number, negrito?: boolean): string[];
   texto(x: number, y: number, texto: string, letra?: Letra): number;
   linha(x1: number, y1: number, x2: number, y2: number, o?: { cor?: string; espessura?: number; tracejado?: number[] | null }): void;
   rectangulo(x: number, y: number, l: number, a: number, o?: { cor?: string | null; contorno?: string | null; espessura?: number; raio?: number }): void;

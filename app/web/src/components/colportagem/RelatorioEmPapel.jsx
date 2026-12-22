@@ -2,12 +2,13 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Loader2, Printer, ScanText, Timer, Trash2, X } from '@/icones';
+import { Camera, FileText, Loader2, ScanText, Timer, Trash2, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { reportPhotoUrls, setReportPhotos, uploadReportPhoto } from '@/lib/colporteurApi';
 import { duracao, somaDasSessoes } from '@/lib/colporteurMissoes';
-import { folhaSemanalHtml, lerQrDaFolha, openPrint } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
+import { folhaSemanalPapel, lerQrDaFolha } from '@/lib/colporteurPrint';
 import { weekLabel } from '@/lib/colporteurReports';
 import { CAMPOS_DA_FOLHA, juntarAoFormulario, lerFolha } from '@/lib/leituraDaFolha';
 
@@ -113,11 +114,8 @@ export default function RelatorioEmPapel({
     }
   };
 
-  const imprimir = () => {
-    if (!openPrint(folhaSemanalHtml({ colporteur: me, semana, info: { igreja: me.church_name || '' } }))) {
-      toast({ variant: 'destructive', title: 'O browser bloqueou a janela de impressão.' });
-    }
-  };
+  const { abrir, aAbrir } = usePapel();
+  const abrirFolha = () => abrir(folhaSemanalPapel({ colporteur: me, semana, info: { igreja: me.church_name || '' } }));
 
   return (
     <div className="mb-5 space-y-3">
@@ -134,7 +132,7 @@ export default function RelatorioEmPapel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm"><span className="font-medium">Relatório em papel?</span> <span className="text-muted-foreground">Imprima a folha, escreva à mão e fotografe-a.</span></p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={imprimir}><Printer className="h-4 w-4" />Folha em branco</Button>
+            <Button size="sm" variant="outline" disabled={aAbrir} onClick={abrirFolha}><FileText className="h-4 w-4" />Folha em branco</Button>
             <Button size="sm" disabled={locked || aCarregar} onClick={() => input.current?.click()}>
               {aCarregar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}Fotografar a folha
             </Button>

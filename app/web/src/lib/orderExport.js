@@ -1,6 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
+import { guardarTexto } from '@/lib/enviarFicheiro';
 import { isPickupOrder, orderDeliveryAddress, orderPaymentLabel, orderPickupStore } from '@/lib/orderUtils';
 import { CHANNEL_LABELS, moneySummary, outstanding } from '@/lib/payments';
 
@@ -78,15 +79,7 @@ const HEADERS = [
 export function exportOrdersToExcel(orders, filename = 'historico-vendas') {
   const rows = [HEADERS, ...orders.map(orderRow)];
   const csv = '\uFEFF' + rows.map((r) => r.map(escapeCsv).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${filename}-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  return guardarTexto(csv, `${filename}-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 export function computeSalesReport(orders) {
@@ -199,15 +192,7 @@ export function exportSalesReportSummary(orders, filename = 'relatorio-vendas') 
     ...Object.entries(report.byStatus).map(([s, d]) => [s, d.count, d.total.toFixed(2)]),
   ];
   const csv = '\uFEFF' + lines.map((r) => r.map(escapeCsv).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${filename}-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  return guardarTexto(csv, `${filename}-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 /**
@@ -234,13 +219,5 @@ export function exportPaymentMovements(report, filename = 'pagamentos') {
     ]),
   ];
   const csv = '\uFEFF' + rows.map((r) => r.map(escapeCsv).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${filename}-${report?.period?.from || ''}-${report?.period?.to || ''}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  return guardarTexto(csv, `${filename}-${report?.period?.from || ''}-${report?.period?.to || ''}.csv`);
 }

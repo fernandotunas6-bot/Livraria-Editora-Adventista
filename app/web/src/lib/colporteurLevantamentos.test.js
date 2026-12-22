@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
+import { textoDoPapel } from '../../../../packages/pdf/papel.js';
 
 vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: vi.fn() } }));
 
 const {
-  hojeEmLuanda, levantamentoHtml, linhasDoExcel, linhasDoResumo, periodo, periodoTexto, resumoHtml, saldoTexto, totaisDoResumo,
+  hojeEmLuanda, levantamentoPapel, linhasDoExcel, linhasDoResumo, periodo, periodoTexto, resumoDosLevantamentosPapel, saldoTexto, totaisDoResumo,
 } = await import('./colporteurLevantamentos');
 
 const L = {
@@ -51,16 +52,16 @@ describe('colporteurLevantamentos', () => {
     expect(totaisDoResumo(linhas)).toMatchObject({ guias: 3, levantados: 15, saldo: 43500, encomendas: 1 });
   });
 
-  it('a impressão escapa o texto e diz o saldo', () => {
-    const html = levantamentoHtml(L);
-    expect(html).toContain('Ana &lt;Colportora&gt;');
-    expect(html).not.toContain('Ana <Colportora>');
+  it('o papel diz os livros, as guias, o dinheiro e o saldo', () => {
+    const html = textoDoPapel(levantamentoPapel(L));
+    expect(html).toContain('CPT-0001 · Ana <Colportora>');
+    expect(html).toContain('LIV-1 | O Grande Conflito | 10 | 3 | 0 | 0 | 7 |');
     expect(html).toContain('GUI-000001');
     expect(html).toContain('LEA-77');
     expect(html).toContain('Deve à Livraria');
     expect(html).toContain('01/12/2026 a 19/12/2026');
-    const vazio = levantamentoHtml({ colportor: {}, periodo: L.periodo });
+    const vazio = textoDoPapel(levantamentoPapel({ colportor: {}, periodo: L.periodo }));
     expect(vazio).toContain('Sem guias neste período.');
-    expect(resumoHtml({ periodo: L.periodo, linhas: [] })).toContain('Sem colportores.');
+    expect(textoDoPapel(resumoDosLevantamentosPapel({ periodo: L.periodo, linhas: [] }))).toContain('Sem colportores.');
   });
 });

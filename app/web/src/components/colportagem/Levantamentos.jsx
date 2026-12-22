@@ -3,17 +3,17 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowDownLeft, ArrowUpRight, BookOpen, Download, HandCoins, Loader2, PackageCheck, PackageOpen, Printer, RefreshCw,
+  ArrowDownLeft, ArrowUpRight, BookOpen, Download, FileText, HandCoins, Loader2, PackageCheck, PackageOpen, RefreshCw,
   ShoppingBag, Wallet,
 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAuth } from '@/hooks/useAuth';
 import { downloadCsv } from '@/lib/churchRegistryApi';
-import { openPrint } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
 import { LEDGER_KINDS } from '@/lib/colporteurReports';
 import {
-  ENTREGA_ESTADOS, GUIA_TIPOS, PERIODOS, kzTexto, levantamentoHtml, linhasDoExcel, loadLevantamentos, periodo, periodoTexto,
+  ENTREGA_ESTADOS, GUIA_TIPOS, PERIODOS, kzTexto, levantamentoPapel, linhasDoExcel, loadLevantamentos, periodo, periodoTexto,
   saldoTexto,
 } from '@/lib/colporteurLevantamentos';
 import { accountTopic, subscribeSignal } from '@/lib/realtimeSignals';
@@ -122,6 +122,7 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
 
   const t = dados?.totais || {};
   const d = dados?.dinheiro || {};
+  const { abrir, aAbrir } = usePapel();
   const exportar = () => {
     const { cab, linhas } = linhasDoExcel(dados);
     downloadCsv(`levantamentos-${dados?.colportor?.code || 'colportor'}`, cab, linhas);
@@ -143,8 +144,8 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
             <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={carregar} disabled={aCarregar} aria-label="Actualizar">
               <RefreshCw className={cn('h-4 w-4', aCarregar && 'animate-spin')} aria-hidden="true" />
             </Button>
-            <Button type="button" variant="outline" size="sm" disabled={!dados} onClick={() => openPrint(levantamentoHtml(dados))}>
-              <Printer className="h-4 w-4" aria-hidden="true" />Imprimir
+            <Button type="button" variant="outline" size="sm" disabled={!dados || aAbrir} onClick={() => abrir(levantamentoPapel(dados))}>
+              <FileText className="h-4 w-4" aria-hidden="true" />PDF
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={!dados} onClick={exportar}>
               <Download className="h-4 w-4" aria-hidden="true" />Excel

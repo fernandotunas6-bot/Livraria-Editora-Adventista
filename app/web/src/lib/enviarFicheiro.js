@@ -8,6 +8,7 @@
 // - na aplicação Android, que não tem essa folha, pelo Aparelho.partilharFicheiro (AparelhoPlugin.java, a partir da 1.2);
 // - no computador guarda-se nas transferências, e anexa-se na conversa que se abre a seguir.
 
+import { toast } from '@/hooks/use-toast';
 import { eAppNativa, pluginAparelho, temMetodoNoApp } from '@/lib/nativeApp';
 import { emBase64 } from '../../../../packages/pdf/base64.js';
 
@@ -75,6 +76,18 @@ export async function enviarFicheiro(ficheiro, destino = {}) {
   if (!guardaFicheiros()) return 'sem-ficheiro';
   descarregarFicheiro(ficheiro);
   return 'guardado';
+}
+
+/**
+ * Dá a guardar um ficheiro de texto (Excel em CSV, JSON). Na aplicação antiga, que não guarda ficheiros, di-lo: antes, o
+ * botão não fazia nada.
+ */
+export async function guardarTexto(texto, nome, tipo = 'text/csv;charset=utf-8') {
+  const estado = await guardarFicheiro({ bytes: new TextEncoder().encode(texto), nome, tipo });
+  if (estado === 'sem-ficheiro') {
+    toast({ title: 'Não foi possível guardar o ficheiro', description: 'Esta versão da aplicação ainda não guarda ficheiros. Actualize-a, ou use o site no navegador.', variant: 'destructive' });
+  }
+  return estado;
 }
 
 /** Guarda no telemóvel ou no computador. Na aplicação, pela folha do sistema («Guardar em Ficheiros», Drive…). */

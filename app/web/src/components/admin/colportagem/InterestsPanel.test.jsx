@@ -4,14 +4,15 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { textoDoPapel } from '../../../../../../packages/pdf/papel.js';
 import { indexRegistry } from '@/lib/churchRegistryApi';
 
 // A lista de interessados para os pastores: por distrito, o WhatsApp para o pastor, os filtros,
 // a impressão e o Excel.
 vi.setConfig({ testTimeout: 30000 });
 
-const print = vi.hoisted(() => ({ openPrint: vi.fn(() => true) }));
-vi.mock('@/lib/colporteurPrint', async (importOriginal) => ({ ...(await importOriginal()), ...print }));
+const papel = vi.hoisted(() => ({ abrir: vi.fn() }));
+vi.mock('@/hooks/usePapel', () => ({ usePapel: () => ({ abrir: papel.abrir, aAbrir: false }) }));
 const registry = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
 vi.mock('@/lib/churchRegistryApi', async (importOriginal) => ({ ...(await importOriginal()), ...registry }));
 
@@ -112,13 +113,13 @@ describe('InterestsPanel', () => {
     expect(el.textContent).not.toContain('Maria João');
   });
 
-  it('imprimir um distrito ou todos, e o Excel', async () => {
+  it('o PDF de um distrito ou de todos, e o Excel', async () => {
     const el = await mount();
-    await act(async () => button(section(el, 'Distrito Centro · Huambo'), 'Imprimir').click());
-    expect(print.openPrint.mock.calls[0][0]).toContain('Interessados · Distrito Centro · Huambo');
-    expect(print.openPrint.mock.calls[0][0]).not.toContain('Distrito Sul');
-    await act(async () => button(el.querySelector('.ml-auto'), 'Imprimir').click());
-    expect(print.openPrint.mock.calls[1][0]).toContain('Distrito Sul');
+    await act(async () => button(section(el, 'Distrito Centro · Huambo'), 'PDF').click());
+    expect(textoDoPapel(papel.abrir.mock.calls[0][0])).toContain('Interessados · Distrito Centro · Huambo');
+    expect(textoDoPapel(papel.abrir.mock.calls[0][0])).not.toContain('Distrito Sul');
+    await act(async () => button(el.querySelector('.ml-auto'), 'PDF').click());
+    expect(textoDoPapel(papel.abrir.mock.calls[1][0])).toContain('Distrito Sul');
     await act(async () => button(el, 'Excel').click());
     const [nome, cabecalho, linhas] = registry.downloadCsv.mock.calls[0];
     expect(nome).toBe('interessados-colportagem-recentes-2026-11-09');
