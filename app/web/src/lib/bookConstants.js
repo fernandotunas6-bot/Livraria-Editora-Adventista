@@ -4,16 +4,38 @@
 import { toLocalInput } from '@/lib/pricing';
 import pb from '@/lib/dataClient';
 
+/** O que se põe num livro antes de alguém lhe escolher um género. Não é uma prateleira: quem lá entra quer ver tudo. */
+export const GENERO_GERAL = 'Catálogo Geral';
+
 export const BOOK_GENRES = [
-  'Catálogo Geral',
   'Ellen G. White',
-  'Apocalipse & Profecia',
+  'Fé & Doutrina',
+  'Vida Cristã & Crescimento',
   'Família & Relacionamentos',
   'Saúde & Estilo de Vida',
-  'Fé & Doutrina',
+  'Apocalipse & Profecia',
+  'Infantil & Juvenil',
+  'Histórias de Vida',
   'Pregação & Liderança',
   'Colportagem',
+  GENERO_GERAL,
 ];
+
+const semAcentos = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** «Catálogo Geral», «catalogo-geral»: o catálogo inteiro, e não um género. */
+export const ehGeneroGeral = (genero) => semAcentos(genero) === semAcentos(GENERO_GERAL);
+
+/**
+ * Os géneros para mostrar a quem compra: as bíblias e as prateleiras dos livros pela ordem da casa, e o resto (hinários,
+ * desbravadores, material de igreja) por ordem alfabética. «Catálogo Geral» não aparece: era a pílula maior e não dizia nada.
+ */
+export function ordenarGeneros(generos) {
+  const ordem = ['Bíblias', ...BOOK_GENRES];
+  const lugar = (g) => { const i = ordem.indexOf(g); return i < 0 ? ordem.length : i; };
+  return [...new Set(generos)].filter((g) => g && !ehGeneroGeral(g))
+    .sort((a, b) => lugar(a) - lugar(b) || a.localeCompare(b, 'pt'));
+}
 
 export const BOOK_LANGUAGES = ['Português', 'Inglês', 'Francês', 'Espanhol'];
 
@@ -21,7 +43,7 @@ export const emptyBookForm = {
   product_type: 'livro',
   title: '',
   author: '',
-  genre: 'Catálogo Geral',
+  genre: GENERO_GERAL,
   price: '',
   stock: '',
   cover: '',
@@ -59,7 +81,7 @@ export function bookToForm(record) {
     product_type: record.product_type || 'livro',
     title: record.title || '',
     author: record.author || '',
-    genre: record.genre || 'Catálogo Geral',
+    genre: record.genre || GENERO_GERAL,
     price: record.price ?? '',
     stock: record.stock ?? '',
     cover,

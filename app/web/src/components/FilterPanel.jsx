@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { X, Layers, BookOpen, Package } from '@/icones';
-import { BOOK_LANGUAGES } from '@/lib/bookConstants';
 import { productType } from '@/lib/productTypes';
 
 const FilterPanel = ({
@@ -52,7 +51,7 @@ const FilterPanel = ({
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-foreground">Refinar catálogo</h2>
         {filterCount > 0 && (
-          <span className="bg-[rgb(var(--brand-primary-rgb)/0.1)] text-(--brand-primary) text-xs font-medium px-2.5 py-0.5 rounded-full">
+          <span className="bg-primary/10 text-primary text-xs font-medium px-2.5 py-0.5 rounded-full">
             {filterCount} activo{filterCount !== 1 ? 's' : ''}
           </span>
         )}
@@ -110,7 +109,7 @@ const FilterPanel = ({
           <h3 className="rotulo mb-3 text-foreground flex items-center gap-1.5">
             <BookOpen className="h-3.5 w-3.5 text-(--brand-primary)" /> Género
           </h3>
-          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+          <div className="space-y-1">
             {genres.map((cat) => {
               const isChecked = (activeFilters.categories || []).some(
                 (c) => c.toLowerCase() === cat.toLowerCase()
@@ -119,7 +118,10 @@ const FilterPanel = ({
               return (
                 <div key={cat} className="flex items-center">
                   <Checkbox id={id} checked={isChecked} onCheckedChange={() => handleCategoryToggle(cat)} />
-                  <Label htmlFor={id} className="ml-2 flex-1 py-1.5 text-sm font-normal cursor-pointer">{cat}</Label>
+                  <Label htmlFor={id} className="ml-2 flex flex-1 items-baseline justify-between gap-2 py-1.5 text-sm font-normal cursor-pointer">
+                    {cat}
+                    {availableFilters.contagens?.[cat] > 0 && <span className="text-xs tabular-nums text-muted-foreground">{availableFilters.contagens[cat]}</span>}
+                  </Label>
                 </div>
               );
             })}
@@ -146,8 +148,45 @@ const FilterPanel = ({
         </div>
       )}
 
-      {/* Idioma */}
-      {(availableFilters.languages?.length > 0) && (
+      {/* Autor: escrever ou escolher da lista de quem está no catálogo */}
+      {(availableFilters.authors?.length > 1) && (
+        <div>
+          <Label htmlFor={`${uid}-autor`} className="rotulo mb-3 block text-foreground">Autor</Label>
+          <Input
+            id={`${uid}-autor`}
+            list={`${uid}-autores`}
+            value={activeFilters.author}
+            onChange={(e) => updateFilter('author', e.target.value)}
+            placeholder="Todos"
+            autoComplete="off"
+            maxLength={120}
+            className="h-9 text-sm"
+          />
+          <datalist id={`${uid}-autores`}>
+            {availableFilters.authors.map((a) => <option key={a} value={a} />)}
+          </datalist>
+        </div>
+      )}
+
+      {/* Editora e idioma: só quando há mesmo por onde escolher */}
+      {(availableFilters.publishers?.length > 1) && (
+        <div>
+          <h3 className="rotulo mb-3 text-foreground">Editora</h3>
+          <Select
+            value={activeFilters.publisher || '_all'}
+            onValueChange={(v) => updateFilter('publisher', v === '_all' ? '' : v)}
+          >
+            <SelectTrigger className="h-9" aria-label="Editora"><SelectValue placeholder="Todas" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_all">Todas</SelectItem>
+              {availableFilters.publishers.map((p) => (
+                <SelectItem key={p} value={p}>{p}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
+      {(availableFilters.languages?.length > 1) && (
         <div>
           <h3 className="rotulo mb-3 text-foreground">Idioma</h3>
           <Select
@@ -157,7 +196,7 @@ const FilterPanel = ({
             <SelectTrigger className="h-9" aria-label="Idioma"><SelectValue placeholder="Todos" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="_all">Todos</SelectItem>
-              {BOOK_LANGUAGES.filter((l) => availableFilters.languages.includes(l)).map((l) => (
+              {availableFilters.languages.map((l) => (
                 <SelectItem key={l} value={l}>{l}</SelectItem>
               ))}
             </SelectContent>

@@ -122,6 +122,21 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
 
+### Catálogo completo e pesquisa da loja (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
+
+- **Dados (migração `20261222200000_catalogo_completo`):** 174 prateleiras, 22 nomes, 25 autores, 57 ISBN, 159 números de
+  páginas e a editora de 159 livros. Só o que se confirmou na capa, no ISBN ou no código da editora; a origem de cada um e o
+  que falta estão em [DADOS-CONFIRMADOS.md](catalogo/DADOS-CONFIRMADOS.md). Prova: `scripts/pglite/catalogo-completo.mjs`.
+- **Géneros:** entram «Vida Cristã & Crescimento», «Histórias de Vida» e «Infantil & Juvenil» (`lib/bookConstants.js`).
+  «Catálogo Geral» passa a ser o catálogo inteiro: um link com ele não filtra, e não aparece como prateleira. As categorias da
+  montra vão pelo género, e não por palavras do título (`lib/catalogCategories.js`).
+- **Pesquisa (`lib/searchUtils.js`):** conta o início das palavras («fé» já não aparece em «oferta»), as duas grafias do
+  português («baptismo» e «batismo») e ignora ligações («de», «para»). Serve a loja, o cabeçalho e as páginas do site.
+- **Loja:** um só campo de pesquisa (`catalog/PesquisaDaLoja`), por cima do anúncio, que dá lugar aos livros assim que se
+  procura ou filtra. O autor e a editora estão nos filtros, com os números de cada género. Sem resultados, mostra os
+  parecidos, a Biblioteca e o pedido por WhatsApp (`catalog/SemResultados`). O filtro por ano saiu do ecrã: 289 dos 367
+  produtos não têm ano, e escondia-os; `?yearFrom=` continua a funcionar.
+
 ### Telemóvel mais rápido (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
 
 O topo das páginas públicas passa a vir desenhado no HTML, e o React toma conta dele depois. Medições, como funciona e os erros

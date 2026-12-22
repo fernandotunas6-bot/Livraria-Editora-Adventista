@@ -10,10 +10,12 @@ import { Sparkles, ChevronRight, ChevronLeft } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useProductFilters } from '@/hooks/useProductFilters.jsx';
 import CatalogToolbar from '@/components/catalog/CatalogToolbar.jsx';
+import PesquisaDaLoja from '@/components/catalog/PesquisaDaLoja.jsx';
+import FiltrosActivos, { filtrosActivos } from '@/components/catalog/FiltrosActivos.jsx';
+import SemResultados from '@/components/catalog/SemResultados.jsx';
 import ProductsList from '@/components/ProductsList.jsx';
 import FilterPanel from '@/components/FilterPanel.jsx';
 import MobileFilterDrawer from '@/components/catalog/MobileFilterDrawer.jsx';
-import AdvancedSearchPanel from '@/components/AdvancedSearchPanel.jsx';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
@@ -189,22 +191,32 @@ const ShopPage = () => {
   const heroSubtitle = shop.shop_hero_subtitle || shop.tagline || shopDefaults.shop_hero_subtitle;
   const heroBadge = shop.shop_hero_badge || shopDefaults.shop_hero_badge;
 
-  const activeFilterChips = [
-    activeFilters.search && { key: 'search', label: `«${activeFilters.search}»`, clear: () => updateFilter('search', '') },
-    activeFilters.author && { key: 'author', label: `Autor: ${activeFilters.author}`, clear: () => updateFilter('author', '') },
-    activeFilters.collection && bookCollections.find((c) => c.id === activeFilters.collection) && {
-      key: 'collection',
-      label: bookCollections.find((c) => c.id === activeFilters.collection).title,
-      clear: () => updateFilter('collection', ''),
-    },
-    ...activeFilters.categories.map((c) => ({
-      key: `cat-${c}`,
-      label: c,
-      clear: () => updateFilter('categories', activeFilters.categories.filter((x) => x !== c)),
-    })),
-    activeFilters.inStockOnly && { key: 'stock', label: 'Com stock', clear: () => updateFilter('inStockOnly', false) },
-    activeFilters.featuredOnly && { key: 'feat', label: 'Destaques', clear: () => updateFilter('featuredOnly', false) },
-  ].filter(Boolean);
+  const escolhidos = filtrosActivos(activeFilters, { updateFilter, updateOptionFilter, disponiveis: availableFilters, coleccoes: bookCollections });
+  // Quem procura ou filtra quer ver os livros: o anúncio só fica na loja sem nada escolhido.
+  const aVerTudo = escolhidos.length === 0;
+
+  // Um género escolhido na fila de cima (que fica presa ao topo) a meio da lista: a lista nova vê-se do princípio.
+  const irParaOsResultados = useCallback(() => {
+    requestAnimationFrame(() => {
+      const alvo = gridTopRef.current;
+      if (alvo && alvo.getBoundingClientRect().top < 0) alvo.scrollIntoView({ block: 'start' });
+    });
+  }, []);
+  // O género que filtra pode estar fora do ecrã, à direita da fila: traz-se para a vista (só a fila anda, nunca a página).
+  const filaRef = useRef(null);
+  const generoActivo = activeFilters.categories.join();
+  useEffect(() => {
+    const fila = filaRef.current;
+    const pilula = fila?.querySelector('[aria-pressed="true"]');
+    if (!pilula) return;
+    const { left, right } = pilula.getBoundingClientRect();
+    const caixa = fila.getBoundingClientRect();
+    if (left < caixa.left || right > caixa.right) fila.scrollTo?.({ left: fila.scrollLeft + left - caixa.left - 16 });
+  }, [generoActivo, availableFilters.genres.length]);
+  const procurar = useCallback((v) => updateFilter('search', v), [updateFilter]);
+  const verGenero = useCallback((g) => { updateFilter('search', ''); updateFilter('categories', [g]); }, [updateFilter]);
+  const verAutor = useCallback((a) => { updateFilter('search', ''); updateFilter('author', a); }, [updateFilter]);
+  const soPesquisa = () => { const termo = activeFilters.search; clearFilters(); updateFilter('search', termo); };
 
   return (
     <>
@@ -255,20 +267,19 @@ const ShopPage = () => {
       )}
       {availableFilters.genres?.length > 0 && (
         <div className="border-b border-border sticky top-(--header-offset,0px) z-30 bg-background/95 backdrop-blur-md shadow-xs">
-          <div className="container-custom py-3 flex gap-2 overflow-x-auto scrollbar-hide items-center">
+          <div ref={filaRef} className="container-custom py-3 flex gap-2 overflow-x-auto scrollbar-hide items-center">
             <span className="rotulo shrink-0 mr-1 text-muted-foreground">Género:</span>
             <FilterChip
               active={activeFilters.categories.length === 0 && !activeFilters.collection}
-              onClick={() => { updateFilter('categories', []); updateFilter('collection', ''); }}
+              onClick={() => { updateFilter('categories', []); updateFilter('collection', ''); irParaOsResultados(); }}
             >
               Todos ({catalogStats.total})
             </FilterChip>
             {availableFilters.genres.map((g) => {
-              const count = allProducts.filter((p) => p.type?.value === g).length;
               const active = activeFilters.categories.includes(g);
               return (
-                <FilterChip key={g} active={active} onClick={() => updateFilter('categories', active ? [] : [g])}>
-                  {g} ({count})
+                <FilterChip key={g} active={active} onClick={() => { updateFilter('categories', active ? [] : [g]); irParaOsResultados(); }}>
+                  {g} ({availableFilters.contagens[g]})
                 </FilterChip>
               );
             })}
@@ -277,26 +288,21 @@ const ShopPage = () => {
       )}
 
       <main className="container-custom py-6 md:py-10 min-h-screen">
-        <EspacoAnuncio posicao="loja-topo" className="mb-6 md:mb-8" />
-        <AdvancedSearchPanel
+        <PesquisaDaLoja
           className="mb-4 md:mb-6"
-          activeFilters={activeFilters}
-          updateFilter={updateFilter}
-          onClear={clearFilters}
-          onSearch={() => gridTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          bookCollections={bookCollections}
-          publishers={availableFilters.publishers}
-          resultCount={filteredProducts.length}
-          filterCount={filterCount}
-          quickGenres={availableFilters.genres}
-          catalog={allProducts}
-          showQuickGenres={false}
+          valor={activeFilters.search}
+          onProcurar={procurar}
+          onGenero={verGenero}
+          onAutor={verAutor}
+          onIrParaOsResultados={irParaOsResultados}
+          catalogo={allProducts}
         />
+        {aVerTudo && <EspacoAnuncio posicao="loja-topo" className="mb-6 md:mb-8" />}
 
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Sidebar filtros */}
           <aside className="hidden lg:block w-72 shrink-0">
-            <div className="sticky top-28 bg-card border border-border rounded-2xl p-6 shadow-xs">
+            <div className="scrollbar-hide sticky top-28 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-xs">
               <FilterPanel
                 availableFilters={availableFilters}
                 activeFilters={activeFilters}
@@ -329,18 +335,7 @@ const ShopPage = () => {
               onOpenFilters={() => setIsMobileFilterOpen(true)}
             />
 
-            {/* Chips de filtros activos */}
-            {activeFilterChips.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 mb-5">
-                {activeFilterChips.map((chip) => (
-                  <span key={chip.key} className="text-sm bg-[rgb(var(--brand-primary-rgb)/0.1)] text-(--brand-primary) px-3 py-1 rounded-full flex items-center gap-1">
-                    {chip.label}
-                    <button type="button" className="ml-1 hover:opacity-70" onClick={chip.clear}>×</button>
-                  </span>
-                ))}
-                <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs h-7">Limpar tudo</Button>
-              </div>
-            )}
+            <FiltrosActivos lista={escolhidos} onLimpar={clearFilters} className="mb-5" />
 
             <div ref={gridTopRef} aria-hidden="true" className="scroll-mt-24" />
             {/* Sem `key` derivada dos filtros. Tinha-a para reanimar a entrada sempre que a
@@ -350,7 +345,17 @@ const ShopPage = () => {
                 montagem; a seguir, o React reconcilia pelos `key={product.id}` de cada
                 cartão e reaproveita os que não mudaram. Quem muda um filtro já tem a
                 contagem de resultados a dizer-lhe que mudou. */}
-            {grupos.length > 0 ? (
+            {!isLoading && sortedProducts.length === 0 ? (
+              <SemResultados
+                termo={activeFilters.search}
+                catalogo={allProducts}
+                temOutrosFiltros={escolhidos.length > (activeFilters.search ? 1 : 0)}
+                onSoPesquisa={soPesquisa}
+                onLimpar={clearFilters}
+                onCartOpen={handleCartOpen}
+                onQuickView={setQuickView}
+              />
+            ) : grupos.length > 0 ? (
               /* Agrupado por tipo: cada grupo com o seu título e a sua grelha. Serve para
                  quando o catálogo deixa de ser só livros — um uniforme escolar entre dois
                  devocionais não ajuda quem procura leitura. */
@@ -365,7 +370,6 @@ const ShopPage = () => {
                     </div>
                     <div className={viewMode === 'grid' ? gridClass : ''}>
                       <ProductsList
-                        embedded
                         products={grupo.products}
                         isLoading={false}
                         onCartOpen={handleCartOpen}
@@ -384,7 +388,6 @@ const ShopPage = () => {
                 className={viewMode === 'grid' ? gridClass : ''}
               >
                 <ProductsList
-                  embedded
                   products={displayProducts}
                   isLoading={isLoading}
                   skeletonCount={perPage}
@@ -400,7 +403,7 @@ const ShopPage = () => {
                 quando os produtos terminavam de carregar. */}
             {isLoading && <div className="mt-10 h-9" aria-hidden />}
 
-            {isMobile && !isLoading && (
+            {isMobile && !isLoading && sortedProducts.length > 0 && (
               <CatalogInfiniteTail
                 sentinelRef={infinite.sentinelRef}
                 hasMore={infinite.hasMore}

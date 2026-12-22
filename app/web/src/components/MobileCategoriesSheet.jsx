@@ -19,7 +19,7 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
     if (!open || categories) return;
     let active = true;
     getProducts({})
-      .then(({ products }) => { if (active) setCategories(buildShowcaseCategories(products || [])); })
+      .then(({ products }) => { if (active) setCategories(buildShowcaseCategories(products || []).filter((c) => c.id !== 'catalogo')); })
       .catch(() => { if (active) setCategories([]); });
     return () => { active = false; };
   }, [open, categories]);

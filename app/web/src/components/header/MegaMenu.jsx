@@ -12,7 +12,7 @@ import {
 import { getFeaturedProducts, getProducts } from '@/api/EcommerceApi';
 import { getCollections, getPhysicalStores } from '@/api/PlatformApi';
 import { fotoDaLoja, lojaSrcSet } from '@/lib/stores';
-import { SHOWCASE_CATEGORIES, CATEGORY_SHOP_FILTERS } from '@/lib/catalogCategories';
+import { SHOWCASE_CATEGORIES, categoryShopLink } from '@/lib/catalogCategories';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { useAtalhosDaEquipa } from '@/hooks/useAtalhosDaEquipa';
@@ -20,11 +20,6 @@ import { MOTION } from '@/lib/motion';
 
 const OPEN_DELAY = 90;
 const CLOSE_DELAY = 160;
-
-function categoryLink(cat) {
-  const filter = CATEGORY_SHOP_FILTERS[cat.id];
-  return filter ? `/shop?${filter}` : `/shop?category=${encodeURIComponent(cat.title)}`;
-}
 
 /** Dados das imagens dos painéis, carregados uma vez quando o menu abre pela primeira vez. */
 function useMegaData(enabled) {
@@ -204,7 +199,7 @@ export default function MegaMenu() {
               <ul className="space-y-0.5">
                 {SHOWCASE_CATEGORIES.filter((c) => !['stock', 'destaques'].includes(c.id)).map((c) => (
                   <li key={c.id}>
-                    <Link to={categoryLink(c)} onClick={close} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted whitespace-nowrap">
+                    <Link to={categoryShopLink(c)} onClick={close} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted whitespace-nowrap">
                       <span className="h-2 w-2 rounded-full shrink-0" style={{ background: c.accent || '#0ea5c9' }} />
                       {c.title}
                     </Link>

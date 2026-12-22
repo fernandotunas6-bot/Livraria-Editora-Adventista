@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getProducts, getCategories, getBookCollections } from '@/api/EcommerceApi';
-import { BOOK_GENRES } from '@/lib/bookConstants';
+import { ehGeneroGeral, ordenarGeneros } from '@/lib/bookConstants';
 import { PRODUCT_TYPES } from '@/lib/productTypes';
 import { matchesTokenizedSearch, buildProductSearchHaystack, getSearchRelevance } from '@/lib/searchUtils';
 import { DEFAULT_SORT, normalizeSort, sortProducts } from '@/lib/productSort';
@@ -74,7 +74,12 @@ export function usableOptionFilters(activeOptions, availableOptions) {
   return usable;
 }
 
-export function useProductFilters(initialCategory = null, { defaultSort = DEFAULT_SORT } = {}) {
+/** O nome da loja está no lugar da editora em tudo o que ainda não tem a sua: não é uma editora por onde escolher. */
+const NOME_DA_LOJA = /^livraria (e editora )?adventista$/i;
+
+export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT } = {}) {
+  // «Catálogo Geral» é o catálogo inteiro: os botões da página inicial e links antigos trazem-no no endereço.
+  const initialCategory = categoria && !ehGeneroGeral(categoria) ? categoria : null;
   const [searchParams, setSearchParams] = useSearchParams();
   const [allProducts, setAllProducts] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -117,14 +122,16 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
     const optionsMap = new Map();
     let minPrice = Infinity;
     let maxPrice = 0;
-    const genresInCatalog = new Set();
+    const contagens = {};
     const languages = new Set();
     const publishers = new Set();
+    const authors = new Set();
 
     allProducts.forEach((product) => {
-      if (product.type?.value) genresInCatalog.add(product.type.value);
+      if (product.type?.value) contagens[product.type.value] = (contagens[product.type.value] || 0) + 1;
       if (product.language) languages.add(product.language);
-      if (product.publisher) publishers.add(product.publisher);
+      if (product.publisher && !NOME_DA_LOJA.test(product.publisher)) publishers.add(product.publisher);
+      if (product.author) authors.add(product.author);
 
       product.options?.forEach((opt) => {
         if (!opt.title || opt.title.toLowerCase() === 'title' || opt.title.toLowerCase() === 'size') return;
@@ -147,18 +154,15 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
     if (minPrice === Infinity) minPrice = 0;
     if (maxPrice === 0) maxPrice = 5000;
 
-    const genres = [
-      ...BOOK_GENRES.filter((g) => genresInCatalog.has(g)),
-      ...Array.from(genresInCatalog).filter((g) => !BOOK_GENRES.includes(g)).sort(),
-    ];
-
     return {
       options: dynamicOptions,
       minPrice,
       maxPrice,
-      genres,
+      genres: ordenarGeneros(Object.keys(contagens)),
+      contagens,
       languages: Array.from(languages).sort(),
-      publishers: Array.from(publishers).sort(),
+      publishers: Array.from(publishers).sort((a, b) => a.localeCompare(b, 'pt')),
+      authors: Array.from(authors).sort((a, b) => a.localeCompare(b, 'pt')),
       // Tipos de produto presentes, pela ordem de PRODUCT_TYPES. Só livros: o filtro não aparece.
       productTypes: PRODUCT_TYPES.map((t) => t.value).filter((v) => allProducts.some((p) => (p.product_type || 'livro') === v)),
     };
@@ -176,7 +180,7 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
     }
 
     const catParam = searchParams.get('category');
-    let urlCategories = catParam ? catParam.split(',').filter(Boolean) : [];
+    let urlCategories = catParam ? catParam.split(',').filter((c) => c && !ehGeneroGeral(c)) : [];
     if (initialCategory && urlCategories.length === 0 && !searchParams.has('category')) {
       urlCategories = [initialCategory];
     }
@@ -321,8 +325,9 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
     setActiveFilters({
       categories: initialCategory ? [initialCategory] : [],
       collection: '',
-      minPrice: availableFilters.minPrice || 0,
-      maxPrice: availableFilters.maxPrice || 5000,
+      // Sem limites, como à chegada: com os do catálogo, «limpar» deixava um ?minPrice= no endereço.
+      minPrice: 0,
+      maxPrice: Infinity,
       search: '',
       author: '',
       isbn: '',
@@ -335,7 +340,7 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
       inStockOnly: false,
       options: {},
     });
-  }, [initialCategory, availableFilters.minPrice, availableFilters.maxPrice]);
+  }, [initialCategory]);
 
   const filterCount = useMemo(() => {
     let count = 0;

@@ -90,3 +90,17 @@ describe('ordenação por omissão das Configurações', () => {
     expect(endereco).not.toContain('sort=');
   });
 });
+
+describe('«Catálogo Geral» no endereço', () => {
+  it('é o catálogo inteiro: não filtra e sai do endereço', async () => {
+    await montar('/shop?category=Cat%C3%A1logo%20Geral');
+    expect(estado.activeFilters.categories).toEqual([]);
+    expect(endereco).toBe('');
+  });
+
+  it('um género a sério continua a filtrar', async () => {
+    await montar('/shop?category=Colportagem');
+    expect(estado.activeFilters.categories).toEqual(['Colportagem']);
+    expect(estado.filterCount).toBe(1);
+  });
+});
