@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
+import EspacoAnuncio, { trazerEspacoAnuncio } from '@/components/anuncios/EspacoAnuncioLazy';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation, useNavigationType } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
@@ -25,6 +25,7 @@ import { pageTitle } from '@/lib/brand';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { applyShopTheme, shopDefaults } from '@/lib/shopTheme';
 import { MOTION } from '@/lib/motion';
+import { veioDoHtml } from '@/lib/arranque';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useInfiniteList } from '@/hooks/useInfiniteList';
 import { readPlace, useScrollMemory } from '@/hooks/useScrollMemory';
@@ -35,6 +36,7 @@ import { DEFAULT_SORT, canGroupByType, groupByType, normalizeSort } from '@/lib/
 const ShopPage = () => {
   const { settings } = useSiteSettings();
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [semEntrada] = useState(veioDoHtml);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const closeMobileFilters = useCallback(() => setIsMobileFilterOpen(false), []);
   // Páginas a sério em vez do "carregar mais", que empilhava 24 → 48 → 72 → 102 na mesma
@@ -216,7 +218,7 @@ const ShopPage = () => {
 
       {/* Hero personalizável com fundo configurável */}
       <ShopHeroBackground settings={shop}>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div initial={semEntrada ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <div className="flex items-center gap-2 text-white/70 text-sm mb-2">
               <Sparkles className="h-4 w-4" />
               <span>{heroBadge}</span>
@@ -492,3 +494,6 @@ const ShopPage = () => {
 };
 
 export default ShopPage;
+
+/** O que falta trazer antes de montar esta página, se ela for a primeira (main.jsx). */
+export const antesDeMontar = trazerEspacoAnuncio;

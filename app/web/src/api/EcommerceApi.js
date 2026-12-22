@@ -231,7 +231,8 @@ async function fetchBooks(options = {}) {
   }
 }
 
-function mapSlideRecord(s) {
+/** Um diapositivo da base de dados como o site o usa. O HTML do arranque traz as linhas tal como estão na base de dados. */
+export function mapSlideRecord(s) {
   return {
     id: s.id,
     title: s.title,
@@ -340,10 +341,18 @@ const productPrefetch = new Map(); // id → { promise, at }
 export function prefetchProduct(id) {
   if (!id || productPrefetch.has(id)) return;
   const promise = loadProduct(id);
-  productPrefetch.set(id, { promise, at: Date.now() });
+  const pre = { promise, at: Date.now(), produto: null };
+  productPrefetch.set(id, pre);
+  promise.then((produto) => { pre.produto = produto; }, () => {});
   // Uma falha não fica guardada (e não aparece como erro por tratar na consola).
   promise.catch(() => productPrefetch.delete(id));
 }
+
+/** Resolve quando a leitura começada por `prefetchProduct` acabar, bem ou mal. */
+export const esperarProduto = (id) => (productPrefetch.get(id)?.promise || Promise.resolve()).then(() => {}, () => {});
+
+/** O livro, se a leitura antecipada já o trouxe: a ficha desenha-se logo, sem passar pelo esqueleto cinzento. */
+export const produtoJaLido = (id) => productPrefetch.get(id)?.produto || null;
 
 export async function getProduct(id) {
   const pre = productPrefetch.get(id);

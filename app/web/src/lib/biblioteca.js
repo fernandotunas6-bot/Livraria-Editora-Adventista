@@ -8,29 +8,12 @@
  * `library_list`. Quase todos os livros são de outras casas — o Ellen G. White Estate, o Centro White, as universidades
  * adventistas, a Adventist Pioneer Library, o Internet Archive — e o ficheiro fica lá: aqui só se guarda o endereço.
  */
+import { AREAS, areaDe } from '@/lib/areasDaBiblioteca';
 import { APP_API_URL, supabase } from '@/lib/supabaseClient';
 
-export const POR_PAGINA = 24;
+export { AREAS, areaDe };
 
-/** As áreas, pela ordem em que aparecem. As mesmas chaves da restrição `downloads_area`. `cor`: a capa desenhada. */
-export const AREAS = [
-  { id: 'ellen-white', nome: 'Ellen G. White', frase: 'Caminho a Cristo, O Grande Conflito e toda a sua obra', cor: 'petroleo' },
-  { id: 'biblia', nome: 'Estudo da Bíblia', frase: 'Comentários, introduções e exegese', cor: 'indigo' },
-  { id: 'doutrina', nome: 'Doutrina e teologia', frase: 'O que a Bíblia ensina, tema a tema', cor: 'ameixa' },
-  { id: 'salvacao', nome: 'Salvação e vida de Cristo', frase: 'A cruz, a graça, o santuário', cor: 'carmim' },
-  { id: 'profecia', nome: 'Profecia', frase: 'Daniel, Apocalipse e a esperança', cor: 'noite' },
-  { id: 'sabado', nome: 'Sábado e lei de Deus', frase: 'História e teologia do dia do Senhor', cor: 'ocre' },
-  { id: 'historia', nome: 'História da igreja', frase: 'Reforma, pioneiros e movimento adventista', cor: 'castanho' },
-  { id: 'biografias', nome: 'Biografias', frase: 'Vidas de fé, contadas de perto', cor: 'azeitona' },
-  { id: 'missao', nome: 'Missão e ministério', frase: 'Evangelismo, África, pregação', cor: 'floresta' },
-  { id: 'vida', nome: 'Vida cristã e família', frase: 'Oração, lar e devoção', cor: 'rosa' },
-  { id: 'adoracao', nome: 'Adoração e música', frase: 'Hinos, culto e louvor', cor: 'violeta' },
-  { id: 'educacao', nome: 'Educação', frase: 'Ensinar para a vida', cor: 'azul' },
-  { id: 'saude', nome: 'Saúde', frase: 'Corpo são, temperança e alimentação', cor: 'verde' },
-  { id: 'liberdade', nome: 'Liberdade religiosa', frase: 'Consciência, Igreja e Estado', cor: 'ardosia' },
-];
-const AREA = Object.fromEntries(AREAS.map((a) => [a.id, a]));
-export const areaDe = (id) => AREA[id] || null;
+export const POR_PAGINA = 24;
 
 export const LINGUAS = [
   { id: 'pt', nome: 'Português', curta: 'PT' },
@@ -113,7 +96,7 @@ export function lerFiltros(params) {
   const tipo = params.get('tipo') || '';
   const ordem = params.get('ordem') || '';
   return {
-    area: AREA[area] ? area : '',
+    area: areaDe(area) ? area : '',
     lingua: LINGUAS.some((l) => l.id === lingua) ? lingua : '',
     tipo: ['livro', 'estudo'].includes(tipo) ? tipo : '',
     ordem: ORDENS.some((o) => o.id === ordem) ? ordem : '',
@@ -159,6 +142,12 @@ export async function contarAreas() {
   if (numeros) return numeros;
   const { data, error } = await supabase.rpc('library_areas');
   falha(error);
+  const r = somarAreas(data);
+  if (r.livros) numeros = r;
+  return r;
+}
+/** As linhas de `library_areas` (uma por área e língua) somadas. */
+export function somarAreas(data) {
   const r = { livros: 0, estudos: 0, linguas: { pt: 0, es: 0, en: 0 }, areas: {} };
   for (const a of data || []) {
     const n = Number(a.books || 0) + Number(a.studies || 0);
@@ -169,7 +158,6 @@ export async function contarAreas() {
     x.total += n;
     x[a.language] += n;
   }
-  if (r.livros) numeros = r;
   return r;
 }
 export const esquecerNumeros = () => { numeros = null; };

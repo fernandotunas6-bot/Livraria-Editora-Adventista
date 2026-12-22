@@ -30,30 +30,32 @@ import { captureReferral } from '@/lib/colporteurReferral';
 import { eAppNativa } from '@/lib/nativeApp';
 import { EM_GESTAO } from '@/lib/gestaoHost';
 import { moduloOuNada } from '@/lib/carregarOpcional';
+import { paginaPreguicosa } from '@/lib/paginaPreguicosa';
 
 // a publicidade das laterais e do cartão flutuante (components/anuncios/PublicidadeGlobal.jsx), depois do load
 const PublicidadeGlobal = lazy(() => import('@/components/anuncios/PublicidadeGlobal.jsx'));
-const HomePage = lazy(() => import('@/pages/HomePage.jsx'));
-const ShopPage = lazy(() => import('@/pages/ShopPage.jsx'));
+// As páginas públicas: o main.jsx traz a que se vai abrir antes de montar (lib/paginasRapidas.js, `trazerPagina`).
+const HomePage = paginaPreguicosa(() => import('@/pages/HomePage.jsx'));
+const ShopPage = paginaPreguicosa(() => import('@/pages/ShopPage.jsx'));
 
 // Lazy-loaded pages to optimize initial bundle size & load speed
-const CategoryPage = lazy(() => import('@/pages/CategoryPage.jsx'));
-const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage.jsx'));
-const AboutPage = lazy(() => import('@/pages/AboutPage.jsx'));
-const StoresPage = lazy(() => import('@/pages/StoresPage.jsx'));
-const ContactPage = lazy(() => import('@/pages/ContactPage.jsx'));
-const FAQPage = lazy(() => import('@/pages/FAQPage.jsx'));
+const CategoryPage = paginaPreguicosa(() => import('@/pages/CategoryPage.jsx'));
+const ProductDetailPage = paginaPreguicosa(() => import('@/pages/ProductDetailPage.jsx'));
+const AboutPage = paginaPreguicosa(() => import('@/pages/AboutPage.jsx'));
+const StoresPage = paginaPreguicosa(() => import('@/pages/StoresPage.jsx'));
+const ContactPage = paginaPreguicosa(() => import('@/pages/ContactPage.jsx'));
+const FAQPage = paginaPreguicosa(() => import('@/pages/FAQPage.jsx'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage.jsx'));
-const CommunityPage = lazy(() => import('@/pages/CommunityPage.jsx'));
-const PrivacyPage = lazy(() => import('@/pages/PrivacyPage.jsx'));
-const TermsPage = lazy(() => import('@/pages/TermsPage.jsx'));
-const CommunityPostPage = lazy(() => import('@/pages/CommunityPostPage.jsx'));
+const CommunityPage = paginaPreguicosa(() => import('@/pages/CommunityPage.jsx'));
+const PrivacyPage = paginaPreguicosa(() => import('@/pages/PrivacyPage.jsx'));
+const TermsPage = paginaPreguicosa(() => import('@/pages/TermsPage.jsx'));
+const CommunityPostPage = paginaPreguicosa(() => import('@/pages/CommunityPostPage.jsx'));
 const ReaderProfilePage = lazy(() => import('@/pages/ReaderProfilePage.jsx'));
-const BibliotecaPage = lazy(() => import('@/pages/BibliotecaPage.jsx'));
-const LivroPage = lazy(() => import('@/pages/LivroPage.jsx'));
+const BibliotecaPage = paginaPreguicosa(() => import('@/pages/BibliotecaPage.jsx'));
+const LivroPage = paginaPreguicosa(() => import('@/pages/LivroPage.jsx'));
 const LerPage = lazy(() => import('@/pages/LerPage.jsx'));
-const LeituraPage = lazy(() => import('@/pages/LeituraPage.jsx'));
-const ShippingReturnsPage = lazy(() => import('@/pages/ShippingReturnsPage.jsx'));
+const LeituraPage = paginaPreguicosa(() => import('@/pages/LeituraPage.jsx'));
+const ShippingReturnsPage = paginaPreguicosa(() => import('@/pages/ShippingReturnsPage.jsx'));
 const SuccessPage = lazy(() => import('@/pages/SuccessPage.jsx'));
 const LoginPage = lazy(() => import('@/pages/LoginPage.jsx'));
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage.jsx'));
@@ -62,7 +64,7 @@ const TrackOrderPage = lazy(() => import('@/pages/TrackOrderPage.jsx'));
 const AdminPage = lazy(() => import('@/pages/AdminPage.jsx'));
 const PainelGestaoPage = lazy(() => import('@/pages/PainelGestaoPage.jsx'));
 const ProfilePage = lazy(() => import('@/pages/ProfilePage.jsx'));
-const CollectionsPage = lazy(() => import('@/pages/CollectionsPage.jsx'));
+const CollectionsPage = paginaPreguicosa(() => import('@/pages/CollectionsPage.jsx'));
 const UnsubscribePage = lazy(() => import('@/pages/UnsubscribePage.jsx'));
 const NewsletterConfirmPage = lazy(() => import('@/pages/NewsletterConfirmPage.jsx'));
 const SuggestionsPage = lazy(() => import('@/pages/SuggestionsPage.jsx'));
@@ -74,10 +76,18 @@ const ColporteurAreaPage = lazy(() => import('@/pages/ColporteurAreaPage.jsx'));
 // O espaço de cada igreja, para quem cuida dela (e o link de acesso: /igreja?convite=…)
 const ChurchSpacePage = lazy(() => import('@/pages/ChurchSpacePage.jsx'));
 const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
-const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
+const AppDownloadPage = paginaPreguicosa(() => import('@/pages/AppDownloadPage.jsx'));
 const KanGestPage = lazy(() => import('@/pages/KanGestPage.jsx'));
 const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
 const KanGestEntrarComOSitePage = lazy(() => import('@/pages/KanGestEntrarComOSitePage.jsx'));
+
+/** O código da página com este nome (lib/paginasRapidas.js), pedido já. */
+const RAPIDAS = {
+  HomePage, ShopPage, CategoryPage, ProductDetailPage, CollectionsPage, BibliotecaPage,
+  LivroPage, CommunityPage, CommunityPostPage, StoresPage, AboutPage, ContactPage,
+  FAQPage, ShippingReturnsPage, PrivacyPage, TermsPage, LeituraPage, AppDownloadPage,
+};
+export const trazerPagina = async (nome) => (await RAPIDAS[nome]?.trazer())?.antesDeMontar;
 
 // Os extras: se o código de um não chegar (uma publicação nova com a página aberta), não aparece,
 // em vez de deitar a página abaixo (lib/carregarOpcional.js).
@@ -317,6 +327,8 @@ function App() {
               {/* A equipa só entra com a verificação em dois passos (StaffMfaGate; a regra está no servidor).
                   No Painel de Gestão sem o aviso flutuante: pode estar numa TV. */}
               <Route path="/" element={EM_GESTAO ? <StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate> : <HomePage />} />
+              {/* O ficheiro do Início com o topo já desenhado (scripts/seo-catalogo.mjs) serve-se em /; aberto pelo nome, vai para lá. */}
+              <Route path="/inicio" element={<Navigate to="/" replace />} />
               <Route path="/gestao" element={<StaffMfaGate notice={false}><PainelGestaoPage /></StaffMfaGate>} />
 
               <Route path="/shop" element={<ShopPage />} />

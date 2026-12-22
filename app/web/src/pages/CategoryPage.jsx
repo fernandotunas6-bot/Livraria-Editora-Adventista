@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useState } from 'react';
-import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
+import EspacoAnuncio, { trazerEspacoAnuncio } from '@/components/anuncios/EspacoAnuncioLazy';
 import { Helmet } from 'react-helmet';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from '@/icones';
@@ -174,3 +174,6 @@ const CategoryPage = () => {
 };
 
 export default CategoryPage;
+
+/** O que falta trazer antes de montar esta página, se ela for a primeira (main.jsx). */
+export const antesDeMontar = trazerEspacoAnuncio;

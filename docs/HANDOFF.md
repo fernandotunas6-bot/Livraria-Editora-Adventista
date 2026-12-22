@@ -122,6 +122,15 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
 
+### Telemóvel mais rápido (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
+
+O topo das páginas públicas passa a vir desenhado no HTML, e o React toma conta dele depois. Medições, como funciona e os erros
+corrigidos pelo caminho: [DESEMPENHO-BASELINE.md](DESEMPENHO-BASELINE.md), última secção.
+
+- **Ao mudar o topo do Início, da Loja, da Biblioteca, de um livro ou da ficha**, mudar também `app/web/src/arranque/topos.js`.
+- **Um diapositivo com data de fim** nunca vai no HTML (ficava lá até à publicação seguinte): o Início abre como antes.
+- **Depois de publicar:** comparar o LCP do telemóvel na Saúde do site com o de antes.
+
 ### Fica por fazer
 
 1. **O email da loja:** o painel já tem a Brevo escolhida, mas o envio está desligado e faltam no DNS o código da Brevo e as

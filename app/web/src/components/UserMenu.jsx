@@ -21,8 +21,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
-import { adminPermissions } from '@/lib/adminSections';
-import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
+import { accountHref, colporteurHref } from '@/lib/enderecosDaConta';
+import { useAtalhosDaEquipa } from '@/hooks/useAtalhosDaEquipa';
 import { useReaderStatus } from '@/hooks/useReader';
 import ReaderBadge from '@/components/community/ReaderBadge';
 import { getUserDisplayName, getUserFirstName } from '@/lib/userUtils';
@@ -82,7 +82,8 @@ function ColporteurItems({ userId }) {
  * e a equipa, se tem acesso ao painel — com os atalhos das secções que pode abrir.
  */
 export function UserMenu({ compact = false, className }) {
-  const { user, isAdmin, canAccessAdmin, hasPermission, logout } = useAuth();
+  const { user, isAdmin, canAccessAdmin, logout } = useAuth();
+  const atalhos = useAtalhosDaEquipa(3);
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -175,7 +176,7 @@ export function UserMenu({ compact = false, className }) {
                 </Link>
               </DropdownMenuItem>
               {/* As secções que esta pessoa pode abrir, as três mais usadas. */}
-              {staffShortcuts(adminPermissions({ isAdmin, hasPermission }), 3).map(({ id, to, label, icon: Icon }) => (
+              {atalhos.map(({ id, to, label, icon: Icon }) => (
                 <DropdownMenuItem key={id} asChild>
                   <Link to={to} className="cursor-pointer pl-8">
                     <Icon className="mr-2 opacity-70" /> {label}

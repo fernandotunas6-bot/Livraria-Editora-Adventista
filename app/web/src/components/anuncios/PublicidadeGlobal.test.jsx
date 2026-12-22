@@ -12,7 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let lista = [];
-vi.mock('@/lib/anunciosApi', () => ({ anunciosPublicos: async () => lista, registarClique: vi.fn() }));
+vi.mock('@/lib/anunciosPublicos', () => ({ anunciosPublicos: async () => lista, anunciosJaLidos: () => null }));
+vi.mock('@/lib/anunciosApi', () => ({ registarClique: vi.fn() }));
 
 const { default: PublicidadeGlobal, publicidadeEscondida } = await import('./PublicidadeGlobal');
 

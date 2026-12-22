@@ -17,8 +17,9 @@ import ContinuarALer from '@/components/biblioteca/ContinuarALer';
 import LicaoDaSemana from '@/components/biblioteca/LicaoDaSemana';
 import { useEstante } from '@/hooks/useEstante';
 import {
-  areaDe, AREAS, contarAreas, conversasDosLivros, escreverFiltros, lerFiltros, LINGUAS, listarLivros, milhares, ORDENS, POR_PAGINA, temFiltros,
+  areaDe, AREAS, contarAreas, conversasDosLivros, escreverFiltros, lerFiltros, LINGUAS, listarLivros, milhares, ORDENS, POR_PAGINA, somarAreas, temFiltros,
 } from '@/lib/biblioteca';
+import { dadosDoHtml } from '@/lib/arranque';
 import { loadDownloads } from '@/lib/downloadsApi';
 import { pageTitle } from '@/lib/brand';
 
@@ -31,11 +32,12 @@ function ALer({ n = 6 }) {
 
 /** Uma fila de seis livros da frente da Biblioteca, com a ligação para a lista inteira. */
 function Fila({ id, titulo, filtros, para }) {
-  const [livros, setLivros] = useState(null);
+  // A primeira fila já vem com a página (scripts/seo-catalogo.mjs), para as capas se pedirem logo.
+  const [livros, setLivros] = useState(() => dadosDoHtml(`fila-${id}`));
   const chave = JSON.stringify(filtros);
   useEffect(() => {
     let vivo = true;
-    listarLivros(JSON.parse(chave), { limite: 6 }).then((r) => { if (vivo) setLivros(r.livros); }).catch(() => { if (vivo) setLivros([]); });
+    listarLivros(JSON.parse(chave), { limite: 6 }).then((r) => { if (vivo) setLivros(r.livros); }).catch(() => { if (vivo) setLivros((l) => l || []); });
     return () => { vivo = false; };
   }, [chave]);
   if (livros && !livros.length) return null;
@@ -54,7 +56,7 @@ function Areas({ numeros, escolher }) {
   return (
     <section aria-labelledby="areas">
       <h2 id="areas" className="text-xl font-semibold text-editorial-tinta">Por área</h2>
-      <ul className="mt-4 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
         {AREAS.map((a) => (
           <li key={a.id} className="border-b border-editorial-filete">
             <button type="button" onClick={() => escolher(a.id)} className="group flex w-full items-center gap-4 py-3 text-left">
@@ -188,7 +190,7 @@ export default function BibliotecaPage() {
   const [params, setParams] = useSearchParams();
   const filtros = useMemo(() => lerFiltros(params), [params]);
   const [texto, setTexto] = useState(filtros.q);
-  const [numeros, setNumeros] = useState(null);
+  const [numeros, setNumeros] = useState(() => { const linhas = dadosDoHtml('areas'); return linhas ? somarAreas(linhas) : null; });
   const { estante } = useEstante();
   // `?ver=todos`: a lista inteira, sem filtro nenhum.
   const aProcurar = temFiltros(filtros) || !!filtros.ordem || params.get('ver') === 'todos';

@@ -7,6 +7,7 @@ import { DAY_MS, readCache, writeCache } from '@/lib/localCache';
 import { BRAND } from '@/lib/brand';
 import { withCacheBust } from '@/lib/imageUrl';
 import { applyShopTheme } from '@/lib/shopTheme';
+import { definicoesDoHtml } from '@/lib/arranque';
 
 const THEME_DEFAULTS = {
   primary_color: '#0ea5c9',
@@ -48,7 +49,8 @@ function applyHead(data) {
 }
 
 export function SiteSettingsProvider({ children }) {
-  const [cached] = useState(() => readCache(CACHE_KEY, CACHE_MAX_AGE));
+  // Na primeira visita, as que vieram com o HTML (lib/arranque.js).
+  const [cached] = useState(() => readCache(CACHE_KEY, CACHE_MAX_AGE) || definicoesDoHtml());
   const [settings, setSettings] = useState(() => ({
     ...BRAND,
     ...THEME_DEFAULTS,

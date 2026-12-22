@@ -13,7 +13,7 @@ export function useEstante() {
   const recarregar = useCallback(async () => {
     if (!ready) return;
     // O que se leu antes de entrar passa para a conta.
-    if (userId) await levarParaAConta(userId);
+    if (userId) await levarParaAConta(userId).catch(() => {});
     try { setEstante(await carregarEstante(userId)); } catch { setEstante([]); }
   }, [userId, ready]);
   useEffect(() => { recarregar(); }, [recarregar]);

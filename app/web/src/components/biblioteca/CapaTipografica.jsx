@@ -3,24 +3,8 @@
 
 import React from 'react';
 import IconePdf from '@/components/biblioteca/IconePdf';
-import { areaDe } from '@/lib/biblioteca';
-
-const CORES = {
-  petroleo: ['#0d5a70', '#083a49'], indigo: ['#33417f', '#1f2952'], ameixa: ['#5a2e54', '#381a35'], carmim: ['#7d2733', '#4f151e'],
-  noite: ['#24324f', '#111a2d'], ocre: ['#8a6119', '#5a3e0d'], castanho: ['#5e4230', '#38261a'], azeitona: ['#5b5b2a', '#383817'],
-  floresta: ['#285c47', '#15382a'], rosa: ['#86455a', '#552937'], violeta: ['#523d80', '#322450'], azul: ['#285a90', '#173759'],
-  verde: ['#36704e', '#1d422c'], ardosia: ['#4a576a', '#2b3442'],
-};
-const TODAS = Object.keys(CORES);
-// Numa prateleira da mesma área as capas não saem todas iguais: a cor da área e mais duas que combinam com ela.
-const PARENTES = { petroleo: ['noite', 'floresta'], noite: ['indigo', 'ardosia'], indigo: ['azul', 'noite'], ameixa: ['violeta', 'carmim'], carmim: ['ameixa', 'castanho'], ocre: ['castanho', 'azeitona'], castanho: ['ocre', 'carmim'], azeitona: ['floresta', 'ocre'], floresta: ['verde', 'petroleo'], rosa: ['ameixa', 'carmim'], violeta: ['indigo', 'ameixa'], azul: ['petroleo', 'indigo'], verde: ['floresta', 'petroleo'], ardosia: ['noite', 'azul'] };
-const soma = (t) => [...String(t || '')].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7);
-function corDaCapa(livro) {
-  const cor = areaDe(livro.area)?.cor;
-  if (!cor) return TODAS[soma(livro.title) % TODAS.length];
-  // Sem livro (o ícone de uma área), a cor da área.
-  return livro.id ? [cor, ...PARENTES[cor]][soma(livro.title) % 3] : cor;
-}
+import { coresDaCapa, letraDoTitulo } from '@/lib/corDaCapa';
+import { toSiteRelativeUrl } from '@/lib/enderecosDoSite';
 
 /**
  * A capa de um livro da Biblioteca. Por baixo está sempre a capa desenhada (a cor da área, o título e o ícone oficial de PDF); por cima,
@@ -28,10 +12,12 @@ function corDaCapa(livro) {
  * copiam. `mini`: só a cor e o ícone, para listas pequenas.
  */
 export default function CapaTipografica({ livro, className = 'w-full', mini = false }) {
-  const [clara, escura] = CORES[corDaCapa(livro)];
+  const [clara, escura] = coresDaCapa(livro);
   const titulo = String(livro.title || '');
-  const letra = titulo.length > 90 ? 'text-[0.55em]' : titulo.length > 52 ? 'text-[0.68em]' : titulo.length > 26 ? 'text-[0.82em]' : 'text-[1em]';
+  const letra = letraDoTitulo(titulo);
   const pdf = !!livro.id;
+  // As capas da própria loja pedem-se ao domínio em que a pessoa está.
+  const imagem = toSiteRelativeUrl(livro.cover || '');
   return (
     <span
       aria-hidden="true" className={`@container relative block aspect-2/3 overflow-hidden rounded-md text-white shadow-md ring-1 ring-black/10 ${className}`}
@@ -58,9 +44,9 @@ export default function CapaTipografica({ livro, className = 'w-full', mini = fa
           )}
         </>
       )}
-      {livro.cover && (
+      {imagem && (
         <img
-          key={livro.cover} src={livro.cover} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" data-capa
+          key={imagem} src={imagem} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" data-capa
           onError={(e) => { e.currentTarget.hidden = true; }} className="absolute inset-0 size-full object-cover object-top"
         />
       )}

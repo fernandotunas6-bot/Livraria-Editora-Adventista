@@ -8,11 +8,12 @@ import { safeLinkUrl } from '@/lib/safeLink';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ArrowRight, Pause, Play } from '@/icones';
 import { Button } from '@/components/ui/button';
-import { getHeroSlides } from '@/api/EcommerceApi';
+import { getHeroSlides, mapSlideRecord } from '@/api/EcommerceApi';
 import { sortSlides, getTransition, getSlideDuration } from '@/lib/slideTransitions';
-import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import HtmlLimpo from '@/components/HtmlLimpo.jsx';
 import { siteSrcSet } from '@/lib/imageUrl';
-import { esquecerDiapositivos, guardarDiapositivos, lerDiapositivos } from '@/lib/diapositivosGuardados';
+import { esquecerDiapositivos, guardarDiapositivos, lerDiapositivos, soOsDoAr } from '@/lib/diapositivosGuardados';
+import { dadosDoHtml, veioDoHtml } from '@/lib/arranque';
 import { prefersReducedMotion } from '@/lib/featureFlags';
 import { useSwipe } from '@/hooks/useSwipe';
 
@@ -123,7 +124,7 @@ function SlideContent({ slide }) {
           <h1 className="text-3xl sm:text-4xl/10 md:text-5xl/none font-bold mb-3 leading-tight">{slide.title}</h1>
           {slide.book_author && <p className="text-[#22d3ee] font-medium mb-2">{slide.book_author}</p>}
           {slide.subtitle && <p className="text-lg text-white/85 mb-2">{slide.subtitle}</p>}
-          {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-2" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
+          <HtmlLimpo html={slide.body_html} className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-2" />
           {priceLabel && <p className="text-3xl font-bold text-[#22d3ee]">{priceLabel}</p>}
           {ctaButton}
         </div>
@@ -141,7 +142,7 @@ function SlideContent({ slide }) {
           {slide.promo_badge && <span className="inline-block bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full mb-3">{slide.promo_badge}</span>}
           <h1 className="text-4xl md:text-5xl/none font-bold mb-4 leading-tight">{slide.title}</h1>
           {slide.subtitle && <p className="text-lg text-white/85 mb-4">{slide.subtitle}</p>}
-          {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
+          <HtmlLimpo html={slide.body_html} className="text-sm text-white/75 prose prose-invert prose-sm max-w-none" />
           {ctaButton}
         </div>
       </div>
@@ -154,7 +155,7 @@ function SlideContent({ slide }) {
         {slide.promo_badge && <span className="inline-block bg-white/15 text-white text-xs font-bold px-3 py-1 rounded-full mb-4">{slide.promo_badge}</span>}
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-4 text-balance">{slide.title}</h1>
         {slide.subtitle && <p className="text-lg md:text-xl text-white/80 mb-4">{slide.subtitle}</p>}
-        {slide.body_html && <div className="text-sm text-white/70 prose prose-invert prose-sm max-w-none mx-auto" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
+        <HtmlLimpo html={slide.body_html} className="text-sm text-white/70 prose prose-invert prose-sm max-w-none mx-auto" />
         <div className="flex justify-center">{ctaButton}</div>
       </div>
     );
@@ -165,7 +166,7 @@ function SlideContent({ slide }) {
       {slide.promo_badge && <span className="inline-block bg-amber-400/90 text-amber-900 text-xs font-bold px-3 py-1 rounded-full mb-3">{slide.promo_badge}</span>}
       <h1 className="text-4xl sm:text-5xl/none md:text-6xl/none lg:text-7xl/none font-bold mb-4 md:mb-6 text-balance leading-tight">{slide.title}</h1>
       {slide.subtitle && <p className="text-lg md:text-xl text-white/85 mb-4 max-w-xl">{slide.subtitle}</p>}
-      {slide.body_html && <div className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-4" dangerouslySetInnerHTML={{ __html: sanitizeHtml(slide.body_html) }} />}
+      <HtmlLimpo html={slide.body_html} className="text-sm text-white/75 prose prose-invert prose-sm max-w-none mb-4" />
       {priceLabel && <p className="text-2xl font-bold text-[#22d3ee] mb-2">{priceLabel}</p>}
       {ctaButton}
     </div>
@@ -173,9 +174,10 @@ function SlideContent({ slide }) {
 }
 
 const HeroSlider = () => {
-  // Começa com os da última visita (lib/diapositivosGuardados.js), para a imagem do topo — o LCP — se pedir logo;
-  // sem eles, com os de reserva, como antes.
-  const [slides, setSlides] = useState(() => lerDiapositivos() || FALLBACK_SLIDES);
+  // Começa com os que o HTML já mostrou (lib/arranque.js); sem eles, com os da última visita (lib/diapositivosGuardados.js),
+  // para a imagem do topo — o LCP — se pedir logo; sem nenhuns, com os de reserva.
+  const [semEntrada] = useState(veioDoHtml);
+  const [slides, setSlides] = useState(() => soOsDoAr(sortSlides((dadosDoHtml('diapositivos') || []).map(mapSlideRecord))) || lerDiapositivos() || FALLBACK_SLIDES);
   const [current, setCurrent] = useState(0);
   const [loading, setLoading] = useState(true);
   // Duas razões para parar, separadas: o rato ou o foco por cima (volta sozinho ao sair) e o
@@ -281,7 +283,7 @@ const HeroSlider = () => {
 
       <div className="relative z-10 h-full flex items-center">
         <div className="container-custom w-full">
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={!semEntrada}>
             <motion.div key={advanced ? `text-${slide.id}-${current}` : 'text-inicial'} {...transition.text}>
               <SlideContent slide={slide} />
             </motion.div>
@@ -349,7 +351,7 @@ const HeroSlider = () => {
         </>
       )}
 
-      {loading && <div className="absolute inset-0 z-30 bg-background/20 animate-pulse pointer-events-none" />}
+      {loading && !semEntrada && <div className="absolute inset-0 z-30 bg-background/20 animate-pulse pointer-events-none" />}
     </section>
   );
 };

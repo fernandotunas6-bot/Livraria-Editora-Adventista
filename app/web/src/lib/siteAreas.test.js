@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { adminPermissions } from '@/lib/adminSections';
 import {
   ACCOUNT_VIEWS, COLPORTEUR_AREAS, COLPORTEUR_VIEWS, accountHref, accountViews, areaDaVista, colporteurHref, resolveAccountView, resolveColporteurView,
-  staffShortcuts,
 } from '@/lib/siteAreas';
+import { staffShortcuts } from '@/lib/atalhosDaEquipa';
 
 const perms = (keys = [], isAdmin = false) => adminPermissions({ isAdmin, hasPermission: (k) => keys.includes(k) });
 

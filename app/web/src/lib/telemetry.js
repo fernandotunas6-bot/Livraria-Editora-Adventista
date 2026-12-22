@@ -190,8 +190,11 @@ export function createTelemetry({ win = globalThis.window, send = defaultSend, v
    * comprimir). O `web-vitals` lê o que já aconteceu (observadores com `buffered`), por isso pode
    * carregar-se depois do load, fora do arranque. Tudo vai ao sair ou esconder a página.
    */
-  async function startVitals(load = () => import('web-vitals/attribution')) {
-    const { onLCP, onINP, onCLS, onFCP, onTTFB } = await load();
+  async function startVitals(load = () => import('@/lib/medicaoDaPagina')) {
+    let medidores;
+    // Um bloqueador de anúncios pode recusar este ficheiro: perde-se a medição, não a visita.
+    try { medidores = await load(); } catch { return; }
+    const { onLCP, onINP, onCLS, onFCP, onTTFB } = medidores;
     [onLCP, onINP, onCLS, onFCP, onTTFB].forEach((on) => on(reportVital));
     // Na `window` e não no `document`: o evento nasce no `document` e só depois sobe à `window`,
     // por isso este ouvinte corre depois dos do `web-vitals` — que entregam o CLS e o INP finais

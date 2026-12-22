@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { anuncioDoEspaco } from '@/lib/anuncios';
-import { anunciosPublicos } from '@/lib/anunciosApi';
+import { anunciosJaLidos, anunciosPublicos } from '@/lib/anunciosPublicos';
 
 const CHAVE_VISITA = 'livraria_anuncios_visita';
 
@@ -27,7 +27,7 @@ export function sementeDaVisita(agora = new Date()) {
 
 /** Os anúncios em vigor (uma só chamada para todos os espaços da página); `null` enquanto chegam. */
 export function useAnuncios() {
-  const [lista, setLista] = useState(null);
+  const [lista, setLista] = useState(anunciosJaLidos);
   useEffect(() => {
     let vivo = true;
     anunciosPublicos().then((l) => { if (vivo) setLista(l); });

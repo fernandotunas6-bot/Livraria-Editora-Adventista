@@ -15,8 +15,7 @@ import { fotoDaLoja, lojaSrcSet } from '@/lib/stores';
 import { SHOWCASE_CATEGORIES, CATEGORY_SHOP_FILTERS } from '@/lib/catalogCategories';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useAuth } from '@/hooks/useAuth';
-import { adminPermissions } from '@/lib/adminSections';
-import { staffShortcuts } from '@/lib/siteAreas';
+import { useAtalhosDaEquipa } from '@/hooks/useAtalhosDaEquipa';
 import { MOTION } from '@/lib/motion';
 
 const OPEN_DELAY = 90;
@@ -142,7 +141,8 @@ const SeeAll = ({ to, label, onNavigate }) => (
 export default function MegaMenu() {
   const location = useLocation();
   const { settings } = useSiteSettings();
-  const { canAccessAdmin, isAdmin, hasPermission } = useAuth();
+  const { canAccessAdmin } = useAuth();
+  const shortcuts = useAtalhosDaEquipa(9);
   const [open, setOpen] = useState(null);
   const [everOpened, setEverOpened] = useState(false);
   const timer = useRef(null);
@@ -304,10 +304,9 @@ export default function MegaMenu() {
   ];
 
   if (canAccessAdmin) {
-    // Os atalhos do painel que esta pessoa pode abrir (lib/siteAreas.js), pela ordem de uso:
+    // Os atalhos do painel que esta pessoa pode abrir (lib/atalhosDaEquipa.js), pela ordem de uso:
     // os quatro primeiros em destaque, os seguintes ao lado. Antes eram sempre os mesmos —
     // Integrações e Utilizadores também para quem não lhes tinha acesso.
-    const shortcuts = staffShortcuts(adminPermissions({ isAdmin, hasPermission }), 9);
     const tiles = shortcuts.slice(0, 4);
     const more = shortcuts.slice(4);
     menus.push({

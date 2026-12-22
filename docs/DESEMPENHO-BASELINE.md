@@ -404,3 +404,51 @@ Cortar colunas ganharia pouco e partiria essas duas funções.
   número de quem compra.
 - Os erros das extensões de carteiras (MetaMask), que chegavam como promessas rejeitadas sem
   ficheiro de origem, deixaram de contar (`lib/telemetry.js`): eram 6 dos 38 erros registados.
+
+---
+
+# 2026-12-22 — o topo de cada página já vem no HTML
+
+O que ficou por fazer em 14/11: o maior elemento da página deixa de esperar pelo JavaScript.
+
+## Medições
+
+Telemóvel de 390×844, 1,6 Mbps, 150 ms, CPU 4×, com o build de produção e o catálogo verdadeiro. Segundos até ao maior
+elemento (LCP) e quanto a página salta (CLS).
+
+| Página | LCP antes | LCP, rede repartida por igual | LCP, rede com prioridades | CLS antes | CLS depois |
+|---|---:|---:|---:|---:|---:|
+| `/` | 5,54 | 2,10 | **1,24** | 0,148 | **0** |
+| `/shop` | 7,75 | 1,65 | **1,24–1,40** | 0,547 | **0** |
+| `/biblioteca` | 6,82 | 1,16 | **0,61** | 0,066 | **0** |
+| `/biblioteca/caminho-a-cristo` | 5,64 | 3,66 | **0,90–1,14** | 0,276 | **0** |
+| `/product/…` | 7,48 | 2,40 | **0,59–0,62** | 0 | **0** |
+
+- «Por igual» é a limitação do Chromium: dá a mesma fatia a cada ficheiro, seja a capa ou um ícone. É o pior caso.
+- «Com prioridades» serve primeiro o que o browser marca como urgente, como um servidor HTTP/2 que as respeite.
+  **Falta confirmar em produção qual das duas o Cloudflare nos dá**: os números de campo estão na Saúde do site.
+- Nalgumas cargas do Início e da Loja, o registo do Chrome só conta a imagem quando o React a volta a pôr (3,6 a 4,2 s). Os
+  fotogramas mostram-na no ecrã a 1,15–1,23 s em dez de dez cargas do Início, com o servidor de ensaio.
+
+## O que mudou
+
+1. **O topo vai no HTML** (`app/web/src/arranque/topos.js`): cabeçalho, título, imagem e texto, com as classes dos componentes.
+   Põe-no lá o pós-build (`scripts/seo-catalogo.mjs`) no Início, na Loja, na Biblioteca e na ficha de cada livro, e a Pages
+   Function nos livros da Biblioteca. O `main.jsx` só monta o React quando o código da página já chegou, e a troca não se nota.
+   **Mudou o topo de uma destas páginas? Mude também o `topos.js`:** o `topos.test.jsx` falha se um mudar sem o outro.
+2. **Cada página pede já o seu código** (`scripts/arranque.mjs`), com pouca pressa: a imagem do topo, o CSS e a letra passam à frente.
+3. **Menos ficheiros** (`vite.config.js`, `BLOCOS`): o Início pedia 79 ficheiros além do arranque e pede 8; a Loja 15, a
+   Biblioteca 13, a página de um livro 22 e a ficha 36.
+4. **Nada chega depois para empurrar a página:** as cores e os textos da loja vão no HTML, a publicidade do cimo lê-se em paralelo
+   com o código, e os espaços de espera têm a altura do que lá vai ficar.
+5. **A letra de reserva dos títulos** (`Reserva Georgia`, `Noto` e `Times`, no `index.css`) ocupa o mesmo que a Source Serif 4.
+6. **Só para quem é da equipa** se carrega a lista do painel; a visualização rápida e a limpeza de HTML só quando se usam.
+
+`/` é servido por `inicio.html` (regra no `_redirects`); o `index.html` fica neutro para os endereços sem ficheiro próprio.
+
+## Erros encontrados pelo caminho, e corrigidos
+
+- A Biblioteca era 25 px mais larga do que o ecrã do telemóvel, e isso empurrava os ícones do cabeçalho para fora.
+- O menu do telemóvel, fechado, ocupava 17 px no cabeçalho.
+- Ao criar um plano de leitura, a lição ou a estante que chegavam da rede apagavam o que a pessoa já tinha escrito.
+- Quem visitou o site uma só vez e abria o Início sem rede via «Algo correu mal»: o service worker passa a guardar esse código.

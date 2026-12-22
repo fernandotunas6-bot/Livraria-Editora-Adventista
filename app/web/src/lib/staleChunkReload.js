@@ -23,6 +23,8 @@ export function shouldReload(now, lastReloadAt) {
 
 export function installStaleChunkReload(win = window, now = () => Date.now()) {
   win.addEventListener('vite:preloadError', (event) => {
+    // A medição da velocidade não é precisa para nada do que a pessoa vê: se um bloqueador a recusar, a página fica como está.
+    if (/medicaoDaPagina/.test(String(event.payload?.message || ''))) return;
     let last;
     try {
       last = Number(win.sessionStorage.getItem(KEY)) || 0;

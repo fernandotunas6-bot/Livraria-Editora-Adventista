@@ -15,8 +15,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
-import { adminPermissions } from '@/lib/adminSections';
-import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
+import { accountHref, colporteurHref } from '@/lib/enderecosDaConta';
+import { useAtalhosDaEquipa } from '@/hooks/useAtalhosDaEquipa';
+import { veioDoHtml } from '@/lib/arranque';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import BrandLogo from '@/components/BrandLogo';
 import MegaMenu from '@/components/header/MegaMenu';
@@ -55,7 +56,10 @@ const Header = ({ onCartOpen, pinned = false }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { cartItems } = useCart();
-  const { user, isAuthed, isAdmin, canAccessAdmin, hasPermission, logout } = useAuth();
+  const { user, isAuthed, isAdmin, canAccessAdmin, logout } = useAuth();
+  const atalhos = useAtalhosDaEquipa(3);
+  // Na primeira página, a barra já vinha no HTML (lib/arranque.js): não volta a entrar.
+  const [semEntrada] = useState(veioDoHtml);
   const { openAuth } = useAuthDialog();
   const { settings } = useSiteSettings();
   const { notice, dismiss: dismissNotice } = useSiteNotice();
@@ -233,7 +237,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
       {!pinned && !revealed && (
         <div
           className={cn(
-            'inset-x-0 z-30 bg-linear-to-b from-black/50 via-black/25 to-transparent animate-in fade-in duration-base',
+            'inset-x-0 z-30 bg-linear-to-b from-black/50 via-black/25 to-transparent',
+            !semEntrada && 'animate-in fade-in duration-base',
             notice ? 'absolute' : 'safe-top fixed top-0',
           )}
           style={notice ? { top: 'var(--notice-offset, 0px)' } : undefined}
@@ -523,7 +528,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
 
         <div
           id="mobile-navigation-menu"
-          className={`lg:hidden space-y-4 border-t border-white/10 pt-4 mobile-menu-container ${mobileOpen ? 'open' : ''}`}
+          // Fechado, não ocupa nada: a linha e o espaço de cima só existem com o menu aberto.
+          className={`lg:hidden space-y-4 mobile-menu-container ${mobileOpen ? 'open border-t border-white/10 pt-4' : ''}`}
           aria-hidden={!mobileOpen}
         >
           {/* Secção de conta no mobile */}
@@ -629,7 +635,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
                 )}
                 {/* As secções do painel que esta pessoa pode abrir (antes: "Painel de Vendas" a
                     toda a equipa, mesmo a quem não lhe tinha acesso). */}
-                {canAccessAdmin && staffShortcuts(adminPermissions({ isAdmin, hasPermission }), 3).map(({ id, to, label, icon: Icon }) => (
+                {atalhos.map(({ id, to, label, icon: Icon }) => (
                   <Link
                     key={id}
                     to={to}

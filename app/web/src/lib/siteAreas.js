@@ -8,6 +8,9 @@
 //   Área do colportor (/colportor?tab=…)   — quem tem uma ficha de colportor ligada à conta;
 //   Painel da equipa (/admin?tab=…&vista=…) — quem tem alguma permissão (ver adminSections).
 //
+// Os endereços de cada vista estão em lib/enderecosDaConta.js e os atalhos do painel em lib/atalhosDaEquipa.js: o cabeçalho
+// de todas as páginas só precisa deles, e trazer daqui as listas e os ícones pesava em cada visita.
+//
 // O menu da conta, o menu do cabeçalho, o rodapé, o perfil e a área do colportor leem daqui: as
 // ligações vão sempre para a vista certa (no endereço), e só aparece o que a pessoa pode abrir.
 // Os identificadores vão no endereço; não mudar os existentes (há ligações nos emails, nos
@@ -17,7 +20,9 @@ import {
   Bell, BookOpen, CalendarClock, ClipboardList, Contact, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
   MessagesSquare, PackageOpen, PackagePlus, Receipt, ShoppingBag, ShoppingBasket, Star, Timer, Trophy, Truck, Users,
 } from '@/icones';
-import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
+import { DEFAULT_ACCOUNT_VIEW, DEFAULT_COLPORTEUR_VIEW, accountHref, colporteurHref } from '@/lib/enderecosDaConta';
+
+export { DEFAULT_ACCOUNT_VIEW, DEFAULT_COLPORTEUR_VIEW, accountHref, colporteurHref };
 
 /** A minha conta. `allowed(c)`: c = { canAccessAdmin, canManageContacts }. `staff`: ferramentas da equipa. */
 export const ACCOUNT_VIEWS = [
@@ -31,8 +36,6 @@ export const ACCOUNT_VIEWS = [
   { id: 'crm', label: 'CRM Contactos', icon: Users, staff: true, allowed: (c) => c.canManageContacts, description: 'Contactos e campanhas.' },
 ];
 
-export const DEFAULT_ACCOUNT_VIEW = 'orders';
-
 /** As vistas da conta que esta pessoa pode abrir. */
 export const accountViews = (ctx = {}) => ACCOUNT_VIEWS.filter((v) => !v.allowed || v.allowed(ctx));
 
@@ -44,8 +47,6 @@ export function resolveAccountView(requested, ctx = {}) {
   const id = ACCOUNT_VIEW_ALIASES[requested] || requested;
   return accountViews(ctx).some((v) => v.id === id) ? id : DEFAULT_ACCOUNT_VIEW;
 }
-
-export const accountHref = (view) => (!view || view === DEFAULT_ACCOUNT_VIEW ? '/profile?tab=orders' : `/profile?tab=${view}`);
 
 /**
  * A área do colportor. Os avisos de entrega abrem /colportor?tab=entregas. `curto`: o nome no topo da secção, onde o nome
@@ -101,30 +102,4 @@ export const colporteurView = (id) => COLPORTEUR_VIEWS.find((v) => v.id === id);
 /** A secção de uma vista (a do Início, se a vista não existir). */
 export const areaDaVista = (view) => COLPORTEUR_AREAS.find((a) => a.views.includes(view)) || COLPORTEUR_AREAS[0];
 
-export const DEFAULT_COLPORTEUR_VIEW = 'inicio';
-
 export const resolveColporteurView = (requested) => (COLPORTEUR_VIEWS.some((v) => v.id === requested) ? requested : DEFAULT_COLPORTEUR_VIEW);
-
-export const colporteurHref = (view) => (!view || view === DEFAULT_COLPORTEUR_VIEW ? '/colportor' : `/colportor?tab=${view}`);
-
-// As secções do painel por ordem de uso no dia-a-dia, para os atalhos fora do painel (o menu
-// "Gestão" do cabeçalho, o menu do telemóvel e o perfil). Só as que a pessoa pode abrir.
-const SHORTCUT_ORDER = [
-  'orders', 'books', 'support', 'colportagem', 'acompanhamento', 'pagamentos-caixa', 'contacts', 'igreja',
-  'collections', 'slides', 'publicidade', 'community', 'downloads', 'relatorios-lojas', 'vendas-huambo', 'users', 'equipas', 'payments', 'stores',
-  'settings', 'notices', 'versoes', 'apps', 'seguranca',
-];
-
-/**
- * Os atalhos do painel para esta pessoa (`perms` de `adminPermissions`): as secções que ela pode
- * abrir, pela ordem de uso, com o endereço de cada uma. Ninguém vê atalhos para secções que o
- * painel lhe ia recusar.
- */
-export function staffShortcuts(perms, limit = Infinity) {
-  const items = flattenNav(buildAdminNav(perms)).filter((i) => i.id !== 'inicio');
-  return SHORTCUT_ORDER
-    .map((id) => items.find((i) => i.id === id))
-    .filter(Boolean)
-    .slice(0, limit)
-    .map((i) => ({ id: i.id, label: i.label, description: i.description, icon: i.icon, to: adminHref(i.id), group: i.groupLabel }));
-}

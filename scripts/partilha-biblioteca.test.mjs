@@ -52,4 +52,23 @@ describe('a página servida', () => {
     expect(await lerFuncao(config, 'downloads_list', {}, async () => new Response('', { status: 500 }))).toEqual([]);
     expect(await lerFuncao({}, 'downloads_list', {}, buscar)).toEqual([]);
   });
+
+  it('leva o topo do livro já desenhado, o código da página e os dados com que o React começa', async () => {
+    const comPedidos = { ...config, pedidos: { LivroPage: { js: ['/assets/LivroPage-a.js'], css: [] } } };
+    // O Vite passa o código para o <head>; o comArranque conta com ele.
+    const html = await (await servirPartilha(contexto(), comPedidos, async (origem) => ({ ...bookShareMeta(LIVRO, origem), arranque: { topo: '<h1>Caminho a Cristo</h1>', dados: { livro: LIVRO } } }), 'LivroPage')).text();
+    expect(html).toContain('<div id="root" data-topo="LivroPage"><h1>Caminho a Cristo</h1></div>');
+    expect(html).toContain('href="/assets/LivroPage-a.js"');
+    expect(html).toContain('"slug":"caminho-a-cristo"');
+    expect(html).toContain('og:title');
+  });
+
+  it('sem livro, só leva os pedidos do código; e se o HTML mudar de forma, a página segue na mesma', async () => {
+    const comPedidos = { ...config, pedidos: { LivroPage: { js: ['/assets/LivroPage-a.js'], css: [] } } };
+    const sem = await (await servirPartilha(contexto(), comPedidos, async () => null, 'LivroPage')).text();
+    expect(sem).toContain('href="/assets/LivroPage-a.js"');
+    expect(sem).not.toContain('data-topo');
+    const estranho = '<html><body>outra coisa</body></html>';
+    expect(await (await servirPartilha(contexto(estranho), comPedidos, async () => null, 'LivroPage')).text()).toBe(estranho);
+  });
 });
