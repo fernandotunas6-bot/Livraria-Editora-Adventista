@@ -99,6 +99,9 @@ test('compra sem conta, com entrega: do catálogo à confirmação de recepção
   await expect(c.getByRole('radio', { name: /Pagamento na entrega/ })).toBeChecked();
   // "Pagar no Balcão" é só do levantamento: numa entrega não aparece.
   await expect(c.getByRole('radio', { name: /Pagar no Balcão/ })).toHaveCount(0);
+  // A assinatura é opcional: o quadro só aparece a quem o pede.
+  await expect(c.locator('canvas')).toHaveCount(0);
+  await c.getByRole('button', { name: 'Assinar já' }).click();
   await assinar(page, c.locator('canvas'));
 
   // 4. Confirmar: uma encomenda, com o que o servidor precisa.
@@ -167,7 +170,9 @@ test('o que falta é dito junto de cada campo, e nada segue para o servidor', as
 
   await expect(c.getByText('Escreva o seu nome.')).toBeVisible();
   await expect(c.getByText('O email serve para acompanhar a encomenda.')).toBeVisible();
-  await expect(c.getByText('Seleccione o município de entrega.')).toBeVisible();
+  // Sem província escolhida, é ela que falta (vinha «Luanda» posto por omissão, sem se ver), e não se fala de loja nenhuma.
+  await expect(c.getByText('Seleccione a província de entrega.')).toBeVisible();
+  await expect(c.getByText(/Ainda não há loja a servir/)).toHaveCount(0);
   await expect(c.getByLabel('Nome completo *')).toBeFocused();
 
   // Um email a meio é dito como tal, e o aviso do nome sai ao escrever.
@@ -189,7 +194,7 @@ test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no ba
   await c.getByRole('radio', { name: /Levantamento na loja/ }).click();
 
   // Sem morada nem assinatura; aparece a escolha da loja e o método que é só do balcão.
-  await expect(c.getByText('Local de entrega em Angola')).toHaveCount(0);
+  await expect(c.getByLabel('Província *')).toHaveCount(0);
   await expect(c.locator('canvas')).toHaveCount(0);
   await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
   await c.getByLabel('Telefone *').fill(CLIENTE.telefone);

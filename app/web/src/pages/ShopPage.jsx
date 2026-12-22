@@ -204,7 +204,7 @@ const ShopPage = () => {
   }, []);
   // O género que filtra pode estar fora do ecrã, à direita da fila: traz-se para a vista (só a fila anda, nunca a página).
   const filaRef = useRef(null);
-  const generoActivo = activeFilters.categories.join();
+  const generoActivo = `${activeFilters.categories.join()}|${activeFilters.promocao}`;
   useEffect(() => {
     const fila = filaRef.current;
     const pilula = fila?.querySelector('[aria-pressed="true"]');
@@ -270,11 +270,16 @@ const ShopPage = () => {
           <div ref={filaRef} className="container-custom py-3 flex gap-2 overflow-x-auto scrollbar-hide items-center">
             <span className="rotulo shrink-0 mr-1 text-muted-foreground">Género:</span>
             <FilterChip
-              active={activeFilters.categories.length === 0 && !activeFilters.collection}
-              onClick={() => { updateFilter('categories', []); updateFilter('collection', ''); irParaOsResultados(); }}
+              active={activeFilters.categories.length === 0 && !activeFilters.collection && !activeFilters.promocao}
+              onClick={() => { updateFilter('categories', []); updateFilter('collection', ''); updateFilter('promocao', false); irParaOsResultados(); }}
             >
               Todos ({catalogStats.total})
             </FilterChip>
+            {availableFilters.promocoes > 0 && (
+              <FilterChip active={activeFilters.promocao} onClick={() => { updateFilter('promocao', !activeFilters.promocao); irParaOsResultados(); }}>
+                Em promoção ({availableFilters.promocoes})
+              </FilterChip>
+            )}
             {availableFilters.genres.map((g) => {
               const active = activeFilters.categories.includes(g);
               return (

@@ -33,6 +33,7 @@ export function filtrosActivos(filtros, { updateFilter, updateOptionFilter, disp
       () => { updateFilter('minPrice', 0); updateFilter('maxPrice', Infinity); });
   }
   if (filtros.inStockOnly) junta('stock', 'Com stock', () => updateFilter('inStockOnly', false));
+  if (filtros.promocao) junta('promocao', 'Em promoção', () => updateFilter('promocao', false));
   if (filtros.featuredOnly) junta('destaque', 'Destaques', () => updateFilter('featuredOnly', false));
   Object.entries(filtros.options || {}).filter(([nome]) => disponiveis.options && nome in disponiveis.options)
     .forEach(([nome, valores]) => valores.forEach((v) => junta(`o-${nome}-${v}`, v, () => updateOptionFilter(nome, valores.filter((x) => x !== v)))));

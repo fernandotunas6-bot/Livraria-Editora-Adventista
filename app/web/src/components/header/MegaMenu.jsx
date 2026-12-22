@@ -6,7 +6,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { displayPrice } from '@/lib/productSort';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import {
-  ChevronDown, BookOpen, Star, PackageCheck, Layers, Truck, Search, Info, Mail, HelpCircle,
+  BadgePercent, ChevronDown, BookOpen, Star, PackageCheck, Layers, Truck, Search, Info, Mail, HelpCircle,
   RotateCcw, MessageCircle, MapPin, ArrowRight,
 } from '@/icones';
 import { getFeaturedProducts, getProducts } from '@/api/EcommerceApi';
@@ -177,6 +177,7 @@ export default function MegaMenu() {
               onNavigate={close}
               items={[
                 { to: '/shop?featuredOnly=true', label: 'Em destaque', description: 'Os livros recomendados', icon: Star },
+                { to: '/shop?promocao=true', label: 'Em promoção', description: 'Com desconto e em stock', icon: BadgePercent },
                 { to: '/shop?inStockOnly=true', label: 'Disponíveis agora', description: 'Com stock para envio', icon: PackageCheck },
                 { to: '/colecoes', label: 'Coleções', description: 'Séries e temas organizados', icon: Layers },
                 { to: '/track', label: 'Rastrear encomenda', description: 'Estado e entrega', icon: Truck },

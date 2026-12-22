@@ -40,7 +40,8 @@ import DiscoveryFeed from '@/components/DiscoveryFeed.jsx';
 import RelatedProducts from '@/components/RelatedProducts.jsx';
 import ProductVideo from '@/components/ProductVideo.jsx';
 import StickyBuyBar from '@/components/StickyBuyBar.jsx';
-import AviseMeQuandoChegar from '@/components/AviseMeQuandoChegar.jsx';
+import AviseMeQuandoChegar, { podePedirAviso } from '@/components/AviseMeQuandoChegar.jsx';
+import { useAvisoDeReposicao } from '@/hooks/useAvisoDeReposicao';
 import { deliveryWindow, formatWindow } from '@/lib/deliveryEstimate';
 import { addRecentlyViewed } from '@/lib/recentlyViewed';
 import { MOTION } from '@/lib/motion';
@@ -142,6 +143,8 @@ function ProductDetailPage() {
   const { cidades } = useContextoDaLoja();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isWish = product ? isInWishlist(product.id) : false;
+  const podeAvisar = podePedirAviso(product);
+  const aviso = useAvisoDeReposicao(product?.id, product?.title);
 
   // Avaliações
   const { isAuthed, user } = useAuth();
@@ -267,11 +270,11 @@ function ProductDetailPage() {
         <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
         {/* A forma da ficha enquanto chega (capa, título, preço, botões), em vez de um
             spinner num ecrã vazio: a página não salta quando o livro aparece. */}
-        <main className="container-custom py-6 md:py-12" aria-busy="true">
+        <main className="container-custom py-5 md:py-12" aria-busy="true">
           <p className="sr-only" role="status">A carregar o livro…</p>
           <Skeleton className="mb-6 h-4 w-44" />
           <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-            <Skeleton className="mx-auto aspect-3/4 w-full max-w-md rounded-2xl" />
+            <Skeleton className="mx-auto aspect-3/4 max-h-[44vh] w-full rounded-2xl lg:max-h-[78vh]" />
             <div className="space-y-4">
               <Skeleton className="h-9 w-11/12" />
               <Skeleton className="h-9 w-2/3" />
@@ -326,14 +329,18 @@ function ProductDetailPage() {
   const canAddToCart = (!isStockManaged || quantity <= availableStock) && !ownedRow;
 
   // Texto simples da descrição (já sem HTML), para o resumo junto ao botão de compra.
+  // Uma linha por parágrafo: sem isto colavam-se («Babilônia?- Ellen White cometeu…»).
   const descriptionText = typeof DOMParser !== 'undefined' && product.description
-    ? (new DOMParser().parseFromString(sanitizeHtml(product.description), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim()
+    ? (new DOMParser().parseFromString(sanitizeHtml(product.description).replace(/<\/(p|div|li|h[1-6])>|<br\s*\/?>/gi, '$&\u2029'), 'text/html').body.textContent || '')
+      .split('\u2029').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
     : '';
   const descriptionTruncated = descriptionText.length > 280;
   const descriptionExcerpt = descriptionTruncated ? `${descriptionText.slice(0, 280).replace(/\s+\S*$/, '')}…` : descriptionText;
 
   const genre = product.type?.value || '';
   const discount = discountPercent(selectedVariant);
+  const fimDaPromocao = discount > 0 && product.sale_ends_at
+    ? new Date(product.sale_ends_at).toLocaleDateString('pt-AO', { day: 'numeric', month: 'long' }) : '';
 
   // Dados estruturados (lib/structuredData.js): o preço, a disponibilidade e o caminho da
   // página, para a Google os poder mostrar nos resultados. Seguem a variante escolhida.
@@ -422,8 +429,8 @@ function ProductDetailPage() {
       <Header pinned onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
-      <main className="container-custom py-12">
-        <nav aria-label="Caminho" className="mb-8 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+      <main className="container-custom py-5 md:py-12">
+        <nav aria-label="Caminho" className="mb-4 flex md:mb-8 min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
           <Link to="/" className="-my-1.5 shrink-0 py-1.5 transition-colors hover:text-primary">Início</Link>
           <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
           <Link to="/shop" className="-my-1.5 shrink-0 py-1.5 transition-colors hover:text-primary">Loja</Link>
@@ -441,7 +448,7 @@ function ProductDetailPage() {
             recusa-se a encolher abaixo do conteúdo. Era o que empurrava a coluna para 399px
             dentro de um contentor de 343 e dava 40px de deslocamento horizontal no
             telemóvel — a página inteira arrastava-se para o lado. */}
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
           <motion.div
             className="min-w-0 lg:sticky lg:top-24 lg:self-start"
             initial={semEntrada ? false : { opacity: 0, x: -30 }}
@@ -449,7 +456,7 @@ function ProductDetailPage() {
             transition={{ duration: MOTION.base }}
           >
             <div
-              className="relative overflow-hidden rounded-2xl bg-muted aspect-3/4 max-h-[78vh] mx-auto w-full mb-4"
+              className="relative overflow-hidden rounded-2xl bg-muted aspect-3/4 max-h-[44vh] lg:max-h-[78vh] mx-auto w-full"
               style={proporcao ? { aspectRatio: String(proporcao) } : undefined}
             >
               {/* A capa é o maior elemento da ficha (o LCP): pede-se antes das capas dos
@@ -500,7 +507,7 @@ function ProductDetailPage() {
             </div>
 
             {hasMultipleImages && (
-              <div className="flex gap-2 overflow-x-auto">
+              <div className="mt-3 flex gap-2 overflow-x-auto">
                 {product.images.map((image, index) => (
                   <button
                     key={index}
@@ -529,12 +536,12 @@ function ProductDetailPage() {
             transition={{ duration: MOTION.base, delay: 0.2 }}
             className="flex flex-col min-w-0"
           >
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 text-foreground text-balance">{product.title}</h1>
+            <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold mb-2 md:mb-3 text-foreground text-balance">{product.title}</h1>
             {product.marketing_hook && (
               <p className="text-lg text-primary font-medium mb-2">{product.marketing_hook}</p>
             )}
             {product.subtitle && (
-              <p className="mb-2 text-xl text-muted-foreground">
+              <p className="mb-1.5 text-base text-muted-foreground md:mb-2 md:text-xl">
                 de{' '}
                 <Link to={`/shop?author=${encodeURIComponent(product.subtitle)}`} className="font-medium text-primary hover:underline">
                   {product.subtitle}
@@ -554,16 +561,17 @@ function ProductDetailPage() {
                 </Link>
               </p>
             )}
-            <button
-              type="button"
-              onClick={() => openTab('reviews')}
-              className="-my-2.5 mb-1.5 flex min-h-11 w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <StarRating rating={Math.round(stats.average)} size={16} />
-              {stats.total > 0
-                ? <span>{stats.average} · {stats.total} {stats.total === 1 ? 'avaliação' : 'avaliações'}</span>
-                : <span>Seja o primeiro a avaliar</span>}
-            </button>
+            {/* Só com avaliações: cinco estrelas vazias por cima do preço não ajudavam ninguém a decidir. */}
+            {stats.total > 0 && (
+              <button
+                type="button"
+                onClick={() => openTab('reviews')}
+                className="-my-2.5 mb-1.5 flex min-h-11 w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <StarRating rating={Math.round(stats.average)} size={16} />
+                <span>{stats.average} · {stats.total} {stats.total === 1 ? 'avaliação' : 'avaliações'}</span>
+              </button>
+            )}
             {product.social_proof && (
               <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4 inline-block">
                 ✓ {product.social_proof}
@@ -572,24 +580,24 @@ function ProductDetailPage() {
 
             {/* A ficha técnica (códigos, editora, idioma, páginas, ano) está em "Detalhes":
                 aqui em cima só o que decide a compra. */}
-            <div className="mb-8">
+            <div className="mb-5 mt-1 md:mb-8">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="text-4xl font-bold text-brand-ink tabular-nums">{price}</span>
+                <span className="text-3xl font-bold text-brand-ink tabular-nums md:text-4xl">{price}</span>
                 {selectedVariant?.sale_price_in_cents && (
-                  <span className="text-2xl text-muted-foreground line-through tabular-nums">{originalPrice}</span>
-                )}
-                {discount > 0 && (
-                  <span className="rounded-full bg-rose-600/10 px-2 py-0.5 text-sm font-semibold text-rose-700">Poupa {discount}%</span>
+                  <span className="text-lg text-muted-foreground line-through tabular-nums md:text-2xl">{originalPrice}</span>
                 )}
               </div>
+              {/* Em kwanzas (a percentagem já está na capa), e até quando, se a promoção tiver fim. */}
+              {discount > 0 && (
+                <p className="mt-1 text-sm font-medium text-rose-700 dark:text-rose-400">
+                  Poupa {formatCurrency(selectedVariant.price_in_cents - selectedVariant.sale_price_in_cents)}
+                  {fimDaPromocao && <span className="font-normal text-muted-foreground"> · até {fimDaPromocao}</span>}
+                </p>
+              )}
               <p className={`mt-2 flex items-center gap-1.5 text-sm font-medium ${availability.tone}`}>
                 {availability.ok ? <CheckCircle size={16} aria-hidden="true" /> : <XCircle size={16} aria-hidden="true" />}
                 {availability.label}
               </p>
-              {/* «Avise-me quando chegar»: só no livro físico esgotado e sem variantes (o aviso segue o stock do livro) */}
-              {!product.purchasable && !product.has_digital && !product.digital_fora_da_app && (product.variants?.length || 0) <= 1 && (
-                <AviseMeQuandoChegar bookId={product.id} title={product.title} />
-              )}
             </div>
 
             {product.variants.length > 1 && (
@@ -612,9 +620,10 @@ function ProductDetailPage() {
               </div>
             )}
 
-            {isDigital && product.digital_fora_da_app ? null : isDigital ? (
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+            {(isDigital && product.digital_fora_da_app) || (!isDigital && !product.purchasable) ? null : isDigital ? (
               // A edição digital é uma por conta, e fica na biblioteca: sem quantidade nem envio.
-              <div className="mb-6 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm" data-edicao-digital>
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm" data-edicao-digital>
                 {ownedRow ? (
                   ownedRow.state === 'open' ? (
                     <p className="text-foreground">
@@ -635,24 +644,45 @@ function ProductDetailPage() {
                 )}
               </div>
             ) : (
-            <div className="flex items-center gap-4 mb-8">
-              <div className="flex items-center border border-border rounded-lg">
-                <Button onClick={() => handleQuantityChange(-1)} variant="ghost" size="icon" className="rounded-l-lg hover:bg-muted" aria-label="Diminuir quantidade">
-                  <Minus size={18} />
+            <div className="flex items-center rounded-lg border border-border">
+              <Button onClick={() => handleQuantityChange(-1)} variant="ghost" size="icon" className="h-11 w-11 rounded-l-lg hover:bg-muted" disabled={quantity <= 1} aria-label="Diminuir quantidade">
+                <Minus size={18} aria-hidden="true" />
+              </Button>
+              <span className="w-10 text-center font-semibold tabular-nums text-foreground">{quantity}</span>
+              <Button onClick={() => handleQuantityChange(1)} variant="ghost" size="icon" className="h-11 w-11 rounded-r-lg hover:bg-muted" disabled={isStockManaged && quantity >= availableStock} aria-label="Aumentar quantidade">
+                <Plus size={18} aria-hidden="true" />
+              </Button>
+            </div>
+            )}
+              {/* Guardar e partilhar, só com o ícone ao lado da quantidade: eram dois botões da largura do ecrã, por
+                  baixo dos de comprar. */}
+              <div className={`flex gap-2 ${product.purchasable && !isDigital ? 'ml-auto' : ''}`}>
+                <Button
+                  onClick={() => toggleWishlist(product)}
+                  size="icon"
+                  variant="outline"
+                  className={`h-11 w-11 ${isWish ? 'border-red-500 text-red-500 hover:bg-red-50' : ''}`}
+                  title={isWish ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
+                  aria-label={isWish ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
+                  aria-pressed={isWish}
+                >
+                  <Heart className={`h-5 w-5 ${isWish ? 'fill-red-500 text-red-500' : ''}`} aria-hidden="true" />
                 </Button>
-                <span className="w-12 text-center font-semibold text-foreground">{quantity}</span>
-                <Button onClick={() => handleQuantityChange(1)} variant="ghost" size="icon" className="rounded-r-lg hover:bg-muted" aria-label="Aumentar quantidade">
-                  <Plus size={18} />
+                <Button size="icon" variant="outline" className="h-11 w-11" onClick={shareBook} title="Partilhar" aria-label="Partilhar">
+                  <Share2 className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </div>
             </div>
-            )}
 
-            <div ref={setBotoesCompra} className="flex flex-col sm:flex-row gap-3 mb-4">
+            {podeAvisar && aviso.inscrito !== null ? (
+              // Esgotado: em vez de dois botões apagados, o que ainda se pode fazer.
+              <div ref={setBotoesCompra} className="mb-4"><AviseMeQuandoChegar bookId={product.id} title={product.title} /></div>
+            ) : (
+            <div ref={setBotoesCompra} className="mb-4 flex flex-col gap-3 sm:flex-row">
               <Button
                 onClick={handleBuyNow}
                 size="lg"
-                className="flex-1 btn-primary text-lg py-6"
+                className="btn-primary min-h-12 flex-1 text-base"
                 disabled={!canAddToCart || !product.purchasable}
               >
                 <ShoppingCartIcon className="h-5 w-5" />
@@ -662,26 +692,13 @@ function ProductDetailPage() {
                 onClick={() => handleAddToCart(false)}
                 size="lg"
                 variant="outline"
-                className="flex-1 text-lg py-6 border-marca text-primary hover:bg-marca/10"
+                className="min-h-12 flex-1 border-marca text-base text-primary hover:bg-marca/10"
                 disabled={!canAddToCart || !product.purchasable}
               >
                 Adicionar ao Carrinho
               </Button>
-              {/* No telemóvel o botão ocupa a largura toda: com só o coração parecia um botão
-                  vazio. Lá diz o que faz; no computador fica o quadrado com o coração. */}
-              <Button
-                onClick={() => toggleWishlist(product)}
-                size="lg"
-                variant="outline"
-                className={`px-4 py-6 border-2 transition-all duration-base ${isWish ? 'border-red-500 text-red-500 hover:bg-red-50' : 'border-border hover:bg-muted'}`}
-                title={isWish ? "Remover dos Favoritos" : "Adicionar aos Favoritos"}
-                aria-label={isWish ? 'Remover dos favoritos' : 'Guardar nos favoritos'}
-                aria-pressed={isWish}
-              >
-                <Heart className={`h-6 w-6 ${isWish ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} aria-hidden="true" />
-                <span className="ml-2 text-base font-medium sm:hidden" aria-hidden="true">{isWish ? 'Nos favoritos' : 'Guardar nos favoritos'}</span>
-              </Button>
             </div>
+            )}
             {/* Só com páginas verdadeiras do livro, carregadas no painel. */}
             {hasReadingSample(product) && (
               <Button
@@ -695,24 +712,16 @@ function ProductDetailPage() {
             )}
             {/* PDFs ligados ao produto: gratuitos, ou para quem o comprou (materiais). */}
             <ProductDownloads productId={product.id} product={product} />
-            {/* Duas coisas diferentes que estavam num só botão: perguntar à livraria (abre a
-                conversa com ela) e partilhar o livro com alguém (a folha do telemóvel). */}
-            <div className="mb-4 flex gap-2">
-              {(settings.whatsapp || settings.contact_phone) && (
-                <Button
-                  variant="outline"
-                  className="min-h-11 flex-1 border-green-500/40 text-green-700 hover:bg-green-50"
-                  onClick={() => shareBookOnWhatsApp(product, settings.whatsapp || settings.contact_phone)}
-                >
-                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                  Perguntar pelo WhatsApp
-                </Button>
-              )}
-              <Button variant="outline" className="min-h-11 flex-1" onClick={shareBook}>
-                <Share2 className="h-5 w-5" aria-hidden="true" />
-                Partilhar
+            {(settings.whatsapp || settings.contact_phone) && (
+              <Button
+                variant="outline"
+                className="mb-4 min-h-11 w-full border-green-500/40 text-green-700 hover:bg-green-50"
+                onClick={() => shareBookOnWhatsApp(product, settings.whatsapp || settings.contact_phone)}
+              >
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                Perguntar pelo WhatsApp
               </Button>
-            </div>
+            )}
 
             {/* O que acontece depois de comprar: a dúvida que trazia as pessoas ao WhatsApp. */}
             <ul className="mb-6 space-y-2.5 border-t border-border pt-4 text-sm">
@@ -739,8 +748,9 @@ function ProductDetailPage() {
             {/* Resumo da descrição depois do botão de compra: o texto completo, em "Detalhes",
                 empurrava o botão para fora do primeiro ecrã. */}
             {descriptionExcerpt && (
-              <div className="mb-6">
-                <p className="text-muted-foreground leading-relaxed">{descriptionExcerpt}</p>
+              // No telemóvel os Detalhes vêm logo a seguir: a descrição aparecia duas vezes seguidas.
+              <div className="mb-6 hidden lg:block">
+                <p className="whitespace-pre-line leading-relaxed text-muted-foreground">{descriptionExcerpt}</p>
                 {descriptionTruncated && (
                   <button
                     type="button"
@@ -776,7 +786,7 @@ function ProductDetailPage() {
           </motion.div>
         </div>
 
-        <div ref={tabsRef} className="mt-16 scroll-mt-24 border-t border-border pt-10">
+        <div ref={tabsRef} className="mt-6 scroll-mt-24 border-t border-border pt-6 md:mt-16 md:pt-10">
           <Tabs value={tab} onValueChange={setTab}>
             {/* No telemóvel numa só fila que desliza (partia em três linhas). */}
             <TabsList className="mb-8 flex h-auto w-full justify-start gap-1 overflow-x-auto scrollbar-none sm:w-auto sm:flex-wrap [&::-webkit-scrollbar]:hidden">
@@ -1145,10 +1155,14 @@ function ProductDetailPage() {
         alvo={botoesCompra}
         price={price}
         originalPrice={originalPrice}
-        onBuy={handleBuyNow}
-        onAdd={product.purchasable ? () => handleAddToCart(false) : undefined}
-        disabled={!canAddToCart || !product.purchasable}
-        label={product.purchasable ? 'Comprar' : product.digital_fora_da_app ? 'Indisponível' : 'Esgotado'}
+        {...(podeAvisar && aviso.inscrito !== null
+          ? { onBuy: aviso.pedir, disabled: aviso.aFazer || aviso.inscrito !== false, label: aviso.inscrito ? 'Vamos avisar' : 'Avise-me' }
+          : {
+            onBuy: handleBuyNow,
+            onAdd: product.purchasable ? () => handleAddToCart(false) : undefined,
+            disabled: !canAddToCart || !product.purchasable,
+            label: product.purchasable ? 'Comprar' : product.digital_fora_da_app ? 'Indisponível' : 'Esgotado',
+          })}
       />
 
       <Footer />

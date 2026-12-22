@@ -72,3 +72,41 @@ test('«Catálogo Geral» nos links antigos é a loja inteira', async ({ page, l
   await expect(cartao(page, 'Atlas')).toBeVisible();
   await expect(page).toHaveURL(/\/shop$/);
 });
+
+test('promoções: o botão da loja mostra só o que tem desconto e se pode comprar', async ({ page, loja }) => {
+  loja.livro('livro-conflito').sale_price = 9000;
+  Object.assign(loja.livro('livro-raro'), { sale_price: 5000, stock: 0 });
+  await page.goto('/shop');
+  await page.getByRole('button', { name: 'Em promoção (1)' }).click();
+  await expect(page).toHaveURL(/promocao=true/);
+  await expect(cartao(page, 'O Grande Conflito')).toBeVisible();
+  await expect(cartao(page, 'O Caminho a Cristo')).toHaveCount(0);
+  await expect(cartao(page, 'Atlas')).toHaveCount(0);
+});
+
+test('esgotado: o cartão e a página pedem o aviso; sem conta, abre a entrada', async ({ page, loja }) => {
+  loja.livro('livro-raro').stock = 0;
+  await page.goto('/shop');
+  await page.getByRole('button', { name: 'Avise-me quando Atlas Bíblico Ilustrado chegar' }).click();
+  await expect(page.getByRole('dialog').getByLabel(/Palavra-passe/).first()).toBeVisible();
+  await page.goto('/product/livro-raro');
+  await expect(page.getByRole('heading', { level: 1, name: 'Atlas Bíblico Ilustrado' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Avise-me quando chegar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Comprar Agora' })).toHaveCount(0);
+});
+
+test('carrinho: «Leve também» junta sem sair de lá, e o que se remove sai', async ({ page, loja }) => {
+  expect(loja).toBeTruthy();
+  await page.goto('/product/livro-caminho');
+  await page.getByRole('button', { name: 'Comprar Agora' }).click();
+  const c = page.getByRole('dialog', { name: 'Carrinho' });
+  await expect(c.getByText(/Faltam Kz 15[\s. ]?500 para os portes grátis/)).toBeVisible();
+  await c.getByRole('button', { name: 'Juntar O Grande Conflito' }).click();
+  await expect(c.getByText('2 itens')).toBeVisible();
+  await expect(c.getByRole('button', { name: 'Juntar O Grande Conflito' })).toHaveCount(0);
+  await c.getByRole('button', { name: 'Mais um de O Grande Conflito' }).click();
+  await expect(c.getByText('Portes grátis nesta encomenda')).toBeVisible();
+  await c.getByRole('button', { name: 'Remover O Caminho a Cristo' }).click();
+  await expect(c.getByRole('heading', { name: 'O Caminho a Cristo' })).toHaveCount(0);
+  await expect(c.getByText('2 itens')).toBeVisible();
+});

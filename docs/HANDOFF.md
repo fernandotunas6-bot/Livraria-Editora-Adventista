@@ -122,6 +122,22 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
 
+### Comprar com menos passos (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
+
+- **Página do livro:** no telemóvel, o preço e o stock vêem-se no primeiro ecrã (o preço estava a 974 px do topo; está a 646).
+  Guardar e partilhar são ícones ao lado da quantidade. A poupança vem em kwanzas, com a data em que a promoção acaba. O topo
+  está também em `arranque/topos.js`.
+- **Carrinho:** título inteiro, total por artigo e **«Leve também»** (`lib/sugestoesDoCarrinho.js`): três parecidos, com o que
+  completa os portes grátis à frente.
+- **Pagamento:** o formulário passou de seis para três ecrãs no telemóvel. A nota, o NIF, o código do colportor, o outro
+  contacto e a assinatura abrem só a quem os quer (`checkout/Acrescentar`). Cada falta na morada aparece por baixo do seu campo.
+- **Corrigido:** a província vinha «Luanda» por omissão sem se ver, e o ecrã dizia que não há loja a servir Luanda; tocar no
+  telefone opcional do parente travava a compra; um NIF mal escrito seguia calado e a factura saía a Consumidor Final (agora
+  pede-se a correcção); as contas do total apareciam três vezes; o botão de subir tapava o nome.
+- **Promoções:** `/shop?promocao=true`, com botão na fila dos géneros, nos filtros e no menu «Livros».
+- **Esgotados:** «Avise-me» no cartão, na página e na barra do fundo (`hooks/useAvisoDeReposicao`, uma leitura para todos), e a
+  lista «À espera de chegar» na conta, em Desejos.
+
 ### Catálogo completo e pesquisa da loja (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
 
 - **Dados (migração `20261222200000_catalogo_completo`):** 174 prateleiras, 22 nomes, 25 autores, 57 ISBN, 159 números de

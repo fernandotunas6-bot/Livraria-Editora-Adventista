@@ -4,6 +4,7 @@
 import pb, { authHeaders } from '@/lib/dataClient';
 import { APP_API_URL, mediaUrl, supabase } from '@/lib/supabaseClient';
 import { effectivePrice, isSaleActive, variantPrices } from '@/lib/pricing';
+import { ehNomeDaLoja } from '@/lib/bookConstants';
 import { escapeFilterValue } from '@/lib/filterValue';
 import { getSearchRelevance } from '@/lib/searchUtils';
 import { toSiteRelativeUrl } from '@/lib/imageUrl';
@@ -114,7 +115,8 @@ function bookToProduct(book, collectionsMap = {}) {
     book_code: book.book_code || null,
     sku: book.sku || book.book_code || null,
     isbn: book.isbn || null,
-    publisher: book.publisher || null,
+    // O nome da loja é o valor por omissão do formulário, e não a editora do livro: não se mostra como tal.
+    publisher: ehNomeDaLoja(book.publisher) ? null : book.publisher || null,
     language: book.language || null,
     pages: book.pages || null,
     year: book.year || null,

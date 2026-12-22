@@ -71,6 +71,19 @@ const FilterPanel = ({
             />
             <Label htmlFor={`${uid}-in-stock`} className="flex-1 py-1.5 text-sm cursor-pointer">Apenas com stock</Label>
           </div>
+          {(availableFilters.promocoes > 0 || activeFilters.promocao) && (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id={`${uid}-promocao`}
+                checked={!!activeFilters.promocao}
+                onCheckedChange={(v) => updateFilter('promocao', !!v)}
+              />
+              <Label htmlFor={`${uid}-promocao`} className="flex flex-1 items-baseline justify-between gap-2 py-1.5 text-sm cursor-pointer">
+                Em promoção
+                <span className="text-xs font-normal tabular-nums text-muted-foreground">{availableFilters.promocoes}</span>
+              </Label>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <Checkbox
               id={`${uid}-featured-only`}

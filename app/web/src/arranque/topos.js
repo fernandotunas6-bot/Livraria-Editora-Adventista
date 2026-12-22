@@ -145,10 +145,10 @@ export function topoDoLivro({ livro, icones }) {
 /** A ficha de um livro à venda (pages/ProductDetailPage.jsx): a capa, o título e o autor. O preço não: muda sem se publicar. */
 export function topoDaFicha({ titulo, autor, genero, capa: foto, proporcao = null, icones }) {
   const seta = svg(icones, 'ChevronRight', 'h-3.5 w-3.5 shrink-0 opacity-60');
-  return `${cabecalho(icones, { preso: true })}<main class="container-custom py-12"><nav aria-label="Caminho" class="mb-8 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">`
+  return `${cabecalho(icones, { preso: true })}<main class="container-custom py-5 md:py-12"><nav aria-label="Caminho" class="mb-4 flex md:mb-8 min-w-0 items-center gap-1.5 text-sm text-muted-foreground">`
     + `<a class="-my-1.5 shrink-0 py-1.5" href="/">Início</a>${seta}<a class="-my-1.5 shrink-0 py-1.5" href="/shop">Loja</a>${genero ? `${seta}<a class="-my-1.5 truncate py-1.5" href="/shop?category=${encodeURIComponent(genero)}">${esc(genero)}</a>` : ''}</nav>`
-    + '<div class="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"><div class="min-w-0 lg:sticky lg:top-24 lg:self-start">'
-    + `<div class="relative overflow-hidden rounded-2xl bg-muted aspect-3/4 max-h-[78vh] mx-auto w-full mb-4"${proporcao ? ` style="aspect-ratio:${Math.min(1.6, Math.max(0.6, proporcao)).toFixed(4)}"` : ''}><img src="${esc(foto)}" alt="${esc(titulo)}" fetchpriority="high" class="w-full h-full object-contain p-3"></div></div>`
-    + `<div class="flex flex-col min-w-0"><h1 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-3 text-foreground text-balance">${esc(titulo)}</h1>`
-    + `${autor ? `<p class="mb-2 text-xl text-muted-foreground">de <span class="font-medium text-primary">${esc(autor)}</span></p>` : ''}</div></div></main>`;
+    + '<div class="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"><div class="min-w-0 lg:sticky lg:top-24 lg:self-start">'
+    + `<div class="relative overflow-hidden rounded-2xl bg-muted aspect-3/4 max-h-[44vh] lg:max-h-[78vh] mx-auto w-full"${proporcao ? ` style="aspect-ratio:${Math.min(1.6, Math.max(0.6, proporcao)).toFixed(4)}"` : ''}><img src="${esc(foto)}" alt="${esc(titulo)}" fetchpriority="high" class="w-full h-full object-contain p-3"></div></div>`
+    + `<div class="flex flex-col min-w-0"><h1 class="text-2xl sm:text-4xl md:text-5xl font-bold mb-2 md:mb-3 text-foreground text-balance">${esc(titulo)}</h1>`
+    + `${autor ? `<p class="mb-1.5 text-base text-muted-foreground md:mb-2 md:text-xl">de <span class="font-medium text-primary">${esc(autor)}</span></p>` : ''}</div></div></main>`;
 }

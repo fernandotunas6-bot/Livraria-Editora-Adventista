@@ -5,8 +5,8 @@ import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import {
-  ShoppingCart as ShoppingCartIcon, X, Loader2, ChevronLeft, Truck, CreditCard, MapPin, Shield, Lock, MessageCircle, ChevronDown, ChevronUp, PenLine, Copy,
-  Library, Store,
+  ShoppingCart as ShoppingCartIcon, X, Loader2, ChevronLeft, Truck, CreditCard, MapPin, MessageCircle, ChevronDown, ChevronUp, Copy,
+  Library, Minus, Plus, Store, Trash2,
 } from '@/icones';
 import { useCart } from '@/hooks/useCart';
 import { capaGerada } from '@/lib/capaGerada';
@@ -36,11 +36,12 @@ import { juntarNomes, lojaQueServe, provinciasQueAtende } from '@/lib/stores';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
 import { isPaidUpfront, paymentMethodsFor, paymentMoment } from '@/lib/paymentMethods';
 import { saveLastOrder } from '@/lib/receipt';
-import AngolaAddressSelector, { validateAngolaAddress, angolaAddressToPayload } from '@/components/AngolaAddressSelector';
+import AngolaAddressSelector, { OutroContacto, angolaAddressToPayload, faltaNaMorada, faltaNoOutroContacto } from '@/components/AngolaAddressSelector';
+import Acrescentar from '@/components/checkout/Acrescentar';
+import LeveTambem from '@/components/checkout/LeveTambem';
 import SignaturePad from '@/components/SignaturePad';
 import PhoneInput from '@/components/PhoneInput';
 import { normalizeAngolaPhone, isValidAngolaPhone } from '@/lib/angolaPhone';
-import { FloatingScrollTop } from '@/components/ui/FloatingScrollTop';
 import { MOTION } from '@/lib/motion';
 import { OPEN_CART_EVENT } from '@/lib/mobileNav';
 import { getReferral, normalizeColporteurCode } from '@/lib/colporteurReferral';
@@ -58,13 +59,15 @@ const DeliveryMap = React.lazy(() => import('@/components/maps/DeliveryMap'));
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Ordem em que se procura o primeiro erro, para o mostrar (de cima para baixo no formulário).
-const ERROR_ORDER = ['pickupStore', 'name', 'email', 'phone', 'address'];
+const ERROR_ORDER = ['pickupStore', 'name', 'email', 'phone', 'address', 'nif', 'outroContacto'];
 const ERROR_TARGET = {
   pickupStore: 'checkout-loja',
   name: 'checkout-nome',
   email: 'checkout-email',
   phone: 'checkout-telefone',
   address: 'checkout-morada',
+  nif: 'checkout-nif',
+  outroContacto: 'checkout-outro-contacto',
 };
 
 /**
@@ -131,7 +134,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   });
   const [deliveryAddress, setDeliveryAddress] = useState({
     provinceId: '',
-    provinceName: 'Luanda',
+    provinceName: '',
     municipalityId: '',
     municipalityName: '',
     localityId: '',
@@ -177,7 +180,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     // A morada só se a pessoa ainda não começou a escrever outra.
     setDeliveryAddress((d) => (d.street.trim() || d.reference.trim() || d.municipalityName
       ? d
-      : { ...d, ...Object.fromEntries(Object.entries(mem.address).filter(([, v]) => v)) }));
+      // Uma província sem escolha (o «Luanda» que vinha posto por omissão até 12/2026) não se lembra.
+      : { ...d, ...Object.fromEntries(Object.entries(mem.address).filter(([k, v]) => v && (k !== 'provinceName' || mem.address.provinceId))) }));
   }, [memoryKey]);
 
   useEffect(() => {
@@ -445,8 +449,10 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     else if (digitalOnly && !form.email.trim()) found.email = 'O recibo e o aviso do pagamento vão para este email.';
     else if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) found.email = 'Este email parece incompleto.';
     if (needsAddress) {
-      const addrErr = validateAngolaAddress(deliveryAddress, { requireDelivery: true });
-      if (addrErr) found.address = addrErr;
+      const falta = faltaNaMorada(deliveryAddress);
+      if (falta) found.address = falta;
+      const outro = faltaNoOutroContacto(deliveryAddress);
+      if (outro) found.outroContacto = outro;
     } else if (digitalOnly) {
       if (effectivePhone && !isValidAngolaPhone(effectivePhone)) found.phone = 'Use o formato +244 9XX XXX XXX, ou deixe em branco.';
     } else if (!effectivePhone) {
@@ -454,10 +460,13 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     } else if (!isValidAngolaPhone(effectivePhone)) {
       found.phone = 'Use o formato +244 9XX XXX XXX.';
     }
+    // Um NIF mal escrito fazia a factura sair a Consumidor Final, sem o cliente dar por isso.
+    if (form.customerNif.trim() && !nifLimpo(form.customerNif)) found.nif = 'O NIF tem 9 a 14 letras e algarismos.';
     const first = ERROR_ORDER.find((k) => found[k]);
     if (first) {
       setErrors(found);
-      const target = document.getElementById(ERROR_TARGET[first]);
+      const caixa = document.getElementById(ERROR_TARGET[first]);
+      const target = (first === 'address' && caixa?.querySelector(`[data-campo="${found.address.campo}"] :is(button, input, textarea)`)) || caixa;
       target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (target?.matches?.('input, textarea, button')) target.focus({ preventScroll: true });
       // Sem aviso flutuante: a mensagem está junto do campo (e é anunciada), e o aviso tapava
@@ -626,6 +635,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   const maxQty = (item) => (isDigitalCartItem(item) ? 1 : item.variant.manage_inventory ? item.variant.inventory_quantity : 99);
   // Edição digital sem forma de pagar pelo site (só há pagamento na entrega ou no balcão).
   const noDigitalPayment = digitalOnly && availableMethods.length === 0;
+  // O do servidor, quando disse que era outro (preço, promoção ou portes mudaram entretanto).
+  const totalAMostrar = serverTotal !== null ? Math.round(serverTotal * 100) : totalCents;
 
   return (
     <AnimatePresence>
@@ -651,8 +662,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
             {/* Cabeçalho. No telemóvel com a app instalada, o painel começa no topo do ecrã:
                 a área segura de cima afasta o título e o fechar da barra de estado. */}
             <div
-              className="flex items-center justify-between p-5 border-b border-border"
-              style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))' }}
+              className="flex items-center justify-between px-5 py-3 border-b border-border"
+              style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))' }}
             >
               <div className="flex items-center gap-2">
                 {step === 'checkout' && (
@@ -676,7 +687,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
 
             {/* Steps indicator */}
             {cartItems.length > 0 && (
-              <ol className="flex gap-2 px-5 py-2.5 border-b border-border bg-muted/30 text-xs font-medium" aria-label="Passos da compra">
+              <ol className="flex gap-2 px-5 py-2 border-b border-border bg-muted/30 text-xs font-medium" aria-label="Passos da compra">
                 {[['cart', '1. Carrinho'], ['checkout', '2. Dados e pagamento']].map(([id, label]) => (
                   <li key={id} className="flex-1 space-y-1" aria-current={step === id ? 'step' : undefined}>
                     <span className={step === id ? 'text-primary' : 'text-muted-foreground'}>{label}</span>
@@ -739,71 +750,93 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         </p>
                       </div>
                     )}
+                    <ul className="divide-y divide-border">
                     {cartItems.map((item) => (
-                      <div key={item.variant.id} className="flex gap-3 bg-muted/30 border border-border p-3 rounded-xl">
+                      <li key={item.variant.id} className="flex gap-3 py-4 first:pt-0">
                         <img
                           src={item.product.image || capaGerada(item.product)}
-                          alt={item.product.title}
-                          className="w-16 h-20 object-cover rounded-lg shrink-0 bg-muted"
-                          onError={(e) => { e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="64" height="80" fill="%23e5e7eb"%3E%3Crect width="100%25" height="100%25"/%3E%3C/svg%3E'; }}
+                          alt=""
+                          className="h-24 w-16 shrink-0 rounded-md bg-muted object-cover"
+                          onError={(e) => { e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="64" height="96" fill="%23e5e7eb"%3E%3Crect width="100%25" height="100%25"/%3E%3C/svg%3E'; }}
                         />
-                        <div className="grow min-w-0">
-                          <h3 className="font-semibold text-sm line-clamp-2">{item.product.title}</h3>
-                          {/* A variante (tamanho, edição): M e L do mesmo uniforme eram duas linhas iguais. */}
-                          {cartVariantLabel(item.variant) && (
-                            <p className="text-xs font-medium text-foreground/80">{cartVariantLabel(item.variant)}</p>
-                          )}
-                          <p className="text-xs text-muted-foreground">{item.product.subtitle}</p>
-                          {isDigitalCartItem(item) && (
-                            <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-primary">
-                              <Library className="h-3 w-3" aria-hidden="true" /> Edição digital · sem envio
-                            </p>
-                          )}
-                          <p className="text-sm text-primary font-bold mt-1">
-                            {item.variant.sale_price_formatted || item.variant.price_formatted}
-                          </p>
-                          {/* Stock a acabar, dito no carrinho: quem hesita sabe que pode esgotar, e o
-                              "+" que deixa de funcionar explica-se. */}
-                          {item.variant.manage_inventory && (
-                            item.quantity >= maxQty(item) ? (
-                              <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">Máximo disponível: {maxQty(item)}</p>
-                            ) : maxQty(item) <= 3 ? (
-                              <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">Só {maxQty(item) === 1 ? 'resta 1' : `restam ${maxQty(item)}`}</p>
-                            ) : null
-                          )}
-                        </div>
-                        <div className="flex flex-col items-end gap-2 shrink-0">
-                          {/* A edição digital é uma por conta: sem quantidade. */}
-                          {isDigitalCartItem(item) ? (
-                            <span className="text-xs text-muted-foreground" aria-label="Quantidade: 1">1 por conta</span>
-                          ) : (
-                          <div className="flex items-center border border-border rounded-lg bg-background">
-                            <Button
-                              onClick={() => updateQuantity(item.variant.id, item.quantity - 1)}
-                              size="sm" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7 p-0"
-                              disabled={item.quantity <= 1}
-                            >−</Button>
-                            <span className="w-7 text-center text-sm">{item.quantity}</span>
-                            <Button
-                              onClick={() => updateQuantity(item.variant.id, item.quantity + 1)}
-                              size="sm" variant="ghost" className="h-11 w-11 sm:h-7 sm:w-7 p-0"
-                              disabled={item.quantity >= maxQty(item)}
-                            >+</Button>
+                        <div className="flex min-w-0 grow flex-col">
+                          <div className="flex items-start gap-1">
+                            <div className="min-w-0 flex-1">
+                              <h3 className="line-clamp-3 font-sans text-sm font-semibold leading-snug">{item.product.title}</h3>
+                              {/* A variante (tamanho, edição): M e L do mesmo uniforme eram duas linhas iguais. */}
+                              {cartVariantLabel(item.variant) && (
+                                <p className="text-xs font-medium text-foreground/80">{cartVariantLabel(item.variant)}</p>
+                              )}
+                              {item.product.subtitle && <p className="truncate text-xs text-muted-foreground">{item.product.subtitle}</p>}
+                              {isDigitalCartItem(item) && (
+                                <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-primary">
+                                  <Library className="h-3 w-3" aria-hidden="true" /> Edição digital · sem envio
+                                </p>
+                              )}
+                            </div>
+                            <Button onClick={() => removeFromCart(item.variant.id)} size="icon" variant="ghost" className="-mr-2 -mt-2 h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive sm:-mt-1 sm:h-8 sm:w-8" aria-label={`Remover ${item.product.title}`} title="Remover">
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </Button>
                           </div>
-                          )}
-                          <Button onClick={() => removeFromCart(item.variant.id)} size="sm" variant="ghost" className="text-destructive text-xs h-9 sm:h-6 px-2 sm:px-1">
-                            Remover
-                          </Button>
+                          <div className="mt-auto flex items-end justify-between gap-2 pt-2">
+                            <div>
+                              <p className="text-sm font-bold tabular-nums text-primary">
+                                {formatCurrency((item.variant.sale_price_in_cents ?? item.variant.price_in_cents) * item.quantity)}
+                              </p>
+                              {item.quantity > 1 && (
+                                <p className="text-xs tabular-nums text-muted-foreground">{item.quantity} × {item.variant.sale_price_formatted || item.variant.price_formatted}</p>
+                              )}
+                              {/* Stock a acabar, dito no carrinho: quem hesita sabe que pode esgotar, e o
+                                  "+" que deixa de funcionar explica-se. */}
+                              {item.variant.manage_inventory && (
+                                item.quantity >= maxQty(item) ? (
+                                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Máximo disponível: {maxQty(item)}</p>
+                                ) : maxQty(item) <= 3 ? (
+                                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Só {maxQty(item) === 1 ? 'resta 1' : `restam ${maxQty(item)}`}</p>
+                                ) : null
+                              )}
+                            </div>
+                            {/* A edição digital é uma por conta: sem quantidade. */}
+                            {isDigitalCartItem(item) ? (
+                              <span className="text-xs text-muted-foreground" aria-label="Quantidade: 1">1 por conta</span>
+                            ) : (
+                              <div className="flex items-center rounded-lg border border-border bg-background">
+                                <Button
+                                  onClick={() => updateQuantity(item.variant.id, item.quantity - 1)}
+                                  size="sm" variant="ghost" className="h-10 w-10 p-0 sm:h-8 sm:w-8"
+                                  disabled={item.quantity <= 1} aria-label={`Menos um de ${item.product.title}`}
+                                ><Minus className="h-3.5 w-3.5" aria-hidden="true" /></Button>
+                                <span className="w-7 text-center text-sm tabular-nums" aria-label={`Quantidade: ${item.quantity}`}>{item.quantity}</span>
+                                <Button
+                                  onClick={() => updateQuantity(item.variant.id, item.quantity + 1)}
+                                  size="sm" variant="ghost" className="h-10 w-10 p-0 sm:h-8 sm:w-8"
+                                  disabled={item.quantity >= maxQty(item)} aria-label={`Mais um de ${item.product.title}`}
+                                ><Plus className="h-3.5 w-3.5" aria-hidden="true" /></Button>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      </li>
                     ))}
+                    </ul>
+                    {!maintenanceMode && !digitalOnly && (
+                      <LeveTambem faltaParaPortesGratis={shipping === 'delivery' && FREE_SHIPPING_THRESHOLD > 0 ? freeShippingRemaining : 0} />
+                    )}
                     </>
                   )}
                 </div>
               )}
 
               {step === 'checkout' && (
-                <div className="p-5 space-y-4">
+                <div className="p-5 space-y-6">
+                  {!user && !needsLogin && (
+                    <p className="text-xs text-muted-foreground">
+                      Não precisa de conta: acompanha a encomenda com o número e o email.{' '}
+                      <button type="button" className="font-medium text-primary hover:underline" onClick={() => openAuth({ mode: 'login', defaultEmail: form.email, defaultName: form.name })}>
+                        Entrar
+                      </button>{' '}guarda os seus dados para a próxima.
+                    </p>
+                  )}
                   {digitalOnly ? (
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-sm font-medium text-primary">
@@ -819,9 +852,9 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     </div>
                   ) : (
                   <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                      <Truck className="h-4 w-4" /> Método de Entrega
-                    </div>
+                    <h3 className="flex items-center gap-2 font-sans text-sm font-semibold">
+                      <Truck className="h-4 w-4 text-primary" aria-hidden="true" /> Como quer receber
+                    </h3>
                     {cartDigital?.any && (
                       <p className="text-xs text-muted-foreground">
                         A edição digital de <strong className="text-foreground">{digitalTitles}</strong> não tem envio: abre na sua biblioteca. O envio e os portes são dos impressos.
@@ -842,13 +875,13 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                           >
                             <RadioGroupItem value={opt.id} id={`ship-${opt.id}`} className="mt-1" />
                             <Label htmlFor={`ship-${opt.id}`} className="cursor-pointer flex-1">
-                              <span className="font-medium flex items-center gap-1.5">
-                                <Icon className="h-4 w-4 text-primary" /> {opt.label}
+                              <span className="flex items-baseline justify-between gap-2">
+                                <span className="flex items-center gap-1.5 font-medium"><Icon className="h-4 w-4 text-primary" aria-hidden="true" /> {opt.label}</span>
+                                <span className={`shrink-0 text-xs font-semibold tabular-nums ${cost === 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground'}`}>
+                                  {cost === 0 ? 'Grátis' : formatCurrency(cost)}
+                                </span>
                               </span>
-                              <span className="block text-xs text-muted-foreground">{descricaoDoEnvio(opt, settings)}</span>
-                              <span className={`block text-xs font-semibold mt-0.5 ${cost === 0 ? 'text-green-600' : 'text-primary'}`}>
-                                {cost === 0 ? 'Grátis' : formatCurrency(cost)}
-                              </span>
+                              <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{descricaoDoEnvio(opt, settings)}</span>
                             </Label>
                           </div>
                         );
@@ -907,9 +940,9 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                   )}
 
                   <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                      <MapPin className="h-4 w-4" /> {digitalOnly ? 'Os seus dados' : shipping === 'pickup' ? 'Dados de Contacto' : 'Dados de Entrega'}
-                    </div>
+                    <h3 className="flex items-center gap-2 font-sans text-sm font-semibold">
+                      <MapPin className="h-4 w-4 text-primary" aria-hidden="true" /> {digitalOnly ? 'Os seus dados' : shipping === 'pickup' ? 'Quem vem levantar' : 'Para quem e para onde'}
+                    </h3>
                     <div className="space-y-2">
                       <Label htmlFor="checkout-nome">Nome completo *</Label>
                       <Input id="checkout-nome" autoComplete="name" enterKeyHint="next" value={form.name} onChange={(e) => { setForm({ ...form, name: e.target.value }); clearError('name'); }} placeholder="O seu nome" {...fieldError('name')} />
@@ -938,8 +971,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     {shipping !== 'pickup' && !digitalOnly && (
                       <>
                         <div id="checkout-morada" tabIndex={-1} className="space-y-2 focus:outline-hidden">
-                          <AngolaAddressSelector value={deliveryAddress} onChange={(v) => { setDeliveryAddress(v); clearError('address'); }} />
-                          {errors.address && <p id="checkout-morada-erro" className="text-xs font-medium text-destructive" role="alert">{errors.address}</p>}
+                          <AngolaAddressSelector value={deliveryAddress} erro={errors.address} onChange={(v) => { setDeliveryAddress(v); clearError('address'); }} />
                         </div>
                         {/* De que loja é a compra: a que serve a província escolhida. */}
                         {deliveryAddress.provinceName && (
@@ -964,18 +996,16 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         )}
                         {/* O ponto no mapa, como na página das lojas. A morada em Angola é
                             muitas vezes uma referência; isto dá ao estafeta o sítio exacto. */}
-                        <div className="rounded-lg border border-border p-3 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs text-muted-foreground">
-                              {gps
-                                ? 'Localização guardada: a entrega vai a quem estiver mais perto de si'
-                                : 'Partilhe a localização: a entrega vai ao colportor mais perto de si e ele encontra a morada'}
-                            </span>
-                            <Button type="button" size="sm" variant={gps ? 'secondary' : 'outline'} onClick={locate} disabled={locating}>
-                              {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MapPin className="h-3.5 w-3.5" />}
-                              <span className="ml-1.5 text-xs">{locating ? 'A afinar…' : gps ? 'Actualizar' : 'Usar a minha localização'}</span>
-                            </Button>
-                          </div>
+                        <div className="space-y-2">
+                          <Button type="button" variant={gps ? 'secondary' : 'outline'} onClick={locate} disabled={locating} className="h-11 w-full sm:h-9">
+                            {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MapPin className="h-4 w-4" aria-hidden="true" />}
+                            {locating ? 'A afinar…' : gps ? 'Actualizar a localização' : 'Usar a minha localização'}
+                          </Button>
+                          <p className="text-xs text-muted-foreground">
+                            {gps
+                              ? 'Localização guardada: a entrega vai a quem estiver mais perto de si.'
+                              : 'Opcional: leva a entrega ao colportor mais perto e ele dá com a casa.'}
+                          </p>
                           {gps && (
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <p className="text-xs text-muted-foreground">
@@ -1003,18 +1033,18 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     )}
                   </div>
 
-                  <label htmlFor="checkout-lembrar" className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                    <Checkbox id="checkout-lembrar" checked={remember} onCheckedChange={(v) => toggleRemember(v === true)} className="mt-0.5" />
+                  <label htmlFor="checkout-lembrar" className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
+                    <Checkbox id="checkout-lembrar" checked={remember} onCheckedChange={(v) => toggleRemember(v === true)} />
                     <span>
-                      <span className="block font-medium text-foreground">Lembrar estes dados neste aparelho</span>
-                      Na próxima compra, o nome, o contacto e a morada já vêm preenchidos. Desligue num aparelho partilhado.
+                      Lembrar estes dados neste aparelho
+                      <span className="block text-xs text-muted-foreground">Desligue num aparelho partilhado.</span>
                     </span>
                   </label>
 
-                  <div className="space-y-3 pt-2">
-                    <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                      <CreditCard className="h-4 w-4" /> Método de Pagamento
-                    </div>
+                  <div className="space-y-3">
+                    <h3 className="flex items-center gap-2 font-sans text-sm font-semibold">
+                      <CreditCard className="h-4 w-4 text-primary" aria-hidden="true" /> Como quer pagar
+                    </h3>
                     <RadioGroup value={form.paymentMethod} onValueChange={(v) => setForm({ ...form, paymentMethod: v, paymentReference: '' })}>
                       {availableMethods.length > 0 ? availableMethods.map((m) => (
                         <div key={m.code} className="space-y-2">
@@ -1078,52 +1108,67 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     </RadioGroup>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="checkout-notas">Notas (opcional)</Label>
-                    <Textarea id="checkout-notas" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={digitalOnly ? 'Alguma observação para a loja...' : 'Instruções de entrega...'} />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="checkout-nif">NIF para a factura (opcional)</Label>
-                    <Input id="checkout-nif" autoComplete="off" inputMode="text" value={form.customerNif} maxLength={20}
-                      onChange={(e) => setForm({ ...form, customerNif: e.target.value })} placeholder="Ex.: 5000111222" />
-                    {form.customerNif && !nifLimpo(form.customerNif) && (
-                      <p className="text-xs text-destructive">O NIF tem 9 a 14 letras e algarismos.</p>
-                    )}
-                    {!form.customerNif && <p className="text-xs text-muted-foreground">Sem NIF, a factura sai a Consumidor Final.</p>}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="checkout-colportor">Código do colportor (opcional)</Label>
-                    <Input id="checkout-colportor" autoComplete="off" value={form.colporteurCode} onChange={(e) => setForm({ ...form, colporteurCode: e.target.value })} placeholder="CPT-0000" maxLength={12} />
-                    {form.colporteurCode && !normalizeColporteurCode(form.colporteurCode) && (
-                      <p className="text-xs text-destructive">O código tem a forma CPT-0000.</p>
-                    )}
-                  </div>
-
-                  {shipping !== 'pickup' && !digitalOnly && (
-                  <div className="space-y-3 pt-2 border-t border-border">
-                    <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                      <PenLine className="h-4 w-4" /> Assinatura <span className="text-muted-foreground font-normal">(opcional)</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Não é obrigatória: quem receber a encomenda assina na entrega. Se assinar aqui, a assinatura fica no recibo em preto e branco.
-                    </p>
-                    <SignaturePad
-                      ref={signatureRef}
-                      label="Assinatura do comprador"
-                      hint="Desenhe a assinatura do seu Bilhete de Identidade, com o dedo ou o rato, se quiser."
-                    />
-                  </div>
-                  )}
+                  <Acrescentar
+                    itens={[
+                      {
+                        id: 'notas', rotulo: 'Uma nota para a loja', preenchido: !!form.notes,
+                        conteudo: (
+                          <div className="space-y-2">
+                            <Label htmlFor="checkout-notas">Nota para a loja</Label>
+                            <Textarea id="checkout-notas" rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder={digitalOnly ? 'Alguma observação...' : 'Ex.: entregar depois das 17h'} />
+                          </div>
+                        ),
+                      },
+                      {
+                        id: 'nif', rotulo: 'NIF na factura', preenchido: !!form.customerNif,
+                        conteudo: (
+                          <div className="space-y-2">
+                            <Label htmlFor="checkout-nif">NIF para a factura</Label>
+                            <Input id="checkout-nif" autoComplete="off" inputMode="text" value={form.customerNif} maxLength={20}
+                              onChange={(e) => { setForm({ ...form, customerNif: e.target.value }); clearError('nif'); }} placeholder="Ex.: 5000111222" {...fieldError('nif')} />
+                            {errors.nif || (form.customerNif && !nifLimpo(form.customerNif))
+                              ? <p id="checkout-nif-erro" className="text-xs font-medium text-destructive">{errors.nif || 'O NIF tem 9 a 14 letras e algarismos.'}</p>
+                              : <p className="text-xs text-muted-foreground">Sem NIF, a factura sai a Consumidor Final.</p>}
+                          </div>
+                        ),
+                      },
+                      {
+                        id: 'colportor', rotulo: 'Código do colportor', preenchido: !!form.colporteurCode,
+                        conteudo: (
+                          <div className="space-y-2">
+                            <Label htmlFor="checkout-colportor">Código do colportor</Label>
+                            <Input id="checkout-colportor" autoComplete="off" value={form.colporteurCode} onChange={(e) => setForm({ ...form, colporteurCode: e.target.value })} placeholder="CPT-0000" maxLength={12} />
+                            {form.colporteurCode && !normalizeColporteurCode(form.colporteurCode) && (
+                              <p className="text-xs text-destructive">O código tem a forma CPT-0000.</p>
+                            )}
+                          </div>
+                        ),
+                      },
+                      ...(shipping !== 'pickup' && !digitalOnly ? [
+                        {
+                          id: 'contacto', rotulo: 'Outro contacto', preenchido: !!(deliveryAddress.relativeName || deliveryAddress.relativePhone),
+                          conteudo: (
+                            <div className="space-y-2" id="checkout-outro-contacto" tabIndex={-1}>
+                              <p className="text-sm font-medium">Outra pessoa que possa receber</p>
+                              <OutroContacto value={deliveryAddress} erro={errors.outroContacto} onChange={(v) => { setDeliveryAddress(v); clearError('outroContacto'); }} />
+                            </div>
+                          ),
+                        },
+                        {
+                          id: 'assinatura', rotulo: 'Assinar já', preenchido: false,
+                          conteudo: (
+                            <SignaturePad
+                              ref={signatureRef}
+                              label="Assinatura do comprador"
+                              hint="Com o dedo ou o rato. Fica no recibo; quem receber a encomenda assina na entrega."
+                            />
+                          ),
+                        },
+                      ] : []),
+                    ]}
+                  />
                 </div>
               )}
-              <FloatingScrollTop
-                mode="container"
-                containerRef={cartScrollRef}
-                threshold={180}
-                positionClass="absolute bottom-4 right-4 z-10"
-              />
             </div>
 
             {cartItems.length > 0 && (
@@ -1148,39 +1193,28 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     </button>{' '}para a comprar.
                   </p>
                 )}
-                {!user && !needsLogin && step === 'checkout' && (
-                  <p className="text-xs text-muted-foreground">
-                    Não precisa de conta: acompanhe a encomenda com o número e o email em <strong>Rastrear encomenda</strong>.{' '}
-                    <button type="button" className="text-primary font-medium hover:underline" onClick={() => openAuth({ mode: 'login', defaultEmail: form.email, defaultName: form.name })}>
-                      Entrar
-                    </button>{' '}guarda os seus dados para a próxima.
-                  </p>
-                )}
-                {/* Telemóvel: barra que abre/fecha o detalhe. No computador não aparece. */}
+                {/* No telemóvel, o total é também o botão que abre as contas: antes havia um botão com o total e, por
+                    baixo, outra linha com o mesmo total. No computador as contas estão sempre à vista. */}
                 <button
                   type="button"
                   onClick={() => setSummaryOpen((o) => !o)}
                   aria-expanded={summaryOpen}
-                  className="sm:hidden w-full flex items-center justify-between rounded-lg px-3 py-2 -mx-1 bg-background border border-border text-sm"
+                  className="flex min-h-10 w-full items-center justify-between text-left sm:hidden"
                 >
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <Truck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                    {summaryOpen ? 'Esconder resumo' : digitalOnly ? 'Ver resumo' : 'Ver resumo e portes'}
+                  <span className="text-sm">
+                    <strong>Total</strong>{' '}
+                    <span className="text-xs text-muted-foreground">
+                      {digitalOnly ? 'sem portes' : shippingCents === 0 ? 'portes grátis' : `com ${formatCurrency(shippingCents)} de portes`}
+                    </span>
                   </span>
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    {formatCurrency(totalCents)}
-                    {summaryOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  <span className="flex items-center gap-1.5 text-base font-bold tabular-nums text-primary">
+                    {formatCurrency(totalAMostrar)}
+                    {summaryOpen ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+                    <span className="sr-only">{summaryOpen ? 'Esconder as contas' : 'Ver as contas e os portes'}</span>
                   </span>
                 </button>
 
                 <div className={`${summaryOpen ? 'block' : 'hidden'} sm:block space-y-3`}>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground justify-center pb-1">
-                  <span className="flex items-center gap-1"><Shield className="h-3 w-3 text-green-600" /> Compra segura</span>
-                  <span className="flex items-center gap-1"><Lock className="h-3 w-3 text-green-600" /> Dados protegidos</span>
-                  {digitalOnly
-                    ? <span className="flex items-center gap-1"><Library className="h-3 w-3 text-primary" /> Na sua biblioteca</span>
-                    : <span className="flex items-center gap-1"><Truck className="h-3 w-3 text-primary" /> Entrega nacional</span>}
-                </div>
                 <div className="space-y-1.5 text-sm">
                   {step === 'checkout' && shipping === 'delivery' && freeShippingRemaining > 0 && physicalCents > 0 && (
                     <div className="rounded-lg border border-marca/20 bg-marca/5 p-2.5 mb-2">
@@ -1192,9 +1226,6 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${freeShippingProgress}%` }} />
                       </div>
                     </div>
-                  )}
-                  {shipping === 'delivery' && shippingCents === 0 && physicalCents >= FREE_SHIPPING_THRESHOLD && (
-                    <p className="text-xs text-green-600 font-medium mb-1">Envio grátis aplicado neste pedido</p>
                   )}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal</span>
@@ -1211,7 +1242,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                   <button
                     type="button"
                     onClick={() => setShippingOpen((o) => !o)}
-                    className="w-full flex justify-between items-center rounded-lg px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors text-left"
+                    className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted/60"
                   >
                     <span className="text-muted-foreground flex items-center gap-1">
                       <Truck className="h-3.5 w-3.5 text-primary" />
@@ -1256,10 +1287,9 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                 </div>
                 </div>
 
-                {/* Total sempre à vista: no telemóvel é a única linha de valores fora do resumo. */}
-                <div className="flex justify-between font-bold text-base pt-1 border-t border-border">
+                <div className="hidden justify-between border-t border-border pt-2 text-base font-bold sm:flex">
                   <span>Total</span>
-                  <span className="text-primary">{formatCurrency(serverTotal !== null ? Math.round(serverTotal * 100) : totalCents)}</span>
+                  <span className="tabular-nums text-primary">{formatCurrency(totalAMostrar)}</span>
                 </div>
 
                 {step === 'cart' ? (
@@ -1277,7 +1307,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     {/* Resumo de quem e para onde, só com o que o cliente já escreveu: antes mostrava
                         "— ·" e "Luanda, Angola" a quem ainda não tinha preenchido nada. */}
                     {(form.name.trim() || form.email.trim() || (shipping === 'pickup' ? form.pickupStore : deliveryAddress.street.trim())) && (
-                      <div className="text-xs text-muted-foreground bg-muted/40 rounded-lg p-2 space-y-0.5">
+                      <div className="hidden space-y-0.5 text-xs text-muted-foreground sm:block">
                         <p className="truncate sm:whitespace-normal">
                           {form.name.trim() && <strong>{form.name.trim()}</strong>}
                           {form.name.trim() && form.email.trim() ? ' · ' : ''}
@@ -1297,7 +1327,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="checkout" />
                     <Button className="w-full btn-primary py-6 text-base" onClick={() => handleCheckout(false)} disabled={checkingOut || maintenanceMode || noDigitalPayment}>
                       {checkingOut && <Loader2 className="h-4 w-4 animate-spin" />}
-                      Confirmar Compra · {formatCurrency(serverTotal !== null ? Math.round(serverTotal * 100) : totalCents)}
+                      Confirmar Compra · {formatCurrency(totalAMostrar)}
                     </Button>
                     {(settings.whatsapp || settings.contact_phone) && (
                       <Button
@@ -1310,20 +1340,12 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         {waApiActive ? 'Confirmar e receber no WhatsApp' : 'Finalizar via WhatsApp'}
                       </Button>
                     )}
-                    <p className="hidden sm:block text-xs text-center text-muted-foreground">
-                      <strong>Compra online</strong> — {digitalOnly ? 'pagamento pela loja; o livro abre na sua biblioteca.' : 'pagamento e entrega pela loja.'}{' '}
-                      {waApiActive ? (
-                        <><strong>WhatsApp</strong> — confirmação automática enviada para o seu número.</>
-                      ) : (
-                        <><strong>WhatsApp</strong> — pedido registado e conversa directa com a equipa.</>
-                      )}
-                    </p>
                     {/* Em todos os ecrãs, e num separador novo, para o carrinho não se perder a meio. */}
                     <p className="text-xs text-center text-muted-foreground">
                       Ao confirmar, aceita os{' '}
-                      <a href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">termos e condições</a>
+                      <a href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">termos</a>
                       {' '}e a{' '}
-                      <a href="/privacidade" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">política de privacidade</a>.
+                      <a href="/privacidade" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">privacidade</a>.
                     </p>
                   </>
                 )}

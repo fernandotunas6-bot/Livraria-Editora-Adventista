@@ -5,6 +5,9 @@ import { toLocalInput } from '@/lib/pricing';
 import pb from '@/lib/dataClient';
 
 /** O que se põe num livro antes de alguém lhe escolher um género. Não é uma prateleira: quem lá entra quer ver tudo. */
+/** O nome da loja no lugar da editora: é o que o formulário põe quando não se escreve nenhuma. */
+export const ehNomeDaLoja = (v) => /^livraria (e editora )?adventista$/i.test(String(v || '').trim());
+
 export const GENERO_GERAL = 'Catálogo Geral';
 
 export const BOOK_GENRES = [

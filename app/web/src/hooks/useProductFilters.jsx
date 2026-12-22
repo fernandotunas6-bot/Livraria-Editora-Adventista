@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getProducts, getCategories, getBookCollections } from '@/api/EcommerceApi';
-import { ehGeneroGeral, ordenarGeneros } from '@/lib/bookConstants';
+import { ehGeneroGeral, ehNomeDaLoja, ordenarGeneros } from '@/lib/bookConstants';
 import { PRODUCT_TYPES } from '@/lib/productTypes';
 import { matchesTokenizedSearch, buildProductSearchHaystack, getSearchRelevance } from '@/lib/searchUtils';
 import { DEFAULT_SORT, normalizeSort, sortProducts } from '@/lib/productSort';
@@ -33,6 +33,7 @@ export function buildCatalogSearchParams(activeFilters, availableMaxPrice, sortB
   if (activeFilters.productType) params.set('tipo', activeFilters.productType);
   if (activeFilters.yearFrom) params.set('yearFrom', activeFilters.yearFrom);
   if (activeFilters.yearTo) params.set('yearTo', activeFilters.yearTo);
+  if (activeFilters.promocao) params.set('promocao', 'true');
   if (activeFilters.featuredOnly) params.set('featuredOnly', 'true');
   if (activeFilters.inStockOnly) params.set('inStockOnly', 'true');
   if (activeFilters.minPrice > 0) params.set('minPrice', activeFilters.minPrice);
@@ -73,9 +74,6 @@ export function usableOptionFilters(activeOptions, availableOptions) {
   }
   return usable;
 }
-
-/** O nome da loja está no lugar da editora em tudo o que ainda não tem a sua: não é uma editora por onde escolher. */
-const NOME_DA_LOJA = /^livraria (e editora )?adventista$/i;
 
 export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT } = {}) {
   // «Catálogo Geral» é o catálogo inteiro: os botões da página inicial e links antigos trazem-no no endereço.
@@ -123,14 +121,16 @@ export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT
     let minPrice = Infinity;
     let maxPrice = 0;
     const contagens = {};
+    let promocoes = 0;
     const languages = new Set();
     const publishers = new Set();
     const authors = new Set();
 
     allProducts.forEach((product) => {
       if (product.type?.value) contagens[product.type.value] = (contagens[product.type.value] || 0) + 1;
+      if (product.on_sale && product.purchasable) promocoes += 1;
       if (product.language) languages.add(product.language);
-      if (product.publisher && !NOME_DA_LOJA.test(product.publisher)) publishers.add(product.publisher);
+      if (product.publisher && !ehNomeDaLoja(product.publisher)) publishers.add(product.publisher);
       if (product.author) authors.add(product.author);
 
       product.options?.forEach((opt) => {
@@ -160,6 +160,7 @@ export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT
       maxPrice,
       genres: ordenarGeneros(Object.keys(contagens)),
       contagens,
+      promocoes,
       languages: Array.from(languages).sort(),
       publishers: Array.from(publishers).sort((a, b) => a.localeCompare(b, 'pt')),
       authors: Array.from(authors).sort((a, b) => a.localeCompare(b, 'pt')),
@@ -170,7 +171,7 @@ export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT
 
   const [activeFilters, setActiveFilters] = useState(() => {
     const initialOptions = {};
-    const knownParams = ['category', 'collection', 'minPrice', 'maxPrice', 'search', 'rating', 'author', 'isbn', 'publisher', 'language', 'yearFrom', 'yearTo', 'featuredOnly', 'inStockOnly', 'tipo', 'sort'];
+    const knownParams = ['category', 'collection', 'minPrice', 'maxPrice', 'search', 'rating', 'author', 'isbn', 'publisher', 'language', 'yearFrom', 'yearTo', 'promocao', 'featuredOnly', 'inStockOnly', 'tipo', 'sort'];
 
     for (const [key, value] of searchParams.entries()) {
       if (!knownParams.includes(key)) {
@@ -198,6 +199,7 @@ export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT
       productType: searchParams.get('tipo') || '',
       yearFrom: searchParams.get('yearFrom') || '',
       yearTo: searchParams.get('yearTo') || '',
+      promocao: searchParams.get('promocao') === 'true',
       featuredOnly: searchParams.get('featuredOnly') === 'true',
       inStockOnly: searchParams.get('inStockOnly') === 'true',
       options: initialOptions,
@@ -277,6 +279,8 @@ export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT
         if (activeFilters.yearTo && year > Number(activeFilters.yearTo)) return false;
       }
       if (activeFilters.productType && (product.product_type || 'livro') !== activeFilters.productType) return false;
+      // Em promoção e à venda: um esgotado com preço riscado não é uma promoção.
+      if (activeFilters.promocao && !(product.on_sale && product.purchasable)) return false;
       if (activeFilters.featuredOnly && !product.featured) return false;
       if (activeFilters.inStockOnly && !product.purchasable) return false;
 
@@ -336,6 +340,7 @@ export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT
       productType: '',
       yearFrom: '',
       yearTo: '',
+      promocao: false,
       featuredOnly: false,
       inStockOnly: false,
       options: {},
@@ -356,6 +361,7 @@ export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT
     if (activeFilters.language) count++;
     if (activeFilters.productType) count++;
     if (activeFilters.yearFrom || activeFilters.yearTo) count++;
+    if (activeFilters.promocao) count++;
     if (activeFilters.featuredOnly) count++;
     if (activeFilters.inStockOnly) count++;
     if (activeFilters.minPrice > (availableFilters.minPrice || 0) ||
