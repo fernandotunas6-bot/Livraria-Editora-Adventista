@@ -20,3 +20,26 @@ test('Avisos: abrem em /profile?tab=notifications e «Marcar tudo como lido» ch
   await servidor.esperar('customer_mark_all_notifications_read');
   await expect(page.getByRole('button', { name: 'Marcar tudo como lido' })).toHaveCount(0);
 });
+
+test('Avisos: os da mesma encomenda numa linha só, o que espera resposta em cima, e abrir marca o assunto todo', async ({ page, servidor }) => {
+  const ha = (h) => new Date(Date.now() - h * 3600000).toISOString();
+  servidor.tabelas.customer_notifications = [
+    { id: 'a3', kind: 'delivery', title: 'Encomenda expedida', body: 'LA-E2E0031 saiu da loja.', href: '/colportor?tab=livros', order_id: 'o31', read_at: null, created_at: ha(0.1) },
+    { id: 'a2', kind: 'payment', title: 'Pagamento confirmado', body: 'LA-E2E0031', href: '/profile?tab=orders', order_id: 'o31', read_at: null, created_at: ha(0.2) },
+    { id: 'a1', kind: 'colportagem', title: 'Relatório da semana de 07/12 devolvido', body: 'Faltam as horas.', href: '/colportor?tab=relatorio&semana=2026-12-07', read_at: null, created_at: ha(80) },
+  ];
+  await servidor.entrarComo(page, COLPORTORA);
+  await page.goto('/profile?tab=notifications');
+  await expect(page.locator('[data-parte]').first()).toContainText('À espera de si');
+  // a fila de separadores da conta desliza dentro dela: a página não fica mais larga do que o ecrã
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator('[data-parte="pedem"]')).toContainText('devolvido');
+  const encomenda = page.locator('[data-assunto="encomenda:o31"]');
+  await expect(encomenda).toHaveCount(1);
+  await expect(encomenda).not.toContainText('Pagamento confirmado');
+  await encomenda.getByRole('button', { name: 'Mais 1 deste assunto' }).click();
+  await expect(encomenda).toContainText('Pagamento confirmado');
+  await encomenda.getByRole('link').first().click();
+  await expect(page).toHaveURL(/colportor\?tab=livros/);
+  await expect.poll(() => servidor.enviados('customer_mark_notification_read').map((x) => x.p_notification_id).sort()).toEqual(['a2', 'a3']);
+});

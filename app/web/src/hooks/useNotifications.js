@@ -127,6 +127,11 @@ async function markOne(id) {
   }
 }
 
+/** Marca vários de uma vez (os avisos do mesmo assunto). */
+async function markMany(ids) {
+  await Promise.all((ids || []).map((id) => markOne(id)));
+}
+
 function subscribe(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -176,5 +181,6 @@ export function useNotifications({ enabled = true, limit = 20 } = {}) {
     refresh,
     markAll,
     markOne,
+    markMany,
   };
 }

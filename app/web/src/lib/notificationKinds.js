@@ -56,6 +56,57 @@ export function filterCounts(items) {
   }).filter((f) => f.id === 'todos' || f.id === 'por-ler' || f.total > 0);
 }
 
+/** O assunto de um aviso: a encomenda, o pedido de atendimento, a conversa, a publicação ou a semana de que fala. */
+function chaveDoAssunto(n) {
+  if (n.order_id) return `encomenda:${n.order_id}`;
+  if (n.thread_id) return `atendimento:${n.thread_id}`;
+  const href = String(n.href || '');
+  const encomenda = /[?&]encomenda=([\w-]+)/.exec(href);
+  if (encomenda) return `encomenda:${encomenda[1]}`;
+  return /[?&](conversa|semana)=[\w-]+/.test(href) || /^\/comunidade\/p\/[\w-]+/.test(href) ? href : `aviso:${n.id}`;
+}
+
+// Os avisos que esperam que a pessoa faça alguma coisa, pelo título que a base de dados lhes dá.
+const PEDEM_RESPOSTA = [
+  /^Entrega para si — /, /^Faltam \d+ min para aceitar/, /^Não entregue — /, /^Relatório da semana de .* devolvido$/,
+  /^Pagamento não confirmado$/, /^Pagamento recebido em parte$/, /^Resposta da equipa$/, /^O seu pedido vai ser fechado$/,
+];
+
+/** Por ler e à espera de uma resposta da pessoa (aceitar uma entrega, corrigir um relatório, completar um pagamento). */
+export function pedeResposta(n) {
+  return !n?.read_at && PEDEM_RESPOSTA.some((r) => r.test(String(n?.title || '')));
+}
+
+/**
+ * Os avisos juntos por assunto, do mais recente para o mais antigo: os quatro avisos de uma encomenda são uma linha só, com
+ * o último à vista. Cada assunto: { id, ultimo, anteriores, porLer: [ids], pede, created_at }. Só o último aviso diz se
+ * o assunto ainda pede resposta: uma oferta que já passou a outro deixou de pedir.
+ */
+export function juntarPorAssunto(items) {
+  const lista = (Array.isArray(items) ? [...items] : []).sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
+  const assuntos = new Map();
+  for (const n of lista) {
+    const id = chaveDoAssunto(n);
+    const a = assuntos.get(id) || { id, ultimo: n, anteriores: [], porLer: [], pede: pedeResposta(n), created_at: n.created_at };
+    if (a.ultimo !== n) a.anteriores.push(n);
+    if (!n.read_at) a.porLer.push(n.id);
+    assuntos.set(id, a);
+  }
+  return [...assuntos.values()];
+}
+
+/** Os assuntos que um filtro mostra: basta um aviso do assunto ser desse filtro. */
+export function filtrarAssuntos(assuntos, filter) {
+  return assuntos.filter((a) => filterNotifications([a.ultimo, ...a.anteriores], filter).length > 0);
+}
+
+/** As partes da lista: «À espera de si» primeiro, depois os outros por dia. */
+export function partesDaLista(assuntos, now = Date.now()) {
+  const pedem = assuntos.filter((a) => a.pede);
+  const dias = groupByDay(assuntos.filter((a) => !a.pede), now);
+  return pedem.length ? [{ id: 'pedem', label: 'À espera de si', items: pedem }, ...dias] : dias;
+}
+
 const LUANDA = 'Africa/Luanda';
 const dayKey = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: LUANDA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
 
