@@ -114,7 +114,7 @@ describe("o registo das rotas no index.ts", () => {
 
   it("os agendadores e o webhook exigem segredo, e o segredo é conferido no handler", () => {
     const comSegredo = rotas.filter((r) => r.tipo === "segredo").map((r) => r.rota);
-    expect(comSegredo.filter((r) => r.startsWith("POST /cron/")).length).toBe(6);
+    expect(comSegredo.filter((r) => r.startsWith("POST /cron/")).length).toBe(7);
     expect(comSegredo).toContain("POST /webhooks/pagamentos");
     // os avisos do KanGest: assinatura HMAC com o segredo da ligação (docs/KANGEST.md)
     expect(comSegredo).toContain("POST /webhooks/kangest");
@@ -148,12 +148,16 @@ describe("o registo das rotas no index.ts", () => {
       "GET /integrations",
       // o endereço e a chave pública do Auth, para a ligação automática do KanGest (pedido do dono a 27/11)
       "GET /kangest/auth",
+      // o calendário dos planos de leitura: a chave de cada pessoa vai no endereço (docs/BIBLIOTECA.md)
+      "GET /leitura/calendario",
       "GET /messaging/status",
       "GET /payment-methods",
       "GET /push/config",
       "GET /settings",
       "GET /stores",
       "GET /unsubscribe",
+      // guardar a cópia de um livro com licença livre, na primeira leitura; só casas e licenças da lista
+      "POST /biblioteca/copiar",
       "POST /catalog/view",
       "POST /chat",
       "POST /chat/feedback",

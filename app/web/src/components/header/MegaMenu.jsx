@@ -385,8 +385,8 @@ export default function MegaMenu() {
             </div>
           );
         })}
-        {/* Links simples, como o "Início": Comunidade, Materiais e Sobre não precisam de painel. */}
-        {[{ to: '/comunidade', label: 'Comunidade' }, { to: '/materiais', label: 'Materiais' }].map(({ to, label }) => (
+        {/* Links simples, como o "Início": Comunidade, Biblioteca e Sobre não precisam de painel. */}
+        {[{ to: '/comunidade', label: 'Comunidade' }, { to: '/biblioteca', label: 'Biblioteca' }].map(({ to, label }) => (
           <Link
             key={to}
             to={to}

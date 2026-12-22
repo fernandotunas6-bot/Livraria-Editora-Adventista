@@ -336,12 +336,17 @@ X x
 XCircle x-circle
 Youtube youtube-logo
 Zap lightning
+Bookmark bookmark-simple
+MoreVertical dots-three-vertical
+Type text-aa
+ZoomIn magnifying-glass-plus
+ZoomOut magnifying-glass-minus
 `;
 
 export const MAPA = Object.fromEntries(LINHAS.trim().split('\n').map((l) => l.trim().split(' ')));
 
 /** Os que têm também o desenho cheio (a estrela dada, o coração marcado, o botão de tocar). */
-export const CHEIOS = ['circle', 'heart', 'pause', 'play', 'star'];
+export const CHEIOS = ['bookmark-simple', 'circle', 'heart', 'pause', 'play', 'star'];
 
 /** Os que são só traço: a sombra não lhes acrescenta nada. */
 export const SEM_SOMBRA = /^(arrow|arrows|caret|corners|dots|text|list|trend)-|^(check|checks|circle|circle-notch|export|funnel-simple|hash|list|magnifying-glass|math-operations|minus|percent|plus|prohibit|pulse|quotes|repeat|scan|sigma|sliders-horizontal|x)$|^(arrow-square-out|download-simple|upload-simple|sign-in|sign-out|barcode|path|link-simple|link-break)$/;

@@ -20,7 +20,7 @@ export function cleanBody(value) {
  * Dados prontos a gravar, ou `{ error }`. Os links vêm do texto e da lista escrita à parte,
  * juntos e sem repetir, até `MAX_LINKS`.
  */
-export function preparePost({ body, quote = '', quotePage = '', links = [], bookId = null, parentId = null }) {
+export function preparePost({ body, quote = '', quotePage = '', links = [], bookId = null, downloadId = null, parentId = null }) {
   const text = cleanBody(body);
   if (!text) return { error: 'Escreva alguma coisa antes de publicar.' };
   if (text.length > MAX_BODY) return { error: `O texto tem ${text.length} caracteres; o máximo é ${MAX_BODY}.` };
@@ -47,6 +47,7 @@ export function preparePost({ body, quote = '', quotePage = '', links = [], book
       links: all,
       book_id: bookId || null,
       parent_id: parentId || null,
+      ...(downloadId ? { download_id: downloadId } : {}),
     },
   };
 }

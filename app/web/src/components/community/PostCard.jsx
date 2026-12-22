@@ -16,6 +16,7 @@ import { relativeTime } from '@/lib/communityText';
 import { needsClamp, plural, postKind, postPath, readerPath, whatsappShareUrl } from '@/lib/communityStyle';
 import Monogram from '@/components/community/Monogram';
 import TopicIcon from '@/components/community/TopicIcon';
+import CapaTipografica from '@/components/biblioteca/CapaTipografica';
 import PostComposer from '@/components/community/PostComposer';
 import { useMinuteTick } from '@/hooks/useMinuteTick';
 import { useReaderLevel } from '@/hooks/useReader';
@@ -252,6 +253,9 @@ function Actions({ post, liked, signedIn, isStaff, replyCount, onLike, onReply, 
   );
 }
 
+/** O livro de que se fala: o da loja ou o da Biblioteca. */
+const tituloDoLivro = (post) => post.book_title || post.library_title || '';
+
 /** Citação em destaque, como numa revista: serifa em itálico, filete dourado, livro e página. */
 function PullQuote({ post }) {
   return (
@@ -259,9 +263,9 @@ function PullQuote({ post }) {
       <blockquote className="text-lg italic leading-snug text-editorial-tinta font-serif">
         “{post.quote}”
       </blockquote>
-      {(post.book_title || post.quote_page) && (
+      {(tituloDoLivro(post) || post.quote_page) && (
         <figcaption className="mt-1.5 text-xs font-medium uppercase tracking-wide text-editorial-ouro-texto">
-          {[post.book_title, post.quote_page].filter(Boolean).join(' · ')}
+          {[tituloDoLivro(post), post.quote_page].filter(Boolean).join(' · ')}
         </figcaption>
       )}
     </figure>
@@ -269,6 +273,22 @@ function PullQuote({ post }) {
 }
 
 function BookCard({ post }) {
+  // Um livro da Biblioteca abre a página dele, com a leitura e a conversa.
+  if (!post.book_id) {
+    return (
+      <Link
+        to={`/biblioteca/${encodeURIComponent(post.library_slug || post.download_id)}`}
+        className="flex items-center gap-3 rounded-xl border border-editorial-filete bg-editorial-papel p-2.5 transition-colors hover:bg-editorial-tela"
+      >
+        <CapaTipografica livro={{ id: post.download_id, title: post.library_title, author: post.library_author }} className="w-11 shrink-0" mini />
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold text-editorial-tinta font-serif">{post.library_title}</span>
+          {post.library_author && <span className="block truncate text-xs text-editorial-tinta-suave">{post.library_author}</span>}
+          <span className="mt-0.5 block text-xs font-semibold text-editorial-petroleo">Ler na Biblioteca</span>
+        </span>
+      </Link>
+    );
+  }
   return (
     <Link
       to={`/product/${post.book_id}`}
@@ -412,7 +432,7 @@ export default function PostCard({
 
         <Body text={post.body} clamp={!full} />
         {post.quote && <PullQuote post={post} />}
-        {showBook && post.book_id && post.book_title && <BookCard post={post} />}
+        {showBook && tituloDoLivro(post) && (post.book_id || post.download_id) && <BookCard post={post} />}
 
         {links.length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label="Links partilhados">

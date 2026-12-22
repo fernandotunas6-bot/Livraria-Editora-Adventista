@@ -6,6 +6,8 @@ const CACHE_NAME = 'livraria-v8';
 // telemóvel com pouco espaço a cache do site crescia sem fim (análise crítica de 2026-11-20).
 const IMAGE_CACHE = 'livraria-imagens-v1';
 const IMAGE_CACHE_MAX = 300;
+// Os livros gratuitos abertos no leitor, para ler sem internet (src/lib/leitor.js, CACHE_DOS_LIVROS).
+const BOOKS_CACHE = 'livraria-livros-v1';
 const PRECACHE = ['/', '/shop', '/manifest.webmanifest', '/icons/icon-192.svg'];
 
 /** Tira as entradas mais antigas (a ordem das chaves é a de inserção) até ficar no tecto. */
@@ -27,7 +29,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== IMAGE_CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== IMAGE_CACHE && k !== BOOKS_CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

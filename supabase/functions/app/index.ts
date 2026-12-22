@@ -119,6 +119,8 @@ import { type PushPayload, apnsConfig, apnsEndpoint, apnsTokenOf, isApnsToken, s
 import { fcmConfig, fcmEndpoint, fcmTokenOf, isFcmToken, sendFcm } from "./fcm.ts";
 import { avisoDoColportor } from "./colporteurPush.ts";
 import { cleanTelemetry } from "./telemetry.ts";
+import * as acervo from "./library.ts";
+import { type Plan as ReadingPlan, calendar as readingCalendar } from "./readingPlan.ts";
 import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPrivacy.ts";
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
 
@@ -5663,20 +5665,195 @@ route("POST", "/cron/order-watch", segredo("x-queue-token do agendador (EMAIL_QU
 });
 
 /** Envio dos avisos à equipa por email/WhatsApp/push (pg_cron de 2 em 2 minutos, só quando há algum). */
+/** «Hora de ler»: o lembrete do plano de leitura já está na conta; aqui sai para o telemóvel. */
+async function dispatchReadingReminders(limit = 200) {
+  const { data: pending, error } = await db.from("customer_notifications")
+    .select("id, customer_id, title, body, read_at, created_at")
+    .is("dispatched_at", null).eq("kind", "leitura").order("created_at", { ascending: true }).limit(limit);
+  if (error || !pending?.length) return { pending: 0, sent: 0 };
+  const settings = await getSettings();
+  let sent = 0;
+  for (const n of pending as Row[]) {
+    const { data: claimed } = await db.from("customer_notifications").update({ dispatched_at: nowISO() })
+      .eq("id", n.id).is("dispatched_at", null).select("id");
+    // Lido no site, ou com mais de três horas (o telemóvel esteve desligado): já não faz sentido tocar.
+    if (!claimed?.length || n.read_at || Date.now() - new Date(n.created_at).getTime() > 3 * 3600_000) continue;
+    try {
+      if (await sendUserPush(String(n.customer_id), settings, { title: String(n.title), body: clipText(String(n.body || ""), 160), url: "/leitura" }) > 0) sent++;
+    } catch (err) {
+      console.log("lembrete de leitura:", (err as Error)?.message || err);
+    }
+  }
+  return { pending: pending.length, sent };
+}
+
+// ---------------------------------------------------------------------------
+// Biblioteca (docs/BIBLIOTECA.md)
+// ---------------------------------------------------------------------------
+
+/** Lê uma fonte e junta o que é novo. Uma falha fica escrita na fonte (o painel mostra-a) e não pára as outras. */
+async function updateLibrarySource(src: Row): Promise<{ id: string; added: number; error: string }> {
+  const source: acervo.Source = { id: src.id, kind: src.kind, url: src.url, language: src.language, area: src.area, only_adventist: !!src.only_adventist, since: String(src.since) };
+  const items: acervo.Item[] = [];
+  let failure = "";
+  try {
+    let token = "";
+    for (let page = 0; page < 5; page++) {
+      const res = await fetch(acervo.sourceUrl(source, token), {
+        headers: { Accept: source.kind === "arquivo" ? "application/json" : "text/xml" }, signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) throw new Error(`A fonte respondeu ${res.status}.`);
+      if (source.kind === "arquivo") {
+        items.push(...acervo.parseArchive(await res.json(), source));
+        break;
+      }
+      const xml = (await res.text()).slice(0, 8_000_000);
+      const problem = acervo.oaiError(xml);
+      if (problem) throw new Error(problem);
+      const r = acervo.parseOai(xml, source);
+      items.push(...r.items);
+      token = r.next;
+      if (!token) break;
+    }
+  } catch (err) {
+    failure = clipText(String((err as Error)?.message || err), 200);
+  }
+  const { data, error } = await db.rpc("library_add", { p_source: source.id, p_items: items, p_error: failure });
+  if (error) return { id: source.id, added: 0, error: error.message };
+  return { id: source.id, added: Number(data || 0), error: failure };
+}
+
+/** Guarda na loja o PDF de um livro com licença. Devolve '' se ficou, ou a razão. */
+async function copyLibraryPdf(row: Row): Promise<string> {
+  const failed = async (why: string) => {
+    await db.from("downloads").update({ copy_failed_at: nowISO() }).eq("id", row.id);
+    return why;
+  };
+  try {
+    let url = String(row.external_url);
+    let res: Response | null = null;
+    // Os redireccionamentos seguem-se à mão: cada endereço tem de ser de uma das casas da lista.
+    for (let i = 0; i < 4; i++) {
+      if (!acervo.copyAllowed(url)) return await failed("endereço fora da lista");
+      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
+      const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      if (!next) break;
+      await res.body?.cancel();
+      url = new URL(next, url).href;
+      res = null;
+    }
+    if (!res || !res.ok || !res.body) return await failed(`a fonte respondeu ${res?.status ?? "com voltas a mais"}`);
+    const max = Math.min(acervo.COPY_MAX_BYTES, Number(row.room_bytes));
+    if (Number(res.headers.get("content-length") || 0) > max) { await res.body.cancel(); return await failed("ficheiro grande de mais"); }
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      size += chunk.length;
+      if (size > max) return await failed("ficheiro grande de mais");
+      parts.push(chunk);
+    }
+    const bytes = new Uint8Array(size);
+    let at = 0;
+    for (const p of parts) { bytes.set(p, at); at += p.length; }
+    if (!acervo.isPdf(bytes)) return await failed("não é um PDF");
+    const path = acervo.copyPath(String(row.id));
+    const up = await db.storage.from("downloads").upload(path, bytes, { contentType: "application/pdf", upsert: true, cacheControl: "31536000" });
+    if (up.error) return await failed(up.error.message);
+    const { error } = await db.from("downloads").update({
+      file_path: path, file_name: `${row.slug || row.id}.pdf`, file_size: size, copied_at: nowISO(), copy_failed_at: null,
+    }).eq("id", row.id).eq("file_path", "");
+    return error ? error.message : "";
+  } catch (err) {
+    return await failed(clipText(String((err as Error)?.message || err), 200));
+  }
+}
+
+async function runLibraryUpdate({ all = false, only = "" } = {}) {
+  const started = Date.now();
+  let q = db.from("library_sources").select("*").eq("enabled", true).order("last_run", { ascending: true, nullsFirst: true });
+  if (only) q = db.from("library_sources").select("*").eq("id", only);
+  else if (!all) q = q.or(`last_run.is.null,last_run.lt.${new Date(started - 20 * 3600_000).toISOString()}`);
+  const { data: sources, error } = await q.limit(all ? 20 : 3);
+  if (error) throw new HttpError(500, "Não foi possível ler as fontes da Biblioteca.");
+  const results: Row[] = [];
+  for (const src of (sources || []) as Row[]) {
+    if (Date.now() - started > 45_000) break;
+    results.push(await updateLibrarySource(src));
+  }
+  let copied = 0;
+  if (!only) {
+    const { data: next } = await db.rpc("library_copy_next", { p_limit: 5 });
+    for (const row of (next || []) as Row[]) {
+      if (Date.now() - started > 50_000) break;
+      const why = await copyLibraryPdf(row);
+      if (why) console.log("cópia da Biblioteca:", row.id, why);
+      else copied++;
+    }
+  }
+  return { sources: results, added: results.reduce((t, r) => t + Number(r.added || 0), 0), copied };
+}
+
+route("POST", "/cron/biblioteca", segredo("x-queue-token do agendador (EMAIL_QUEUE_TOKEN), conferido no handler"), async ({ req, ip }) => {
+  const expected = Deno.env.get("EMAIL_QUEUE_TOKEN") || "";
+  if (!expected) return json({ message: "Rota não encontrada." }, 404);
+  if (!await checkRateLimit("cron-biblioteca", ip, 30)) throw tooMany("Demasiados pedidos.");
+  if (!secretsMatch((req.headers.get("x-queue-token") || "").trim(), expected)) throw new HttpError(401, "Token inválido.");
+  const r = await runLibraryUpdate();
+  console.log("Biblioteca (cron):", JSON.stringify(r));
+  return json(r);
+});
+
+/** «Procurar novidades agora», no painel. */
+route("POST", "/admin/biblioteca/actualizar", permissao("manage_catalog"), async ({ body, auth }) => {
+  if (!await checkRateLimit("biblioteca-actualizar", String(auth.id), 6)) throw tooMany("Já procurou há pouco. Tente daqui a uns minutos.");
+  const only = /^[a-z0-9-]{2,40}$/.test(String(body?.source || "")) ? String(body.source) : "";
+  return json(await runLibraryUpdate({ all: true, only }));
+});
+
+/** Quem abre um estudo com licença faz com que a loja guarde a cópia: o seguinte já o lê daqui. */
+route("POST", "/biblioteca/copiar", publica("só livros gratuitos com licença, das casas da lista (library.ts); limite de pedidos e de espaço"), async ({ body, ip }) => {
+  const id = String(body?.id || "");
+  if (!/^[a-z0-9]{8,30}$/.test(id)) throw new HttpError(400, "Livro inválido.");
+  if (!await checkRateLimit("biblioteca-copiar", ip, 20)) throw tooMany("Muitos pedidos seguidos. Tente daqui a pouco.");
+  const { data } = await db.rpc("library_copy_next", { p_id: id, p_limit: 1 });
+  const row = (data || [])[0] as Row | undefined;
+  if (!row) return json({ stored: false });
+  const why = await copyLibraryPdf(row);
+  if (why) console.log("cópia da Biblioteca:", id, why);
+  return json({ stored: !why });
+});
+
+/** O calendário dos planos de leitura, para o Google Calendar, o iPhone e o Outlook. O código do endereço é a chave. */
+route("GET", "/leitura/calendario", publica("só com o código do calendário da conta (64 hexadecimais); só títulos e datas; limite de pedidos"), async ({ url, ip }) => {
+  const token = String(url.searchParams.get("c") || "");
+  if (!await checkRateLimit("leitura-calendario", ip, 120)) throw tooMany("Demasiados pedidos.");
+  if (!/^[0-9a-f]{64}$/.test(token)) throw new HttpError(404, "Calendário não encontrado.");
+  const { data: owner } = await db.from("reading_calendars").select("user_id").eq("token", token).maybeSingle();
+  if (!owner) throw new HttpError(404, "Calendário não encontrado.");
+  const { data: plans } = await db.from("reading_plans")
+    .select("id, title, kind, unit, total, progress, weekdays, start_date, end_date, remind_at")
+    .eq("user_id", owner.user_id).eq("status", "activo").limit(20);
+  const site = (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+  return new Response(readingCalendar((plans || []) as ReadingPlan[], { site }), {
+    status: 200,
+    headers: { ...CORS, ...PRIVATE_HEADERS, "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="leitura.ics"' },
+  });
+});
+
 route("POST", "/cron/staff-dispatch", segredo("x-queue-token do agendador (EMAIL_QUEUE_TOKEN), conferido no handler"), async ({ req, ip }) => {
   const expected = Deno.env.get("EMAIL_QUEUE_TOKEN") || "";
   if (!expected) return json({ message: "Rota não encontrada." }, 404);
   if (!await checkRateLimit("cron-staff-dispatch", ip, 60)) throw tooMany("Demasiados pedidos.");
   const given = (req.headers.get("x-queue-token") || "").trim();
   if (!secretsMatch(given, expected)) throw new HttpError(401, "Token inválido.");
-  const [staff, customers, community, colporteurs, releases, restock] = await Promise.all([
+  const [staff, customers, community, colporteurs, releases, restock, reading] = await Promise.all([
     dispatchStaffNotifications(), dispatchCustomerSupportNotifications(), dispatchCommunityNotifications(),
-    dispatchColporteurNotifications(), dispatchReleasePush(), dispatchRestockNotifications(),
+    dispatchColporteurNotifications(), dispatchReleasePush(), dispatchRestockNotifications(), dispatchReadingReminders(),
   ]);
-  if (staff.pending || customers.pending || community.pending || colporteurs.pending || releases.pending || restock.pending) {
-    console.log("Avisos (cron):", JSON.stringify({ staff, customers, community, colporteurs, releases, restock }));
+  if (staff.pending || customers.pending || community.pending || colporteurs.pending || releases.pending || restock.pending || reading.pending) {
+    console.log("Avisos (cron):", JSON.stringify({ staff, customers, community, colporteurs, releases, restock, reading }));
   }
-  return json({ ...staff, customers, community, colporteurs, releases, restock });
+  return json({ ...staff, customers, community, colporteurs, releases, restock, reading });
 });
 
 const DUTIES: Duty[] = ["new_order", "payment", "preparation", "pickup", "delivery", "support", "urgent"];
@@ -6243,7 +6420,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
   const orders = [...new Map([...byAccount, ...byEmail].map((o: Row) => [o.id, o])).values()]
     .sort((a: Row, b: Row) => String(b.created).localeCompare(String(a.created)));
   const orderIds = orders.map((o: Row) => o.id);
-  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes] = await Promise.all([
+  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings] = await Promise.all([
     orderIds.length
       ? listOr(db.from("order_payments").select("order_id, kind, status, amount, method_name, reference, created, decided_at, decision_reason").in("order_id", orderIds).limit(2000))
       : [],
@@ -6257,6 +6434,11 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     email ? listOr(db.from("newsletter").select("email, created").ilike("email", likeExact(email)).limit(5)) : [],
     email ? listOr(db.from("contacts").select("name, email, phone, source, tags, created, marketing_opt_out_at").ilike("email", likeExact(email)).limit(20)) : [],
     listOr(db.from("push_subscriptions").select("user_agent, created").eq("user", auth.id).limit(50)),
+    listOr(db.from("library_shelf").select("saved, page, total, finished_at, updated, downloads (title, author)").eq("user_id", auth.id).limit(2000)),
+    listOr(db.from("library_notes").select("page, quote, note, created, downloads (title)").eq("user_id", auth.id).limit(2000)),
+    listOr(db.from("reading_plans").select("title, kind, unit, total, progress, weekdays, start_date, end_date, remind_at, status, created, reading_plan_days (day, amount)").eq("user_id", auth.id).limit(200)),
+    listOr(db.from("library_likes").select("created, downloads (title)").eq("user_id", auth.id).limit(5000)),
+    listOr(db.from("library_ratings").select("stars, updated, downloads (title)").eq("user_id", auth.id).limit(5000)),
   ]);
   const threadIds = threads.map((t: Row) => t.id);
   // As notas internas da equipa ("note") não são do cliente: ficam de fora, como no site.
@@ -6286,6 +6468,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     lista_de_desejos: wishlist,
     avaliacoes: reviews,
     comunidade: { publicacoes: posts, gostos: likes },
+    biblioteca: { estante: shelf, notas: notes, planos_de_leitura: plans, gostos: bookLikes, avaliacoes: bookRatings },
     avisos: notices,
     atendimento: threads.map((t: Row) => ({ ...t, mensagens: messages.filter((m: Row) => m.thread_id === t.id).map(({ thread_id: _t, ...m }: Row) => m) })),
     aparelhos: devices,

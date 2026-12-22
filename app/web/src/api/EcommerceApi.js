@@ -624,6 +624,12 @@ async function productsByIds(ids) {
   return new Map((data || []).map((b) => [b.id, bookToProduct(b, collectionsMap)]));
 }
 
+/** Os livros à venda destes ids, pela mesma ordem (os que já não estão à venda ficam de fora). */
+export async function getProductsByIds(ids) {
+  const mapa = await productsByIds(ids);
+  return ids.map((id) => mapa.get(id)).filter(Boolean);
+}
+
 /**
  * Sugestões para a página /sugestoes: "para si", vistos recentemente e novidades.
  * A ordem vem da Edge Function (desejos, vistos, compras, género); os livros lêem-se aqui.

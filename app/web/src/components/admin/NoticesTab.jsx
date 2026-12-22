@@ -221,7 +221,7 @@ export default function NoticesTab() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="aviso-link">Link (opcional)</Label>
-                  <Input id="aviso-link" value={form.link_url} placeholder="/materiais ou https://…" onChange={(e) => set('link_url', e.target.value)} />
+                  <Input id="aviso-link" value={form.link_url} placeholder="/biblioteca ou https://…" onChange={(e) => set('link_url', e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="aviso-link-texto">Texto do link</Label>

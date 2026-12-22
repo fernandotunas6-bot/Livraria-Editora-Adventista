@@ -984,3 +984,47 @@
 :is(a, button, [role='tab'], [role='menuitem']):is([aria-current]:not([aria-current='false']), [data-active='true'], [data-state='active'], [aria-selected='true'], [aria-pressed='true']) .icone-sombra {
   opacity: 0.2;
 }
+
+/* O leitor da Biblioteca (components/leitor): a camada de texto do PDF.js, transparente por cima da página para se poder
+   escolher uma passagem (as mesmas regras de pdfjs-dist/web/pdf_viewer.css, só o que se usa), e a página nos temas. */
+.camada-de-texto {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.camada-de-texto :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.camada-de-texto > :not(.markedContent),
+.camada-de-texto .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.camada-de-texto .markedContent {
+  display: contents;
+}
+.camada-de-texto ::selection {
+  background: rgb(10 116 143 / 0.3);
+}
+[data-tema='sepia'] .folha-pdf {
+  filter: sepia(0.35) brightness(0.97);
+}
+[data-tema='escuro'] .folha-pdf {
+  filter: invert(0.9) hue-rotate(180deg);
+}

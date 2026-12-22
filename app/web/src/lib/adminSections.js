@@ -92,9 +92,9 @@ export const ADMIN_SECTIONS = {
     allowed: (p) => p.marketing,
   },
   downloads: {
-    label: 'Materiais (PDF)', title: 'Materiais e livros digitais', icon: FileDown,
+    label: 'Biblioteca', title: 'Biblioteca e livros digitais', icon: FileDown,
     keywords: 'pdf ficheiros materiais descarregar gratis livros digitais ebook edicao digital',
-    description: 'PDFs gratuitos para todos, ou livros digitais que abrem a quem comprou e pagou. Aparecem em /materiais, na ficha do produto e na biblioteca de cada cliente.',
+    description: 'PDFs gratuitos para todos, ou livros digitais que abrem a quem comprou e pagou. Aparecem em /biblioteca, na ficha do produto e na biblioteca de cada cliente.',
     allowed: (p) => p.catalog,
     views: [
       { id: 'materiais', label: 'Materiais', icon: FileDown, keywords: 'carregar publicar ficheiro capa', description: 'Os PDFs: carregar, publicar, gratuitos ou ligados a um produto ou à sua edição digital.' },

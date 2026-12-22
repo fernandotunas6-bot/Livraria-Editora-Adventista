@@ -36,7 +36,7 @@ function paymentLine(row) {
 }
 
 /**
- * Painel → Catálogo → Materiais → Acessos e pagamentos.
+ * Painel → Catálogo → Biblioteca → Acessos e pagamentos.
  *
  * Quem comprou cada livro digital, o pagamento da encomenda e o acesso. Abrir não é um botão à
  * parte: o livro abre sozinho quando o pagamento é confirmado (pelo gateway ou por quem tem

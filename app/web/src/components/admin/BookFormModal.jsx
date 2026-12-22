@@ -293,7 +293,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                         <Label htmlFor="produto-digital" className="cursor-pointer">Produto digital (PDF): sem stock nem envio</Label>
                         <p className="text-xs text-muted-foreground">
                           Vende-se uma vez por conta, sem portes nem morada, e abre na biblioteca do cliente quando o pagamento é confirmado.
-                          Carregue o PDF em Catálogo → Materiais (PDF), «Para quem comprou», ligado a este produto. Com uma edição impressa
+                          Carregue o PDF em Catálogo → Biblioteca, «Para quem comprou», ligado a este produto. Com uma edição impressa
                           e outra digital, marque a digital em {type.sized ? 'Tamanhos' : 'Versões'}.
                         </p>
                       </div>
@@ -471,7 +471,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                   </p>
                   {!type.sized && (
                     <p className="text-xs text-muted-foreground">
-                      Edição digital: ligue «Edição digital» nessa edição (fica sem stock nem envio) e carregue o PDF em Catálogo → Materiais (PDF),
+                      Edição digital: ligue «Edição digital» nessa edição (fica sem stock nem envio) e carregue o PDF em Catálogo → Biblioteca,
                       «Para quem comprou», ligado a este produto e a essa edição. Sem o PDF publicado, a loja não a deixa comprar.
                     </p>
                   )}

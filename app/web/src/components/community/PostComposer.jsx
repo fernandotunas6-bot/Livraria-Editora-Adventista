@@ -114,11 +114,12 @@ function Counter({ length, max, id }) {
 export default function PostComposer({
   onSubmit, onCancel, onSent, onOpenRequest, compact = false, collapsible = false, placeholder, submitLabel = 'Publicar',
   book = null, allowBook = true, topics = [], defaultTopic = '', author = null, draftKey = '', stickyActions = false,
-  autoFocus = false,
+  autoFocus = false, initial = null,
 }) {
   const ids = { body: useId(), quote: useId(), page: useId(), link: useId(), topic: useId(), kind: useId(), bodyCount: useId() };
-  const restored = useRef(readDraft(draftKey));
-  const draft = restored.current;
+  // `initial`: uma passagem escolhida no leitor (citação e página); vale mais do que um rascunho antigo.
+  const restored = useRef(initial ? null : readDraft(draftKey));
+  const draft = restored.current || initial;
   const [open, setOpen] = useState(!collapsible);
   const [kind, setKind] = useState(draft?.kind || 'discussao');
   const [topic, setTopic] = useState(draft?.topic ?? (defaultTopic || ''));
@@ -132,7 +133,7 @@ export default function PostComposer({
   const [links, setLinks] = useState(draft?.links || []);
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
-  const [draftNotice, setDraftNotice] = useState(!!draft);
+  const [draftNotice, setDraftNotice] = useState(!!restored.current);
 
   useEffect(() => { if (book) setChosenBook(book); }, [book]);
   useEffect(() => { if (!draft) setTopic(defaultTopic || ''); }, [defaultTopic, draft]);
@@ -181,7 +182,7 @@ export default function PostComposer({
     setError('');
     const err = await onSubmit({
       body, quote: showQuote ? quote : '', quotePage: showQuote ? quotePage : '', links,
-      bookId: chosenBook?.id || null, topic: topic || null, kind,
+      bookId: chosenBook?.biblioteca ? null : chosenBook?.id || null, downloadId: chosenBook?.biblioteca ? chosenBook.id : null, topic: topic || null, kind,
     });
     setSending(false);
     if (err) { setError(err); return; }

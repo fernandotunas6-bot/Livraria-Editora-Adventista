@@ -57,9 +57,13 @@
   # páginas da loja, o site junta uma segunda política só com o próprio site, o beacon e o Turnstile
   # (lib/storeCsp.js): os navegadores aplicam as duas, por isso lá esses domínios não entram.
   #
+  # A Biblioteca (lib/biblioteca.js, lib/licaoSabatina.js): o leitor recebe os PDFs do Ellen G. White Estate
+  # (`media2`/`media4.egwwritings.org`) e a lição da Escola Sabatina (Adventech) directamente das fontes, que o
+  # permitem; os livros do Internet Archive e do Centro White abrem numa moldura.
+  #
   # HSTS com `includeSubDomains` (um ano): todos os subdomínios já servem HTTPS ("Always Use HTTPS"
   # no Cloudflare). Sem `preload`, que é difícil de desfazer.
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://apis.google.com https://accounts.google.com https://www.googleapis.com https://www.gstatic.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://accounts.google.com https://*.firebaseio.com https://*.firebaseapp.com; frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://drive.google.com https://www.openstreetmap.org https://www.google.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; media-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://apis.google.com https://accounts.google.com https://www.googleapis.com https://www.gstatic.com https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://accounts.google.com https://*.firebaseio.com https://*.firebaseapp.com https://media2.egwwritings.org https://media4.egwwritings.org https://sabbath-school.adventech.io https://sabbath-school-pdf.adventech.io; frame-src 'self' https://archive.org https://cdn.centrowhite.org.br https://centrowhite.org.br https://accounts.google.com https://*.firebaseapp.com https://drive.google.com https://www.openstreetmap.org https://www.google.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self' blob:; media-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
 
 # Ficheiros com hash no nome: o conteúdo nunca muda para o mesmo nome.
 /assets/*

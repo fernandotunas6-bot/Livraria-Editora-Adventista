@@ -43,7 +43,8 @@ function FeedPlace({ ready }) {
 
 /**
  * Feed da comunidade. Sem `book`, é o feed geral (/comunidade) com os filtros do endereço; com
- * `book`, a discussão desse livro na ficha do produto, já com o livro escolhido.
+ * `book`, a discussão desse livro na ficha do produto, já com o livro escolhido; com `book.biblioteca`,
+ * a de um livro da Biblioteca (o `id` é o de `downloads`).
  *
  * `onWrite`: o que fazem os botões "Escrever" dos estados vazios e do fim do feed.
  * `composerInSheet`: a barra fechada do compositor também chama `onWrite` (no telemóvel, a
@@ -59,19 +60,22 @@ export default function CommunityFeed({
   const {
     posts, replies, liked, loading, refreshing, loadingMore, loadMoreFailed, hasMore, unavailable, error, signedIn, newCount,
     reload, loadMore, checkNew, publish, toggleLike, report, remove, pin, markOfficial, hide,
-  } = useCommunity({ bookId: book?.id || f.book || null, topic: f.topic, kind: f.kind, sort: f.sort, query: f.query });
+  } = useCommunity({
+    bookId: (book?.biblioteca ? null : book?.id) || f.book || null, downloadId: book?.biblioteca ? book.id : null, topic: f.topic, kind: f.kind, sort: f.sort, query: f.query,
+  });
   const topicsBySlug = useMemo(() => Object.fromEntries(topics.map((t) => [t.slug, t])), [topics]);
   const sentinel = useRef(null);
   const listTop = useRef(null);
   const needAuth = () => openAuth({ mode: 'login' });
   const userKey = user?.reader_key || user?.id || '';
   const author = { name: user?.name || user?.email || 'Leitor', key: user?.reader_key || user?.id };
-  const draftKey = draftStorageKey(userKey, book ? `livro:${book.id}` : 'feed');
+  const draftKey = draftStorageKey(userKey, book ? `${book.biblioteca ? 'biblioteca' : 'livro'}:${book.id}` : 'feed');
   // Criar publicações é para a Comunidade de Leitores (e a equipa); responder e gostar, para
   // todos. Enquanto o nível chega, mostra-se a caixa (o servidor recusa na mesma).
   const reader = useReaderStatus();
   const staff = user?.role === 'admin' || user?.role === 'manager';
-  const mayPublish = !reader || canPublish({ level: reader.level, staff: staff || reader.staff });
+  // Comentar um livro da Biblioteca é para qualquer conta (migração 20261222130000).
+  const mayPublish = !!book?.biblioteca || !reader || canPublish({ level: reader.level, staff: staff || reader.staff });
   const gateRef = useRef(null);
 
   // Ao chegar ao fim da lista carrega a página seguinte; o botão fica para o teclado. Depois de

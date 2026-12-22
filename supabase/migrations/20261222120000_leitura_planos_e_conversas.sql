@@ -490,6 +490,31 @@ grant execute on function public.reading_calendar_token(boolean) to authenticate
 -- ---------------------------------------------------------------------------
 select private.check_list_add('public.customer_notifications', 'customer_notifications_kind_check', 'kind', array['leitura']);
 
+-- Acorda a função que envia os avisos para o telemóvel, com o endereço e o token da fila de emails. Sem eles, o aviso fica
+-- na conta e sai com o próximo envio.
+create or replace function private.wake_dispatch()
+returns void
+language plpgsql
+security definer
+set search_path = net, extensions
+as $$
+declare
+  v_url text;
+  v_token text;
+begin
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'email_queue_url' limit 1;
+  select decrypted_secret into v_token from vault.decrypted_secrets where name = 'email_queue_token' limit 1;
+  if v_url is null or v_token is null then return; end if;
+  perform http_post(
+    url := regexp_replace(v_url, '(/functions/v1/app).*$', '\1') || '/cron/staff-dispatch',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-queue-token', v_token),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 60000
+  );
+end;
+$$;
+revoke all on function private.wake_dispatch() from public, anon, authenticated;
+
 create or replace function private.reading_reminders(p_now timestamptz default now())
 returns int
 language plpgsql
@@ -529,6 +554,7 @@ begin
     v_n := v_n + 1;
   end loop;
   perform set_config('app.reading_reminder', 'off', true);
+  if v_n > 0 then perform private.wake_dispatch(); end if;
   return v_n;
 end;
 $$;

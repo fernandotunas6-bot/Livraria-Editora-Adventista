@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { POST_KINDS, SORTS, plural } from '@/lib/communityStyle';
 import TopicIcon from '@/components/community/TopicIcon';
+import AbasDaComunidade from '@/components/biblioteca/AbasDaComunidade';
 
 /** Filete dourado com um losango ao centro: o ornamento editorial da comunidade. */
 export function GoldRule({ className = '' }) {
@@ -23,7 +24,7 @@ export function GoldRule({ className = '' }) {
 /** Topo editorial: marinho, serifa dos títulos, filete dourado e os números da comunidade. */
 export function CommunityHero({ stats, onWrite }) {
   return (
-    <section className="relative overflow-hidden bg-editorial-marinho pb-6 pt-20 text-white sm:pb-10 sm:pt-28 md:pt-36">
+    <section className="relative overflow-hidden bg-editorial-marinho pt-20 text-white sm:pt-28 md:pt-36">
       <div className="pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden="true"
         style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #b8892f 0, transparent 40%), radial-gradient(circle at 80% 0%, #5fd0ea 0, transparent 35%)' }} />
       <div className="container-custom relative">
@@ -45,6 +46,7 @@ export function CommunityHero({ stats, onWrite }) {
             <Feather className="h-4 w-4" aria-hidden="true" /> Escrever
           </Button>
         </div>
+        <AbasDaComunidade className="mt-5 sm:mt-7" />
       </div>
     </section>
   );

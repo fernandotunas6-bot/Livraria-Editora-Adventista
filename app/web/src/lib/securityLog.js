@@ -21,7 +21,7 @@ export const AREAS = {
   app_integrations: 'Integrações',
   orders: 'Encomendas',
   stock_books: 'Preços',
-  downloads: 'Materiais (PDF)',
+  downloads: 'Biblioteca (PDF)',
 };
 
 const FIELDS = {
