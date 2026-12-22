@@ -73,6 +73,37 @@ desde o #292.**
 O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do colportor», e em
 [PAINEL_ADMIN.md](PAINEL_ADMIN.md).
 
+### Biblioteca, KanGest pela conta, Natal e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
+
+**No ramo, à espera de o dono autorizar o PR.** Nada disto está em produção.
+
+- **Ícones e ecrãs:** uma só família de ícones (`@/icones`) no site, no painel, na app e no KanGest, e ecrãs mais limpos.
+- **Biblioteca** (antes «Materiais», agora dentro da Comunidade): 5354 livros e 1305 estudos em PDF, por 14 áreas, com
+  leitor, notas, planos de leitura com calendário, conversa, estrelas, gostos e partilha por WhatsApp, e a lição da Escola
+  Sabatina. As fontes são lidas todos os dias. [BIBLIOTECA.md](BIBLIOTECA.md).
+- **Quem descarrega** decide-se no painel; por omissão, quem comprou um livro em destaque ou escolhido. A regra só vale para
+  o **nosso** botão: a ligação à fonte oficial fica sempre aberta, porque o White Estate e as licenças Creative Commons
+  não deixam cobrar nem pôr condições.
+- **KanGest pela conta do site:** organização, entrada, sincronização e a autorização em nome de cada pessoa.
+  [KANGEST-AUTORIZACAO.md](KANGEST-AUTORIZACAO.md). **Só chega às pessoas com uma versão nova do KanGest.**
+- **Natal:** a saudação e a grinalda no site, na app e no KanGest, entre as datas do painel (*Avisos → Ambiente de Natal*).
+  Sai sozinho no fim. As regras estão em `packages/marca/natal.mjs`.
+- **Livro de oferta por email:** o rascunho com «Caminho a Cristo» está pronto no painel. Não foi enviado nada.
+  [LIVRO-DE-OFERTA.md](LIVRO-DE-OFERTA.md).
+- **Segurança:** dependências sem falhas conhecidas nas ferramentas do site, `nodemailer` 10 no servidor, e quem apaga a conta
+  sai das campanhas (`20261222180000`).
+
+**Falta, e depende do dono:**
+
+1. **O email não sai em produção** (`/messaging/status`: `enabled: false`, SMTP sem servidor). Sem a chave da Brevo e os
+   registos DKIM no DNS, nem o livro de oferta nem os avisos das encomendas chegam a ninguém:
+   [AUTENTICACAO_E_EMAILS.md](AUTENTICACAO_E_EMAILS.md).
+2. **O DMARC está em `p=none`**, que só observa. Depois de o DKIM passar durante umas semanas, subir para `quarantine`.
+
+**Avisos conhecidos nas dependências do KanGest, sem correcção que caiba já:** `libsqlite3-sys` (preso pelo `sqlx` 0.8; só
+com um ficheiro `-wal` preparado no próprio computador) e `rsa` 0.9 (medir tempos; a assinatura é feita no computador, sem
+pedidos de fora). Os outros são de pacotes parados que vêm com o Tauri no Linux, que não publicamos.
+
 ### Ícones novos e layouts mais limpos (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
 A pedido do dono: ícones modernos em todo o sistema e melhores layouts. **Está no ramo, sem PR.**
