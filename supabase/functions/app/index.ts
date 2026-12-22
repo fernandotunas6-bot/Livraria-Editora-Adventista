@@ -123,6 +123,7 @@ import { fcmConfig, fcmEndpoint, fcmTokenOf, isFcmToken, sendFcm } from "./fcm.t
 import { avisoDoColportor } from "./colporteurPush.ts";
 import { cleanTelemetry } from "./telemetry.ts";
 import * as acervo from "./library.ts";
+import { GIFT_BATCH, bookGiftLetter, cleanGift } from "./bookGift.ts";
 import { type Plan as ReadingPlan, calendar as readingCalendar } from "./readingPlan.ts";
 import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPrivacy.ts";
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
@@ -429,6 +430,10 @@ const brevoKey = (settings: Row | null) => Deno.env.get("BREVO_API_KEY") || sett
 const cloudflareEmailToken = (settings: Row | null) => Deno.env.get("CLOUDFLARE_EMAIL_TOKEN") || settings?.cloudflare_email_token || "";
 const emailReady = (settings: Row | null) =>
   emailProviderReady(settings, { brevo: brevoKey(settings), cloudflareToken: cloudflareEmailToken(settings), sendgrid: sendgridKey(settings) });
+/** O email sai mesmo? Ligado e com as chaves do fornecedor, estejam no painel ou nos segredos da função. */
+const emailDelivers = (settings: Row | null) => emailEntrega(settings && {
+  ...settings, brevo_api_key: brevoKey(settings), cloudflare_email_token: cloudflareEmailToken(settings), sendgrid_api_key: sendgridKey(settings),
+});
 
 /** Envio por API HTTP (Brevo, Cloudflare): a resposta diz se foi aceite e se vale a pena repetir. */
 async function deliverByApi(provider: string, request: { url: string; init: RequestInit }, read: (status: number, body: Row | null) => ProviderResult): Promise<SendOutcome> {
@@ -800,7 +805,8 @@ const SUGGESTION_CONTEXTS = new Set(["order", "order_status", "payment", "receip
 
 /** Acrescenta a faixa e as sugestões a um modelo, antes de o compor. */
 async function decorateLetter(brand: Brand, letter: Letter, context: string, to: string) {
-  letter.doc.banner ||= bannerFor(context);
+  // com a capa de um livro no topo, a faixa de livros estava a mais
+  if (!letter.doc.cover) letter.doc.banner ||= bannerFor(context);
   if (!letter.doc.suggestions && SUGGESTION_CONTEXTS.has(context)) {
     letter.doc.suggestions = await emailSuggestions(brand, to);
   }
@@ -5186,7 +5192,7 @@ route("GET", "/contacts/stats", permissao("manage_users", "manage_marketing"), a
     buyers: await countRows("contacts", (q) => q.eq("is_buyer", true)),
     groups: await countRows("contact_groups"),
     active_campaigns: await countRows("contact_campaigns", (q) => q.eq("is_active", true)),
-    delivery: { email: emailEntrega(settings), whatsapp: !!(await getWhatsAppConfig()) },
+    delivery: { email: emailDelivers(settings), whatsapp: !!(await getWhatsAppConfig()) },
     scheduler: scheduler || null,
   });
 });
@@ -5248,7 +5254,7 @@ async function runDueCampaigns(ownerId: string | null, agendado: boolean) {
   const { data: campaigns } = await db.from("contact_campaigns").select("*").eq("is_active", true).limit(50);
   const settings = await getSettings();
   const digest = await getNewBooksDigest(settings);
-  const entrega = { email: emailEntrega(settings), whatsapp: !!(await getWhatsAppConfig()) };
+  const entrega = { email: emailDelivers(settings), whatsapp: !!(await getWhatsAppConfig()) };
   let processed = 0;
   const notifications: Row[] = [];
   const saltadas: Row[] = [];
@@ -6007,6 +6013,145 @@ route("POST", "/biblioteca/copiar", publica("só livros gratuitos com licença, 
   const why = await copyLibraryPdf(row);
   if (why) console.log("cópia da Biblioteca:", id, why);
   return json({ stored: !why });
+});
+
+// ---------------------------------------------------------------------------
+// Livro de oferta por email (bookGift.ts e migração 20261222170000)
+// ---------------------------------------------------------------------------
+
+const giftId = (id: unknown) => {
+  if (!/^[0-9a-f-]{36}$/.test(String(id || ""))) throw bad("Oferta inválida.");
+  return String(id);
+};
+/** O que falta para a oferta sair, em palavras (vazio: nada). */
+function giftBlocked(settings: Row | null): string {
+  if (!settings?.order_email_enabled) return "O envio de emails está desligado em Configurações → Comunicações.";
+  const pronto = emailReady(settings);
+  if (!pronto.ready) return `Falta ${pronto.missing}, em Configurações → Comunicações.`;
+  if (!isCategoryEnabled(settings, "campaign")) return "As campanhas estão desligadas em Configurações → Comunicações.";
+  return emailBrand(settings).siteUrl ? "" : "Falta o endereço do site, em Configurações.";
+}
+async function giftBook(id: unknown): Promise<Row> {
+  const { data } = await db.from("downloads").select("id, slug, title, author, access, published").eq("id", String(id || "")).maybeSingle();
+  if (!data || !data.published || data.access !== "free") throw bad("Escolha um livro gratuito e publicado da Biblioteca.");
+  return data;
+}
+
+route("GET", "/ofertas", permissao("manage_marketing"), async () => {
+  const settings = await getSettings();
+  const [lista, publico] = await Promise.all([db.rpc("book_gift_list"), db.rpc("book_gift_audience")]);
+  if (lista.error || publico.error) throw lista.error || publico.error;
+  return json({ ofertas: lista.data || [], publico: publico.data, falta: giftBlocked(settings) });
+});
+
+/** Grava uma oferta que ainda não saiu. Depois de começar só muda o limite por dia: o email é igual para todos. */
+route("POST", "/ofertas", permissao("manage_marketing"), async ({ body, auth }) => {
+  const { gift, erro } = cleanGift(body);
+  if (erro || !gift) throw bad(erro || "Oferta inválida.");
+  await giftBook(gift.download_id);
+  if (!body.id) {
+    const { data, error } = await db.from("book_gifts").insert({ ...gift, created_by: auth.id }).select("id").single();
+    if (error) throw error;
+    return json({ id: data.id });
+  }
+  const id = giftId(body.id);
+  const { data: actual } = await db.from("book_gifts").select("status").eq("id", id).maybeSingle();
+  if (!actual) throw new HttpError(404, "Esta oferta já não existe.");
+  if (actual.status === "enviada") throw bad("Esta oferta já foi enviada.");
+  const { error } = await db.from("book_gifts")
+    .update({ ...(actual.status === "rascunho" ? gift : { per_day: gift.per_day }), updated: nowISO() }).eq("id", id).eq("status", actual.status);
+  if (error) throw error;
+  return json({ id });
+});
+
+route("POST", "/ofertas/apagar", permissao("manage_marketing"), async ({ body }) => {
+  const { data, error } = await db.from("book_gifts").delete().eq("id", giftId(body?.id)).eq("status", "rascunho").select("id");
+  if (error) throw error;
+  if (!data?.length) throw bad("Só se apaga uma oferta que ainda não saiu.");
+  return json({ ok: true });
+});
+
+const accountName = async (id: string) => String((await db.from("profiles").select("name").eq("id", id).maybeSingle()).data?.name || "");
+
+/** O email tal como sai, com o nome de quem está a ver. */
+route("POST", "/ofertas/ver", permissao("manage_marketing"), async ({ body, auth }) => {
+  const { gift, erro } = cleanGift(body);
+  if (erro || !gift) throw bad(erro || "Oferta inválida.");
+  const book = await giftBook(gift.download_id);
+  const brand = emailBrand(await getSettings());
+  const letter = bookGiftLetter(brand, await accountName(auth.id), gift,
+    { title: book.title, author: book.author, slug: book.slug || book.id }, unsubscribeUrlFor(brand, "0".repeat(64)));
+  await decorateLetter(brand, letter, "campaign", "");
+  return json({ subject: letter.subject, html: emailDocument(brand, letter.doc).html });
+});
+
+/** Um teste, só para quem o pede. */
+route("POST", "/ofertas/teste", permissao("manage_marketing"), async ({ body, auth }) => {
+  if (!await checkRateLimit("oferta-teste", String(auth.id), 10)) throw tooMany("Muitos testes seguidos. Tente daqui a pouco.");
+  const { gift, erro } = cleanGift(body);
+  if (erro || !gift) throw bad(erro || "Oferta inválida.");
+  const to = normalizeEmail(auth.email || "");
+  if (!isEmail(to)) throw bad("A sua conta não tem email.");
+  const settings = await getSettings(true);
+  const falta = giftBlocked(settings);
+  if (falta) throw bad(falta);
+  const book = await giftBook(gift.download_id);
+  const nome = await accountName(auth.id);
+  const enviado = await sendLetter(settings, to, bookGiftLetter(emailBrand(settings), nome, gift,
+    { title: book.title, author: book.author, slug: book.slug || book.id }), { context: "test", customer_name: nome });
+  if (!enviado) throw bad("O teste não saiu. O motivo está em Integrações → Registo de comunicações.");
+  return json({ para: to });
+});
+
+/** Começa ou continua. O envio é do agendador, aos poucos (`/cron/ofertas`). */
+route("POST", "/ofertas/enviar", permissao("manage_marketing"), async ({ body, auth }) => {
+  const id = giftId(body?.id);
+  const falta = giftBlocked(await getSettings(true));
+  if (falta) throw bad(falta);
+  const { data, error } = await db.rpc("book_gift_start", { p_gift: id, p_by: auth.id });
+  if (error) throw bad(error.message);
+  return json(data);
+});
+
+route("POST", "/ofertas/parar", permissao("manage_marketing"), async ({ body }) => {
+  const { data, error } = await db.from("book_gifts").update({ status: "parada", updated: nowISO() })
+    .eq("id", giftId(body?.id)).eq("status", "a_enviar").select("id");
+  if (error) throw error;
+  if (!data?.length) throw bad("Esta oferta não está a ser enviada.");
+  return json({ ok: true });
+});
+
+async function sendBookGifts(limit = GIFT_BATCH) {
+  const r = { sent: 0, queued: 0, failed: 0, blocked: "" };
+  const settings = await getSettings(true);
+  // Antes de reservar alguém: uma falha de configuração não pode gastar a vez de ninguém.
+  r.blocked = giftBlocked(settings);
+  if (r.blocked) return r;
+  const { data, error } = await db.rpc("book_gift_claim", { p_limit: limit });
+  if (error) throw error;
+  const brand = emailBrand(settings);
+  await mapLimit(data || [], 5, async (p: Row) => {
+    const dedupe = `oferta:${p.gift_id}:${p.contact_id}`;
+    const letter = bookGiftLetter(brand, p.name, { subject: p.subject, message: p.message },
+      { title: p.book_title, author: p.book_author, slug: p.book_slug }, unsubscribeUrlFor(brand, p.unsubscribe_token || ""));
+    let status = "falhou";
+    if (await sendLetter(settings, p.email, letter, { context: "campaign", category: "campaign", customer_name: p.name, dedupe })) status = "enviado";
+    // Uma falha passageira fica na fila de emails, que repete; a oferta sabe-o por `book_gift_sync`.
+    else if (await countRows("email_queue", (q) => q.eq("dedupe_key", dedupe))) status = "fila";
+    r[status === "enviado" ? "sent" : status === "fila" ? "queued" : "failed"]++;
+    await db.from("book_gift_sends").update({ status, sent_at: nowISO() }).eq("gift_id", p.gift_id).eq("contact_id", p.contact_id);
+  });
+  return r;
+}
+
+route("POST", "/cron/ofertas", segredo("x-queue-token do agendador (EMAIL_QUEUE_TOKEN), conferido no handler"), async ({ req, ip }) => {
+  const expected = Deno.env.get("EMAIL_QUEUE_TOKEN") || "";
+  if (!expected) return json({ message: "Rota não encontrada." }, 404);
+  if (!await checkRateLimit("cron-ofertas", ip, 30)) throw tooMany("Demasiados pedidos.");
+  if (!secretsMatch((req.headers.get("x-queue-token") || "").trim(), expected)) throw new HttpError(401, "Token inválido.");
+  const r = await sendBookGifts();
+  console.log("Livro de oferta (cron):", JSON.stringify(r));
+  return json(r);
 });
 
 /** O calendário dos planos de leitura, para o Google Calendar, o iPhone e o Outlook. O código do endereço é a chave. */

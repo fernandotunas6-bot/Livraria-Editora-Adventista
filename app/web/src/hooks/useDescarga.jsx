@@ -3,7 +3,7 @@
 
 import { useCallback, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { acessoADescarga, segueARegra } from '@/lib/biblioteca';
+import { acessoADescarga, ehOferta, segueARegra } from '@/lib/biblioteca';
 import { getDownloadUrl } from '@/lib/downloadsApi';
 import { abrirNoNavegadorDoApp } from '@/lib/nativeApp';
 
@@ -22,7 +22,7 @@ export function useDescarga() {
       if (!livro.id) { if (!(await abrirNoNavegadorDoApp(livro.external_url))) window.open(livro.external_url, '_blank', 'noopener'); return; }
       if (segueARegra(livro)) {
         const acesso = await acessoADescarga();
-        if (!acesso.allowed) { setFalta(acesso); return; }
+        if (!acesso.allowed && !(await ehOferta(livro.id))) { setFalta(acesso); return; }
       }
       const url = await getDownloadUrl(livro);
       if (await abrirNoNavegadorDoApp(url)) return;

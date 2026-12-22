@@ -228,6 +228,11 @@ export async function acessoADescarga() {
   falha(error);
   return data || { allowed: false, rule: 'compra', signed_in: false, books: [] };
 }
+/** Um livro oferecido por email (painel → Livro de oferta) descarrega-se sem mais nada. */
+export async function ehOferta(id) {
+  const { data } = await supabase.rpc('library_gifts');
+  return Array.isArray(data) && data.includes(id);
+}
 /** Os livros da Biblioteca seguem a regra da descarga; os materiais de um produto e os comprados têm a sua. */
 export const segueARegra = (item) => item?.access !== 'paid' && !item?.book_id;
 

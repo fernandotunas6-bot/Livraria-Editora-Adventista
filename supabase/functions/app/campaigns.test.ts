@@ -25,6 +25,13 @@ describe("emailEntrega", () => {
     })).toBe(true);
   });
 
+  it("a Brevo e o Cloudflare entregam com a chave deles, não com o servidor SMTP", () => {
+    expect(emailEntrega({ order_email_enabled: true, email_provider: "brevo", brevo_api_key: "x" })).toBe(true);
+    expect(emailEntrega({ order_email_enabled: true, email_provider: "brevo", smtp_host: "smtp.exemplo.ao" })).toBe(false);
+    expect(emailEntrega({ order_email_enabled: true, email_provider: "cloudflare", cloudflare_account_id: "a", cloudflare_email_token: "t" })).toBe(true);
+    expect(emailEntrega({ order_email_enabled: true, email_provider: "cloudflare", cloudflare_email_token: "t" })).toBe(false);
+  });
+
   it("sem definições não entrega", () => {
     expect(emailEntrega(null)).toBe(false);
     expect(emailEntrega(undefined)).toBe(false);

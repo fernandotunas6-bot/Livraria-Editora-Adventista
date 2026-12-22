@@ -5,7 +5,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Users, Search, RefreshCw, Download, Send, MessageCircle, Mail,
   Plus, Trash2, Edit2, Loader2, User, Tag, Bell, CalendarClock,
-  ChevronRight, Check, UserPlus, Megaphone, Filter, Phone, AlertCircle
+  ChevronRight, Check, UserPlus, Filter, Phone, AlertCircle
 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +31,7 @@ import {
   SOURCE_LABELS, CHANNEL_LABELS, FREQUENCY_LABELS
 } from '@/api/ContactsApi';
 import { listAllGoogleContacts, sendGmailMessage, getCachedGoogleToken } from '@/lib/googleAuth';
+import LivroDeOferta from '@/components/admin/LivroDeOferta';
 import { estadoDoAgendador, planearCanais } from '@/lib/campaignChannels';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { fetchMessagingStatus, isWhatsAppApiActive } from '@/lib/messaging';
@@ -599,7 +600,18 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
         </div>
       )}
 
-      {messagingStatus && (
+      {/* As vistas primeiro; por baixo, só o que é da vista aberta */}
+      <AdminViewNav
+        state={sv}
+        className="mb-0"
+        badges={{
+          contacts: { count: totalContacts, tone: 'count' },
+          groups: { count: groups.length, tone: 'count' },
+          campaigns: { count: campaigns.length, tone: 'count' },
+        }}
+      />
+
+      {messagingStatus && sv.view !== 'ofertas' && (
         <div className={`rounded-xl border p-3 text-sm flex flex-wrap items-center gap-2 ${isWhatsAppApiActive(messagingStatus) ? 'bg-green-500/5 border-green-500/30 text-green-800' : 'bg-amber-500/5 border-amber-500/30 text-amber-900'}`}>
           <MessageCircle className="h-4 w-4 shrink-0" />
           {isWhatsAppApiActive(messagingStatus) ? (
@@ -613,59 +625,52 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
         </div>
       )}
 
-      {/* Stats bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[
-          { label: 'Total', value: stats?.total ?? totalContacts, icon: Users },
-          { label: 'Google', value: stats?.google ?? 0, icon: RefreshCw },
-          { label: 'Compradores', value: stats?.buyers ?? 0, icon: Tag },
-          { label: 'Grupos', value: stats?.groups ?? groups.length, icon: UserPlus },
-          { label: 'Campanhas', value: stats?.active_campaigns ?? 0, icon: Megaphone },
-        ].map(({ label, value, icon: Icon }) => (
-          <div key={label} className="border rounded-xl p-4 bg-card text-center">
-            <Icon className="h-4 w-4 mx-auto text-primary mb-1" />
-            <p className="text-2xl font-bold">{value}</p>
-            <p className="text-[11px] text-muted-foreground">{label}</p>
+      {sv.view === 'contacts' && (
+        <>
+          {/* Os contactos em números (os grupos e as campanhas contam-se nas vistas) */}
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: 'Total', value: stats?.total ?? totalContacts, icon: Users },
+              { label: 'Google', value: stats?.google ?? 0, icon: RefreshCw },
+              { label: 'Compradores', value: stats?.buyers ?? 0, icon: Tag },
+            ].map(({ label, value, icon: Icon }) => (
+              <div key={label} className="border rounded-xl p-4 bg-card text-center">
+                <Icon className="h-4 w-4 mx-auto text-primary mb-1" />
+                <p className="text-2xl font-bold">{value}</p>
+                <p className="text-[11px] text-muted-foreground">{label}</p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Action bar */}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={handleSyncGoogle} disabled={actionLoading || !token} className="bg-primary hover:bg-marca/90 text-white">
-          {actionLoading && syncProgress ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-          Sincronizar Google {syncProgress?.total ? `(${syncProgress.loaded || 0}/${syncProgress.total})` : syncProgress?.loaded ? `(${syncProgress.loaded})` : ''}
-        </Button>
-        <Button size="sm" variant="outline" onClick={loadAll} disabled={actionLoading}>
-          <RefreshCw className="h-3.5 w-3.5" /> Actualizar
-        </Button>
-        <Button size="sm" variant="outline" onClick={handleImportSources} disabled={actionLoading}>
-          <Download className="h-3.5 w-3.5" /> Importar Encomendas/Newsletter
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => { setEditingContact(null); setContactForm({ name: '', email: '', phone: '', notes: '', tags: '', optOut: false }); setShowContactForm(true); }}>
-          <Plus className="h-3.5 w-3.5" /> Novo Contacto
-        </Button>
-        {selectedIds.length > 0 && (
-          <>
-            <Button size="sm" variant="secondary" onClick={() => openNotifyDialog()}>
-              <Send className="h-3.5 w-3.5" /> Notificar ({selectedIds.length})
+          {/* Action bar */}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={handleSyncGoogle} disabled={actionLoading || !token} className="bg-primary hover:bg-marca/90 text-white">
+              {actionLoading && syncProgress ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              Sincronizar Google {syncProgress?.total ? `(${syncProgress.loaded || 0}/${syncProgress.total})` : syncProgress?.loaded ? `(${syncProgress.loaded})` : ''}
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#0ea5c9' }); setShowGroupForm(true); }}>
-              <UserPlus className="h-3.5 w-3.5" /> Criar Grupo
+            <Button size="sm" variant="outline" onClick={loadAll} disabled={actionLoading}>
+              <RefreshCw className="h-3.5 w-3.5" /> Actualizar
             </Button>
-          </>
-        )}
-      </div>
+            <Button size="sm" variant="outline" onClick={handleImportSources} disabled={actionLoading}>
+              <Download className="h-3.5 w-3.5" /> Importar Encomendas/Newsletter
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => { setEditingContact(null); setContactForm({ name: '', email: '', phone: '', notes: '', tags: '', optOut: false }); setShowContactForm(true); }}>
+              <Plus className="h-3.5 w-3.5" /> Novo Contacto
+            </Button>
+            {selectedIds.length > 0 && (
+              <>
+                <Button size="sm" variant="secondary" onClick={() => openNotifyDialog()}>
+                  <Send className="h-3.5 w-3.5" /> Notificar ({selectedIds.length})
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => { setEditingGroup(null); setGroupForm({ name: '', description: '', color: '#0ea5c9' }); setShowGroupForm(true); }}>
+                  <UserPlus className="h-3.5 w-3.5" /> Criar Grupo
+                </Button>
+              </>
+            )}
+          </div>
+        </>
+      )}
 
-      <AdminViewNav
-        state={sv}
-        className="mb-0"
-        badges={{
-          contacts: { count: totalContacts, tone: 'count' },
-          groups: { count: groups.length, tone: 'count' },
-          campaigns: { count: campaigns.length, tone: 'count' },
-        }}
-      />
       <ViewPanels value={sv.view}>
 
         {/* CONTACTOS */}
@@ -957,6 +962,11 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
               })}
             </div>
           )}
+        </ViewPanel>
+
+        {/* LIVRO DE OFERTA */}
+        <ViewPanel value="ofertas" className="mt-4">
+          <LivroDeOferta />
         </ViewPanel>
 
         {/* HISTÓRICO */}

@@ -134,6 +134,7 @@ Flame fire
 FolderOpen folder-open
 Gauge gauge
 GitMerge arrows-merge
+Gift gift
 Globe globe
 GraduationCap graduation-cap
 GripVertical dots-six-vertical

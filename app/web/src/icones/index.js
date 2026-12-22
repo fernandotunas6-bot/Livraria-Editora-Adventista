@@ -98,6 +98,7 @@ export { Flag } from './desenhos/Flag';
 export { Flame } from './desenhos/Flame';
 export { FolderOpen } from './desenhos/FolderOpen';
 export { Gauge } from './desenhos/Gauge';
+export { Gift } from './desenhos/Gift';
 export { GitMerge } from './desenhos/GitMerge';
 export { Globe } from './desenhos/Globe';
 export { GraduationCap } from './desenhos/GraduationCap';

@@ -19,9 +19,12 @@ export const MOTIVOS = {
 /** O email entrega? Ligado nas configurações **e** com fornecedor com credenciais. */
 export function emailEntrega(settings) {
   if (!settings?.order_email_enabled) return false;
-  return settings.email_provider === 'sendgrid'
-    ? !!settings.sendgrid_api_key
-    : !!settings.smtp_host;
+  switch (settings.email_provider) {
+    case 'brevo': return !!settings.brevo_api_key;
+    case 'cloudflare': return !!settings.cloudflare_account_id && !!settings.cloudflare_email_token;
+    case 'sendgrid': return !!settings.sendgrid_api_key;
+    default: return !!settings.smtp_host;
+  }
 }
 
 /** Os canais que a campanha pediu, cruzados com os que entregam. */

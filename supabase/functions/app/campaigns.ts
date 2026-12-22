@@ -23,6 +23,9 @@ type Definicoes = {
   order_email_enabled?: unknown;
   email_provider?: unknown;
   sendgrid_api_key?: unknown;
+  brevo_api_key?: unknown;
+  cloudflare_account_id?: unknown;
+  cloudflare_email_token?: unknown;
   smtp_host?: unknown;
 } | null | undefined;
 
@@ -36,9 +39,12 @@ type Definicoes = {
  */
 export function emailEntrega(settings: Definicoes): boolean {
   if (!settings?.order_email_enabled) return false;
-  return settings.email_provider === "sendgrid"
-    ? !!settings.sendgrid_api_key
-    : !!settings.smtp_host;
+  switch (settings.email_provider) {
+    case "brevo": return !!settings.brevo_api_key;
+    case "cloudflare": return !!settings.cloudflare_account_id && !!settings.cloudflare_email_token;
+    case "sendgrid": return !!settings.sendgrid_api_key;
+    default: return !!settings.smtp_host;
+  }
 }
 
 export type PlanoDeCanais = {
