@@ -385,6 +385,11 @@ O ecrã do KanGest foi arrumado por módulos, com pouco ruído: neutros frios, s
   de demonstração (turmas, alunos, propinas, notas, faltas e um horário). O ecrã serve-se com
   `scripts/auditoria/vite.config.mjs` ([scripts/auditoria/](../app/kangest-sistema/scripts/auditoria/)).
 
+**Desde 22/12:** os ícones são os do resto do sistema (`src/icones`, gerados por `scripts/icones/gerar.mjs`). A ajuda abre
+no «?» da barra de cima ou com o F1; o botão no canto do ecrã passou a ser uma opção, desligada de origem, porque tapava os
+totais das listas. O lembrete da licença, a mais de 30 dias do fim, é uma linha no fundo do menu (`EtiquetaLicenca`); a
+faixa em todos os ecrãs só aparece a partir dos 30.
+
 ### A licença da edição
 
 Desde a 1.4.5, para o NIF da livraria (`NIFS_DA_LIVRARIA` em

@@ -6,7 +6,7 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
 
 ## Estado em 2026-12-22
 
-- **`main`** em `e533682` (merge do #291). Não há PRs nem issues abertos. Cada sessão trabalha no seu ramo
+- **`main`** em `2520606` (merge do #292). Não há PRs nem issues abertos. Cada sessão trabalha no seu ramo
   `claude/…` e abre um PR para o `main`.
 - **Publicar é automático no merge para o `main`** (o Actions funciona desde a migração do repositório):
   - `deploy-cloudflare.yml` publica o site no Cloudflare Pages (`livrariaadventista.ao`);
@@ -17,7 +17,8 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
 - **Último deploy (22/12):** o site passou, e o **KanGest Escolas 1.4.16** está publicado, com os três instaladores a
   descarregar (`/kangest/escolas/actualizacoes/`, Release `kangest-escolas-v1.4.16-b325`, em ensaio por falta dos
-  segredos da AGT). A migração `20261222100000` ainda não está aplicada: vai com o próximo merge que a leve ao `main`.
+  segredos da AGT). O balcão do colportor (#292) também já está em produção, com a
+  migração `20261222100000` aplicada.
 
 ### O que entrou de 15/11 a 20/12
 
@@ -54,8 +55,8 @@ escolas». As notas são [v1.4.16.md](../app/kangest-sistema/docs/versoes/v1.4.1
 
 ### Colportores: o balcão, os avisos e os menus (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
-A pedido do dono: gestão mais completa para os colportores, avisos organizados e menos excesso visual. **Está no ramo, sem
-PR.**
+A pedido do dono: gestão mais completa para os colportores, avisos organizados e menos excesso visual. **Em produção
+desde o #292.**
 
 - **Colportor:** vender em mão (também sem Internet), recibo por WhatsApp com avaliação do cliente, encomendas, clientes e
   pedidos de livros à livraria. As vendas entram sozinhas no relatório da semana; o stock e a conta só mudam quando a
@@ -71,6 +72,22 @@ PR.**
 
 O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do colportor», e em
 [PAINEL_ADMIN.md](PAINEL_ADMIN.md).
+
+### Ícones novos e layouts mais limpos (`claude/dazzling-fermat-ncxa4i`, 22/12)
+
+A pedido do dono: ícones modernos em todo o sistema e melhores layouts. **Está no ramo, sem PR.**
+
+- **Ícones:** uma só família no site, no painel, na app e no KanGest (Phosphor Icons, licença MIT), em vez do
+  `lucide-react`, que saiu das duas aplicações. Importam-se de `@/icones`; um ícone novo entra em
+  `scripts/icones/mapa.mjs` e gera-se com `node scripts/icones/gerar.mjs` (o teste `scripts/icones.test.mjs` falha se
+  faltar). As regras estão em [SPEC-COMPONENTES.md](SPEC-COMPONENTES.md), secção «Ícones».
+- **Site:** a faixa do topo das páginas é uma só (texto à esquerda, livros à direita, mais baixa); só a loja e as lojas
+  a fazem rodar. A conta abre logo nas encomendas.
+- **Painel:** os botões de cada secção ficam no cabeçalho, ao lado do título (`AccoesDaSeccao`), e «Expandir» e «Activar
+  som» na barra do topo. Eram três linhas por cima de cada lista. Os títulos repetidos saíram.
+- **KanGest:** a ajuda passou para a barra de cima (o botão no canto tapava os totais; quem o quiser liga-o nas
+  opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
+  ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Só chega às lojas com uma versão nova.
 
 ### Fica por fazer
 
