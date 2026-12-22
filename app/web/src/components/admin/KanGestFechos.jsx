@@ -44,10 +44,13 @@ export default function KanGestFechos({ lojas = [] }) {
     if (loja) q = q.eq('store_id', loja);
     if (de) q = q.gte('fechada_em', de);
     if (ate) q = q.lte('fechada_em', `${ate}T23:59:59`);
+    let vivo = true; // a resposta de um filtro anterior não substitui a do actual
     q.then(({ data, error }) => {
+      if (!vivo) return;
       setErro(error ? error.message : '');
       setFechos(data || []);
     });
+    return () => { vivo = false; };
   }, [loja, de, ate]);
 
   const nomeDaLoja = (id) => lojas.find((l) => l.id === id)?.name || 'Sem loja';

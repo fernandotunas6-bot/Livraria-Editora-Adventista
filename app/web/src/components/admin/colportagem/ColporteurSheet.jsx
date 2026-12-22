@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, MessageCircle, Trash2, Unlink } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,7 +43,14 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
   const [categoryReason, setCategoryReason] = useState('');
   const [invite, setInvite] = useState(null);
   const [ov, setOv] = useState({ saleMode: '', productType: '', pct: '', from: today(), reason: '' });
-  useEffect(() => { setForm(c); setCategory(c.category); }, [c]);
+  // Cada acção (o convite, a fotografia, o estado) recarrega a ficha: entram os dados novos, menos nos campos que se estavam a mudar.
+  const gravada = useRef(c);
+  useEffect(() => {
+    const antes = gravada.current;
+    gravada.current = c;
+    setForm((f) => ({ ...f, ...Object.fromEntries(Object.entries(c).filter(([k]) => f[k] === antes[k])) }));
+    setCategory((x) => (x !== antes.category ? x : c.category));
+  }, [c]);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const events = data.events.filter((e) => e.colporteur_id === c.id);
@@ -68,6 +75,7 @@ export default function ColporteurSheet({ colporteur: c, data, reg, idx, run, on
   const save = () => run(async () => {
     if (form.full_name.trim().length < 3) throw new Error('Nome em falta.');
     await saveColporteur({ ...form, credit_limit: form.credit_limit === '' ? null : form.credit_limit });
+    gravada.current = form; // já não há nada por gravar: a ficha recarregada entra inteira
   }, 'Ficha guardada.');
 
   const genInvite = () => run(async () => {

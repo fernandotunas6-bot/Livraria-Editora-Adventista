@@ -247,6 +247,13 @@ describe('ConversasColportagem', () => {
     expect(onAbrir).toHaveBeenCalledWith('conv-equipa');
   });
 
+  it('no painel, o código do colportor não entra nas iniciais', async () => {
+    api.carregarConversas.mockResolvedValue([{ id: 'e2', tipo: 'equipa', titulo: 'Bento Sapalo · CPT-0001', ultima_em: null, ultima: null, nao_lidas: 0 }]);
+    const el = await mount(<ConversasColportagem modo="equipa" aberta={null} onAbrir={vi.fn()} />);
+    expect(el.querySelector('[data-retrato]').textContent).toBe('BS');
+    expect(el.textContent).toContain('Bento Sapalo · CPT-0001');
+  });
+
   it('no painel (modo equipa) não há os botões do colportor, nem as conversas pessoais de quem lá está', async () => {
     api.carregarConversas.mockResolvedValue([]);
     const el = await mount(<ConversasColportagem modo="equipa" aberta={null} onAbrir={vi.fn()} />);

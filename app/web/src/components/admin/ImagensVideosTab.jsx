@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
@@ -287,14 +288,17 @@ function MaisVendidosPanel() {
     listStores().then((l) => { setLojas(l); if (l.length) setLoja((x) => x || l[0].id); });
   }, []);
 
+  const perguntar = usePerguntaActual([loja, ano, mes].join('|'));
   const carregar = useCallback(async () => {
     if (!loja || !ano) return;
+    const vale = perguntar();
     setACarregar(true);
     try {
       const [l, s] = await Promise.all([listarMaisVendidos(loja, ano), maisVendidosDoSistema(loja, ano, mes)]);
+      if (!vale()) return;
       setLinhas(l); setSistema(s); setErro('');
-    } catch (e) { setErro(e.message); } finally { setACarregar(false); }
-  }, [loja, ano, mes]);
+    } catch (e) { if (vale()) setErro(e.message); } finally { if (vale()) setACarregar(false); }
+  }, [loja, ano, mes, perguntar]);
   useEffect(() => { carregar(); }, [carregar]);
 
   const doPeriodo = linhas.filter((r) => (mes ? Number(r.mes) === Number(mes) : r.mes == null));

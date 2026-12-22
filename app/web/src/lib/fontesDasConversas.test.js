@@ -77,6 +77,9 @@ describe('fontes das conversas', () => {
   it('as mensagens do Atendimento: de quem são, se foram vistas e quais são novas', () => {
     const minha = mensagemDoPedido({ id: 1, author_kind: 'customer', body: 'Olá', created_at: '2026-12-01T11:00:00Z' }, PEDIDO, 'eu');
     expect(minha).toMatchObject({ minha: true, corpo: 'Olá', vistas: 1, nova: false });
+    const primeira = { id: 9, author_kind: 'customer', body: 'Olá', created_at: '2026-12-01T09:00:00.5Z' };
+    expect(mensagemDoPedido(primeira, { ...PEDIDO, staff_last_read_at: primeira.created_at }, 'eu').vistas).toBe(0);
+    expect(mensagemDoPedido(primeira, { ...PEDIDO, staff_last_read_at: null }, 'eu').vistas).toBe(0);
     const dela = mensagemDoPedido({ id: 2, author_kind: 'staff', body: 'Bom dia', created_at: '2026-12-02T09:00:00Z' }, PEDIDO, 'eu');
     expect(dela).toMatchObject({ minha: false, autor_nome: 'Equipa', autor_lado: 'livraria', nova: true });
   });

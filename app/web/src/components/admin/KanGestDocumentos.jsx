@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/lib/supabaseClient';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAuth } from '@/hooks/useAuth';
 import { kangestDocumento, kangestDocumentos } from '@/api/PlatformApi';
 import { TIPOS, data, hora, kz, montarDocumento, nomeDoDocumento, textoReimpressao } from '@/lib/kangestRecibo';
@@ -199,16 +200,19 @@ export function DocumentoDoKanGest({ id, onAbrir, onFechar }) {
   });
   const papel = useRef(null);
 
+  const perguntar = usePerguntaActual(id);
   const carregar = useCallback(async () => {
     if (!id) return;
+    const vale = perguntar();
     setResposta(null);
     setErro('');
     try {
-      setResposta(await kangestDocumento(id));
+      const r = await kangestDocumento(id);
+      if (vale()) setResposta(r);
     } catch (e) {
-      setErro(e?.message || 'Não foi possível abrir o documento.');
+      if (vale()) setErro(e?.message || 'Não foi possível abrir o documento.');
     }
-  }, [id]);
+  }, [id, perguntar]);
   useEffect(() => { carregar(); }, [carregar]);
 
   const d = useMemo(() => (resposta ? montarDocumento(resposta) : null), [resposta]);

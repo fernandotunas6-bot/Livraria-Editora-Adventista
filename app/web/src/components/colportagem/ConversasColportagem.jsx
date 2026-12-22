@@ -42,6 +42,9 @@ const LADO = { livraria: 'Livraria', missao: 'Missão' };
 const DE_FORA = new Set(Object.keys(LADO));
 // Sem fotografia, uma pessoa mostra-se pelas iniciais; as outras conversas, pelo ícone.
 const ICONE_DO_TIPO = { grupo: Users, equipa: Headset, sala: MessagesSquare, livraria: Store };
+// Para a equipa, o título de um colportor leva o código («Bento Sapalo · CPT-0001»): não entra nas iniciais.
+const nomeDe = (c) => String(c?.titulo || '').split(' · ')[0];
+const SUBTITULO = { sala: 'Aberta a todos os leitores', leitor: 'Conversa privada' };
 const iconeDe = (c, modo) => (c.tipo === 'equipa' && modo === 'equipa' ? null : ICONE_DO_TIPO[c.tipo] || null);
 // Sem o tempo real, a lista das outras fontes pede-se só uma vez em cada cinco: poupa dados.
 const VOLTAS_DAS_OUTRAS = 5;
@@ -708,7 +711,7 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
               <li key={c.id}>
                 <button type="button" onClick={() => onAbrir?.(c.id)} aria-current={c.id === aberta ? 'true' : undefined} data-conversa={c.id}
                   className={cn('flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-muted/50', c.id === aberta && 'bg-muted')}>
-                  <Retrato foto={c.foto} nome={c.titulo} chave={c.chave} icone={iconeDe(c, modo)} className="h-10 w-10 text-sm" />
+                  <Retrato foto={c.foto} nome={nomeDe(c)} chave={c.chave} icone={iconeDe(c, modo)} className="h-10 w-10 text-sm" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
                       <span className={cn('truncate', c.nao_lidas > 0 ? 'font-semibold' : 'font-medium')}>{c.titulo || TIPOS_DE_CONVERSA[c.tipo]}</span>
@@ -735,18 +738,22 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
   const aEscrever = texto.trim() ? 'max-md:hidden' : '';
   const podeEnviar = !aEnviar && (texto.trim() || foto);
   const conversa = aberta && (
-    <section className={cn('flex min-w-0 flex-col', preencher ? 'h-full min-h-0 bg-card md:overflow-hidden md:rounded-xl md:border md:border-border' : cn('min-h-[60vh] rounded-xl border border-border md:min-h-[28rem]', modo === 'colportor' && 'max-md:rounded-none max-md:border-0'))} aria-label={atual?.titulo || 'Conversa'}>
+    <section className={cn('flex min-w-0 flex-col', preencher ? 'h-full min-h-0 bg-card md:overflow-hidden md:rounded-xl md:border md:border-border' : cn('min-h-[60vh] rounded-xl border border-border md:min-h-[28rem]', modo === 'colportor' && 'max-md:min-h-[calc(100dvh-14rem)] max-md:rounded-none max-md:border-0'))} aria-label={atual?.titulo || 'Conversa'}>
       <header className="flex items-center gap-2 border-b border-border px-3 py-2">
         <Button size="icon" variant="ghost" className="-ml-1.5 h-10 w-10 md:hidden" aria-label="Voltar às conversas" onClick={() => onAbrir?.(null)}><ArrowLeft className="h-4 w-4" /></Button>
         {atual && (atual.pode_foto || atual.foto ? (
           <button type="button" className="shrink-0 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" data-foto-da-conversa
             aria-label={atual.pode_foto ? `Mudar a imagem de ${atual.titulo}` : `Ver a fotografia de ${atual.titulo}`}
             onClick={() => (atual.pode_foto ? setAMudarFoto('conversa') : verRetrato(atual.foto))}>
-            <Retrato foto={atual.foto} nome={atual.titulo} chave={atual.chave} icone={iconeDe(atual, modo)} />
+            <Retrato foto={atual.foto} nome={nomeDe(atual)} chave={atual.chave} icone={iconeDe(atual, modo)} />
           </button>
-        ) : <Retrato nome={atual.titulo} chave={atual.chave} icone={iconeDe(atual, modo)} />)}
-        <p className="min-w-0 max-w-none flex-1 truncate font-semibold">{atual?.titulo || 'Conversa'}</p>
-        {atual && <Pill tone="muted">{TIPOS_DE_CONVERSA[atual.tipo]}</Pill>}
+        ) : <Retrato nome={nomeDe(atual)} chave={atual.chave} icone={iconeDe(atual, modo)} />)}
+        {/* No telemóvel, o tipo vai por baixo do título, para o título ter a linha toda. */}
+        <div className="min-w-0 flex-1">
+          <p className="max-w-none truncate font-semibold leading-tight">{atual?.titulo || 'Conversa'}</p>
+          {atual && <p className="max-w-none truncate text-xs text-muted-foreground md:hidden" data-tipo>{SUBTITULO[atual.tipo] || atual.resumo || TIPOS_DE_CONVERSA[atual.tipo]}</p>}
+        </div>
+        {atual && <span className="hidden shrink-0 md:inline-flex"><Pill tone="muted">{TIPOS_DE_CONVERSA[atual.tipo]}</Pill></span>}
         <Button size="icon" variant="ghost" className="h-10 w-10 md:h-8 md:w-8" aria-label="Procurar nesta conversa" aria-pressed={procurarAqui}
           onClick={() => setProcurarAqui((v) => !v)}><Search className="h-4 w-4" /></Button>
         {atual?.tipo === 'leitor' && (onPerfil || !atual.equipa) && (
@@ -860,7 +867,7 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
               <input ref={galeria} type="file" accept="image/*" className="hidden" aria-hidden="true" tabIndex={-1} data-galeria
                 onChange={(e) => { escolherFoto(e.target.files?.[0]); e.target.value = ''; }} />
               <Textarea ref={caixa} value={texto} onChange={(e) => escrever(aberta, e.target.value)} rows={1} maxLength={2000}
-                placeholder={foto ? 'Legenda (opcional)…' : 'Escreva uma mensagem…'}
+                placeholder={foto ? 'Legenda (opcional)…' : noTelemovel ? 'Mensagem…' : 'Escreva uma mensagem…'}
                 aria-label="Mensagem" enterKeyHint={noTelemovel ? 'enter' : 'send'} className="min-h-10 min-w-0 flex-1 resize-none"
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !noTelemovel && !e.nativeEvent.isComposing) { e.preventDefault(); enviar(); } }} />
               <Button type="submit" size="icon" className="h-10 w-10 shrink-0" disabled={!podeEnviar} aria-label="Enviar">

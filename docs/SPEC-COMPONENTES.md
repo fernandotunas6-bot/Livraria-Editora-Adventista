@@ -276,3 +276,14 @@ Os ficheiros em `src/icones/` são gerados (menos `icone.jsx` e `icone.tsx`): n�
 Os botões de uma secção do painel («Novo slide», «Actualizar») escrevem-se dentro de `<AccoesDaSeccao>` (`components/admin/shell/FerramentasDoTopo.jsx`) e aparecem no cabeçalho, ao lado do título; com a secção expandida, passam para a barra do «Voltar». Não se abre uma linha só para eles por cima da lista. «Actualizar» é sempre o `BotaoActualizar`, só com o ícone.
 
 Dentro de um `<Button>`, o ícone não leva margem: o botão já separa o ícone do texto (`gap-2`).
+
+## 13. Dados e formulários de cada pessoa
+
+Três regras, da revisão de 22/12. Em produção, o que se escrevia para um cliente ou para um colportor ficava no ecrã do seguinte.
+
+- **O que se escreve pertence a um registo.** Um formulário dentro de uma lista ou janela que muda de pessoa, encomenda ou conta limpa-se
+  ao abrir a seguinte (`key={id}`, ou repor os campos ao abrir), ou guarda um rascunho por id, como no Atendimento.
+- **Uma resposta atrasada não substitui a actual.** Quem pede dados que dependem de um filtro (período, loja, pesquisa) usa
+  `usePerguntaActual` (`hooks/usePerguntaActual.js`); num `useEffect` simples, `let vivo = true` e a limpeza.
+- **Uma recarga não apaga o que se está a mudar.** Se a ficha se recarrega depois de uma acção, entram só os campos por mexer
+  (`ColporteurSheet.jsx`).

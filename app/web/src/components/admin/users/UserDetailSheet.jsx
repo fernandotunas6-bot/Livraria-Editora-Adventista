@@ -63,6 +63,7 @@ export default function UserDetailSheet({ person, open, onOpenChange, actions })
   useEffect(() => {
     if (!open || !person?.email) return;
     let cancelled = false;
+    setOrders([]); // as da pessoa anterior nunca ficam na ficha desta
     setLoading(true);
     setError('');
     listUserOrders(person.email)

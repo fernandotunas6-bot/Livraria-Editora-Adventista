@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { ArrowLeft, Download, Loader2, Printer } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { CodeChip } from '@/components/admin/users/userFormat';
@@ -26,18 +27,21 @@ export default function LevantamentosPanel() {
   const [aCarregar, setACarregar] = useState(true);
   const [aberto, setAberto] = useState(null);
 
+  const perguntar = usePerguntaActual(periodoId);
   const carregar = useCallback(async () => {
+    const vale = perguntar();
     setACarregar(true);
     setErro('');
     try {
       const p = periodo(periodoId);
-      setResumo(await loadLevantamentosResumo({ desde: p.desde, ate: p.ate }));
+      const r = await loadLevantamentosResumo({ desde: p.desde, ate: p.ate });
+      if (vale()) setResumo(r);
     } catch (e) {
-      setErro(e.message);
+      if (vale()) setErro(e.message);
     } finally {
-      setACarregar(false);
+      if (vale()) setACarregar(false);
     }
-  }, [periodoId]);
+  }, [periodoId, perguntar]);
   useEffect(() => { carregar(); }, [carregar]);
 
   const lojas = useMemo(() => [...new Set((resumo?.linhas || []).map((r) => r.store).filter(Boolean))].sort(), [resumo]);

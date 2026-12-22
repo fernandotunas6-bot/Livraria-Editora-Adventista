@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Bot, Check, ChevronLeft, ImageIcon, Loader2, Lock, MessageCircle, RefreshCw, Send, Sparkles, Star, UserRound, X } from '@/icones';
+import { Bell, Bot, Check, ChevronDown, ChevronLeft, ImageIcon, Loader2, Lock, MessageCircle, RefreshCw, Send, Sparkles, Star, UserRound, X } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -128,9 +128,10 @@ function formatDate(value) {
 }
 
 function unreadThread(thread, staff, userId) {
-  const lastRead = staff ? thread.staff_last_read_at : thread.customer_last_read_at;
-  return thread.last_sender_id !== userId
-    && new Date(thread.last_message_at).getTime() > new Date(lastRead).getTime();
+  if (thread.last_sender_id === userId) return false;
+  const last = new Date(thread.last_message_at).getTime();
+  // Um pedido novo nasce com a leitura da equipa à mesma hora da primeira mensagem: ainda ninguém o abriu.
+  return staff ? last >= new Date(thread.staff_last_read_at).getTime() : last > new Date(thread.customer_last_read_at).getTime();
 }
 
 export default function SupportCenter({ compact = false, onOpenAssistant }) {
@@ -152,7 +153,12 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
   const [threadStatusFilter, setThreadStatusFilter] = useState('active');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [messages, setMessages] = useState([]);
-  const [messageDraft, setMessageDraft] = useState('');
+  const [messagesOf, setMessagesOf] = useState(''); // o pedido a que pertencem
+  // Um rascunho por pedido: o que se escreve para um cliente nunca aparece na conversa de outro.
+  const [drafts, setDrafts] = useState({});
+  const messageDraft = drafts[selectedId] || '';
+  const setMessageDraft = (value) => setDrafts((all) => ({ ...all, [selectedId]: typeof value === 'function' ? value(all[selectedId] || '') : value }));
+  const [showControls, setShowControls] = useState(false); // no telemóvel, o estado e o responsável abrem-se a pedido
   const [composeMode, setComposeMode] = useState('reply');
   const [photo, setPhoto] = useState(null); // a imagem a enviar: { file, preview, uploaded }
   const [viewing, setViewing] = useState(null); // a imagem aberta em grande
@@ -248,13 +254,16 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
   const loadMessages = useCallback(async (threadId) => {
     if (!threadId) {
       setMessages([]);
+      setMessagesOf('');
       return;
     }
     try {
       const rows = await listSupportMessages(threadId);
+      if (selectedIdRef.current !== threadId) return; // entretanto abriu-se outro pedido
       setMessages(rows);
+      setMessagesOf(threadId);
     } catch (err) {
-      setError(err.message || 'Não foi possível carregar as mensagens.');
+      if (selectedIdRef.current === threadId) setError(err.message || 'Não foi possível carregar as mensagens.');
     }
   }, []);
 
@@ -278,10 +287,11 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
 
   // Abre na última mensagem; as que chegam depois acompanham-se, menos a quem está a ler mais acima.
   const messagesBox = useRef(null);
+  const threadBox = useRef(null);
   const shown = useRef({ thread: '', last: null, atEnd: true });
   useLayoutEffect(() => {
     const box = messagesBox.current;
-    const last = messages.at(-1);
+    const last = messagesOf === selectedId ? messages.at(-1) : null;
     if (!box || !last) return;
     const opened = shown.current.thread !== last.thread_id;
     if (opened || (last.id !== shown.current.last && (shown.current.atEnd || last.sender_id === user?.id))) {
@@ -290,7 +300,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     }
     shown.current.thread = last.thread_id;
     shown.current.last = last.id;
-  }, [messages, section, user?.id]);
+  }, [messages, messagesOf, selectedId, section, user?.id]);
 
   const unreadNotifications = notifications.filter((notification) => !notification.read_at).length;
   const unreadMessages = threads.filter((thread) => unreadThread(thread, staff, user?.id)).length;
@@ -299,10 +309,14 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     selectedIdRef.current = thread.id;
     setSelectedId(thread.id);
     setShowNewThread(false);
+    setShowControls(false);
     setSection('threads');
+    // No telemóvel, a conversa toma o lugar da lista: a página volta ao cimo dela.
+    if (!compact && window.innerWidth < 1024) setTimeout(() => threadBox.current?.scrollIntoView?.({ block: 'start' }), 0);
     try {
       await markSupportThreadRead(thread.id);
-      await Promise.all([loadMessages(thread.id), refresh()]);
+      // Um pedido que não estava aberto carrega as mensagens sozinho, ao mudar `selectedId`.
+      await Promise.all([thread.id === selectedId ? loadMessages(thread.id) : null, refresh()]);
     } catch (err) {
       setError(err.message || 'Não foi possível abrir esta conversa.');
     }
@@ -384,10 +398,10 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
         guardarFotografiaEnviada(uploaded.caminho, uploaded.blob);
         // A tabela não aceita texto vazio: uma mensagem só com a imagem leva «Fotografia» (lib/fontesDasConversas.js).
         await sendSupportMessage(selectedId, messageDraft.trim() || 'Fotografia', { caminho: uploaded.caminho, largura: uploaded.largura, altura: uploaded.altura });
-        clearPhoto();
+        if (selectedIdRef.current === selectedId) clearPhoto();
       } else await sendSupportMessage(selectedId, messageDraft);
       setMessageDraft('');
-      await Promise.all([loadMessages(selectedId), refresh()]);
+      await Promise.all([selectedIdRef.current === selectedId ? loadMessages(selectedId) : null, refresh()]);
     } catch (err) {
       setError(err.message || 'A mensagem não foi enviada.');
     } finally {
@@ -553,7 +567,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
                 {staff && ['high', 'urgent'].includes(thread.priority) && thread.status !== 'closed' && (
                   <span className="rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">{PRIORITY_LABELS[thread.priority]}</span>
                 )}
-                {unread && <span className="mt-1 h-2.5 w-2.5 rounded-full bg-primary" />}
+                {unread && <span className="mt-1 h-2.5 w-2.5 rounded-full bg-primary"><span className="sr-only">Por ler</span></span>}
               </span>
             </span>
             <span className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
@@ -570,15 +584,13 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
   );
 
   const threadView = selectedThread && (
-    <section className="flex min-h-[360px] flex-col overflow-hidden rounded-xl border bg-card">
+    <section ref={threadBox} className="flex min-h-[360px] scroll-mt-20 flex-col overflow-hidden rounded-xl border bg-card">
       <header className="space-y-3 border-b p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            {compact && (
-              <Button type="button" size="sm" variant="ghost" className="-ml-2 mb-1 h-7" onClick={() => setSelectedId('')}>
-                <ChevronLeft className="h-4 w-4" /> Conversas
-              </Button>
-            )}
+            <Button type="button" size="sm" variant="ghost" className={`-ml-2 mb-1 ${compact ? 'h-7' : 'h-10 lg:hidden'}`} onClick={() => setSelectedId('')}>
+              <ChevronLeft className="h-4 w-4" /> Conversas
+            </Button>
             <h3 className="text-base font-semibold leading-snug">{threadTitle(selectedThread)}</h3>
             {staff && (
               <p className="mt-1 text-xs text-muted-foreground">
@@ -629,7 +641,12 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           </p>
         )}
         {staff && (
-          <div className="grid gap-2 sm:grid-cols-2">
+          <Button type="button" size="sm" variant="outline" className="h-10 w-full justify-between lg:hidden" aria-expanded={showControls} onClick={() => setShowControls((v) => !v)}>
+            Estado, responsável e prioridade <ChevronDown className={`h-4 w-4 transition-transform ${showControls ? 'rotate-180' : ''}`} />
+          </Button>
+        )}
+        {staff && (
+          <div className={`grid gap-2 sm:grid-cols-2 ${showControls ? '' : 'max-lg:hidden'}`} data-support-controls>
             <Select value={selectedThread.status === 'bot' ? '' : selectedThread.status} onValueChange={(value) => changeThread('status', value)}>
               <SelectTrigger aria-label="Estado da conversa" className="h-9"><SelectValue placeholder="Com o assistente" /></SelectTrigger>
               <SelectContent>
@@ -701,9 +718,11 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           </div>
         )}
       </header>
-      <div ref={messagesBox} className={`flex-1 space-y-3 overflow-y-auto p-3 ${compact ? 'max-h-64' : 'max-h-[480px]'}`} data-support-messages
+      <div ref={messagesBox} className={`flex-1 space-y-3 overflow-y-auto p-3 ${compact ? 'max-h-64' : 'max-h-[480px] max-lg:max-h-[55dvh]'}`} data-support-messages
         onScroll={(event) => { const el = event.currentTarget; shown.current.atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }}>
-        {messages.length === 0 ? (
+        {messagesOf !== selectedId ? (
+          <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> A carregar…</p>
+        ) : messages.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Ainda não há mensagens nesta conversa.</p>
         ) : messages.map((message) => {
           const author = authorOf(message, selectedThread);
@@ -989,8 +1008,9 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           <Loader2 className="h-4 w-4 animate-spin" /> A carregar…
         </div>
       ) : section === 'notifications' ? viewNotifications : (
-        <div className={compact ? 'space-y-3' : 'grid gap-4 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]'}>
-          {!(compact && (selectedThread || showNewThread)) && viewThreadList}
+        <div className={compact ? 'space-y-3' : 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]'}>
+          {/* No telemóvel e no tablet, um pedido aberto ocupa o lugar da lista; «Conversas» volta a ela. */}
+          {!(compact && (selectedThread || showNewThread)) && <div className={`min-w-0 ${!compact && selectedThread ? 'max-lg:hidden' : ''}`}>{viewThreadList}</div>}
           <div className="min-w-0">
             {showNewThread ? newThreadForm : threadView || (
               <div className="hidden min-h-[360px] items-center justify-center rounded-xl border border-dashed text-center text-sm text-muted-foreground lg:flex">

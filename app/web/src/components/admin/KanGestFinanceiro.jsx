@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { RefreshCw } from '@/icones';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -20,12 +21,15 @@ export default function KanGestFinanceiro() {
   const [ate, setAte] = useState(hoje);
   const [r, setR] = useState(null);
   const [erro, setErro] = useState('');
+  const perguntar = usePerguntaActual(`${de}|${ate}`);
   const carregar = useCallback(async () => {
+    const vale = perguntar();
     setErro('');
     const { data, error } = await supabase.rpc('kangest_financeiro', { p_from: de, p_to: ate });
+    if (!vale()) return;
     if (error) setErro(error.message);
     else setR(data);
-  }, [de, ate]);
+  }, [de, ate, perguntar]);
   useEffect(() => { carregar(); }, [carregar]);
   return (
     <section className="space-y-3 rounded-xl border p-4">

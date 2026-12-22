@@ -7,6 +7,7 @@ import {
   ShoppingBag, Wallet,
 } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAuth } from '@/hooks/useAuth';
 import { downloadCsv } from '@/lib/churchRegistryApi';
 import { openPrint } from '@/lib/colporteurPrint';
@@ -91,7 +92,9 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
   const [erro, setErro] = useState('');
   const [aCarregar, setACarregar] = useState(true);
 
+  const perguntar = usePerguntaActual(`${colporteurId}|${periodoId}`);
   const carregar = useCallback(async () => {
+    const vale = perguntar();
     setACarregar(true);
     setErro('');
     try {
@@ -100,14 +103,15 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
         loadLevantamentos({ colporteurId, desde: p.desde, ate: p.ate }),
         carregarLivrosProprios(colporteurId).catch(() => null),
       ]);
+      if (!vale()) return;
       setDados(l);
       setProprios(pr);
     } catch (e) {
-      setErro(e.message);
+      if (vale()) setErro(e.message);
     } finally {
-      setACarregar(false);
+      if (vale()) setACarregar(false);
     }
-  }, [colporteurId, periodoId]);
+  }, [colporteurId, periodoId, perguntar]);
 
   useEffect(() => { carregar(); }, [carregar]);
   // na área do colportor, uma guia nova (o aviso chega pelo canal da conta) actualiza os números na hora

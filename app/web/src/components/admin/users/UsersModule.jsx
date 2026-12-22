@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Loader2, Plus, Search, MoreHorizontal, Eye, Pencil, KeyRound, Ban, CheckCircle2, Trash2, UserPlus, Users, UserCheck, ShoppingBag, ShieldAlert, Copy, MessageCircle, ChevronLeft, ChevronRight, Download, LogOut, ShieldOff,
 } from '@/icones';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -139,10 +140,13 @@ export default function UsersModule() {
     return () => clearTimeout(t);
   }, [search]);
 
+  const perguntar = usePerguntaActual([scope, query, status, page].join('|'));
   const load = useCallback(async () => {
+    const vale = perguntar();
     setLoading(true);
     try {
       const res = await listUsers({ scope, q: query, status, page, perPage: PER_PAGE });
+      if (!vale()) return;
       const items = res.items || [];
       setData({ items, total: res.total || 0, summary: res.summary || {} });
       // Mantém a ficha aberta actualizada (por email: um cliente sem conta ganha id ao criar a conta).
@@ -150,9 +154,9 @@ export default function UsersModule() {
     } catch (err) {
       toast({ variant: 'destructive', title: 'Erro ao carregar', description: err.message });
     } finally {
-      setLoading(false);
+      if (vale()) setLoading(false);
     }
-  }, [scope, query, status, page, toast]);
+  }, [scope, query, status, page, toast, perguntar]);
 
   useEffect(() => { load(); }, [load]);
 
