@@ -31,8 +31,9 @@ export function requestCartOpen() {
 // - a ficha do livro tem a sua própria barra de compra no fundo, que fica como está;
 // - o painel, a entrada, a recuperação de palavra-passe e o cancelamento de subscrição são
 //   ecrãs de tarefa, sem carrinho nem catálogo por trás;
-// - a área do colportor tem a sua própria barra (colportagem/BarraDoColportor.jsx).
-const HIDDEN = [/^\/product\//, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/colportor\/?$/];
+// - a área do colportor tem a sua própria barra (colportagem/BarraDoColportor.jsx);
+// - o recibo de uma venda de um colportor é uma folha só.
+const HIDDEN = [/^\/product\//, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/colportor\/?$/, /^\/recibo\//];
 
 export function bottomNavVisible(pathname = '/') {
   return !HIDDEN.some((re) => re.test(pathname));

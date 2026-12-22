@@ -28,7 +28,7 @@ describe('veredictoDaPorta', () => {
 
 describe('abreSemSessao', () => {
   it('entrar, recuperar a palavra-passe, as regras e a candidatura abrem sem sessão; a loja não', () => {
-    for (const c of ['/login', '/login/', '/forgot-password', '/reset-password', '/privacidade', '/termos', '/colportor/candidatura', '/colportor/verificar/CPT-0007']) {
+    for (const c of ['/login', '/login/', '/forgot-password', '/reset-password', '/privacidade', '/termos', '/colportor/candidatura', '/colportor/verificar/CPT-0007', '/recibo/0123456789abcdef0123456789abcdef']) {
       expect(abreSemSessao(c), c).toBe(true);
     }
     for (const c of ['/', '/shop', '/colportor', '/admin', '/profile', '/loginx', '/colportor/candidaturas-falsas']) expect(abreSemSessao(c), c).toBe(false);

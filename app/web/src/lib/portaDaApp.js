@@ -9,12 +9,13 @@
  * Aqui só se fecha o ecrã: os dados continuam protegidos pela base de dados, como no site.
  */
 
-/** As páginas que abrem sem sessão dentro da app: entrar, recuperar a palavra-passe, as regras e a candidatura. */
+/** As páginas que abrem sem sessão dentro da app: entrar, recuperar a palavra-passe, as regras, a candidatura e o recibo de um colportor. */
 const SEM_SESSAO = [
   /^\/login(\/|$)/, /^\/forgot-password(\/|$)/, /^\/reset-password(\/|$)/,
   /^\/privacidade(\/|$)/, /^\/privacy(\/|$)/, /^\/politica-de-privacidade(\/|$)/,
   /^\/termos(\/|$)/, /^\/terms(\/|$)/, /^\/termos-e-condicoes(\/|$)/,
   /^\/colportor\/candidatura(\/|$)/, /^\/colportor\/verificar(\/|$)/,
+  /^\/recibo\//,
 ];
 export const abreSemSessao = (pathname = '/') => SEM_SESSAO.some((re) => re.test(pathname || '/'));
 

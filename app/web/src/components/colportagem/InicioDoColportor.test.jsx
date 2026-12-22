@@ -71,9 +71,28 @@ describe('InicioDoColportor', () => {
     expect(ids).toEqual(['devolvido-2026-11-16', 'por-enviar-2026-11-23', 'conversas', 'fotografia']);
     act(() => { el.querySelector('[data-pendencia="devolvido-2026-11-16"]').click(); });
     expect(onIr).toHaveBeenLastCalledWith('relatorio', '2026-11-16');
-    act(() => { el.querySelector('[data-atalho="conversas"]').click(); });
-    expect(onIr).toHaveBeenLastCalledWith('conversas');
-    expect(el.querySelector('[data-atalho="conversas"]').textContent).toContain('2 por ler');
+    act(() => { el.querySelector('[data-pendencia="conversas"]').click(); });
+    expect(onIr.mock.lastCall[0]).toBe('conversas');
+    expect(el.querySelector('[data-pendencia="conversas"]').textContent).toContain('2 mensagens por ler');
+  });
+
+  it('o balcão no Início: vender, quanto vendeu hoje, e as encomendas prontas ou atrasadas', async () => {
+    const onIr = vi.fn();
+    const balcao = {
+      livros: [{ book_id: 'b1', source: 'consignacao', disponivel: 2 }], fila: [{ tipo: 'venda', corpo: { id: 'x' }, erro: 'Só tem 1.' }], resumo: { hoje: 5000 },
+      encomendas: [
+        { id: 'e1', estado: 'aberta', para: '2026-12-01', linhas: [{ book_id: 'b2', qty: 1 }] },
+        { id: 'e2', estado: 'aberta', para: null, linhas: [{ book_id: 'b1', qty: 2 }] },
+      ],
+      vendas: [{ estado: 'feita', semana: '2026-11-30', linhas: [{ book_id: 'b1', qty: 2, unit_price: 2500 }] }],
+    };
+    const el = await render(<InicioDoColportor me={me} ov={ov} books={books} balcao={balcao} onIr={onIr} />);
+    act(() => { el.querySelector('[data-nova-venda]').click(); });
+    expect(onIr).toHaveBeenLastCalledWith('vender');
+    // a venda conta logo na semana, sem relatório
+    expect(el.querySelector('[data-indicador="vendas"]').textContent).toContain('5');
+    expect(el.querySelector('[data-pendencia="encomendas"]').textContent).toContain('1 encomenda atrasada');
+    expect(el.querySelector('[data-pendencia="vendas-por-corrigir"]')).not.toBeNull();
   });
 
   it('com fotografia, não a pede, e mostra-a', async () => {

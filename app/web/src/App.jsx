@@ -66,6 +66,7 @@ const SuggestionsPage = lazy(() => import('@/pages/SuggestionsPage.jsx'));
 const OrderFeedbackPage = lazy(() => import('@/pages/OrderFeedbackPage.jsx'));
 const ColporteurApplyPage = lazy(() => import('@/pages/ColporteurApplyPage.jsx'));
 const ColporteurVerifyPage = lazy(() => import('@/pages/ColporteurVerifyPage.jsx'));
+const ReciboPage = lazy(() => import('@/pages/ReciboPage.jsx'));
 const ColporteurAreaPage = lazy(() => import('@/pages/ColporteurAreaPage.jsx'));
 // O espaço de cada igreja, para quem cuida dela (e o link de acesso: /igreja?convite=…)
 const ChurchSpacePage = lazy(() => import('@/pages/ChurchSpacePage.jsx'));
@@ -374,6 +375,8 @@ function App() {
               {/* O QR do cartão de colportor abre aqui (verificação pública, sem dados de contacto). */}
               <Route path="/colportor/verificar" element={<ColporteurVerifyPage />} />
               <Route path="/colportor/verificar/:codigo" element={<ColporteurVerifyPage />} />
+              {/* O recibo de uma venda em mão de um colportor (chega por WhatsApp), com a avaliação. */}
+              <Route path="/recibo/:codigo" element={<ReciboPage />} />
               <Route path="/ser-colportor" element={<Navigate to="/colportor/candidatura" replace />} />
               <Route path="/colportores" element={<Navigate to="/colportor/candidatura" replace />} />
 

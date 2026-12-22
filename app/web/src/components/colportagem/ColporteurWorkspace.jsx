@@ -2,16 +2,16 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookMarked, BookOpen, ClipboardList, Globe, Home, IdCard, Loader2, MessagesSquare, PackageOpen, Printer, Scale, Send, Timer, Trophy, Truck, Users } from 'lucide-react';
+import { BookMarked, BookOpen, Loader2, PackagePlus, Printer } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { accountTopic, subscribeSignal } from '@/lib/realtimeSignals';
 import { loadBooksForColportage, loadMyOperations, loadMyWorkSessions, myPhoto, saveReport, setMyPhoto } from '@/lib/colporteurApi';
 import { lerFila } from '@/lib/trabalhoColportor';
 import { kz } from '@/lib/colporteurCommission';
+import { cn } from '@/lib/utils';
 import { LEDGER_KINDS, REPORT_STATUSES, ledgerWithBalance, recentWeeks, weekLabel } from '@/lib/colporteurReports';
 import { documentHtml, openPrint, relatorioDoMesHtml, statementHtml } from '@/lib/colporteurPrint';
 import { referralLink } from '@/lib/colporteurReferral';
@@ -19,7 +19,17 @@ import { DEFAULT_COLPORTEUR_VIEW, resolveColporteurView } from '@/lib/siteAreas'
 import { getDeliveryStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils';
 import { Pill } from '@/components/admin/igreja/registryUi';
 import ConviteDaApp from '@/components/colportagem/ConviteDaApp';
+import { juntarAoRelatorio } from '@/lib/balcaoColportor';
 import BarraDoColportor from './BarraDoColportor';
+import { MenuDoColportor, VistasDaSeccao } from './NavegacaoDoColportor';
+import useBalcao from './balcao/useBalcao';
+import { AvisoDaFila } from './balcao/pecas';
+import Vender, { VENDA_VAZIA } from './balcao/Vender';
+import Vendas from './balcao/Vendas';
+import Encomendas from './balcao/Encomendas';
+import Clientes from './balcao/Clientes';
+import PedirLivros, { PEDIDO_VAZIO } from './balcao/PedirLivros';
+import Avaliacoes from './balcao/Avaliacoes';
 import InicioDoColportor from './InicioDoColportor';
 import ReportForm, { EMPTY_REPORT, reportPayload, reportToForm } from './ReportForm';
 import ColporteurDeliveries from './ColporteurDeliveries';
@@ -39,6 +49,8 @@ import PontuacaoDoColportor, { CartaoDosPontos } from './Pontuacao';
 const DRAFT_KEY = (id) => `livraria_colportor_rascunho_${id}`;
 const readDraft = (id) => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY(id)) || 'null'); } catch { return null; } };
 const writeDraft = (id, v) => { try { localStorage.setItem(DRAFT_KEY(id), JSON.stringify(v)); } catch { /* sem armazenamento */ } };
+/** As vistas do balcão: precisam dos dados dele e mostram o que ainda não seguiu. */
+const DO_BALCAO = ['vender', 'vendas', 'encomendas', 'clientes', 'pedir'];
 const clearDraft = (id) => { try { localStorage.removeItem(DRAFT_KEY(id)); } catch { /* idem */ } };
 
 /** A semana a preencher: a mais antiga das três últimas ainda sem relatório enviado. */
@@ -47,10 +59,6 @@ export function pickWeek(reports, weeks) {
   return weeks.slice(0, 3).reverse().find((w) => !of(w) || ['rascunho', 'devolvido'].includes(of(w).status)) || weeks[0];
 }
 
-/**
- * O trabalho do colportor na sua área: livros que tem à consignação, o relatório semanal (com
- * rascunho guardado no telemóvel e na base de dados), os relatórios enviados e a conta corrente.
- */
 /**
  * A fotografia do próprio colportor (migração 20261130140000): carrega-a e troca-a aqui. Vai no cartão e na
  * verificação do cartão; na publicidade da livraria, só com a autorização dele, que a equipa marca.
@@ -82,6 +90,13 @@ function MinhaFotografia({ me }) {
   );
 }
 
+/** Uma vista antiga, dentro do seu cartão. As do balcão desenham-se sozinhas. */
+const Cartao = ({ children, className }) => <div className={cn('rounded-2xl border border-border bg-card p-4', className)}>{children}</div>;
+
+/**
+ * O trabalho do colportor na sua área: vender, os clientes e as encomendas (o balcão), os livros, o relatório semanal (com
+ * rascunho guardado no telemóvel e na base de dados), as conversas e a conta. A navegação vem de lib/siteAreas.js.
+ */
 export default function ColporteurWorkspace({ me, perfil = null }) {
   // Android: o canal «Ofertas de entrega» (em destaque, com som), para as ofertas que chegam com a app fechada.
   useEffect(() => { criarCanalDasEntregas(); }, []);
@@ -167,10 +182,15 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
   // Uma guia nova ou um relatório validado chegam como aviso no canal da conta: os livros em mão, a conta e os relatórios
   // actualizam-se na hora, sem recarregar a página.
   const contaId = useAuth()?.user?.id;
+  const balcao = useBalcao(me.id, contaId);
+  const { recarregar: recarregarBalcao } = balcao;
+  // A venda e o pedido a meio ficam aqui: mudar de vista não os perde.
+  const [venda, setVenda] = useState(VENDA_VAZIA);
+  const [pedido, setPedido] = useState(PEDIDO_VAZIO);
   useEffect(() => {
     if (!contaId) return undefined;
-    return subscribeSignal(accountTopic(contaId), 'avisos', () => { load(); });
-  }, [contaId, load]);
+    return subscribeSignal(accountTopic(contaId), 'avisos', () => { load(); recarregarBalcao(); });
+  }, [contaId, load, recarregarBalcao]);
   // O aviso de um relatório devolvido abre /colportor?tab=relatorio&semana=AAAA-MM-DD: abre essa semana.
   const semanaPedida = /^\d{4}-\d{2}-\d{2}$/.test(params.get('semana') || '') ? params.get('semana') : '';
 
@@ -194,6 +214,16 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
     });
   }, [load, me.id, weeks, semanaPedida]);
 
+  // As vendas registadas no balcão entram sozinhas no relatório da sua semana, enquanto não foi enviado.
+  const semanaFechada = ['enviado', 'validado'].includes(ops?.reports.find((r) => r.week_start === form?.week_start)?.status);
+  useEffect(() => {
+    if (!form || !balcao.pronto || semanaFechada) return;
+    const novo = juntarAoRelatorio(form, balcao.vendas, balcao.fresco);
+    if (novo === form) return;
+    setForm(novo);
+    writeDraft(me.id, novo);
+  }, [form, balcao.pronto, balcao.vendas, balcao.fresco, semanaFechada, me.id]);
+
   const change = (v) => {
     // Mudar de semana carrega o que já existe dessa semana.
     if (form && v.week_start !== form.week_start) {
@@ -213,7 +243,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
       await saveReport(reportPayload(form), send);
       if (send) clearDraft(me.id);
       toast({ title: send ? 'Relatório enviado. A equipa vai validá-lo.' : 'Rascunho guardado.' });
-      await load();
+      await Promise.all([load(), recarregarBalcao()]);
     } catch (err) {
       toast({ title: 'Não foi possível', description: err.message, variant: 'destructive' });
     } finally {
@@ -248,204 +278,227 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
   const ownBooks = (proprios?.livros || [])
     .filter((l) => (disponiveis.get(l.book_id) || 0) > 0 || form.sales.some((x) => x.source === 'proprio' && x.book_id === l.book_id))
     .map((l) => ({ ...l, disponivel: disponiveis.get(l.book_id) || 0 }));
-  const separador = 'rounded-full px-3.5 py-1.5 text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm';
+  const abertas = balcao.encomendas.filter((e) => e.estado === 'aberta').length;
+  const contadores = { encomendas: abertas, 'vista:encomendas': abertas, 'vista:pedir': balcao.pedidos.filter((p) => p.estado === 'enviado').length };
+  const nav = { tab, onTab: (id) => irPara(id), naoLidas, contadores };
+  const doBalcao = { balcao, catalogo: books, onIr: irPara };
 
   return (
-    <div className="space-y-4 pb-24 md:pb-0" data-area-do-colportor={tab}>
-      {tab === 'inicio' && <ConviteDaApp />}
+    <div className="pb-24 md:grid md:grid-cols-[12.5rem_minmax(0,1fr)] md:gap-10 md:pb-0" data-area-do-colportor={tab}>
+      <MenuDoColportor {...nav} />
+      <div className="min-w-0">
+        {tab === 'inicio' && <ConviteDaApp />}
+        <VistasDaSeccao {...nav} />
 
-      <Tabs value={tab} onValueChange={changeTab}>
-        {/* No computador, os separadores em cima; no telemóvel, a barra de baixo (BarraDoColportor). */}
-        <TabsList className="mb-4 hidden h-auto w-full flex-wrap justify-start gap-1 rounded-2xl bg-muted/60 p-1.5 md:flex">
-          <TabsTrigger value="inicio" className={separador}><Home className="mr-1.5 h-4 w-4" />Início</TabsTrigger>
-          <TabsTrigger value="trabalho" className={separador}><Timer className="mr-1.5 h-4 w-4" />Trabalho</TabsTrigger>
-          <TabsTrigger value="relatorio" className={separador}><Send className="mr-1.5 h-4 w-4" />Relatório</TabsTrigger>
-          <TabsTrigger value="grupos" className={separador}><Users className="mr-1.5 h-4 w-4" />Grupos</TabsTrigger>
-          <TabsTrigger value="conversas" className={separador}>
-            <MessagesSquare className="mr-1.5 h-4 w-4" />Conversas
-            {naoLidas > 0 && <span className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">{naoLidas}</span>}
-          </TabsTrigger>
-          <TabsTrigger value="pontos" className={separador}><Trophy className="mr-1.5 h-4 w-4" />Pontos</TabsTrigger>
-          <TabsTrigger value="entregas" className={separador}><Truck className="mr-1.5 h-4 w-4" />Entregas</TabsTrigger>
-          <TabsTrigger value="livros" className={separador}><BookOpen className="mr-1.5 h-4 w-4" />Livros ({livrosNaMao + propriosEmMao})</TabsTrigger>
-          <TabsTrigger value="historico" className={separador}><ClipboardList className="mr-1.5 h-4 w-4" />Relatórios</TabsTrigger>
-          <TabsTrigger value="levantamentos" className={separador}><PackageOpen className="mr-1.5 h-4 w-4" />Levantamentos</TabsTrigger>
-          <TabsTrigger value="site" className={separador}><Globe className="mr-1.5 h-4 w-4" />No site ({siteSales.length})</TabsTrigger>
-          <TabsTrigger value="conta" className={separador}><Scale className="mr-1.5 h-4 w-4" />Conta</TabsTrigger>
-          <TabsTrigger value="perfil" className={separador}><IdCard className="mr-1.5 h-4 w-4" />Perfil</TabsTrigger>
-        </TabsList>
+        {DO_BALCAO.includes(tab) && (
+          <>
+            <AvisoDaFila balcao={balcao} />
+            {!balcao.pronto && (balcao.erro ? <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">{balcao.erro}</p>
+              : <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>)}
+            {balcao.pronto && tab === 'vender' && <Vender {...doBalcao} me={me} reports={ops.reports} venda={venda} setVenda={setVenda} />}
+            {balcao.pronto && tab === 'vendas' && <Vendas {...doBalcao} me={me} />}
+            {balcao.pronto && tab === 'encomendas' && <Encomendas {...doBalcao} setVenda={setVenda} setPedido={setPedido} />}
+            {balcao.pronto && tab === 'clientes' && <Clientes {...doBalcao} setVenda={setVenda} />}
+            {balcao.pronto && tab === 'pedir' && <PedirLivros {...doBalcao} pedido={pedido} setPedido={setPedido} />}
+          </>
+        )}
+        {tab === 'avaliacoes' && <Avaliacoes />}
 
-        <TabsContent value="inicio" className="mt-0">
+        {tab === 'inicio' && (
           <InicioDoColportor
             me={me} ov={ov} reports={ops.reports} books={books} sessoes={sessoesComFila} rascunho={form} siteSales={siteSales}
             naoLidas={naoLidas} link={link} shareText={shareText} onIr={irPara} onCopiar={copiar}
-            pontos={<CartaoDosPontos onAbrir={() => irPara('pontos')} />} propriosEmMao={propriosEmMao}
+            pontos={<CartaoDosPontos onAbrir={() => irPara('pontos')} />} balcao={balcao}
           />
-        </TabsContent>
+        )}
 
-        <TabsContent value="trabalho" className="mt-0 rounded-2xl border border-border bg-card p-4">
-          <TrabalhoDoColportor me={me} onSessoes={setSessoes} />
-        </TabsContent>
+        {tab === 'trabalho' && (
+          <Cartao>
+            <TrabalhoDoColportor me={me} onSessoes={setSessoes} />
+          </Cartao>
+        )}
 
-        <TabsContent value="relatorio" className="mt-0 rounded-2xl border border-border bg-card p-4">
-          {current?.status === 'devolvido' && <p className="mb-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">A equipa devolveu este relatório: {current.return_reason}</p>}
-          <RelatorioEmPapel
-            me={me} semana={form.week_start} report={current} locked={!!locked} semanas={weeks} sessoes={sessoesComFila}
-            form={form} onFormulario={change}
-            onUsarContado={(c) => change({
-              ...form, hours: String(c.hours), visits: String(c.visits), prayers: String(c.prayers),
-              free_literature: String(c.free_literature), bible_studies: String(c.bible_studies), interests: String(c.interests),
-            })}
-            onMudarSemana={(w) => change({ ...form, week_start: w })}
-            onFotos={load}
-          />
-          {locked ? (
-            <div className="space-y-3">
-              <p className="text-sm">O relatório da semana de {weekLabel(form.week_start)} está <Pill tone={REPORT_STATUSES[current.status].tone}>{REPORT_STATUSES[current.status].label.toLowerCase()}</Pill>.</p>
-              <div className="flex flex-wrap gap-2">
-                {weeks.filter((w) => w !== form.week_start).slice(0, 3).map((w) => (
-                  <Button key={w} size="sm" variant="outline" onClick={() => change({ ...form, week_start: w })}>Semana de {weekLabel(w)}</Button>
-                ))}
+        {tab === 'relatorio' && (
+          <Cartao>
+            {current?.status === 'devolvido' && <p className="mb-3 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">A equipa devolveu este relatório: {current.return_reason}</p>}
+            <RelatorioEmPapel
+              me={me} semana={form.week_start} report={current} locked={!!locked} semanas={weeks} sessoes={sessoesComFila}
+              form={form} onFormulario={change}
+              onUsarContado={(c) => change({
+                ...form, hours: String(c.hours), visits: String(c.visits), prayers: String(c.prayers),
+                free_literature: String(c.free_literature), bible_studies: String(c.bible_studies), interests: String(c.interests),
+              })}
+              onMudarSemana={(w) => change({ ...form, week_start: w })}
+              onFotos={load}
+            />
+            {locked ? (
+              <div className="space-y-3">
+                <p className="text-sm">O relatório da semana de {weekLabel(form.week_start)} está <Pill tone={REPORT_STATUSES[current.status].tone}>{REPORT_STATUSES[current.status].label.toLowerCase()}</Pill>.</p>
+                <div className="flex flex-wrap gap-2">
+                  {weeks.filter((w) => w !== form.week_start).slice(0, 3).map((w) => (
+                    <Button key={w} size="sm" variant="outline" onClick={() => change({ ...form, week_start: w })}>Semana de {weekLabel(w)}</Button>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            <>
-              <ReportForm value={form} onChange={change} inHand={ov.in_hand} books={books} ownBooks={ownBooks} weeks={weeks} />
-              <div className="sticky z-10 -mx-4 mt-6 flex flex-wrap gap-2 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-xs" style={{ bottom: 'calc(var(--barra-colportor, 0px) + env(safe-area-inset-bottom, 0px))' }} ref={setBarraEnviar} data-enviar-relatorio>
-                <Button className="min-w-40 flex-1 sm:flex-none" disabled={busy || !form.week_start} onClick={() => submit(true)}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar relatório</Button>
-                <Button variant="outline" disabled={busy || !form.week_start} onClick={() => submit(false)}>Guardar rascunho</Button>
+            ) : (
+              <>
+                <ReportForm value={form} onChange={change} inHand={ov.in_hand} books={books} ownBooks={ownBooks} weeks={weeks} />
+                <div className="sticky z-10 -mx-4 mt-6 flex flex-wrap gap-2 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-xs" style={{ bottom: 'calc(var(--barra-colportor, 0px) + env(safe-area-inset-bottom, 0px))' }} ref={setBarraEnviar} data-enviar-relatorio>
+                  <Button className="min-w-40 flex-1 sm:flex-none" disabled={busy || !form.week_start} onClick={() => submit(true)}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar relatório</Button>
+                  <Button variant="outline" disabled={busy || !form.week_start} onClick={() => submit(false)}>Guardar rascunho</Button>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">O que escreve fica guardado neste telemóvel enquanto não envia. Depois de enviado, só a equipa o pode devolver para corrigir.</p>
+              </>
+            )}
+          </Cartao>
+        )}
+
+        {tab === 'grupos' && (
+          <Cartao>
+            <GruposDoColportor me={me} onConversa={abrirConversa} />
+          </Cartao>
+        )}
+
+        {tab === 'conversas' && (
+          <Cartao className="p-3 sm:p-4">
+            <ConversasColportagem modo="colportor" aberta={conversa} onAbrir={abrirConversa} onNaoLidas={setNaoLidas} />
+          </Cartao>
+        )}
+
+        {tab === 'pontos' && (
+          <PontuacaoDoColportor />
+        )}
+
+        {tab === 'entregas' && (
+          <Cartao>
+            <ColporteurDeliveries onChanged={load} />
+          </Cartao>
+        )}
+
+        {tab === 'livros' && (
+          <div className="space-y-4">
+            <section className="rounded-2xl border border-border bg-card p-4" aria-labelledby="livros-consignacao" data-livros-consignacao>
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <h3 id="livros-consignacao" className="flex items-center gap-2 text-base font-semibold"><BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />À consignação</h3>
+                <span className="text-xs text-muted-foreground tabular-nums">{livrosNaMao} livros · {kz(ov.in_hand_value)}</span>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">O que escreve fica guardado neste telemóvel enquanto não envia. Depois de enviado, só a equipa o pode devolver para corrigir.</p>
-            </>
-          )}
-        </TabsContent>
+              <p className="mb-2 text-xs text-muted-foreground">Da livraria: paga-os quando os vende, ou devolve-os.</p>
+              {ov.in_hand.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-muted-foreground">Não tem livros à consignação.</p>
+                  <Button size="sm" variant="outline" onClick={() => irPara('pedir')}><PackagePlus className="mr-1.5 h-4 w-4" />Pedir à livraria</Button>
+                </div>
+              ) : (
+                <ul className="divide-y divide-border text-sm">
+                  {ov.in_hand.map((b) => (
+                    <li key={b.book_id} className="flex justify-between gap-2 py-2">
+                      <span><span className="font-medium">{b.title}</span><span className="block text-xs text-muted-foreground">{b.book_code} · {kz(b.unit_price)}</span></span>
+                      <span className="font-bold tabular-nums">{b.qty}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {ops.documents.length > 0 && (
+                <>
+                  <h4 className="mb-2 mt-4 text-sm font-semibold">Guias</h4>
+                  <ul className="space-y-1 text-sm">
+                    {ops.documents.map((d) => (
+                      <li key={d.id} className="flex items-center justify-between gap-2">
+                        <span>{d.number} · {new Date(d.created).toLocaleDateString('pt-AO')} · {kz(Math.abs(d.amount))}</span>
+                        <Button size="sm" variant="ghost" aria-label={`Imprimir a guia ${d.number}`} onClick={() => openPrint(documentHtml({ doc: d, colporteur: me }))}><Printer className="h-4 w-4" /></Button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+            <section className="rounded-2xl border border-border bg-card p-4" aria-labelledby="livros-proprios">
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <h3 id="livros-proprios" className="flex items-center gap-2 text-base font-semibold"><BookMarked className="h-4 w-4 text-primary" aria-hidden="true" />Livros próprios</h3>
+                {proprios && <span className="text-xs text-muted-foreground tabular-nums">{propriosEmMao} em mão</span>}
+              </div>
+              <p className="mb-3 text-xs text-muted-foreground">Os que comprou à livraria com desconto: já são seus. Os vendidos contam quando a equipa valida o relatório.</p>
+              {proprios ? <ResumoDosProprios dados={proprios} />
+                : <p className="text-sm text-muted-foreground">Os livros próprios ainda não estão disponíveis. Tente mais tarde.</p>}
+            </section>
+          </div>
+        )}
 
-        <TabsContent value="grupos" className="mt-0 rounded-2xl border border-border bg-card p-4">
-          <GruposDoColportor me={me} onConversa={abrirConversa} />
-        </TabsContent>
-
-        <TabsContent value="conversas" className="mt-0 rounded-2xl border border-border bg-card p-3 sm:p-4">
-          <ConversasColportagem modo="colportor" aberta={conversa} onAbrir={abrirConversa} onNaoLidas={setNaoLidas} />
-        </TabsContent>
-
-        <TabsContent value="pontos" className="mt-0">
-          {tab === 'pontos' && <PontuacaoDoColportor />}
-        </TabsContent>
-
-        <TabsContent value="entregas" className="mt-0 rounded-2xl border border-border bg-card p-4">
-          <ColporteurDeliveries onChanged={load} />
-        </TabsContent>
-
-        <TabsContent value="livros" className="mt-0 space-y-4">
-          <section className="rounded-2xl border border-border bg-card p-4" aria-labelledby="livros-consignacao" data-livros-consignacao>
-            <div className="mb-2 flex items-baseline justify-between gap-2">
-              <h3 id="livros-consignacao" className="flex items-center gap-2 font-semibold"><BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />À consignação</h3>
-              <span className="text-xs text-muted-foreground tabular-nums">{livrosNaMao} livros · {kz(ov.in_hand_value)}</span>
+        {tab === 'historico' && (
+          <Cartao>
+            <div className="mb-4 grid grid-cols-3 gap-2" data-ano-validado>
+              {[['Horas', `${Number(ov.year_hours || 0).toLocaleString('pt-AO')} h`], ['Vendas', kz(ov.year_sales)], ['Comissão', kz(ov.year_commission)]].map(([l, v]) => (
+                <div key={l} className="rounded-xl bg-muted/50 p-2.5">
+                  <p className="text-[11px] text-muted-foreground">{l}</p>
+                  <p className="break-words text-sm font-bold leading-tight tabular-nums">{v}</p>
+                </div>
+              ))}
             </div>
-            <p className="mb-2 text-xs text-muted-foreground">Da livraria: paga-os quando os vende, ou devolve-os.</p>
-            {ov.in_hand.length === 0 ? <p className="text-sm text-muted-foreground">Não tem livros à consignação.</p> : (
+            <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">Este ano, nos relatórios validados pela livraria.</p>
+            <RelatoriosPorMes
+              reports={ops.reports} onAbrir={(semana) => irPara('relatorio', semana)}
+              onImprimir={(mes) => {
+                const estados = Object.fromEntries(Object.entries(REPORT_STATUSES).map(([k, v]) => [k, v.label]));
+                if (!openPrint(relatorioDoMesHtml({ colporteur: me, mes, livros: books, estados }))) {
+                  toast({ title: 'O telemóvel bloqueou a janela', description: 'Permita as janelas deste site para imprimir.', variant: 'destructive' });
+                }
+              }}
+            />
+          </Cartao>
+        )}
+
+        {tab === 'site' && (
+          <Cartao>
+            {siteSales.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há encomendas no site com o seu código. Partilhe o seu link de vendas: está no Início.</p> : (
               <ul className="divide-y divide-border text-sm">
-                {ov.in_hand.map((b) => (
-                  <li key={b.book_id} className="flex justify-between gap-2 py-2">
-                    <span><span className="font-medium">{b.title}</span><span className="block text-xs text-muted-foreground">{b.book_code} · {kz(b.unit_price)}</span></span>
-                    <span className="font-bold tabular-nums">{b.qty}</span>
+                {siteSales.map((s) => (
+                  <li key={s.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span>
+                      <span className="font-medium">{s.order_number}</span> · {new Date(s.created).toLocaleDateString('pt-AO')} · {kz(s.products_value)}
+                      <span className="block text-xs text-muted-foreground">{getPaymentStatusLabel(s.payment_status)} · {getDeliveryStatusLabel(s.delivery_status)}</span>
+                    </span>
+                    <span className="tabular-nums">
+                      {s.cancelled_commission ? <Pill tone="muted">anulada</Pill>
+                        : Number(s.commission) > 0 ? <Pill tone="green">{kz(s.commission)}</Pill>
+                          : Number(s.expected) > 0 ? <Pill tone="amber">prevista {kz(s.expected)}</Pill> : '—'}
+                    </span>
                   </li>
                 ))}
               </ul>
             )}
-            {ops.documents.length > 0 && (
-              <>
-                <h4 className="mb-2 mt-4 font-semibold">Guias</h4>
-                <ul className="space-y-1 text-sm">
-                  {ops.documents.map((d) => (
-                    <li key={d.id} className="flex items-center justify-between gap-2">
-                      <span>{d.number} · {new Date(d.created).toLocaleDateString('pt-AO')} · {kz(Math.abs(d.amount))}</span>
-                      <Button size="sm" variant="ghost" aria-label={`Imprimir a guia ${d.number}`} onClick={() => openPrint(documentHtml({ doc: d, colporteur: me }))}><Printer className="h-4 w-4" /></Button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </section>
-          <section className="rounded-2xl border border-border bg-card p-4" aria-labelledby="livros-proprios">
-            <div className="mb-2 flex items-baseline justify-between gap-2">
-              <h3 id="livros-proprios" className="flex items-center gap-2 font-semibold"><BookMarked className="h-4 w-4 text-primary" aria-hidden="true" />Livros próprios</h3>
-              {proprios && <span className="text-xs text-muted-foreground tabular-nums">{propriosEmMao} em mão</span>}
+          </Cartao>
+        )}
+
+        {tab === 'levantamentos' && (
+          <Levantamentos titulo="Os meus levantamentos" />
+        )}
+
+        {tab === 'conta' && (
+          <Cartao>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-sm">{balance > 0 ? `Deve ${kz(balance)} à Livraria (livros à consignação e vendas por pagar).` : balance < 0 ? `A Livraria deve-lhe ${kz(-balance)}.` : 'Contas certas.'}</p>
+              <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: me, entries: ops.ledger, inHand: ov.in_hand }))}><Printer className="mr-1.5 h-4 w-4" />Extracto</Button>
             </div>
-            <p className="mb-3 text-xs text-muted-foreground">Os que comprou à livraria com desconto: já são seus. Os vendidos contam quando a equipa valida o relatório.</p>
-            {proprios ? <ResumoDosProprios dados={proprios} />
-              : <p className="text-sm text-muted-foreground">Os livros próprios ainda não estão disponíveis. Tente mais tarde.</p>}
-          </section>
-        </TabsContent>
-
-        <TabsContent value="historico" className="mt-0 rounded-2xl border border-border bg-card p-4">
-          <div className="mb-4 grid grid-cols-3 gap-2" data-ano-validado>
-            {[['Horas', `${Number(ov.year_hours || 0).toLocaleString('pt-AO')} h`], ['Vendas', kz(ov.year_sales)], ['Comissão', kz(ov.year_commission)]].map(([l, v]) => (
-              <div key={l} className="rounded-xl bg-muted/50 p-2.5">
-                <p className="text-[11px] text-muted-foreground">{l}</p>
-                <p className="break-words text-sm font-bold leading-tight tabular-nums">{v}</p>
-              </div>
-            ))}
-          </div>
-          <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">Este ano, nos relatórios validados pela livraria.</p>
-          <RelatoriosPorMes
-            reports={ops.reports} onAbrir={(semana) => irPara('relatorio', semana)}
-            onImprimir={(mes) => {
-              const estados = Object.fromEntries(Object.entries(REPORT_STATUSES).map(([k, v]) => [k, v.label]));
-              if (!openPrint(relatorioDoMesHtml({ colporteur: me, mes, livros: books, estados }))) {
-                toast({ title: 'O telemóvel bloqueou a janela', description: 'Permita as janelas deste site para imprimir.', variant: 'destructive' });
-              }
-            }}
-          />
-        </TabsContent>
-
-        <TabsContent value="site" className="mt-0 rounded-2xl border border-border bg-card p-4">
-          {siteSales.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há encomendas no site com o seu código. Partilhe o seu link de vendas: está no Início.</p> : (
             <ul className="divide-y divide-border text-sm">
-              {siteSales.map((s) => (
-                <li key={s.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span>
-                    <span className="font-medium">{s.order_number}</span> · {new Date(s.created).toLocaleDateString('pt-AO')} · {kz(s.products_value)}
-                    <span className="block text-xs text-muted-foreground">{getPaymentStatusLabel(s.payment_status)} · {getDeliveryStatusLabel(s.delivery_status)}</span>
-                  </span>
-                  <span className="tabular-nums">
-                    {s.cancelled_commission ? <Pill tone="muted">anulada</Pill>
-                      : Number(s.commission) > 0 ? <Pill tone="green">{kz(s.commission)}</Pill>
-                        : Number(s.expected) > 0 ? <Pill tone="amber">prevista {kz(s.expected)}</Pill> : '—'}
-                  </span>
+              {statement.map((e) => (
+                <li key={e.id} className="flex flex-wrap justify-between gap-2 py-2">
+                  <span>{e.entry_date} · {LEDGER_KINDS[e.kind]}{e.description ? ` · ${e.description}` : ''}</span>
+                  <span className="tabular-nums">{kz(e.amount)} <span className="text-muted-foreground">→ {kz(e.balance)}</span></span>
                 </li>
               ))}
+              {!statement.length && <li className="py-2 text-muted-foreground">Sem movimentos.</li>}
             </ul>
-          )}
-        </TabsContent>
+          </Cartao>
+        )}
 
-        <TabsContent value="levantamentos" className="mt-0">
-          <Levantamentos titulo="Os meus levantamentos" />
-        </TabsContent>
-
-        <TabsContent value="conta" className="mt-0 rounded-2xl border border-border bg-card p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <p className="text-sm">{balance > 0 ? `Deve ${kz(balance)} à Livraria (livros à consignação e vendas por pagar).` : balance < 0 ? `A Livraria deve-lhe ${kz(-balance)}.` : 'Contas certas.'}</p>
-            <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: me, entries: ops.ledger, inHand: ov.in_hand }))}><Printer className="mr-1.5 h-4 w-4" />Extracto</Button>
+        {tab === 'perfil' && (
+          <div className="space-y-4">
+            <MinhaFotografia me={me} />
+            {perfil}
           </div>
-          <ul className="divide-y divide-border text-sm">
-            {statement.map((e) => (
-              <li key={e.id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span>{e.entry_date} · {LEDGER_KINDS[e.kind]}{e.description ? ` · ${e.description}` : ''}</span>
-                <span className="tabular-nums">{kz(e.amount)} <span className="text-muted-foreground">→ {kz(e.balance)}</span></span>
-              </li>
-            ))}
-            {!statement.length && <li className="py-2 text-muted-foreground">Sem movimentos.</li>}
-          </ul>
-        </TabsContent>
-
-        <TabsContent value="perfil" className="mt-0 space-y-4">
-          <MinhaFotografia me={me} />
-          {perfil}
-        </TabsContent>
-      </Tabs>
-
-      <BarraDoColportor tab={tab} onTab={changeTab} naoLidas={naoLidas} contadores={{ livros: livrosNaMao + propriosEmMao, site: siteSales.length }} />
+        )}
+      </div>
+      <BarraDoColportor {...nav} />
     </div>
   );
 }

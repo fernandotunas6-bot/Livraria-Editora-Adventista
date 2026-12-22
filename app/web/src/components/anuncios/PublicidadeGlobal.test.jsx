@@ -40,7 +40,7 @@ const $ = (s) => host.querySelector(s);
 
 describe('PublicidadeGlobal', () => {
   it('não aparece no painel, na entrada, no checkout nem no sucesso', () => {
-    for (const p of ['/admin', '/painel', '/gestao', '/login', '/checkout', '/success', '/kangest/abrir', '/colportor/verificar/CPT-1']) {
+    for (const p of ['/admin', '/painel', '/gestao', '/login', '/checkout', '/success', '/kangest/abrir', '/colportor/verificar/CPT-1', '/recibo/ab']) {
       expect(publicidadeEscondida(p), p).toBe(true);
     }
     for (const p of ['/', '/shop', '/product/x', '/lojas']) expect(publicidadeEscondida(p), p).toBe(false);

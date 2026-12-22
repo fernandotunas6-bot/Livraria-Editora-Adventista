@@ -6,6 +6,7 @@
  * nenhuma ida nova à base de dados.
  */
 import { somaDasSessoes } from '@/lib/colporteurMissoes';
+import { prontidao, totalDasLinhas } from '@/lib/balcaoColportor';
 import { recentWeeks, weekLabel, weekStart } from '@/lib/colporteurReports';
 
 const HORA = 3600000;
@@ -33,9 +34,10 @@ export function valorDoRelatorio(relatorio, precos = new Map()) {
  * As últimas `n` semanas, da mais antiga para a mais recente: { semana, rotulo, horas, vendas, site, livros, estado }.
  * - horas: as do relatório; sem relatório, as contadas no «Trabalho» (sessões enviadas e as que esperam pela Internet);
  * - vendas: o valor dos livros do relatório (ou do rascunho desta semana, `rascunho`);
+ * - as vendas registadas no balcão (`vendas`) contam logo, antes de o relatório da semana existir;
  * - site: as encomendas do site com o código do colportor, feitas nessa semana e não anuladas.
  */
-export function semanasDoPainel({ reports = [], sessoes = [], siteSales = [], books = [], rascunho = null, hoje, n = 8 } = {}) {
+export function semanasDoPainel({ reports = [], sessoes = [], siteSales = [], books = [], rascunho = null, vendas = [], hoje, n = 8 } = {}) {
   const precos = new Map(books.map((b) => [b.id, Number(b.price || 0)]));
   return recentWeeks(n, hoje).reverse().map((semana) => {
     const guardado = reports.find((r) => r.week_start === semana);
@@ -44,6 +46,8 @@ export function semanasDoPainel({ reports = [], sessoes = [], siteSales = [], bo
       ? { ...guardado, ...rascunho, status: guardado?.status || 'rascunho' }
       : guardado;
     const contadas = somaDasSessoes(sessoes, semana);
+    const doBalcao = ['enviado', 'validado'].includes(guardado?.status) ? []
+      : (vendas || []).filter((v) => v.estado === 'feita' && v.semana === semana).flatMap((v) => v.linhas);
     const horasDoRelatorio = Number(relatorio?.hours || 0);
     const doSite = siteSales.filter((s) => !ANULADA.test(String(s.status || '')) && !s.cancelled_commission
       && weekStart(diaDeAngola(s.created) || semana) === semana);
@@ -51,8 +55,8 @@ export function semanasDoPainel({ reports = [], sessoes = [], siteSales = [], bo
       semana,
       rotulo: rotuloCurto(semana),
       horas: horasDoRelatorio > 0 ? horasDoRelatorio : contadas.hours,
-      vendas: valorDoRelatorio(relatorio, precos),
-      livros: (relatorio?.sales || []).reduce((t, l) => t + Math.max(0, Number(l.qty) || 0), 0),
+      vendas: Math.max(valorDoRelatorio(relatorio, precos), totalDasLinhas(doBalcao)),
+      livros: Math.max((relatorio?.sales || []).reduce((t, l) => t + Math.max(0, Number(l.qty) || 0), 0), doBalcao.reduce((t, l) => t + l.qty, 0)),
       site: doSite.reduce((t, s) => t + Number(s.products_value || 0), 0),
       encomendas: doSite.length,
       estado: guardado?.status || '',
@@ -73,11 +77,20 @@ export function daSemanaPassada(atual, anterior) {
 /**
  * O que o colportor tem por fazer, do mais urgente para o menos: { id, tom, titulo, texto, separador, semana }.
  * - um relatório devolvido pela equipa (com a razão);
+ * - uma venda que a livraria não aceitou (com a fila deste telemóvel);
  * - o relatório da semana passada por enviar;
+ * - as encomendas dos clientes atrasadas, ou com os livros todos à mão;
  * - as mensagens por ler.
  */
-export function pendenciasDoColportor({ reports = [], hoje, naoLidas = 0 } = {}) {
+export function pendenciasDoColportor({ reports = [], hoje, naoLidas = 0, balcao = null } = {}) {
   const out = [];
+  const recusadas = (balcao?.fila || []).filter((x) => x.tipo === 'venda' && x.erro).length;
+  if (recusadas) {
+    out.push({
+      id: 'vendas-por-corrigir', tom: 'vermelho', separador: 'vendas',
+      titulo: recusadas === 1 ? '1 venda por corrigir' : `${recusadas} vendas por corrigir`, texto: 'A livraria não as aceitou. Abra e veja a razão.',
+    });
+  }
   const semanas = recentWeeks(6, hoje);
   for (const r of reports.filter((x) => x.status === 'devolvido' && semanas.includes(x.week_start))) {
     out.push({
@@ -93,6 +106,17 @@ export function pendenciasDoColportor({ reports = [], hoje, naoLidas = 0 } = {})
       id: `por-enviar-${passada}`, tom: 'ambar', separador: 'relatorio', semana: passada,
       titulo: `Falta enviar o relatório de ${weekLabel(passada)}`,
       texto: 'As horas que contou no «Trabalho» já lá estão: confira as vendas e envie.',
+    });
+  }
+  const abertas = (balcao?.encomendas || []).filter((e) => e.estado === 'aberta');
+  const atrasadas = abertas.filter((e) => e.para && hoje && e.para < hoje).length;
+  const prontas = abertas.filter((e) => prontidao(e.linhas, balcao.livros).pronta).length;
+  if (atrasadas || prontas) {
+    const um = (q, s, p) => (q === 1 ? `1 encomenda ${s}` : `${q} encomendas ${p}`);
+    out.push({
+      id: 'encomendas', tom: atrasadas ? 'ambar' : 'azul', separador: 'encomendas',
+      titulo: atrasadas ? um(atrasadas, 'atrasada', 'atrasadas') : um(prontas, 'pronta para entregar', 'prontas para entregar'),
+      texto: atrasadas && prontas ? `${prontas === 1 ? 'Tem os livros de uma delas' : `Tem os livros de ${prontas}`}: já pode entregar.` : prontas ? 'Tem consigo todos os livros.' : 'O dia combinado já passou. Veja o que falta e fale com o cliente.',
     });
   }
   const n = Math.max(0, Number(naoLidas) || 0);

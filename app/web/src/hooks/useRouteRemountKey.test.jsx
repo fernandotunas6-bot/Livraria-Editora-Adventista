@@ -58,6 +58,7 @@ beforeEach(async () => {
         <Routes>
           <Route path="/shop" element={<Pagina />} />
           <Route path="/outra" element={<Pagina />} />
+          <Route path="/colportor" element={<Pagina />} />
         </Routes>
       </Fronteira>
     </MemoryRouter>,
@@ -122,5 +123,18 @@ describe('useRouteRemountKey', () => {
     expect(montagens).toBe(1);
     await act(async () => navegar('/shop?f=b'));
     expect(montagens).toBe(2);
+  });
+
+  it('na área do colportor, mudar de vista (mesmo por um link ou pelo «voltar») não remonta a página', async () => {
+    await act(async () => navegar('/colportor'));
+    await abrirPainel();
+    const antes = montagens;
+    await act(async () => navegar('/colportor?f=vender'));
+    await act(async () => navegar(-1));
+    expect(montagens).toBe(antes);
+    expect(painelAberto()).toBe(true);
+    // sair da área e voltar, sim
+    await act(async () => navegar('/outra'));
+    expect(montagens).toBe(antes + 1);
   });
 });

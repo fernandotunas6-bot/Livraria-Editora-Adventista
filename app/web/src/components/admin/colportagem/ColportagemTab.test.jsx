@@ -74,6 +74,10 @@ describe('ColportagemTab', () => {
     ] });
     const el = await mount(<ColportagemTab />);
     await act(async () => {});
+    // fechado, o grupo «Trabalho» mostra a soma do que pede acção lá dentro; aberto, cada vista mostra o seu
+    const trabalho = [...el.querySelectorAll('[data-grupos-de-vistas] button')].find((b) => b.textContent.startsWith('Trabalho'));
+    expect(trabalho.textContent).toMatch(/^Trabalho\s*\d/);
+    await act(async () => trabalho.click());
     const entregas = [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Entregas'));
     expect(entregas.textContent).toMatch(/^Entregas\s*1/);
   });

@@ -22,7 +22,7 @@ const CONTA = [
  * os avisos (o mesmo sino do site, em tempo real) e a conta. Sem pesquisa, carrinho nem menu da loja.
  * `voltar`: um caminho para a seta de voltar (na conta, a área do colportor).
  */
-export default function CabecalhoDaApp({ titulo = 'Área do colportor', subtitulo = '', voltar = '', className }) {
+export default function CabecalhoDaApp({ titulo = 'Área do colportor', subtitulo = '', voltar = '', largura = 'max-w-3xl', className }) {
   const { user, logout } = useAuth() || {};
   const navigate = useNavigate();
   const sair = async () => {
@@ -34,7 +34,7 @@ export default function CabecalhoDaApp({ titulo = 'Área do colportor', subtitul
       data-cabecalho-da-app
       className={cn('safe-top sticky top-0 z-40 bg-foreground border-b border-border text-white shadow-xs', className)}
     >
-      <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-3">
+      <div className={cn('mx-auto flex h-14 items-center gap-2 px-3', largura)}>
         {voltar ? (
           <Link to={voltar} aria-label="Voltar" className="control-press -ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10">
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />

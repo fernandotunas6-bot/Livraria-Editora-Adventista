@@ -81,7 +81,7 @@ administrador (`ADMIN`).
 | `cliente-verificar-colportor` | `/colportor/verificar` | `colporteur_verify` |
 | `cliente-recuperar-palavra-passe` | `/forgot-password` | Auth `recover` |
 | `cliente-rastrear` | `/rastrear` | POST `/track` |
-| `conta-avisos` | `/profile?tab=notifications` | `customer_mark_all_notifications_read` |
+| `conta-avisos` | `/profile?tab=notifications` | `customer_mark_all_notifications_read`; abrir um assunto marca todos os avisos dele (`customer_mark_notification_read`) |
 | `colportor-relatorio` | `/colportor?tab=relatorio` | `colporteur_report_save` (enviar e rascunho) |
 | `colportor-trabalho` | `/colportor?tab=trabalho` | `colporteur_work_save` |
 | `colportor-entregas` | `/colportor?tab=entregas` | `colporteur_set_accepts_deliveries` |
@@ -89,7 +89,8 @@ administrador (`ADMIN`).
 | `colportor-pontos` | `/colportor?tab=pontos` e o cartão do Início | `colportagem_classificacao` (de novo ao mudar de mês ou para o ano) |
 | `colportor-livros-proprios` | `/colportor?tab=livros`, `?tab=relatorio` e `?tab=historico` | `colporteur_livros_proprios`; no relatório, `colporteur_report_save` com os livros próprios (`source: 'proprio'`); no histórico, «Imprimir o mês» abre o relatório do mês |
 | `colportor-levantamentos` | `/colportor?tab=levantamentos` | `colporteur_levantamentos` (de novo ao mudar o período) |
-| `painel-guias` | `/admin?tab=colportagem&vista=guias` | `colporteur_issue_document` |
+| `colportor-balcao` | `/colportor?tab=vender`, `vendas`, `encomendas`, `clientes`, `pedir`, `relatorio` e `/recibo/<código>` | `colporteur_venda_registar` (com e sem Internet), `colporteur_venda_receber`, `colporteur_cliente_gravar`, `colporteur_pedido_enviar`, `colporteur_report_save` com as vendas do balcão, `colporteur_recibo_avaliar` |
+| `painel-guias` | `/admin?tab=colportagem&vista=guias` | `colporteur_issue_document`; os pedidos dos colportores: `colporteur_pedido_atender` e `colporteur_pedido_recusar` |
 | `painel-validar-relatorio` | `/admin?tab=colportagem&vista=relatorios` | `colporteur_report_validate` |
 | `painel-pontuacao` | `/admin?tab=colportagem&vista=pontuacao` | `colportagem_classificacao`; «Gravar as regras» muda `colporteur_settings.pontuacao` |
 | `painel-levantamentos` | `/admin?tab=colportagem&vista=levantamentos` | `colporteur_levantamentos_resumo` e, ao abrir um, `colporteur_levantamentos` |

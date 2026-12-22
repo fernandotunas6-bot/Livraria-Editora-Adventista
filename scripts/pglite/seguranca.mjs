@@ -78,7 +78,11 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // acaso, guardado como SHA-256) diz o nome da igreja, o distrito e o papel, e se o link ainda serve; nada mais.
 // provincias_de_lojas_fechadas: para o carrinho (20261202220000); as províncias que cada loja visível recebe de uma
 // escondida e o nome desta, o que o carrinho já mostra das lojas; nada de clientes nem de encomendas.
-const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'church_invite_peek', 'colporteur_verify',
+// colporteur_recibo e colporteur_recibo_avaliar: o recibo de uma venda directa de um colportor (20261222100000); só com o
+// código certo (um uuid ao acaso) mostra os livros, o valor, o colportor e o primeiro nome do cliente, e deixa dar as
+// estrelas dessa venda durante 60 dias; nunca o telefone nem outras vendas.
+const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'church_invite_peek', 'colporteur_recibo',
+  'colporteur_recibo_avaliar', 'colporteur_verify',
   'community_current_club', 'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja',
   'provincias_de_lojas_fechadas', 'support_update_thread'];
 const abertas = (await q(`

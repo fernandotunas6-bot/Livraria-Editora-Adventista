@@ -9,7 +9,7 @@ import Anuncio from './Anuncio';
 /** Páginas sem publicidade: o painel, a entrada, o checkout, o sucesso, o KanGest e as de cancelar e confirmar. */
 const ESCONDIDA = [
   /^\/admin/, /^\/painel/, /^\/gestao/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/checkout/, /^\/success/,
-  /^\/confirmar-encomenda/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/newsletter/, /^\/kangest/, /^\/colportor\/verificar/,
+  /^\/confirmar-encomenda/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/newsletter/, /^\/kangest/, /^\/colportor\/verificar/, /^\/recibo\//,
 ];
 
 export function publicidadeEscondida(pathname) {
