@@ -111,7 +111,9 @@ nada disto acontece e nenhum código do app é descarregado.
 ## Plugins próprios do Android
 
 Vivem em `app/mobile/android/app/src/main/java/ao/livrariaadventista/app/` e registam-se no `MainActivity.java`:
-- **Aparelho:** o número no ícone, se o push está configurado, e o puxar para actualizar;
+- **Aparelho:** o número no ícone, se o push está configurado, o puxar para actualizar e, desde a 1.2.0,
+  `partilharFicheiro`: o recibo em PDF abre logo no WhatsApp, ou no email, e «Guardar» uma fotografia das conversas funciona
+  (o WebView ignora os ficheiros descarregados e não tem folha de partilha). Numa app mais antiga o site di-lo e manda o texto;
 - **Trajeto:** a localização do colportor durante uma entrega (serviço em primeiro plano);
 - **LeitorDeTexto:** a leitura da folha do relatório em papel (ML Kit pelos Google Play Services, versão em
   `variables.gradle`). O modelo descarrega-se ao instalar (`com.google.mlkit.vision.DEPENDENCIES` no manifesto).

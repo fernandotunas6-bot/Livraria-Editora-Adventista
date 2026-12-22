@@ -1,11 +1,11 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
-import { CheckCircle, ArrowRight, Package, PackageSearch, User, MessageCircle, Download, Receipt } from '@/icones';
+import { CheckCircle, ArrowRight, Package, PackageSearch, User, MessageCircle, Download, Loader2, Mail, Receipt } from '@/icones';
 import { Button } from '@/components/ui/button';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
@@ -16,7 +16,10 @@ import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { useToast } from '@/hooks/use-toast';
-import { loadLastOrder, downloadReceipt, sendReceiptViaWhatsApp, receiptBrand } from '@/lib/receipt';
+import { guardaFicheiros, guardarFicheiro } from '@/lib/enviarFicheiro';
+import { emailDaLojaPronto, fetchMessagingStatus, isWhatsAppApiActive } from '@/lib/messaging';
+import { loadLastOrder, receiptBrand, receiptTitle } from '@/lib/receipt';
+import { avisoDoEnvio, enviarReciboDaEncomenda, reciboDaEncomenda } from '@/lib/reciboPdf';
 import { showLocalNotification, subscribeToPush, isPushSupported, pushDisponivel } from '@/lib/pushNotifications';
 import { isPaidUpfront } from '@/lib/paymentMethods';
 import PayLaterBox from '@/components/PayLaterBox';
@@ -25,6 +28,7 @@ import { kwanza } from '@/lib/money';
 const SuccessPage = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [receiptChoice, setReceiptChoice] = useState(null);
+  const [aEnviar, setAEnviar] = useState('');
   const [params] = useSearchParams();
   const { isAuthed, ready } = useAuth();
   const { openAuth } = useAuthDialog();
@@ -116,23 +120,34 @@ const SuccessPage = () => {
       ? 'Obrigado pela sua compra. Receberá confirmação no WhatsApp e por email (se configurado).'
       : 'Obrigado pela sua compra. A nossa equipa irá processar o pedido em breve.');
 
-  const handleReceiptWhatsApp = async () => {
-    if (!orderData) return;
-    setReceiptChoice('whatsapp');
-    try {
-      const result = await sendReceiptViaWhatsApp(orderData, orderData.phone || settings.whatsapp);
-      if (result?.mode === 'api') {
-        toast({ title: 'Recibo enviado', description: 'Verifique o seu WhatsApp.' });
-      }
-    } catch (err) {
-      toast({ variant: 'destructive', title: 'Erro', description: err.message });
-    }
-  };
+  // O documento e os canais da loja preparam-se já: depois do toque, o telemóvel só abre a folha de partilha se não se demorar.
+  const preparado = useMemo(() => {
+    if (!orderData) return null;
+    const ficheiro = reciboDaEncomenda(orderData, receiptBrand(settings));
+    ficheiro.catch(() => {}); // quem o usar trata do erro
+    return { ficheiro, canais: fetchMessagingStatus().catch(() => null) };
+  }, [orderData, settings]);
+  const documento = receiptTitle(orderData) === 'Recibo' ? 'recibo' : 'nota de encomenda';
 
-  const handleReceiptDownload = () => {
-    if (!orderData) return;
-    setReceiptChoice('download');
-    downloadReceipt(orderData, receiptBrand(settings));
+  const receberRecibo = async (por) => {
+    if (!preparado || aEnviar) return;
+    setAEnviar(por);
+    try {
+      let estado;
+      if (por === 'guardar') estado = await guardarFicheiro(await preparado.ficheiro);
+      else {
+        const status = await preparado.canais;
+        estado = await enviarReciboDaEncomenda(orderData, { por, ficheiro: preparado.ficheiro, pelaLoja: por === 'email' ? emailDaLojaPronto(status) : isWhatsAppApiActive(status) });
+        const aviso = avisoDoEnvio(estado, por);
+        if (aviso) toast(aviso);
+      }
+      if (estado !== 'cancelado') setReceiptChoice(por);
+    } catch (err) {
+      console.error('Recibo em PDF:', err);
+      toast({ variant: 'destructive', title: 'Não foi possível criar o documento', description: 'Tente outra vez.' });
+    } finally {
+      setAEnviar('');
+    }
   };
 
   const nextSteps = isWhatsApp
@@ -233,39 +248,27 @@ const SuccessPage = () => {
               </div>
             )}
 
-            {hasOrder && orderData && (
+            {/* aberta noutro separador, a página só tem o número: o documento sairia sem os produtos */}
+            {hasOrder && orderData?.items?.length > 0 && (
               <div className="bg-card border border-border rounded-xl p-6 mb-8 text-left">
                 <h2 className="font-semibold text-lg flex items-center gap-2 mb-2">
-                  <Receipt className="h-5 w-5 text-primary" /> Como deseja receber o recibo?
+                  <Receipt className="h-5 w-5 text-primary" /> {documento === 'recibo' ? 'O seu recibo em PDF' : 'A sua nota de encomenda em PDF'}
                 </h2>
-                <p className="text-sm text-muted-foreground mb-4">Escolha uma opção para guardar o comprovativo da sua {isWhatsApp ? 'encomenda' : 'compra'}.</p>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <Button
-                    variant={receiptChoice === 'whatsapp' ? 'default' : 'outline'}
-                    className={`py-6 h-auto sm:h-auto whitespace-normal flex-col gap-2 ${receiptChoice === 'whatsapp' ? 'btn-primary' : 'border-green-500/40 text-green-700 hover:bg-green-50'}`}
-                    onClick={handleReceiptWhatsApp}
-                  >
-                    <MessageCircle className="h-6 w-6" />
-                    <span className="font-semibold">Receber por WhatsApp</span>
-                    <span className="text-xs font-normal">Envia o recibo para o seu chat</span>
-                  </Button>
-                  <Button
-                    variant={receiptChoice === 'download' ? 'default' : 'outline'}
-                    className={`py-6 h-auto sm:h-auto whitespace-normal flex-col gap-2 ${receiptChoice === 'download' ? 'btn-primary' : ''}`}
-                    onClick={handleReceiptDownload}
-                  >
-                    <Download className="h-6 w-6" />
-                    <span className="font-semibold">Descarregar Recibo</span>
-                    <span className="text-xs font-normal">Ficheiro HTML para imprimir ou guardar</span>
-                  </Button>
+                <p className="text-sm text-muted-foreground mb-4">
+                  {documento === 'recibo' ? `Guarde o comprovativo da sua ${isWhatsApp ? 'encomenda' : 'compra'}.` : 'O recibo fica disponível em Minhas encomendas quando o pagamento for confirmado.'}
+                </p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    { id: 'whatsapp', icone: MessageCircle, rotulo: 'WhatsApp' },
+                    { id: 'email', icone: Mail, rotulo: 'Email' },
+                    ...(guardaFicheiros() ? [{ id: 'guardar', icone: Download, rotulo: 'Guardar em PDF' }] : []),
+                  ].map(({ id, icone: Icone, rotulo }) => (
+                    <Button key={id} variant="outline" className="h-12 justify-center gap-2" disabled={!!aEnviar} onClick={() => receberRecibo(id)} data-recibo-por={id}>
+                      {aEnviar === id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : receiptChoice === id ? <CheckCircle className="h-4 w-4 text-green-600" aria-hidden="true" /> : <Icone className="h-4 w-4" aria-hidden="true" />}
+                      {rotulo}
+                    </Button>
+                  ))}
                 </div>
-                {receiptChoice && (
-                  <p className="text-xs text-green-600 mt-3 text-center">
-                    {receiptChoice === 'whatsapp'
-                      ? (waApiActive ? '✓ Recibo enviado para o seu WhatsApp' : '✓ WhatsApp aberto com o recibo')
-                      : '✓ Recibo descarregado'}
-                  </p>
-                )}
               </div>
             )}
 

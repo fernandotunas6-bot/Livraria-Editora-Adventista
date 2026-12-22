@@ -43,7 +43,6 @@ import { orderUnits, unitsLabel } from '@/lib/customerOrders';
 import { getLowStockBooks } from '@/api/EcommerceApi';
 import { isBookVisible, isSaleActive, isSaleScheduled } from '@/lib/pricing';
 import { hasCover, hasDescription, isKanGestDraft } from '@/lib/bookContent';
-import { downloadReceipt, receiptBrand, receiptFromOrder } from '@/lib/receipt';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 // Pequeno: os gráficos (a parte pesada) carregam lá dentro, só quando se abre a secção.
 import OrdersReportSection from '@/components/admin/OrdersReportSection';
@@ -496,17 +495,16 @@ const AdminPage = () => {
   };
 
   // A assinatura do comprador não vem na lista (é grande); busca-se só desta encomenda.
-  const handleReceipt = async (order) => {
-    let full = order;
+  const comAssinatura = async (order) => {
     try {
       const { checkout_signature_data } = await pb.collection('orders')
         .getOne(order.id, { fields: 'id,checkout_signature_data' });
-      full = { ...order, checkout_signature_data };
+      return { ...order, checkout_signature_data };
     } catch (err) {
       console.error('Assinatura do recibo:', err);
       toast({ title: 'Recibo sem assinatura', description: 'Não foi possível ler a assinatura desta encomenda.' });
+      return order;
     }
-    downloadReceipt(receiptFromOrder(full), receiptBrand(siteSettings));
   };
 
   const filteredOrders = orders.filter((o) => {
@@ -1182,7 +1180,8 @@ const AdminPage = () => {
                         onVoltar={() => updateParams({ encomenda: '' }, { replace: false })}
                         onEstado={handleOrderStatus}
                         onEntrega={handleDeliveryStatus}
-                        onRecibo={handleReceipt}
+                        definicoes={siteSettings}
+                        comAssinatura={comAssinatura}
                         onTracking={updateTracking}
                         onMudou={loadAll}
                         canConfirmPayments={canConfirmPayments}

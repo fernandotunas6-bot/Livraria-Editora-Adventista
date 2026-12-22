@@ -3,7 +3,7 @@
 
 //! Cliente SMTP mínimo (documentos por email) com o TLS do sistema: SSL/TLS directo (porta 465),
 //! STARTTLS (587) ou sem cifra (só para servidores da rede local). Autenticação PLAIN ou LOGIN.
-//! Mensagem MIME em UTF-8 com texto simples e HTML. Síncrono: chamar dentro de `spawn_blocking`.
+//! Mensagem MIME em UTF-8 com texto simples, HTML e ficheiros em anexo (o documento em PDF). Síncrono: chamar dentro de `spawn_blocking`.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -36,6 +36,13 @@ pub struct Servidor {
     pub nome: String,
 }
 
+/// Um ficheiro em anexo.
+pub struct Anexo {
+    pub nome: String,
+    pub tipo: String,
+    pub bytes: Vec<u8>,
+}
+
 pub struct Mensagem {
     pub para: Vec<String>,
     /// cópia oculta (arquivo da empresa)
@@ -43,6 +50,7 @@ pub struct Mensagem {
     pub assunto: String,
     pub texto: String,
     pub html: Option<String>,
+    pub anexos: Vec<Anexo>,
 }
 
 /// Endereço de email simples (sem nome), sem espaços nem quebras de linha (evita injectar cabeçalhos).
@@ -90,6 +98,18 @@ fn base64_linhas(b: &[u8]) -> String {
     s
 }
 
+/// O nome do anexo nos dois feitios que os programas de email lêem: só com letras simples e, à parte, com os acentos
+/// (RFC 2231). Sem aspas nem quebras de linha, que mexiam nos cabeçalhos.
+fn nome_do_anexo(nome: &str) -> (String, String) {
+    let limpo: String = nome.chars().filter(|c| !c.is_control() && !matches!(c, '"' | '\\')).collect();
+    let simples: String = limpo.chars().map(|c| if c.is_ascii() { c } else { '_' }).collect();
+    let com_acentos: String = limpo
+        .bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.') { (b as char).to_string() } else { format!("%{b:02X}") })
+        .collect();
+    (simples, com_acentos)
+}
+
 /// Mensagem MIME completa (cabeçalhos + corpo), com CRLF.
 pub fn compor(srv: &Servidor, m: &Mensagem) -> String {
     let fronteira = format!("kangest-{:x}", rand::random::<u64>());
@@ -102,6 +122,11 @@ pub fn compor(srv: &Servidor, m: &Mensagem) -> String {
     s.push_str(&format!("Message-ID: <{}.{:x}@{dominio}>\r\n", chrono::Local::now().timestamp(), rand::random::<u32>()));
     s.push_str("MIME-Version: 1.0\r\n");
     s.push_str("X-Mailer: KanGest\r\n");
+    // com anexos, a mensagem é a primeira parte de um «multipart/mixed» e os ficheiros vêm a seguir
+    let fora = format!("{fronteira}-anexos");
+    if !m.anexos.is_empty() {
+        s.push_str(&format!("Content-Type: multipart/mixed; boundary=\"{fora}\"\r\n\r\n--{fora}\r\n"));
+    }
     match &m.html {
         Some(html) => {
             s.push_str(&format!("Content-Type: multipart/alternative; boundary=\"{fronteira}\"\r\n\r\n"));
@@ -117,6 +142,18 @@ pub fn compor(srv: &Servidor, m: &Mensagem) -> String {
             s.push_str(&base64_linhas(m.texto.as_bytes()));
             s.push_str("\r\n");
         }
+    }
+    for a in &m.anexos {
+        let (simples, com_acentos) = nome_do_anexo(&a.nome);
+        s.push_str(&format!(
+            "--{fora}\r\nContent-Type: {}\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"{simples}\"; filename*=UTF-8''{com_acentos}\r\n\r\n",
+            a.tipo
+        ));
+        s.push_str(&base64_linhas(&a.bytes));
+        s.push_str("\r\n");
+    }
+    if !m.anexos.is_empty() {
+        s.push_str(&format!("--{fora}--\r\n"));
     }
     s
 }
@@ -325,6 +362,7 @@ pub mod testes {
             assunto: "Factura/Recibo FR 2026/9 — Comércio Kianda".into(),
             texto: "Olá\n.linha que começa por ponto".into(),
             html: Some("<p>Olá</p>".into()),
+            anexos: vec![],
         };
         let r = enviar(&srv(porta, "segredo"), &m).expect("enviar");
         assert!(r.contains("queued"), "{r}");
@@ -337,6 +375,30 @@ pub mod testes {
         let (porta, _rx) = servidor_falso();
         let e = enviar(&srv(porta, "outra"), &m).unwrap_err().to_string();
         assert!(e.contains("Confirme o utilizador e a senha"), "{e}");
+    }
+
+    #[test]
+    fn o_pdf_vai_em_anexo_com_o_nome_certo() {
+        let m = Mensagem {
+            para: vec!["cliente@exemplo.ao".into()],
+            bcc: vec![],
+            assunto: "Recibo".into(),
+            texto: "Olá".into(),
+            html: Some("<p>Olá</p>".into()),
+            anexos: vec![Anexo { nome: "Factura-Recibo FR 2026-9 — Baía\"\r\nBcc: x@y.ao.pdf".into(), tipo: "application/pdf".into(), bytes: b"%PDF-1.4 teste".to_vec() }],
+        };
+        let t = compor(&srv(1, ""), &m);
+        assert!(t.contains("Content-Type: multipart/mixed; boundary="), "{t}");
+        assert!(t.contains("multipart/alternative") && t.contains(&B64.encode("<p>Olá</p>")), "o texto continua a ir");
+        assert!(t.contains("Content-Type: application/pdf") && t.contains(&B64.encode("%PDF-1.4 teste")), "{t}");
+        assert!(t.contains("filename*=UTF-8''Factura-Recibo%20FR%202026-9%20%E2%80%94%20Ba%C3%ADa"), "{t}");
+        assert!(!t.contains("\r\nBcc:"), "o nome não mexe nos cabeçalhos");
+        // as fronteiras abrem e fecham: a de dentro (texto e HTML) antes da de fora (os anexos)
+        let fora = t.split("multipart/mixed; boundary=\"").nth(1).unwrap().split('"').next().unwrap().to_string();
+        let dentro = t.split("multipart/alternative; boundary=\"").nth(1).unwrap().split('"').next().unwrap().to_string();
+        assert!(t.trim_end().ends_with(&format!("--{fora}--")) && t.find(&format!("--{dentro}--")).unwrap() < t.find("Content-Disposition").unwrap());
+        // sem anexos fica como era
+        assert!(!compor(&srv(1, ""), &Mensagem { anexos: vec![], ..m }).contains("multipart/mixed"));
     }
 
     #[test]

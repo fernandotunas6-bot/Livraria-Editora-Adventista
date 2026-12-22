@@ -12,6 +12,8 @@
 //  - Cloudflare Email Sending: o domínio da loja já está no Cloudflare; precisa do plano
 //    Workers Paid (3000 emails/mês incluídos) e de um token com permissão de envio.
 
+import { type Anexo, anexosBrevo, anexosPorApi } from "./recibo.ts";
+
 type Row = Record<string, any>;
 
 export type EmailMessage = {
@@ -24,6 +26,8 @@ export type EmailMessage = {
   html: string;
   text: string;
   headers: Record<string, string>;
+  /** Ficheiros em anexo (o recibo em PDF). */
+  anexos?: Anexo[];
 };
 
 export type ProviderResult = { ok: boolean; status?: number; detail: string; permanent?: boolean };
@@ -80,6 +84,7 @@ export function brevoRequest(apiKey: string, m: EmailMessage) {
         ...(m.text ? { textContent: m.text } : {}),
         ...(m.replyTo ? { replyTo: { email: m.replyTo } } : {}),
         ...(Object.keys(m.headers).length ? { headers: m.headers } : {}),
+        ...(m.anexos?.length ? { attachment: anexosBrevo(m.anexos) } : {}),
       }),
     },
   };
@@ -114,6 +119,7 @@ export function cloudflareRequest(accountId: string, token: string, m: EmailMess
         // `headers` é recusado com E_HEADER_USE_API_FIELD e a mensagem não sai.
         ...(m.replyTo ? { reply_to: m.replyTo } : {}),
         ...(Object.keys(m.headers).length ? { headers: m.headers } : {}),
+        ...(m.anexos?.length ? { attachments: anexosPorApi(m.anexos) } : {}),
       }),
     },
   };

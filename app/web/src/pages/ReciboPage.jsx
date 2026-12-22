@@ -4,11 +4,13 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useParams } from 'react-router-dom';
-import { BadgeCheck, Loader2, Star } from '@/icones';
+import { BadgeCheck, FileDown, Loader2, Star } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { pageTitle } from '@/lib/brand';
 import { avaliarRecibo, lerRecibo, numeroDaVenda } from '@/lib/balcaoColportor';
+import { guardaFicheiros, guardarFicheiro } from '@/lib/enviarFicheiro';
+import { reciboDaVenda } from '@/lib/reciboPdf';
 import { kz } from '@/lib/colporteurCommission';
 import { cn } from '@/lib/utils';
 
@@ -64,7 +66,8 @@ function Avaliar({ recibo, codigo }) {
 
 /**
  * O recibo de uma venda em mão de um colportor (/recibo/<código>): chega ao cliente por WhatsApp e abre sem conta. Só com o
- * código certo; mostra os livros, o que falta pagar e quem vendeu, e recebe a avaliação (colporteur_recibo).
+ * código certo; mostra os livros, o que falta pagar e quem vendeu, dá o recibo em PDF e recebe a avaliação
+ * (colporteur_recibo).
  */
 export default function ReciboPage() {
   const { codigo = '' } = useParams();
@@ -109,6 +112,11 @@ export default function ReciboPage() {
                 <span className="min-w-0 text-sm"><span className="block truncate font-semibold">{r.colportor.nome}</span><span className="text-xs text-muted-foreground">Colportor da Livraria Adventista · {r.colportor.code}</span></span>
               </div>
             </section>
+            {guardaFicheiros() && (
+              <Button variant="outline" className="h-11 w-full bg-card" onClick={() => { guardarFicheiro(reciboDaVenda({ ...r, recibo: codigo }, r.colportor)).catch((e) => setErro(e.message)); }} data-guardar-recibo>
+                <FileDown className="h-4 w-4" aria-hidden="true" />Guardar o recibo em PDF
+              </Button>
+            )}
             {r.pode_avaliar && <Avaliar recibo={r} codigo={codigo} />}
             <p className="text-center text-sm"><Link to={`/shop?c=${encodeURIComponent(r.colportor.code)}`} className="font-medium text-primary hover:underline">Ver mais livros na livraria</Link></p>
           </>

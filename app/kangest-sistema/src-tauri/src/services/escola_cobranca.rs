@@ -392,7 +392,7 @@ pub async fn aviso_email(st: &AppState, i: AvisoEmailIn) -> AppResult<Value> {
     let email = aviso["email"].as_str().map(str::trim).filter(|e| crate::smtp::email_valido(e)).ok_or_else(|| AppError::msg("Este encarregado não tem um email válido na ficha."))?;
     let (srv, copia) = super::partilha::servidor(st).await?;
     let texto = aviso["mensagem"].as_str().unwrap_or("").to_string();
-    let m = crate::smtp::Mensagem { para: vec![email.to_string()], bcc: copia, assunto: "Propinas por pagar".into(), texto, html: None };
+    let m = crate::smtp::Mensagem { para: vec![email.to_string()], bcc: copia, assunto: "Propinas por pagar".into(), texto, html: None, anexos: vec![] };
     super::partilha::enviar(srv, m).await?;
     let mut c = st.pool.acquire().await?;
     auditar(&mut c, s.id, format!("Aviso de propinas por email a {}", aviso["encarregado"].as_str().unwrap_or(""))).await?;

@@ -72,6 +72,12 @@
             android:value="ocr" />
     </application>
 
+    <!-- O recibo em PDF abre logo no WhatsApp (AparelhoPlugin.partilharFicheiro): sem isto, o Android 11+ esconde-o. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
     <!-- Permissões -->
 
     <uses-permission android:name="android.permission.INTERNET" />

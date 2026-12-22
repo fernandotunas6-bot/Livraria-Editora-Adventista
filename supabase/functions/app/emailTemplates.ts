@@ -470,6 +470,7 @@ export function paymentConfirmedLetter(
       lead: [
         `Olá${firstName(order.customer_name) ? `, ${firstName(order.customer_name)}` : ""}! Recebemos o pagamento da sua encomenda.`,
         ...(titles.length ? [`${books} na sua biblioteca: entre na sua conta e abra ou descarregue quando quiser.`] : []),
+        "O recibo vai em anexo, em PDF.",
       ],
       detailsTitle: "Detalhes da compra",
       details: [
@@ -481,6 +482,29 @@ export function paymentConfirmedLetter(
         ? { label: "Abrir a biblioteca", url: library }
         : trackUrl(brand.siteUrl) ? { label: "Acompanhar a encomenda", url: trackUrl(brand.siteUrl) } : undefined,
       ...(library && !digital?.onlyDigital ? { secondaryCta: { label: "Abrir a biblioteca", url: library } } : {}),
+      reason: REASON_ORDER,
+    },
+  };
+}
+
+/** O recibo pedido pelo cliente ou pela equipa. O documento em si vai em anexo (recibo.ts); `titulo` é o dele. */
+export function receiptLetter(brand: Brand, order: Row, titulo: string): Letter {
+  const recibo = titulo === "Recibo";
+  const nome = firstName(order.customer_name);
+  return {
+    subject: `${titulo} — ${orderRef(order)}`,
+    doc: {
+      symbol: recibo ? "✓" : "●",
+      tone: recibo ? "success" : "brand",
+      title: recibo ? "O seu recibo" : "A sua nota de encomenda",
+      subtitle: "Vai em anexo a este email, em PDF.",
+      lead: [
+        `Olá${nome ? `, ${nome}` : ""}! Segue em anexo ${recibo ? "o recibo" : "a nota"} da sua encomenda, para guardar ou imprimir.`,
+        ...(recibo ? [] : ["O recibo fica disponível quando o pagamento for confirmado."]),
+      ],
+      detailsTitle: "Detalhes da compra",
+      details: [...deliveryDetails(order), { label: "Total", value: money(order.total) }],
+      cta: trackUrl(brand.siteUrl) ? { label: "Acompanhar a encomenda", url: trackUrl(brand.siteUrl) } : undefined,
       reason: REASON_ORDER,
     },
   };
