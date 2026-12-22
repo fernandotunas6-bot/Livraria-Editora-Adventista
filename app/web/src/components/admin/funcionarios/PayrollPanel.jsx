@@ -4,10 +4,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Ban, Banknote, ChevronLeft, ChevronRight, Sparkles, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DataTable, FormField, NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
 import { useToast } from '@/hooks/use-toast';
+import { useUmaDeCadaVez } from '@/hooks/useUmaDeCadaVez';
 import { useSignal } from '@/hooks/useSignal';
 import { kwanza } from '@/lib/money';
 import { PAY_METHODS, PAYROLL_STATUS, monthLabel, monthStart, payrollNet, payrollTotals, shiftMonth, todayLuanda } from '@/lib/production';
@@ -42,9 +44,11 @@ export default function PayrollPanel({ data }) {
     loadPayroll(period).then(setLines, () => { /* fica o que está à vista */ });
   });
 
+  // Gravar um desconto ao sair do campo (`success` null) não trava a acção que se segue.
+  const umaDeCadaVez = useUmaDeCadaVez();
   const run = async (fn, success) => {
     try {
-      const out = await fn();
+      const out = await (success === null ? fn() : umaDeCadaVez(fn));
       if (success !== null) toast({ title: typeof out === 'string' ? out : (success || 'Feito.') });
       await load();
       return true;
@@ -171,13 +175,13 @@ function PayrollRow({ line, person, run, onPay, onVoid }) {
       <td className="px-3 py-2 tabular-nums">{kwanza(line.base_salary)}</td>
       <td className="px-3 py-2">
         {editable ? (
-          <Input type="number" inputMode="decimal" min={0} step="0.01" className="h-9 w-28" aria-label={`Subsídios de ${person?.full_name}`}
+          <CampoKz className="h-9 w-28" aria-label={`Subsídios de ${person?.full_name}`}
             value={draft.allowances} onChange={(e) => setDraft({ ...draft, allowances: e.target.value })} onBlur={() => commit('allowances')} />
         ) : <span className="tabular-nums">{kwanza(line.allowances)}</span>}
       </td>
       <td className="px-3 py-2">
         {editable ? (
-          <Input type="number" inputMode="decimal" min={0} step="0.01" className="h-9 w-28" aria-label={`Descontos de ${person?.full_name}`}
+          <CampoKz className="h-9 w-28" aria-label={`Descontos de ${person?.full_name}`}
             value={draft.deductions} onChange={(e) => setDraft({ ...draft, deductions: e.target.value })} onBlur={() => commit('deductions')} />
         ) : <span className="tabular-nums">{kwanza(line.deductions)}</span>}
       </td>

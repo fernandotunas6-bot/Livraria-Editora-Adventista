@@ -6,7 +6,7 @@ import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { X, Layers, BookOpen, Package } from '@/icones';
 import { BOOK_LANGUAGES } from '@/lib/bookConstants';
@@ -187,10 +187,8 @@ const FilterPanel = ({
         <div className="flex items-center justify-between gap-3">
           <div className="flex-1">
             <Label htmlFor={`${uid}-preco-min`} className="text-xs text-muted-foreground mb-1 block">Mínimo</Label>
-            <Input
+            <CampoKz
               id={`${uid}-preco-min`}
-              type="number"
-              inputMode="numeric"
               value={displayMinPrice}
               onChange={(e) => updateFilter('minPrice', parseInt(e.target.value, 10) || 0)}
               className="h-9 text-sm"
@@ -198,10 +196,8 @@ const FilterPanel = ({
           </div>
           <div className="flex-1">
             <Label htmlFor={`${uid}-preco-max`} className="text-xs text-muted-foreground mb-1 block">Máximo</Label>
-            <Input
+            <CampoKz
               id={`${uid}-preco-max`}
-              type="number"
-              inputMode="numeric"
               value={displayMaxPrice}
               onChange={(e) => updateFilter('maxPrice', parseInt(e.target.value, 10) || 0)}
               className="h-9 text-sm"

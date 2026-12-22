@@ -4,6 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { Ban, HandCoins } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DataTable, FormField, NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
@@ -115,7 +116,7 @@ export default function SupplierAccountsPanel({ data, canPay, run }) {
                 </NativeSelect>
               </FormField>
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label="Valor (Kz) *"><Input type="number" inputMode="decimal" min={0} step="0.01" value={paying.amount} onChange={(e) => setPaying({ ...paying, amount: e.target.value })} /></FormField>
+                <FormField label="Valor (Kz) *"><CampoKz value={paying.amount} onChange={(e) => setPaying({ ...paying, amount: e.target.value })} /></FormField>
                 <FormField label="Data"><Input type="date" value={paying.paid_on} max={todayLuanda()} onChange={(e) => setPaying({ ...paying, paid_on: e.target.value })} /></FormField>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">

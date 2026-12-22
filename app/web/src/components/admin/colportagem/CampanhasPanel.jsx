@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Crown, Flag, Pencil, Plus, Trash2, UserPlus, Users } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -166,7 +167,7 @@ export default function CampanhasPanel({ data, idx, reg, run, soMissao = false, 
               <div className="grid grid-cols-3 gap-3">
                 <FormField label="Meta de horas"><Input type="number" min={0} value={campanha.meta_horas} onChange={(e) => setCampanha({ ...campanha, meta_horas: e.target.value })} /></FormField>
                 <FormField label="Meta de livros"><Input type="number" min={0} value={campanha.meta_livros} onChange={(e) => setCampanha({ ...campanha, meta_livros: e.target.value })} /></FormField>
-                <FormField label="Meta de vendas (Kz)"><Input type="number" min={0} value={campanha.meta_vendas} onChange={(e) => setCampanha({ ...campanha, meta_vendas: e.target.value })} /></FormField>
+                <FormField label="Meta de vendas (Kz)"><CampoKz value={campanha.meta_vendas} onChange={(e) => setCampanha({ ...campanha, meta_vendas: e.target.value })} /></FormField>
               </div>
               {campanha.id && (
                 <label className="flex items-center gap-2 text-sm">

@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -1011,15 +1012,15 @@ export default function SettingsTab() {
         <TabsContent value="shipping" className="space-y-4 max-w-xl">
           <div className="space-y-2">
             <Label htmlFor="config-shipping-free-threshold">Envio grátis acima de (Kz)</Label>
-            <Input id="config-shipping-free-threshold" type="number" value={form.shipping_free_threshold} onChange={(e) => set('shipping_free_threshold', e.target.value)} />
+            <CampoKz id="config-shipping-free-threshold" value={form.shipping_free_threshold} onChange={(e) => set('shipping_free_threshold', e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-shipping-cost">Custo de envio padrão (Kz)</Label>
-            <Input id="config-shipping-cost" type="number" value={form.shipping_cost} onChange={(e) => set('shipping_cost', e.target.value)} />
+            <CampoKz id="config-shipping-cost" value={form.shipping_cost} onChange={(e) => set('shipping_cost', e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="config-shipping-express-cost">Custo de envio expresso (Kz)</Label>
-            <Input id="config-shipping-express-cost" type="number" value={form.shipping_express_cost} onChange={(e) => set('shipping_express_cost', e.target.value)} />
+            <CampoKz id="config-shipping-express-cost" value={form.shipping_express_cost} onChange={(e) => set('shipping_express_cost', e.target.value)} />
           </div>
           {hasPrazos && (() => {
             // o que o cliente vai ler, já com o que está escrito aqui

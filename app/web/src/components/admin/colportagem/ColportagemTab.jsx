@@ -6,6 +6,7 @@ import { RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { AdminViewNav, useReportViewBadges, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { useSignal } from '@/hooks/useSignal';
+import { useUmaDeCadaVez } from '@/hooks/useUmaDeCadaVez';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { indexRegistry, loadRegistry } from '@/lib/churchRegistryApi';
@@ -108,15 +109,16 @@ export default function ColportagemTab() {
   useEffect(() => { lerPedidos(); }, [lerPedidos]);
   useSignal('painel', ['colportor_pedidos'], () => { lerPedidos(); });
 
+  const umaDeCadaVez = useUmaDeCadaVez();
   const run = useCallback(async (fn, success) => {
     try {
-      const out = await fn();
+      const out = await umaDeCadaVez(fn);
       toast({ title: typeof out === 'string' ? out : (success || 'Feito.') });
       await Promise.all([reload(), lerPedidos()]);
     } catch (err) {
       toast({ title: 'Não foi possível', description: err.message, variant: 'destructive' });
     }
-  }, [toast, reload, lerPedidos]);
+  }, [toast, reload, lerPedidos, umaDeCadaVez]);
 
   const idx = useMemo(() => indexRegistry(reg), [reg]);
   const pending = (data?.colporteurs || []).filter((c) => c.status === 'candidatura' || c.status === 'em_analise').length;

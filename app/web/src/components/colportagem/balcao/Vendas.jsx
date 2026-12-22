@@ -15,6 +15,7 @@ import { kzCurto } from '@/lib/painelDoColportor';
 import { kz } from '@/lib/colporteurCommission';
 import { weekLabel } from '@/lib/colporteurReports';
 import { cn } from '@/lib/utils';
+import { lerKz } from '@/lib/valorKz';
 import { Folha, Lista, Opcoes, Vazio } from './pecas';
 
 const hora = (iso) => new Date(iso).toLocaleTimeString('pt-AO', { hour: '2-digit', minute: '2-digit' });
@@ -38,6 +39,7 @@ export function FolhaDaVenda({ venda, balcao, me, onFechar }) {
   const [aAnular, setAAnular] = useState(false);
   const [busy, setBusy] = useState(false);
   const falta = deve(venda);
+  const aReceber = lerKz(valor) ?? falta; // sem nada escrito, recebe-se tudo o que falta
   const fazer = async (fn, dito, fechar = false) => {
     setBusy(true);
     try {
@@ -92,7 +94,7 @@ export function FolhaDaVenda({ venda, balcao, me, onFechar }) {
             <Opcoes rotulo="Como pagou" valor={metodo} onMudar={setMetodo} opcoes={METODOS} />
             <div className="flex gap-2">
               <Input inputMode="decimal" className="h-11" aria-label="Quanto recebeu" placeholder={String(falta)} value={valor} onChange={(e) => setValor(e.target.value)} />
-              <Button className="h-11 shrink-0" disabled={busy} onClick={() => fazer(() => balcao.receber(venda.id, Number(String(valor || falta).replace(',', '.')), metodo), 'Pagamento registado.')}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Receber</Button>
+              <Button className="h-11 shrink-0" disabled={busy || !(aReceber > 0)} onClick={() => fazer(() => balcao.receber(venda.id, aReceber, metodo), 'Pagamento registado.')}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Receber</Button>
             </div>
           </section>
         )}

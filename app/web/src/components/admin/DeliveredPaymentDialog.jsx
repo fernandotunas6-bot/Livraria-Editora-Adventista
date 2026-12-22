@@ -5,11 +5,13 @@ import React, { useEffect, useState } from 'react';
 import { Loader2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { outstanding } from '@/lib/payments';
+import { lerKz } from '@/lib/valorKz';
 
 const kz = (n) => `Kz ${Number(n || 0).toLocaleString('pt-AO', { minimumFractionDigits: 2 })}`;
 
@@ -47,7 +49,7 @@ export default function DeliveredPaymentDialog({ order, canConfirm, currentUserN
     setError('');
     let extra;
     if (mode === 'paid') {
-      const value = Number(String(amount).replace(',', '.'));
+      const value = lerKz(amount);
       if (!(value > 0)) { setError('Indique o valor que recebeu.'); return; }
       extra = { payment: { amount: value, collectedBy: collectedBy.trim(), reference: reference.trim(), methodCode: order.payment_method_code || '' } };
     } else {
@@ -98,7 +100,7 @@ export default function DeliveredPaymentDialog({ order, canConfirm, currentUserN
             <div className="grid sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="entrega-valor" className="text-xs">Valor recebido (Kz)</Label>
-                <Input id="entrega-valor" type="number" min="0" step="0.01" inputMode="decimal" value={amount}
+                <CampoKz id="entrega-valor" value={amount}
                   onChange={(e) => setAmount(e.target.value)} required />
               </div>
               <div className="space-y-1">

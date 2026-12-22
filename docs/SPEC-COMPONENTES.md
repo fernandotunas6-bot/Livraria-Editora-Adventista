@@ -279,7 +279,7 @@ Dentro de um `<Button>`, o ícone não leva margem: o botão já separa o ícone
 
 ## 13. Dados e formulários de cada pessoa
 
-Três regras, da revisão de 22/12. Em produção, o que se escrevia para um cliente ou para um colportor ficava no ecrã do seguinte.
+Cinco regras, da revisão de 22/12. Em produção, o que se escrevia para um cliente ou para um colportor ficava no ecrã do seguinte.
 
 - **O que se escreve pertence a um registo.** Um formulário dentro de uma lista ou janela que muda de pessoa, encomenda ou conta limpa-se
   ao abrir a seguinte (`key={id}`, ou repor os campos ao abrir), ou guarda um rascunho por id, como no Atendimento.
@@ -287,3 +287,7 @@ Três regras, da revisão de 22/12. Em produção, o que se escrevia para um cli
   `usePerguntaActual` (`hooks/usePerguntaActual.js`); num `useEffect` simples, `let vivo = true` e a limpeza.
 - **Uma recarga não apaga o que se está a mudar.** Se a ficha se recarrega depois de uma acção, entram só os campos por mexer
   (`ColporteurSheet.jsx`).
+- **Um valor em Kz escreve-se em `CampoKz`** (`components/ui/campo-kz.jsx`), e lê-se com `lerKz` (`lib/valorKz.js`). Nunca `Number(texto)`
+  nem `type="number"`: «25.000» dava 25.
+- **Uma gravação de cada vez.** Um botão que grava dinheiro fica desligado enquanto grava, ou passa por `useUmaDeCadaVez`
+  (`hooks/useUmaDeCadaVez.js`), como o `run` das secções do painel. Tocar duas vezes gravava dois pagamentos.
