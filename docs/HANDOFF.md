@@ -91,6 +91,24 @@ app Android, para todas as comunicações. O detalhe está em [CONVERSAS.md](CON
   cresce; a procura não faz caso dos acentos; «Mensagens» no menu da conta. A equipa responde com imagens no Atendimento, os
   rascunhos ficam no aparelho, e abrir uma conversa pede menos dados.
 
+### O recibo segue em PDF (`claude/recibo-em-pdf`, 22/12)
+
+Pedido do dono: «quero que ao enviar o recibo por WhatsApp ou e-mail se envie em PDF».
+
+- **Um só gerador**, em `packages/pdf` (sem pacotes de fora): `pdf.js` escreve o ficheiro, `recibo.js` desenha o recibo (A5, para
+  se ler no telemóvel). O site e o KanGest importam-no; a Edge Function tem uma cópia em `supabase/functions/app/pdf`, e o
+  `pdf.test.mjs` falha se ficarem diferentes (`cp packages/pdf/*.js supabase/functions/app/pdf/`).
+- **Antes de estar paga, é uma «Nota de encomenda»**, como já era. O recibo em HTML saiu.
+- **Quem envia:** a loja, se tiver o WhatsApp Business ou o email configurados (`POST /whatsapp/receipt` e `/email/receipt`, só para
+  o contacto da própria encomenda); senão, o aparelho de quem carregou no botão (`lib/enviarFicheiro.js`): a folha de partilha no
+  telemóvel; no computador, o PDF fica nas transferências e abre-se a conversa ou o email para o anexar. Uma ligação `wa.me` ou
+  `mailto:` nunca leva ficheiros.
+- **Sozinho:** o email e o WhatsApp de «Pagamento confirmado» levam o recibo em anexo. O anexo sai da chave da mensagem
+  (`order:paid:<id>`), por isso as repetições da fila e os reenvios à mão também o levam.
+- **Colportor:** «Enviar o recibo em PDF» na venda, também sem conta do lado do cliente; na página do recibo há «Guardar em PDF».
+- **App Android:** precisa da **1.2.0** (`AparelhoPlugin.partilharFicheiro`). A anterior manda só o texto, e di-lo.
+- **KanGest:** precisa da **1.4.18** (`lib/documentoPdf.ts`; `partilha.rs` e `smtp.rs` com anexos).
+
 ### Biblioteca, KanGest pela conta e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
 Entrou com o **#293**, autorizado pelo dono a 22/12 («sim, publica tudo»). O KanGest Livraria **1.4.17** publica-se a seguir ao

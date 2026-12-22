@@ -29,19 +29,21 @@ export function isWhatsAppApiActive(statusOrIntegrations) {
   return !!(wa?.enabled && wa?.config?.configured && wa?.config?.auto_send !== false);
 }
 
-export async function sendReceiptViaWhatsAppApi({ phone, text, orderNumber, email }) {
-  const res = await fetch(`${APP_API_URL}/whatsapp/receipt`, {
+/** A loja envia emails sozinha? (Configurações → Comunicações: ligado e com o fornecedor pronto.) */
+export const emailDaLojaPronto = (status) => !!(status?.email?.enabled && status?.email?.ready);
+
+/**
+ * Pede à loja que mande o recibo desta encomenda ao cliente, em PDF, pelo canal `por` ('whatsapp' ou 'email'). Só segue para
+ * o telefone ou o email que a encomenda já tem, com o documento feito no servidor. Devolve { sent, message }.
+ */
+export async function pedirEnvioDoRecibo(por, { orderNumber, email, phone }) {
+  const res = await fetch(`${APP_API_URL}/${por}/receipt`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      phone,
-      text,
-      order_number: orderNumber || '',
-      email: email || '',
-    }),
+    body: JSON.stringify({ order_number: orderNumber || '', email: email || '', ...(por === 'whatsapp' ? { phone: phone || '' } : {}) }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || 'Erro ao enviar recibo');
+  if (!res.ok) throw new Error(data.message || 'Não foi possível enviar o recibo.');
   return data;
 }
 

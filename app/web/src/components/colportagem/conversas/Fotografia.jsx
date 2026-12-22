@@ -50,6 +50,7 @@ export function VerFotografia({ foto, titulo = '', rotulo = 'Guardar no telemóv
   const guardar = async () => {
     const r = await guardarNoTelemovel(foto, nomeParaGuardar(foto.created));
     if (r === 'descarregada') toast({ title: 'Fotografia guardada', description: 'Está nas transferências.' });
+    if (r === 'sem-ficheiro') toast({ title: 'Não foi possível guardar', description: 'Esta versão da aplicação ainda não guarda ficheiros. Actualize-a, ou abra a conversa no navegador.', variant: 'destructive' });
   };
   return (
     <Dialog open={!!foto} onOpenChange={(o) => { if (!o) onFechar(); }}>

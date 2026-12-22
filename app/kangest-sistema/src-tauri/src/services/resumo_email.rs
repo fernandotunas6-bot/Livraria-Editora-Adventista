@@ -366,6 +366,7 @@ pub(crate) async fn mensagem(st: &AppState, para: &[String]) -> AppResult<smtp::
         },
         texto,
         html: Some(html),
+        anexos: vec![],
     })
 }
 

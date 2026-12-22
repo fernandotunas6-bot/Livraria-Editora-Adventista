@@ -5,16 +5,20 @@
 //!
 //! - **Email**: mensagem em HTML (e texto simples) com o documento completo — linhas, totais,
 //!   resumo do IVA, meios de pagamento, pontos de fidelização, o rodapé da AGT e, na facturação
-//!   electrónica, a ligação de consulta da AGT. Cópia oculta opcional para o arquivo da empresa.
-//! - **WhatsApp**: o resumo do documento numa ligação `wa.me` para o telefone do cliente. A
-//!   ligação abre-se no posto onde está o operador (`partilha.abrir` é um método local).
+//!   electrónica, a ligação de consulta da AGT. Leva em anexo o documento em PDF, feito pela
+//!   interface (src/lib/documentoPdf.ts). Cópia oculta opcional para o arquivo da empresa.
+//! - **WhatsApp**: uma ligação `wa.me` para o telefone do cliente não leva ficheiros. O PDF
+//!   grava-se em «Documentos emitidos» no posto onde está o operador (`partilha.guardarPdf`), que
+//!   o anexa na conversa que se abre (`partilha.abrir`); os dois são métodos locais.
 
+use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use super::catalogo::IdIn;
 use super::impressao::{data_curta, kz, lista, num, pct, qtd, real, rodape_agt, txt, MOTIVOS};
 use crate::error::{AppError, AppResult};
+use crate::navegador::{caminho_livre, nome_seguro};
 use crate::smtp::{self, Seguranca};
 use crate::state::AppState;
 
@@ -123,6 +127,7 @@ pub async fn testar(st: &AppState, i: TesteIn) -> AppResult<Value> {
         assunto: "Teste de email do KanGest".into(),
         texto: format!("O envio de documentos por email de {} está a funcionar.", srv.nome),
         html: None,
+        anexos: vec![],
     };
     let r = enviar(srv, m).await?;
     Ok(json!({ "resposta": r }))
@@ -343,10 +348,32 @@ fn html(d: &Value) -> String {
     h
 }
 
+/// Um documento em PDF feito pela interface: o nome do ficheiro e o conteúdo em base64.
+#[derive(Deserialize)]
+pub struct PdfIn {
+    nome: String,
+    dados: String,
+}
+
+/// O PDF pronto a enviar ou a gravar. Só um PDF, e de um tamanho que o email aguenta.
+fn ler_pdf(p: &PdfIn) -> AppResult<(String, Vec<u8>)> {
+    let bytes = STANDARD.decode(p.dados.trim()).map_err(|_| AppError::msg("O PDF do documento chegou estragado."))?;
+    if !bytes.starts_with(b"%PDF-") {
+        return Err(AppError::msg("O ficheiro do documento não é um PDF."));
+    }
+    if bytes.len() > 10 * 1024 * 1024 {
+        return Err(AppError::msg("O PDF do documento é grande demais para enviar (mais de 10 MB). Use um logótipo mais leve."));
+    }
+    let nome = nome_seguro(&p.nome);
+    Ok((if nome.to_lowercase().ends_with(".pdf") { nome } else { format!("{nome}.pdf") }, bytes))
+}
+
 #[derive(Deserialize)]
 pub struct EnviarIn {
     id: i64,
     para: String,
+    /// o documento em PDF, para ir em anexo (uma interface anterior não o manda: segue só a mensagem)
+    pdf: Option<PdfIn>,
 }
 
 /// Envia o documento por email ao cliente (e a cópia oculta do arquivo).
@@ -361,9 +388,16 @@ pub async fn enviar_documento(st: &AppState, i: EnviarIn) -> AppResult<Value> {
     if txt(doc, "estado") == "A" {
         return Err(AppError::msg("O documento está anulado."));
     }
+    let anexos = match &i.pdf {
+        Some(p) => {
+            let (nome, bytes) = ler_pdf(p)?;
+            vec![smtp::Anexo { nome, tipo: "application/pdf".into(), bytes }]
+        }
+        None => vec![],
+    };
     let (srv, copia) = servidor(st).await?;
     let assunto = format!("{} {} — {}", txt(doc, "tipo_desc"), txt(doc, "numero_doc"), empresa_nome(&d));
-    let m = smtp::Mensagem { para: para.clone(), bcc: copia, assunto, texto: texto(&d, false), html: Some(html(&d)) };
+    let m = smtp::Mensagem { para: para.clone(), bcc: copia, assunto, texto: texto(&d, false), html: Some(html(&d)), anexos };
     let resposta = enviar(srv, m).await?;
     sqlx::query("INSERT INTO auditoria (utilizador_id, acao, detalhe) VALUES (?, 'EMAIL', ?)")
         .bind(s.id)
@@ -422,6 +456,15 @@ pub async fn mensagem(st: &AppState, i: MensagemIn) -> AppResult<Value> {
     let t = texto(&d, true);
     let url = format!("https://wa.me/{}?text={}", numero.clone().unwrap_or_default(), url_codificar(&t));
     Ok(json!({ "texto": t, "url": url, "telefone": tel.unwrap_or_default(), "numero": numero, "email": email.unwrap_or_default() }))
+}
+
+/// Grava o documento em PDF em «Documentos emitidos», neste computador, sem apagar um que lá esteja (método local).
+pub async fn guardar_pdf(st: &AppState, i: PdfIn) -> AppResult<Value> {
+    st.sessao()?;
+    let (nome, bytes) = ler_pdf(&i)?;
+    let caminho = caminho_livre(&st.pasta_de("documentos"), &nome);
+    std::fs::write(&caminho, bytes).map_err(|e| AppError::msg(format!("Não foi possível gravar {}: {e}", caminho.display())))?;
+    Ok(json!({ "ficheiro": caminho.display().to_string() }))
 }
 
 #[derive(Deserialize)]

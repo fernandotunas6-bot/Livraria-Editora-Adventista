@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  BookOpen, Check, CreditCard, Library, Loader2, Package, PencilLine, ReceiptText, RotateCcw, ShoppingBag, Store, Truck, XCircle,
+  BookOpen, Check, CreditCard, Library, Loader2, Package, PencilLine, RotateCcw, ShoppingBag, Store, Truck, XCircle,
 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/useCart';
@@ -18,7 +18,7 @@ import { kwanza } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { orderItemTitle } from '@/lib/productTypes';
 import { formatOrderNumber, orderLocality, orderPaymentLabel, orderPickupStore } from '@/lib/orderUtils';
-import { downloadReceipt, receiptBrand, receiptFromOrder } from '@/lib/receipt';
+import MenuDoRecibo from '@/components/recibo/MenuDoRecibo';
 import {
   canCustomerCancel, customerAdjustBlock, customerOrderStage, isOrderFinished, orderUnits, reorderLines, stageSteps, unitsLabel,
 } from '@/lib/customerOrders';
@@ -157,9 +157,7 @@ function OrderCard({ order, covers, user, settings, upfront, onCancel, onAdjust,
                 <Link to="/track" state={trackState}><Truck className="h-3.5 w-3.5" aria-hidden="true" />Acompanhar</Link>
               </Button>
             )}
-            <Button size="sm" variant="outline" className="h-8" onClick={() => downloadReceipt(receiptFromOrder(order), receiptBrand(settings))}>
-              <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />Recibo
-            </Button>
+            <MenuDoRecibo order={order} settings={settings} className="h-8" iconClassName="h-3.5 w-3.5" />
             {finished && (
               <Button size="sm" variant="outline" className="h-8" onClick={() => onReorder(order)} disabled={reordering}>
                 {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}

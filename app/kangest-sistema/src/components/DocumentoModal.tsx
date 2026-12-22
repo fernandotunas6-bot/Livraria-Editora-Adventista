@@ -255,7 +255,7 @@ export default function DocumentoModal({
               </Button>
             )}
             {d.documento.grupo === "VENDAS" && d.documento.estado !== "A" && (
-              <Button variant="secondary" title="Recibo digital: por email ou por WhatsApp" onClick={() => setEnviar(true)}>
+              <Button variant="secondary" title="O documento em PDF: por email ou por WhatsApp" onClick={() => setEnviar(true)}>
                 <Send className="size-4" /> Enviar
               </Button>
             )}
@@ -328,7 +328,7 @@ export default function DocumentoModal({
               <Copias d={d} formato={formato} vias={soCliente ? 1 : vias} segundaVia={segunda} reimpressao={reimpressao} />
             )}
           </PrintPortal>
-          {enviar && <EnviarDocumento id={d.documento.id} numero={d.documento.numero_doc} onClose={() => setEnviar(false)} />}
+          {enviar && <EnviarDocumento d={d} onClose={() => setEnviar(false)} />}
 
           <Modal
             open={anular}

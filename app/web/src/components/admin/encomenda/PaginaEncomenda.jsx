@@ -22,6 +22,7 @@ import OrderPaymentsPanel from '@/components/admin/OrderPaymentsPanel';
 import OrderColporteurDelivery from '@/components/admin/OrderColporteurDelivery';
 import OrderTransfers from '@/components/admin/OrderTransfers';
 import CourierShare from '@/components/delivery/CourierShare';
+import MenuDoRecibo from '@/components/recibo/MenuDoRecibo';
 import HistoricoEncomenda from '@/components/admin/encomenda/HistoricoEncomenda';
 import PassarEncomenda from '@/components/admin/encomenda/PassarEncomenda';
 
@@ -64,11 +65,11 @@ function Etiqueta({ className, children, title }) {
  * tudo sobre a encomenda»). Abre-se com /admin?tab=orders&encomenda=<número>: as ligações dos avisos, dos emails e do
  * KanGest já levavam para aí, e agora abrem a página em vez de filtrar a lista.
  *
- * As acções de sempre chegam do separador das encomendas (onEstado, onEntrega, onRecibo, onTracking: as mesmas regras
+ * As acções de sempre chegam do separador das encomendas (onEstado, onEntrega, onTracking: as mesmas regras
  * e os mesmos avisos ao cliente); as novas (passar para outra loja ou equipa, assumir, anotar) ficam no histórico.
  */
 export default function PaginaEncomenda({
-  order: o, onVoltar, onEstado, onEntrega, onRecibo, onTracking, onMudou, canal,
+  order: o, onVoltar, onEstado, onEntrega, definicoes, comAssinatura, onTracking, onMudou, canal,
   canConfirmPayments = false, currentUserName = '', podeKanGestRepetir = false, podeKanGestAbrir = false, podeGerir = true,
 }) {
   const { toast } = useToast();
@@ -168,7 +169,7 @@ export default function PaginaEncomenda({
             <p className="text-2xl font-bold tabular-nums text-primary">{kwanza(o.total)}</p>
             {!cancelada && emFalta > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">{kwanza(emFalta)} por receber</p>}
             <div className="mt-3 flex flex-wrap justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => onRecibo?.(o)}><Receipt className="h-4 w-4" aria-hidden="true" />Recibo</Button>
+              <MenuDoRecibo equipa order={o} settings={definicoes} completar={comAssinatura} />
               {podeGerir && !cancelada && o.status !== 'delivered' && (
                 <Button size="sm" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" onClick={() => depois(onEstado?.(o, 'cancelled'))}>
                   <XCircle className="h-4 w-4" aria-hidden="true" />Cancelar

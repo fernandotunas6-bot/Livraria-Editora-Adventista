@@ -435,6 +435,8 @@ async fn executar(st: &AppState, metodo: &str, params: Value) -> AppResult<Value
         "documentos.mensagem" => partilha::mensagem(st, p(params)?).await,
         // local: a ligação abre-se no posto onde está o operador
         "partilha.abrir" => partilha::abrir(p(params)?).await,
+        // local: o PDF do documento grava-se no computador do operador, para o anexar na conversa
+        "partilha.guardarPdf" => partilha::guardar_pdf(st, p(params)?).await,
 
         // ---- POS: suspensos ----
         "suspensos.guardar" => suspensos::guardar(st, p(params)?).await,

@@ -2,20 +2,21 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Copy, Loader2, MessageCircle, Receipt, Star, Undo2 } from '@/icones';
+import { ChevronRight, Loader2, Receipt, Star, Undo2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { Input } from '@/components/ui/input';
 import { Pill } from '@/components/admin/igreja/registryUi';
 import { useToast } from '@/hooks/use-toast';
 import {
-  METODOS, chaveDaLinha, ligacaoDoRecibo, livrosDasLinhas, nomeDoDia, nomeDoMetodo, numeroDaVenda, textoDoRecibo, vendasPorDia, whatsapp,
+  METODOS, chaveDaLinha, livrosDasLinhas, nomeDoDia, nomeDoMetodo, numeroDaVenda, vendasPorDia,
 } from '@/lib/balcaoColportor';
 import { kzCurto } from '@/lib/painelDoColportor';
 import { kz } from '@/lib/colporteurCommission';
 import { weekLabel } from '@/lib/colporteurReports';
 import { cn } from '@/lib/utils';
 import { lerKz } from '@/lib/valorKz';
+import EnviarRecibo from './EnviarRecibo';
 import { Folha, Lista, Opcoes, Vazio } from './pecas';
 
 const hora = (iso) => new Date(iso).toLocaleTimeString('pt-AO', { hour: '2-digit', minute: '2-digit' });
@@ -52,7 +53,6 @@ export function FolhaDaVenda({ venda, balcao, me, onFechar }) {
       setBusy(false);
     }
   };
-  const link = ligacaoDoRecibo(venda.recibo);
   return (
     <Folha
       aberta onFechar={onFechar} titulo={numeroDaVenda(venda.numero)} dados="venda"
@@ -99,12 +99,7 @@ export function FolhaDaVenda({ venda, balcao, me, onFechar }) {
           </section>
         )}
 
-        {venda.estado === 'feita' && link && (
-          <div className="grid grid-cols-2 gap-2">
-            <Button asChild variant="outline" className="h-11"><a href={whatsapp(venda.telefone, textoDoRecibo(venda, me))} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Recibo</a></Button>
-            <Button variant="outline" className="h-11" onClick={async () => { try { await navigator.clipboard.writeText(link); toast({ title: 'Ligação do recibo copiada.' }); } catch { /* sem área de transferência */ } }}><Copy className="h-4 w-4" />Copiar ligação</Button>
-          </div>
-        )}
+        {venda.estado === 'feita' && venda.recibo && <EnviarRecibo venda={venda} me={me} />}
         {venda.estado === 'feita' && !venda.porEnviar && (
           <div className="border-t border-border pt-3 text-sm">
             <p className="text-xs text-muted-foreground">Entra no relatório de {weekLabel(venda.semana)}.</p>

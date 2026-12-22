@@ -46,6 +46,7 @@ import {
   orderCreatedLetter,
   orderStatusLetter,
   paymentConfirmedLetter,
+  receiptLetter,
   paymentPartialLetter,
   paymentRejectedLetter,
   thankYouLetter,
@@ -101,6 +102,7 @@ import {
   brevoRequest, cloudflareRequest, emailProviderReady, interpretBrevo, interpretCloudflare, senderFor, smtpPortProblem,
   type EmailMessage, type ProviderResult,
 } from "./emailProviders.ts";
+import { type Anexo, anexosPorApi, anexosSmtp, encomendaDoAnexo, reciboEmPdf } from "./recibo.ts";
 import {
   SHIPPING_METHODS, cleanPaymentReference, isPaidUpfront, isPngSignature, paymentAllowedForShipping,
   saleChannelFrom, settingNumber, shippingPhrase, successPath, unconfirmedOrdersToCancel, unpaidOrdersToCancel,
@@ -452,7 +454,7 @@ async function deliverByApi(provider: string, request: { url: string; init: Requ
 }
 
 /** Entrega uma mensagem ao fornecedor. Só envia: não regista nem decide repetições. */
-async function deliverEmail(settings: Row, to: string, subject: string, html: string, text: string, headers: Record<string, string>): Promise<SendOutcome> {
+async function deliverEmail(settings: Row, to: string, subject: string, html: string, text: string, headers: Record<string, string>, anexos: Anexo[] = []): Promise<SendOutcome> {
   const provider = settings.email_provider || "smtp";
   // Sem remetente não se envia: o recuo antigo era `noreply@livraria.ao`, que não é o domínio da
   // loja. Falta de configuração, não falha de envio — fica "skipped" e não entra na fila.
@@ -460,7 +462,7 @@ async function deliverEmail(settings: Row, to: string, subject: string, html: st
   if (!fromEmail) {
     return { ok: false, detail: "Email remetente em falta: preencha-o em Configurações → Comunicações (ex.: loja@livrariaadventista.ao).", provider };
   }
-  const message: EmailMessage = { to, fromEmail, fromName, replyTo, subject, html, text, headers };
+  const message: EmailMessage = { to, fromEmail, fromName, replyTo, subject, html, text, headers, anexos };
 
   if (provider === "brevo") {
     if (!brevoKey(settings)) return { ok: false, detail: "Chave da API da Brevo em falta.", provider };
@@ -498,6 +500,7 @@ async function deliverEmail(settings: Row, to: string, subject: string, html: st
           subject,
           content,
           ...(Object.keys(headers).length ? { headers } : {}),
+          ...(anexos.length ? { attachments: anexosPorApi(anexos) } : {}),
         }),
       });
       if (res.ok) return { ok: true, detail: `SendGrid ${res.status}`, provider };
@@ -532,6 +535,7 @@ async function deliverEmail(settings: Row, to: string, subject: string, html: st
       ...(replyTo ? { replyTo } : {}),
       to, subject, html, ...(text ? { text } : {}),
       ...(Object.keys(headers).length ? { headers } : {}),
+      ...(anexos.length ? { attachments: anexosSmtp(anexos) } : {}),
     });
     return { ok: true, detail: `${settings.smtp_host}:${port} · ${info?.response || "aceite"}`, provider: "smtp" };
   } catch (err) {
@@ -539,6 +543,24 @@ async function deliverEmail(settings: Row, to: string, subject: string, html: st
     // Sem resposta do servidor é falha de ligação; com código SMTP, é o servidor a recusar.
     const source: FailureSource = e?.responseCode ? "smtp" : "network";
     return { ok: false, source, status: e?.responseCode, detail: e?.message || String(err), provider: "smtp" };
+  }
+}
+
+/**
+ * O recibo em PDF das mensagens que o levam. Sai da chave da mensagem e faz-se de cada vez, por isso uma repetição da fila ou
+ * um reenvio à mão levam-no também, sem o guardar em lado nenhum. Se falhar, a mensagem segue sem ele: o aviso de que o
+ * pagamento foi confirmado não pode ficar por enviar por causa do anexo.
+ */
+async function anexosDaMensagem(dedupe: string, settings: Row): Promise<Anexo[]> {
+  const id = encomendaDoAnexo(dedupe);
+  if (!id) return [];
+  try {
+    const { data: order, error } = await db.from("orders").select("*").eq("id", id).maybeSingle();
+    if (error || !order) throw new Error(error?.message || "encomenda não encontrada");
+    return [await reciboEmPdf(order, settings)];
+  } catch (err) {
+    console.log("Recibo em anexo:", (err as Error)?.message || err);
+    return [];
   }
 }
 
@@ -575,7 +597,7 @@ async function sendTransactionalEmail(
     return false;
   }
 
-  const outcome = await deliverEmail(settings, to, subject, html, text, headers);
+  const outcome = await deliverEmail(settings, to, subject, html, text, headers, await anexosDaMensagem(dedupe, settings));
   if (outcome.ok) {
     await logNotification({ ...base, status: "sent", provider: outcome.provider, detail: outcome.detail });
     return true;
@@ -656,7 +678,7 @@ async function processEmailQueue(limit = 10) {
     }
 
     const headers = (job.headers && typeof job.headers === "object") ? job.headers as Record<string, string> : {};
-    const outcome = await deliverEmail(settings, job.recipient, job.subject, job.html, job.text_body || "", headers);
+    const outcome = await deliverEmail(settings, job.recipient, job.subject, job.html, job.text_body || "", headers, await anexosDaMensagem(job.dedupe_key || "", settings));
     const attempts = (Number(job.attempts) || 0) + 1;
     const base = {
       type: "email", context: job.context || "order", recipient: job.recipient,
@@ -1029,6 +1051,33 @@ function sendWhatsAppText(phone: string, text: string, config: Row) {
   });
 }
 
+/** Um PDF por WhatsApp: carrega-se primeiro o ficheiro na Meta e manda-se depois como documento, com `legenda` por baixo. */
+async function sendWhatsAppDocument(phone: string, anexo: Anexo, legenda: string, config: Row, meta: NotifyMeta = {}) {
+  const enviar = async (): Promise<{ ok: boolean; status?: number; error?: string }> => {
+    const corpo = new FormData();
+    corpo.append("messaging_product", "whatsapp");
+    corpo.append("type", anexo.tipo);
+    corpo.append("file", new Blob([anexo.bytes as BlobPart], { type: anexo.tipo }), anexo.nome);
+    const res = await fetch(`https://graph.facebook.com/v21.0/${config.phone_number_id}/media`, {
+      method: "POST", headers: { Authorization: `Bearer ${config.access_token}` }, body: corpo, signal: AbortSignal.timeout(20_000),
+    });
+    const media = await res.json().catch(() => null);
+    if (!res.ok || !media?.id) return { ok: false, status: res.status, error: media?.error?.message || "A Meta não aceitou o ficheiro." };
+    return await metaSend(config, {
+      messaging_product: "whatsapp", recipient_type: "individual", to: waNumber(phone),
+      type: "document", document: { id: media.id, filename: anexo.nome, caption: legenda.slice(0, 1000) },
+    });
+  };
+  const result = await enviar().catch((err) => ({ ok: false, status: 0, error: `Sem resposta da Meta: ${(err as Error)?.message || err}` }));
+  await logNotification({
+    type: "whatsapp", context: meta.context || "receipt", recipient: phone, customer_name: meta.customer_name || "",
+    order_number: meta.order_number || "", content: legenda, provider: "meta", subject: anexo.nome,
+    status: result.ok ? "sent" : "failed", ...(meta.dedupe ? { dedupe_key: meta.dedupe } : {}),
+    detail: result.ok ? "Aceite pela Meta Cloud API" : `${result.status || ""} ${result.error || ""}`.trim(),
+  });
+  return result;
+}
+
 function sendWhatsAppTemplate(phone: string, config: Row, bodyParams: unknown[]) {
   const template: Row = { name: config.template_name || "order_confirmation", language: { code: config.template_language || "pt_PT" } };
   if (bodyParams?.length) {
@@ -1217,6 +1266,7 @@ async function notifyOrderStep(order: Row, step: string, event?: Row, opts: { ke
       site ? `\nAcompanhe: ${site}/track` : "",
       `\n${settings?.site_name || "Livraria Adventista"}`,
     ].filter(Boolean).join("\n"));
+    if (step === "paid" && result.whatsapp) await sendReceiptWhatsApp(order, settings);
   } catch (err) {
     console.log(`notifyOrderStep whatsapp ${step}:`, (err as Error)?.message || err);
   }
@@ -1243,6 +1293,18 @@ async function notifyOrderStep(order: Row, step: string, event?: Row, opts: { ke
     console.log(`notifyOrderStep push ${step}:`, (err as Error)?.message || err);
   }
   return result;
+}
+
+/** Com o pagamento confirmado, o recibo em PDF segue logo a seguir ao aviso. */
+async function sendReceiptWhatsApp(order: Row, settings: Row | null) {
+  const config = await getWhatsAppConfig();
+  const dedupe = `wa:order:${order.id}:recibo`;
+  if (!config || await alreadySent(dedupe)) return false;
+  const recibo = await reciboEmPdf(order, settings);
+  const res = await sendWhatsAppDocument(order.phone, recibo, `${recibo.titulo} ${order.order_number || ""}`.trim(), config, {
+    context: "receipt", customer_name: order.customer_name, order_number: order.order_number, dedupe,
+  });
+  return res.ok;
 }
 
 /** Mensagem de WhatsApp de um passo, uma só vez por encomenda e passo. */
@@ -2901,7 +2963,8 @@ route("GET", "/messaging/status", publica("só se o WhatsApp, o email, o push e 
       auto_send: waCfg ? waCfg.auto_send !== false : false,
       use_template: !!waCfg?.use_template,
     },
-    email: { enabled: !!settings?.order_email_enabled, provider: settings?.email_provider || "smtp" },
+    // `ready`: há remetente e fornecedor, por isso o site pode oferecer o envio pela loja.
+    email: { enabled: !!settings?.order_email_enabled, provider: settings?.email_provider || "smtp", ready: emailReady(settings).ready },
     push: { enabled: !!settings?.push_enabled, has_vapid: !!settings?.vapid_public_key },
     sms: { otp: !!smsCfg?.otp },
   });
@@ -2949,13 +3012,46 @@ route("POST", "/whatsapp/receipt", publica("só com o número e o email da encom
   const site = emailBrand(settings).siteUrl.replace(/\/$/, "");
   const payLaterUrl = isPaidUpfront(method?.type) && !["paid", "refunded"].includes(order.payment_status) && order.status !== "cancelled" && site
     ? `${site}/track` : "";
-  const text = buildReceiptText(order, settings?.site_name || "Livraria Adventista", await orderPaymentLink(order), payLaterUrl);
-  const result = await sendWhatsAppMessage(phone, text, config, undefined, { context: "receipt", customer_name: order.customer_name, order_number: order.order_number });
+  const paymentLink = await orderPaymentLink(order);
+  const meta = { context: "receipt", customer_name: order.customer_name, order_number: order.order_number };
+  // O recibo segue em PDF. O texto completo fica para quando a Meta recusa o ficheiro e para quem usa um modelo aprovado: fora
+  // das 24 horas de conversa, só o modelo chega ao cliente.
+  const recibo = await reciboEmPdf(order, settings, paymentLink);
+  const legenda = [
+    `*${recibo.titulo} ${order.order_number || ""}* — ${settings?.site_name || "Livraria Adventista"}`, `Total: ${fmtMoneyKz(order.total)}`,
+    paymentLink ? `Pagar: ${paymentLink}` : "",
+    payLaterUrl ? `Para pagar: use o número ${order.order_number || ""} no descritivo e indique a referência em ${payLaterUrl}` : "",
+  ].filter(Boolean).join("\n");
+  const documento = await sendWhatsAppDocument(phone, recibo, legenda, config, meta);
+  const result = documento.ok && !config.use_template ? documento
+    : await sendWhatsAppMessage(phone, buildReceiptText(order, settings?.site_name || "Livraria Adventista", paymentLink, payLaterUrl), config, undefined, meta);
   return json({
     sent: !!result.ok,
     fallback: !result.ok,
     message: result.ok ? "Recibo enviado por WhatsApp." : (result.error || "Falha no envio."),
   });
+});
+
+// Recibo por email, em PDF: as mesmas regras do WhatsApp. Só para o email da própria encomenda, com o documento feito aqui.
+route("POST", "/email/receipt", publica("só para o email da encomenda; limite de pedidos"), async ({ body, ip }) => {
+  if (!await checkRateLimit("email_receipt", ip, 10)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
+  const orderNumber = String(body.order_number || "").trim();
+  const email = normalizeEmail(body.email || "");
+  if (!orderNumber || !email) throw bad("Número da encomenda e email são obrigatórios.");
+  const order = await findOrderByNumberAndEmail(orderNumber, email);
+  if (!order) throw bad("Encomenda não encontrada.");
+  const settings = await getSettings();
+  if (!settings?.order_email_enabled || !emailReady(settings).ready) {
+    return json({ sent: false, message: "O email da loja ainda não está configurado." });
+  }
+  if (!await checkRateLimit("email_receipt_order", order.id, storeRules(settings).receiptPerOrder)) throw tooMany("O recibo desta encomenda já foi enviado. Aguarde um minuto.");
+  const titulo = order.payment_status === "paid" ? "Recibo" : "Nota de encomenda";
+  const sent = await sendLetter(settings, order.customer_email, receiptLetter(emailBrand(settings), order, titulo), {
+    context: "order", customer_name: order.customer_name, order_number: order.order_number,
+    // Cada pedido é um envio novo; a encomenda na chave é o que põe o PDF em anexo.
+    dedupe: `order:receipt:${order.id}:${Date.now()}`,
+  });
+  return json({ sent, message: sent ? `Recibo enviado para ${order.customer_email}.` : "O email não saiu." });
 });
 
 route("POST", "/admin/whatsapp/test", permissao("manage_settings"), async ({ auth, body }) => {
@@ -4698,6 +4794,8 @@ route("POST", "/admin/email/resend", permissao("manage_settings"), async ({ auth
   const settings = await getSettings(true);
   const ok = await sendTransactionalEmail(settings, log.recipient, log.subject || "", log.content, {
     context: log.context, customer_name: log.customer_name, order_number: log.order_number,
+    // O recibo volta a ir em anexo; a data na chave faz deste um envio novo.
+    ...(encomendaDoAnexo(log.dedupe_key || "") ? { dedupe: `${log.dedupe_key}:${Date.now()}` } : {}),
   });
   if (!ok) throw bad("O reenvio falhou. Veja o motivo no registo de comunicações.");
   return json({ message: `Mensagem reenviada para ${log.recipient}.` });

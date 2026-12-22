@@ -8,6 +8,9 @@
  * no armazenamento do telemóvel. Onde não há uma ou outra (navegador antigo, modo privado), funciona como antes.
  */
 
+import { enviarFicheiro } from '@/lib/enviarFicheiro';
+import { eAppNativa } from '@/lib/nativeApp';
+
 const PREFIXO = 'colportagem:conversas';
 const MAX_MENSAGENS = 80;
 const MAX_CONVERSAS = 40;
@@ -147,9 +150,14 @@ export function nomeParaGuardar(criada = new Date().toISOString()) {
 
 /**
  * Guarda a fotografia no telemóvel: pela folha de partilha com o ficheiro (Android: «Guardar na galeria», WhatsApp…)
- * ou, onde não há, descarregando-a. Devolve 'partilhada', 'descarregada', 'cancelada' ou 'aberta'.
+ * ou, onde não há, descarregando-a. Devolve 'partilhada', 'descarregada', 'cancelada' ou 'aberta'; ou 'sem-ficheiro', na
+ * aplicação Android antiga, que ignora os ficheiros descarregados.
  */
 export async function guardarNoTelemovel({ url, blob }, nome) {
+  if (blob && eAppNativa()) {
+    const estado = await enviarFicheiro({ bytes: new Uint8Array(await blob.arrayBuffer()), nome, tipo: blob.type || 'image/jpeg' });
+    return { enviado: 'partilhada', cancelado: 'cancelada', guardado: 'descarregada' }[estado] || estado;
+  }
   try {
     if (blob && typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && typeof File === 'function') {
       const ficheiro = new File([blob], nome, { type: blob.type || 'image/jpeg' });

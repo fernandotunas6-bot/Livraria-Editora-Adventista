@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { test as base, expect } from '@playwright/test';
 import { LojaFalsa } from './lojaFalsa.js';
+import { textoDoPdf } from './texto-do-pdf.js';
 
 // O fluxo de compra de ponta a ponta, como o faz quem compra: catálogo → livro → carrinho →
 // dados e pagamento → página de sucesso → rastreio → confirmação de recepção.
@@ -234,14 +235,14 @@ test('transferência: a encomenda fica registada, por pagar, com as instruções
   expect(loja.pedidosCheckout[0]).toMatchObject({ paymentMethodCode: 'transferencia', paymentReference: 'TRF-2026-0042' });
   expect(loja.encomendas[0]).toMatchObject({ payment_method: 'transferencia', payment_status: 'awaiting_confirmation' });
 
-  // O documento que se descarrega é uma nota de encomenda (recibo só depois de pago) e diz o
+  // O documento que se guarda é uma nota de encomenda em PDF (recibo só depois de pago) e diz o
   // estado que o servidor devolveu, não um "Pendente" fixo.
   const [ficheiro] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: /Descarregar Recibo/ }).click(),
+    page.getByRole('button', { name: 'Guardar em PDF' }).click(),
   ]);
-  expect(ficheiro.suggestedFilename()).toBe(`recibo-${loja.encomendas[0].order_number}.html`);
-  const nota = await readFile(await ficheiro.path(), 'utf8');
+  expect(ficheiro.suggestedFilename()).toBe(`Nota de encomenda ${loja.encomendas[0].order_number}.pdf`);
+  const nota = textoDoPdf(await readFile(await ficheiro.path()));
   expect(nota).toContain('Nota de encomenda');
   expect(nota).toContain('A aguardar confirmação');
   expect(nota).toContain(loja.encomendas[0].order_number);
