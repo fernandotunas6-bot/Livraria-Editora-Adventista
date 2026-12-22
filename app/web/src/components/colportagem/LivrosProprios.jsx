@@ -2,27 +2,20 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, BookMarked, Loader2, ShoppingBag, TrendingUp, Wallet } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import { carregarLivrosProprios } from '@/lib/livrosProprios';
 import { cn } from '@/lib/utils';
 
 const kz = (v) => `${Math.round(Number(v || 0)).toLocaleString('pt-AO')} Kz`;
 const data = (t) => (t ? new Date(t).toLocaleDateString('pt-AO') : '');
 
-function Numero({ icone: Icone, rotulo, valor, dica, tom = 'base', ...rest }) {
-  const tons = {
-    base: 'bg-sky-50 text-editorial-petroleo dark:bg-sky-950/40 dark:text-sky-300',
-    ouro: 'bg-editorial-tela text-editorial-ouro-texto dark:bg-amber-950/40 dark:text-amber-200',
-    verde: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
-  };
+/** Um número, dentro do cartão dos quatro. */
+function Numero({ rotulo, valor, dica, ...rest }) {
   return (
-    <div className="rounded-2xl border bg-card p-3 shadow-sm" {...rest}>
-      <div className="flex items-center gap-2">
-        <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', tons[tom])}><Icone className="h-4 w-4" aria-hidden="true" /></span>
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{rotulo}</span>
-      </div>
-      <p className="mt-1.5 text-lg font-bold leading-tight tabular-nums">{valor}</p>
-      {dica && <p className="text-xs text-muted-foreground">{dica}</p>}
+    <div className="bg-card p-3" {...rest}>
+      <p className="text-xs text-muted-foreground">{rotulo}</p>
+      <p className="mt-0.5 text-base font-bold leading-tight tabular-nums">{valor}</p>
+      {dica && <p className="mt-0.5 text-xs text-muted-foreground">{dica}</p>}
     </div>
   );
 }
@@ -43,11 +36,11 @@ export function ResumoDosProprios({ dados, mostrarCompras = true }) {
   }
   return (
     <div className="space-y-3" data-livros-proprios>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <Numero icone={BookMarked} rotulo="Em mão" valor={`${t.em_mao || 0} livros`} dica={kz(t.valor_em_mao)} tom="ouro" data-proprios="em-mao" />
-        <Numero icone={ShoppingBag} rotulo="Comprados" valor={`${t.comprados || 0} livros`} dica={`${t.compras || 0} compras · ${kz(t.gasto)}`} data-proprios="comprados" />
-        <Numero icone={Wallet} rotulo="Vendidos" valor={`${t.vendidos || 0} livros`} dica={`${kz(t.vendido_valor)}${t.por_validar ? ` · ${t.por_validar} por validar` : ''}`} tom="verde" data-proprios="vendidos" />
-        <Numero icone={TrendingUp} rotulo="Ganho estimado" valor={kz(t.ganho)} dica="vendido menos o que pagou" tom="verde" data-proprios="ganho" />
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
+        <Numero rotulo="Em mão" valor={`${t.em_mao || 0} livros`} dica={kz(t.valor_em_mao)} data-proprios="em-mao" />
+        <Numero rotulo="Comprados" valor={`${t.comprados || 0} livros`} dica={`${t.compras || 0} ${t.compras === 1 ? 'compra' : 'compras'} · ${kz(t.gasto)}`} data-proprios="comprados" />
+        <Numero rotulo="Vendidos" valor={`${t.vendidos || 0} livros`} dica={`${kz(t.vendido_valor)}${t.por_validar ? ` · ${t.por_validar} por validar` : ''}`} data-proprios="vendidos" />
+        <Numero rotulo="Ganho estimado" valor={kz(t.ganho)} dica="vendido menos o que pagou" data-proprios="ganho" />
       </div>
       {aMais.length > 0 && (
         <p className="flex items-start gap-2 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200" role="note">
@@ -55,7 +48,7 @@ export function ResumoDosProprios({ dados, mostrarCompras = true }) {
           Vendeu mais do que comprou à livraria em {aMais.map((l) => `«${l.title}» (+${l.a_mais})`).join(', ')}. Se os comprou noutro sítio está certo; senão, corrija o relatório.
         </p>
       )}
-      <ul className="divide-y overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {livros.map((l) => (
           <li key={l.book_id} className="px-4 py-3" data-livro-proprio={l.book_id}>
             <div className="flex items-baseline justify-between gap-3">
@@ -75,7 +68,7 @@ export function ResumoDosProprios({ dados, mostrarCompras = true }) {
         ))}
       </ul>
       {mostrarCompras && compras.length > 0 && (
-        <details className="rounded-2xl border bg-card px-4 py-2 shadow-sm">
+        <details className="rounded-xl border bg-card px-4 py-2">
           <summary className="cursor-pointer py-1 text-sm font-semibold">As compras ({compras.length})</summary>
           <ul className="divide-y text-sm">
             {compras.map((c) => (

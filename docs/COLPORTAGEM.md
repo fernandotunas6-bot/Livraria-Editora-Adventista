@@ -158,6 +158,38 @@ A loja emite a guia no KanGest: **Livraria → Loja online → Colportores**, co
   `loja.conta.colportor.em_mao` e `loja.conta.colportor.guia` (`src-tauri/src/sinc/pessoa.rs`); o ecrã é
   `src/components/GuiasColportor.tsx`. A ligação `/admin?tab=colportagem&vista=guias` do site abre este ecrã no KanGest.
 
+### O balcão do colportor: vender, encomendas, clientes e pedidos (22/12)
+
+Na área do colportor (`/colportor`) e na app. É o registo do próprio colportor: **não mexe no stock à consignação nem na
+conta**. Isso continua a acontecer só quando a equipa valida o relatório da semana, que já traz estas vendas.
+
+| Ecrã | O que se faz |
+|---|---|
+| **Vender** (`?tab=vender`) | Escolhe os livros que tem em mão (à consignação ou próprios), diz quanto recebeu e como, e regista. À consignação o preço é o de capa; nos próprios pode mudar. Quem fica a dever tem de ter cliente. |
+| **Vendas** (`?tab=vendas`) | O dia, a semana, o mês e o que falta receber; recebe o resto de uma venda, reenvia o recibo ou anula com o motivo. |
+| **Encomendas** (`?tab=encomendas`) | O que os clientes pediram, para quando, e se os livros chegam. «Entregar» passa a venda; «Pedir à livraria» leva os que faltam para o pedido. |
+| **Clientes** (`?tab=clientes`) | Contacto, compras e dívida. Só o próprio colportor os vê; a equipa não. |
+| **Pedir livros** (`?tab=pedir`) | Pede livros à livraria, à consignação ou para comprar, e vê a resposta. |
+| **Avaliações** (`?tab=avaliacoes`) | As dos clientes do site e as das vendas em mão. |
+
+- **Sem Internet:** as vendas, os clientes e as encomendas ficam no telemóvel, contam logo no que tem em mão e seguem
+  sozinhos quando a rede volta. Reenviar a mesma venda não a repete. Receber, anular e pedir livros precisam de rede.
+- **Relatório da semana:** os livros vendidos no balcão já lá estão («N do balcão») e a quantidade não desce abaixo deles.
+  Se a semana já foi enviada, a venda fica no balcão e o Início avisa que falta corrigir o relatório.
+- **Recibo:** depois da venda, «Enviar o recibo por WhatsApp» manda a ligação `/recibo/<código>`. O cliente abre-a sem
+  conta, vê os livros e o que falta pagar, e dá as estrelas. Estas avaliações aparecem à parte: não contam para a média
+  do cartão nem para os pontos.
+- **A equipa atende os pedidos** em **Colportagem → Livros e dinheiro → Guias e stock**, no bloco «Pedidos dos
+  colportores». Cada livro já vem com o que há em stock; «Emitir guia» faz a guia normal e fecha o pedido, «Recusar» pede
+  o motivo, que o colportor lê. Uma guia emitida no KanGest com os mesmos livros também fecha o pedido. A vista mostra o
+  número dos que esperam e a equipa recebe o aviso «Pedido de livros de colportor».
+- **No Resumo**, «Vendas em mão, últimos 30 dias» mostra os totais por colportor, sem os clientes.
+- **Na ficha do colportor**, a equipa vê as avaliações das vendas em mão e pode ocultá-las.
+
+**A navegação da área** (22/12): no computador, um menu à esquerda com oito secções (Início, Vender, Encomendas, Clientes,
+Livros, Trabalho, Comunidade, Conta e perfil) e as vistas de cada uma em separadores. No telemóvel, a barra tem Início,
+Trabalho, Vender, Conversas e Mais; o «Mais» traz as outras por grupos. Os endereços antigos (`?tab=…`) continuam a abrir.
+
 ### Relatórios de levantamento por colportor (19/12)
 
 **Colportagem → Levantamentos** no painel e **Levantamentos** na área do colportor (no «Mais» da app). Por período
@@ -616,3 +648,9 @@ da igreja é ter uma linha activa em `church_caretakers`, como ser colportor é 
 - Interessados: `lib/colporteurInterests.js` (`interestRows`, `groupByDistrict`, `districtPastor`, `pastorMessage`, `pastorWhatsApp`), a impressão `interestsHtml` em `lib/colporteurPrint.js` e o ecrã `InterestsPanel.jsx` (vista `interessados`); testes em `colporteurInterests.test.js` e `InterestsPanel.test.jsx`.
 - Migração `20261114235000_colportagem_relatorio_mensal.sql`: `colporteur_site_period(p_from, p_to)` (só a equipa da colportagem) soma por colportor as encomendas do site no período, em hora de Angola, com o valor dos produtos e a comissão creditada. As semanas do mês e o resumo estão em `lib/colporteurReports.js` (`weekMonth`, `monthWeeks`, `reportMonths`, `summarize`); a impressão é `summaryHtml` em `lib/colporteurPrint.js`; o ecrã é `SummaryPanel.jsx`. Sem a migração, o Resumo funciona como antes, com as vendas no site só em «Este ano».
 - Testes: 91 cenários em PGlite, em `scripts/pglite/colportores.mjs` (13 do relatório mensal: o fuso de Angola nos limites do mês, canceladas, por pagar e quem pode ver); `colporteurReports.test.js` (as semanas de cada mês ao longo de um ano) e `SummaryPanel.test.jsx` (o ecrã).
+- Migração `20261222100000_colportor_vendas_clientes_e_pedidos.sql`: tabelas `colporteur_clientes`, `colporteur_encomendas`, `colporteur_vendas` e `colporteur_pedidos` (escreve-se só pelas funções; dos clientes, das encomendas e das vendas a equipa só tem os totais).
+  - Colportor: `colporteur_balcao()` (tudo o que os ecrãs mostram), `colporteur_venda_registar`/`_receber`/`_anular`, `colporteur_cliente_gravar`/`_apagar`, `colporteur_encomenda_gravar`/`_cancelar`, `colporteur_pedido_enviar`/`_cancelar`. O id da venda vem do telemóvel: repetir o envio devolve a mesma venda.
+  - Equipa: `colporteur_pedido_atender` (emite a guia por `colporteur_issue_document`), `colporteur_pedido_recusar`, `colporteur_vendas_resumo(p_dias)` e `colporteur_venda_avaliacao_ocultar`. O trigger `colporteur_documents_fecha_pedido` fecha o pedido quando a guia sai noutro sítio.
+  - Públicas: `colporteur_recibo` e `colporteur_recibo_avaliar`, com o código de 128 bits da ligação. Do cliente só sai o primeiro nome.
+  - Sinais: `conta:<id>` com `balcao`, `painel` com `colportor_pedidos`.
+- Código: `lib/balcaoColportor.js` (carrinho, prontidão das encomendas, junção ao relatório, fila sem Internet), `components/colportagem/balcao/`, `NavegacaoDoColportor.jsx`, `pages/ReciboPage.jsx`; na equipa, `PedidosDosColportores.jsx` e `VendasEmMao.jsx`. Testes: `balcaoColportor.test.js`, `scripts/pglite/colportor-vendas.mjs` (68 cenários), `e2e/funcoes/colportor-balcao.spec.js` e `painel-guias.spec.js`.

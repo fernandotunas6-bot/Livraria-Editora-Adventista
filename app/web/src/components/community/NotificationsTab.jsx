@@ -3,12 +3,12 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, CheckCheck, MessagesSquare, Smartphone, Zap } from 'lucide-react';
+import { CheckCheck } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { NotificationList, useNotifications } from '@/components/NotificationBell.jsx';
 import { loadCommunityNotify, setCommunityNotify } from '@/lib/communityApi';
-import { filterCounts, filterNotifications } from '@/lib/notificationKinds';
+import { filterCounts } from '@/lib/notificationKinds';
 import { cn } from '@/lib/utils';
 
 const PAGE = 50;
@@ -26,15 +26,13 @@ function FilterChips({ counts, value, onChange }) {
           aria-selected={value === f.id}
           onClick={() => onChange(f.id)}
           className={cn(
-            'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-            value === f.id
-              ? 'border-foreground bg-foreground text-background'
-              : 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+            'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
+            value === f.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
           {f.label}
           {(f.id === 'por-ler' ? f.total : f.unread) > 0 && (
-            <span className={cn('rounded-full px-1.5 text-[10px] tabular-nums', value === f.id ? 'bg-background/20' : 'bg-sky-100 text-editorial-petroleo dark:bg-sky-950 dark:text-sky-300')}>
+            <span className="tabular-nums opacity-70">
               {f.id === 'por-ler' ? f.total : f.unread}
             </span>
           )}
@@ -47,7 +45,7 @@ function FilterChips({ counts, value, onChange }) {
 /** Separador «Notificações» do perfil: todos os avisos, por tipo e por dia, e as preferências. */
 export default function NotificationsTab({ userId }) {
   const [limit, setLimit] = useState(PAGE);
-  const { items, loading, unread, markAll, markOne } = useNotifications({ enabled: !!userId, limit });
+  const { items, loading, unread, markAll, markMany } = useNotifications({ enabled: !!userId, limit });
   const [filter, setFilter] = useState('todos');
   const [notify, setNotify] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -68,7 +66,6 @@ export default function NotificationsTab({ userId }) {
   const counts = useMemo(() => filterCounts(items), [items]);
   // um filtro que ficou sem avisos (ex.: marcou tudo como lido em «Por ler» de um tipo) volta a «Todos»
   const current = counts.some((f) => f.id === filter) ? filter : 'todos';
-  const shown = useMemo(() => filterNotifications(items, current), [items, current]);
 
   const toggle = async (on) => {
     setSaving(true); setError(''); setNotify(on);
@@ -78,25 +75,20 @@ export default function NotificationsTab({ userId }) {
   return (
     <div className="space-y-6">
       <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-        <div className="border-b bg-gradient-to-br from-editorial-tela via-editorial-papel to-transparent px-4 py-5 sm:px-6 dark:from-muted/50 dark:via-card">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-editorial-ouro-texto dark:text-amber-200">Centro de avisos</p>
-              <h3 className="mt-0.5 font-serif text-2xl font-semibold leading-tight text-foreground">Notificações</h3>
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Zap className="h-3.5 w-3.5 text-editorial-petroleo dark:text-sky-300" aria-hidden="true" />
-                {unread ? `${unread} por ler · chegam na hora, sem recarregar a página` : 'Tudo lido · os avisos novos chegam na hora'}
-              </p>
-            </div>
+        <div className="border-b px-4 pb-3 pt-4 sm:px-5">
+          <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <h3 className="text-xl font-semibold leading-tight text-foreground">
+              Notificações <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">{unread ? `${unread} por ler` : 'tudo lido'}</span>
+            </h3>
             {unread > 0 && (
-              <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={markAll}>
-                <CheckCheck className="mr-1.5 h-4 w-4" aria-hidden="true" /> Marcar tudo como lido
+              <Button type="button" variant="ghost" size="sm" className="-mr-2 text-editorial-petroleo dark:text-sky-300" onClick={markAll} aria-label="Marcar tudo como lido">
+                <CheckCheck className="mr-1.5 h-4 w-4" aria-hidden="true" /> <span className="sm:hidden">Tudo lido</span><span className="max-sm:hidden">Marcar tudo como lido</span>
               </Button>
             )}
           </div>
-          <div className="mt-4"><FilterChips counts={counts} value={current} onChange={setFilter} /></div>
+          <div className="mt-2.5"><FilterChips counts={counts} value={current} onChange={setFilter} /></div>
         </div>
-        <NotificationList grouped filter={current} items={shown} loading={loading} onOpen={(n) => { if (!n.read_at) markOne(n.id); }} />
+        <NotificationList grouped filter={current} items={items} loading={loading} onOpen={markMany} />
         {items.length >= limit && limit < MAX && (
           <div className="border-t px-4 py-3 text-center">
             <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={() => setLimit((l) => Math.min(MAX, l + PAGE))}>
@@ -106,32 +98,28 @@ export default function NotificationsTab({ userId }) {
         )}
       </div>
 
-      <div id="preferencias" className="scroll-mt-24 rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
-        <h3 className="mb-1 flex items-center gap-2 text-lg font-bold"><BellRing className="h-5 w-5 text-primary" aria-hidden="true" /> Preferências</h3>
-        <p className="mb-4 text-sm text-muted-foreground">Os avisos das encomendas, dos pagamentos e das entregas chegam sempre: são sobre o que comprou.</p>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-4 rounded-xl border p-3">
-            <div className="flex items-start gap-3">
-              <MessagesSquare className="mt-0.5 h-4 w-4 shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
-              <div>
-                <p id="notify-community-label" className="text-sm font-medium">Respostas e gostos na comunidade</p>
-                <p className="text-xs text-muted-foreground">Quando alguém responde ou gosta das suas publicações. Os gostos chegam agrupados.</p>
-              </div>
+      <div id="preferencias" className="scroll-mt-24 overflow-hidden rounded-2xl border bg-card shadow-sm">
+        <div className="px-4 pb-3 pt-4 sm:px-5">
+          <h3 className="text-base font-semibold">Preferências</h3>
+          <p className="mt-0.5 text-sm text-muted-foreground">Os avisos das encomendas, dos pagamentos e das entregas chegam sempre: são sobre o que comprou.</p>
+        </div>
+        <div className="divide-y border-t">
+          <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
+            <div>
+              <p id="notify-community-label" className="text-sm font-medium">Respostas e gostos na comunidade</p>
+              <p className="text-xs text-muted-foreground">Quando alguém responde ou gosta das suas publicações. Os gostos chegam agrupados.</p>
             </div>
             <Switch checked={notify} disabled={saving} onCheckedChange={toggle} aria-labelledby="notify-community-label" />
           </div>
-          <Link to="/profile?tab=settings" className="flex items-center justify-between gap-4 rounded-xl border p-3 transition-colors hover:bg-muted/50">
-            <div className="flex items-start gap-3">
-              <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-editorial-petroleo dark:text-sky-300" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium">Notificações neste aparelho</p>
-                <p className="text-xs text-muted-foreground">Receber os avisos no telemóvel ou no computador, mesmo com o site fechado.</p>
-              </div>
+          <Link to="/profile?tab=settings" className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-muted/50 sm:px-5">
+            <div>
+              <p className="text-sm font-medium">Notificações neste aparelho</p>
+              <p className="text-xs text-muted-foreground">Receber os avisos no telemóvel ou no computador, mesmo com o site fechado.</p>
             </div>
             <span className="text-xs font-semibold text-editorial-petroleo dark:text-sky-300">Configurar</span>
           </Link>
         </div>
-        {error && <p className="mt-2 text-sm text-destructive" role="alert">{error}</p>}
+        {error && <p className="border-t px-4 py-3 text-sm text-destructive sm:px-5" role="alert">{error}</p>}
       </div>
     </div>
   );

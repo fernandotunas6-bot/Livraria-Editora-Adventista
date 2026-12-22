@@ -1,12 +1,12 @@
 # Passagem de trabalho — Livraria Adventista
 
-Estado em 2026-12-20. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
+Estado em 2026-12-22. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
 estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o projecto como estava nessa altura
 (ramos, bloqueios e passos que entretanto foram resolvidos).
 
-## Estado em 2026-12-20
+## Estado em 2026-12-22
 
-- **`main`** em `c9c7aa8` (merge do #290). Não há PRs nem issues abertos. Cada sessão trabalha no seu ramo
+- **`main`** em `e533682` (merge do #291). Não há PRs nem issues abertos. Cada sessão trabalha no seu ramo
   `claude/…` e abre um PR para o `main`.
 - **Publicar é automático no merge para o `main`** (o Actions funciona desde a migração do repositório):
   - `deploy-cloudflare.yml` publica o site no Cloudflare Pages (`livrariaadventista.ao`);
@@ -15,8 +15,9 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   - `vigia-de-fora.yml` confere o site, a cópia semanal e o ensaio do restauro, e avisa quando algo pára.
 - **À mão, à ordem do dono:** o APK (Actions → «App Android»), a app iOS (`ios.yml`) e cada versão do
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
-- **Último deploy (20/12):** Pages, Supabase e o vigia passaram. As migrações de 19/12
-  (`20261219100000` a `20261219140000`) estão aplicadas.
+- **Último deploy (22/12):** o site passou, e o **KanGest Escolas 1.4.16** está publicado, com os três instaladores a
+  descarregar (`/kangest/escolas/actualizacoes/`, Release `kangest-escolas-v1.4.16-b325`, em ensaio por falta dos
+  segredos da AGT). A migração `20261222100000` ainda não está aplicada: vai com o próximo merge que a leve ao `main`.
 
 ### O que entrou de 15/11 a 20/12
 
@@ -51,11 +52,31 @@ A pedido do dono (20 e 21/12), a partir de um vídeo de outro ERP. Do vídeo vei
 O resumo e os ficheiros estão em [KANGEST.md](KANGEST.md), nas secções «O visual e os módulos» e «A edição das
 escolas». As notas são [v1.4.16.md](../app/kangest-sistema/docs/versoes/v1.4.16.md).
 
+### Colportores: o balcão, os avisos e os menus (`claude/dazzling-fermat-ncxa4i`, 22/12)
+
+A pedido do dono: gestão mais completa para os colportores, avisos organizados e menos excesso visual. **Está no ramo, sem
+PR.**
+
+- **Colportor:** vender em mão (também sem Internet), recibo por WhatsApp com avaliação do cliente, encomendas, clientes e
+  pedidos de livros à livraria. As vendas entram sozinhas no relatório da semana; o stock e a conta só mudam quando a
+  equipa o valida, como antes.
+- **Equipa:** atender ou recusar os pedidos na vista das guias, os totais das vendas em mão no Resumo, e ocultar
+  avaliações dessas vendas na ficha.
+- **Avisos da conta:** juntos por assunto (os quatro de uma encomenda são uma linha), com «À espera de si» primeiro e
+  depois por dia. A regra está em `lib/notificationKinds.js`; o que pede resposta decide-se pelo título que a base de
+  dados dá ao aviso, por isso **mudar um desses títulos numa migração obriga a mudar `PEDEM_RESPOSTA`**.
+- **Alertas da equipa:** uma linha só, com o mais urgente; os outros atrás do «+N».
+- **Barra lateral do painel:** grupos que abrem e fecham (lembrados no aparelho), e as 18 vistas da Colportagem em quatro
+  grupos. Um grupo fechado mostra a soma do que pede acção lá dentro.
+
+O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do colportor», e em
+[PAINEL_ADMIN.md](PAINEL_ADMIN.md).
+
 ### Fica por fazer
 
 1. **Publicar o KanGest Livraria 1.4.16** (inclui a 1.4.15, as guias do colportor): **Actions → KanGest Livraria →
-   Run workflow**, no `main`, edição `livraria`, com «Publicar o instalador no site». O KanGest Escolas 1.4.16 é
-   publicado com este PR. As duas edições saem de ensaio enquanto faltarem os segredos `KANGEST_AGT_*`.
+   Run workflow**, no `main`, edição `livraria`, com «Publicar o instalador no site». O KanGest Escolas 1.4.16 já
+   está publicado. As duas edições saem de ensaio enquanto faltarem os segredos `KANGEST_AGT_*`.
 2. **Notificações com a app fechada:** falta o Firebase — `GOOGLE_SERVICES_JSON` no GitHub e
    `FCM_SERVICE_ACCOUNT` no Supabase ([APPS.md](APPS.md), passo 4; `scripts/firebase/ligar-notificacoes.mjs`
    confere). Até lá os avisos chegam ao sino, à janela com a app aberta e ao WhatsApp.

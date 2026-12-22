@@ -27,9 +27,14 @@ import { useLocation, useNavigationType } from 'react-router-dom';
  * passarem a B (o `useProductFilters` lê-os do endereço ao montar). O que deixa de remontar é
  * só a página a reescrever o seu próprio endereço, sempre com `replace`, no mesmo caminho.
  *
+ * A área do colportor também não remonta quando só muda a vista (`?tab=…`), mesmo por um link ou pelo «voltar»: lê tudo do
+ * endereço, e remontar recarregava os livros, o balcão e as conversas a cada toque, e perdia a venda a meio.
+ *
  * Um `<Navigate replace>` para outro caminho (por exemplo `/loja` → `/shop`) muda o caminho,
  * por isso continua a remontar.
  */
+const SO_MUDA_A_VISTA = /^\/colportor\/?$/;
+
 export function useRouteRemountKey() {
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -40,7 +45,8 @@ export function useRouteRemountKey() {
   // desenho depois, e a página chegava a desenhar uma vez com o estado antigo. O cálculo é
   // idempotente — o mesmo endereço dá sempre a mesma chave —, por isso desenhar duas vezes
   // (StrictMode, desenho concorrente) não muda o resultado.
-  if (navigationType !== 'REPLACE' || location.pathname !== caminho.current) {
+  const mesmaPagina = location.pathname === caminho.current;
+  if (!mesmaPagina || (navigationType !== 'REPLACE' && !SO_MUDA_A_VISTA.test(location.pathname))) {
     chave.current = location.key;
   }
   caminho.current = location.pathname;

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ADMIN_GROUPS, ADMIN_SECTIONS, DEFAULT_SECTION, adminHref, adminOnlySections, adminPermissions, badgeLabel, buildAdminNav,
   defaultView, findSection, findView, flattenNav, flattenViews, navAreas, permissionsOfAccount, resolveSection, resolveView,
-  searchSections, searchViews, sectionsOpenedBy, withViewBadges,
+  searchSections, searchViews, sectionsOpenedBy, withViewBadges, agruparVistas, somarNumeros,
 } from '@/lib/adminSections';
 import { PERMISSIONS } from '@/lib/permissions';
 
@@ -43,7 +43,7 @@ describe('adminPermissions', () => {
     expect(p.colporteursMission).toBe(true);
     expect(p.colporteurs).toBe(false);
     const colp = findSection(buildAdminNav(p), 'colportagem');
-    expect(colp.views.map((v) => v.id)).toEqual(['resumo', 'colportores', 'relatorios', 'interessados', 'campanhas', 'conversas', 'pontuacao']);
+    expect(colp.views.map((v) => v.id)).toEqual(['resumo', 'colportores', 'campanhas', 'conversas', 'relatorios', 'interessados', 'pontuacao']);
     expect(ids(buildAdminNav(p))).toEqual(['inicio', 'colportagem']);
     // quem gere a colportagem vê também a vista das Missões
     expect(findSection(buildAdminNav(perms(['manage_colporteurs'])), 'colportagem').views.map((v) => v.id)).toContain('missoes');
@@ -167,7 +167,7 @@ describe('vistas (sub-secções)', () => {
 
   it('mantém os identificadores que as ligações e os separadores de antes já usam', () => {
     expect(ADMIN_SECTIONS.colportagem.views.map((v) => v.id)).toEqual(
-      ['resumo', 'candidaturas', 'colportores', 'relatorios', 'interessados', 'campanhas', 'conversas', 'entregas', 'guias', 'levantamentos', 'contas', 'reclassificacao', 'avaliacoes', 'pontuacao', 'percentagens', 'links', 'missoes', 'definicoes'],
+      ['resumo', 'candidaturas', 'colportores', 'reclassificacao', 'campanhas', 'conversas', 'missoes', 'relatorios', 'interessados', 'entregas', 'pontuacao', 'avaliacoes', 'guias', 'levantamentos', 'contas', 'percentagens', 'links', 'definicoes'],
     );
     expect(ADMIN_SECTIONS.settings.views.map((v) => v.id)).toEqual(
       ['brand', 'images', 'theme', 'shop', 'shipping', 'rules', 'contact', 'messaging', 'header', 'footer', 'pwa'],
@@ -176,15 +176,20 @@ describe('vistas (sub-secções)', () => {
     expect(ADMIN_SECTIONS.users.views.map((v) => v.id)).toEqual(['customers', 'team', 'cargos']);
   });
 
-  it('as vistas de um grupo (Configurações) ficam seguidas', () => {
-    const groups = ADMIN_SECTIONS.settings.views.map((v) => v.group);
-    const seen = new Set();
-    groups.forEach((g, i) => {
-      if (g !== groups[i - 1]) {
-        expect(seen.has(g), g).toBe(false);
-        seen.add(g);
-      }
-    });
+  it('as vistas de um grupo (Configurações, Colportagem) ficam seguidas', () => {
+    for (const id of ['settings', 'colportagem']) {
+      const nomes = agruparVistas(ADMIN_SECTIONS[id].views).map((g) => g.label);
+      expect(new Set(nomes).size, id).toBe(nomes.length);
+    }
+    expect(agruparVistas(ADMIN_SECTIONS.colportagem.views).map((g) => [g.label, g.items.length])).toEqual(
+      [['', 1], ['Pessoas', 6], ['Trabalho', 5], ['Livros e dinheiro', 4], ['Configuração', 2]],
+    );
+  });
+
+  it('um grupo fechado mostra a soma do que pede acção, sem os totais', () => {
+    expect(somarNumeros([{ count: 2, tone: 'info' }, null, { count: 3, tone: 'warning' }, { count: 40, tone: 'count' }])).toEqual({ count: 5, tone: 'warning' });
+    expect(somarNumeros([{ count: 40, tone: 'count' }, { count: 0, tone: 'warning' }])).toBeNull();
+    expect(somarNumeros(undefined)).toBeNull();
   });
 
   it('só aparecem as vistas que a pessoa pode abrir: Importar só para quem edita o registo da Igreja', () => {

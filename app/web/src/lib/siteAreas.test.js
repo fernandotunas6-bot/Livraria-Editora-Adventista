@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { adminPermissions } from '@/lib/adminSections';
 import {
-  ACCOUNT_VIEWS, COLPORTEUR_VIEWS, accountHref, accountViews, colporteurHref, resolveAccountView, resolveColporteurView,
+  ACCOUNT_VIEWS, COLPORTEUR_AREAS, COLPORTEUR_VIEWS, accountHref, accountViews, areaDaVista, colporteurHref, resolveAccountView, resolveColporteurView,
   staffShortcuts,
 } from '@/lib/siteAreas';
 
@@ -36,13 +36,20 @@ describe('A minha conta', () => {
 
 describe('Área do colportor', () => {
   it('as vistas e o endereço de cada uma (os avisos de entrega abrem ?tab=entregas)', () => {
-    expect(COLPORTEUR_VIEWS.map((v) => v.id)).toEqual(['inicio', 'trabalho', 'relatorio', 'grupos', 'conversas', 'pontos', 'entregas', 'livros', 'levantamentos', 'historico', 'site', 'conta', 'perfil']);
+    expect(COLPORTEUR_VIEWS.map((v) => v.id)).toEqual(['inicio', 'vender', 'vendas', 'site', 'encomendas', 'entregas', 'clientes',
+      'livros', 'pedir', 'levantamentos', 'trabalho', 'relatorio', 'historico', 'conversas', 'grupos', 'pontos', 'conta', 'avaliacoes', 'perfil']);
     expect(colporteurHref('entregas')).toBe('/colportor?tab=entregas');
     expect(colporteurHref('relatorio')).toBe('/colportor?tab=relatorio');
     expect(colporteurHref()).toBe('/colportor');
     // a aplicação abre no Início, com o trabalho do dia a um toque
     expect(resolveColporteurView('nada')).toBe('inicio');
     expect(colporteurHref('trabalho')).toBe('/colportor?tab=trabalho');
+  });
+
+  it('cada vista está numa secção, e só numa, pela mesma ordem', () => {
+    expect(COLPORTEUR_AREAS.flatMap((a) => a.views)).toEqual(COLPORTEUR_VIEWS.map((v) => v.id));
+    expect(areaDaVista('relatorio').id).toBe('trabalho');
+    expect(areaDaVista('nada').id).toBe('inicio');
   });
 });
 

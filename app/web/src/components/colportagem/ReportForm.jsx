@@ -37,7 +37,10 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], o
   const [ownQuery, setOwnQuery] = useState('');
   const set = (patch) => onChange({ ...value, ...patch });
   const qtyOf = (bookId, source) => value.sales.find((s) => s.book_id === bookId && (s.source || 'consignacao') === source)?.qty || 0;
-  const setQty = (bookId, source, qty) => {
+  // O que já registou no balcão (vender na hora) entra sozinho no relatório: aqui só se pode acrescentar.
+  const registada = (bookId, source) => value.registadas?.linhas?.find((s) => s.book_id === bookId && s.source === source)?.qty || 0;
+  const setQty = (bookId, source, quantos) => {
+    const qty = Math.max(quantos, registada(bookId, source));
     const others = value.sales.filter((s) => !(s.book_id === bookId && (s.source || 'consignacao') === source));
     set({ sales: qty > 0 ? [...others, { book_id: bookId, qty, source }] : others });
   };
@@ -79,14 +82,15 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], o
           <ul className="divide-y divide-border rounded-xl border border-border">
             {inHand.map((b) => {
               const n = qtyOf(b.book_id, 'consignacao');
+              const minimo = registada(b.book_id, 'consignacao');
               return (
                 <li key={b.book_id} className="flex items-center gap-3 px-3 py-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{b.title}</p>
-                    <p className="text-xs text-muted-foreground">{b.book_code} · {kz(b.unit_price)} · tem {b.qty}</p>
+                    <p className="text-xs text-muted-foreground">{b.book_code} · {kz(b.unit_price)} · tem {b.qty}{minimo > 0 && ` · ${minimo} do balcão`}</p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Menos ${b.title}`} onClick={() => setQty(b.book_id, 'consignacao', Math.max(0, n - 1))}><Minus className="h-4 w-4" /></Button>
+                    <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Menos ${b.title}`} disabled={n <= minimo} onClick={() => setQty(b.book_id, 'consignacao', Math.max(0, n - 1))}><Minus className="h-4 w-4" /></Button>
                     <span className="w-8 text-center tabular-nums" data-testid={`qty-${b.book_id}`}>{n}</span>
                     <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Mais ${b.title}`} disabled={n >= b.qty} onClick={() => setQty(b.book_id, 'consignacao', Math.min(b.qty, n + 1))}><Plus className="h-4 w-4" /></Button>
                   </div>
@@ -105,16 +109,17 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], o
           <ul className="mb-2 divide-y divide-border rounded-xl border border-border" data-proprios-no-relatorio>
             {ownBooks.map((b) => {
               const n = qtyOf(b.book_id, 'proprio');
+              const minimo = registada(b.book_id, 'proprio');
               const passa = n > (Number(b.disponivel) || 0);
               return (
                 <li key={b.book_id} className="px-3 py-2" data-proprio={b.book_id}>
                   <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{b.title}</p>
-                      <p className="text-xs text-muted-foreground">{b.book_code ? `${b.book_code} · ` : ''}{kz(b.unit_price)} · tem {b.disponivel}</p>
+                      <p className="text-xs text-muted-foreground">{b.book_code ? `${b.book_code} · ` : ''}{kz(b.unit_price)} · tem {b.disponivel}{minimo > 0 && ` · ${minimo} do balcão`}</p>
                     </div>
                     <div className="flex items-center gap-1">
-                      <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Menos ${b.title} (próprio)`} onClick={() => setQty(b.book_id, 'proprio', Math.max(0, n - 1))}><Minus className="h-4 w-4" /></Button>
+                      <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Menos ${b.title} (próprio)`} disabled={n <= minimo} onClick={() => setQty(b.book_id, 'proprio', Math.max(0, n - 1))}><Minus className="h-4 w-4" /></Button>
                       <span className="w-8 text-center tabular-nums" data-testid={`qty-proprio-${b.book_id}`}>{n}</span>
                       <Button type="button" size="icon" variant="outline" className="h-9 w-9" aria-label={`Mais ${b.title} (próprio)`} onClick={() => setQty(b.book_id, 'proprio', n + 1)}><Plus className="h-4 w-4" /></Button>
                     </div>
@@ -136,8 +141,8 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], o
               <li key={s.book_id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-1.5">
                 <span className="truncate">{byId.get(s.book_id)?.title || s.book_id}</span>
                 <span className="flex items-center gap-2">
-                  <Input type="number" min={1} className="h-8 w-20" value={s.qty} onChange={(e) => setQty(s.book_id, 'proprio', Math.max(0, parseInt(e.target.value, 10) || 0))} />
-                  <Button type="button" size="icon" variant="ghost" aria-label="Retirar" onClick={() => setQty(s.book_id, 'proprio', 0)}><Trash2 className="h-4 w-4" /></Button>
+                  <Input type="number" min={Math.max(1, registada(s.book_id, 'proprio'))} className="h-8 w-20" value={s.qty} onChange={(e) => setQty(s.book_id, 'proprio', Math.max(0, parseInt(e.target.value, 10) || 0))} />
+                  <Button type="button" size="icon" variant="ghost" aria-label="Retirar" disabled={registada(s.book_id, 'proprio') > 0} onClick={() => setQty(s.book_id, 'proprio', 0)}><Trash2 className="h-4 w-4" /></Button>
                 </span>
               </li>
             ))}

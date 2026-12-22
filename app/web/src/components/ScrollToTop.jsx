@@ -26,7 +26,9 @@ const ScrollToTop = () => {
   // Na comunidade, no telemóvel, esse canto é do botão "Escrever" (a barra de temas colada ao
   // topo já faz de atalho para cima).
   const community = /^\/comunidade(\/|$)/.test(pathname);
-  return <FloatingScrollTop mode="window" threshold={300} className={cn(community && 'max-md:hidden', locked && 'hidden')} />;
+  // Na conta e na área do colportor, as listas são curtas e a barra de baixo já ocupa o telemóvel: sem mais um botão por cima.
+  const conta = /^\/(profile|colportor)(\/|$)/.test(pathname);
+  return <FloatingScrollTop mode="window" threshold={300} className={cn((community || conta) && 'max-md:hidden', locked && 'hidden')} />;
 };
 
 export default ScrollToTop;

@@ -6,7 +6,7 @@ a navegação. Cada pessoa da equipa escolhe a sua, no menu da conta (canto supe
 | Disposição | Navegação | Para quem |
 |---|---|---|
 | **Separadores no topo** (a de omissão) | Linha dos grupos e, por baixo, as secções do grupo aberto | Quem prefere o painel de sempre, com a largura toda para as tabelas |
-| **Barra lateral** | Todas as secções à esquerda, por grupos; recolhe aos ícones | Quem salta muito entre secções |
+| **Barra lateral** | As secções à esquerda, por grupos que abrem e fecham; recolhe aos ícones | Quem salta muito entre secções |
 
 A escolha é **por conta** e fica sincronizada:
 - neste aparelho (`localStorage`, chave `livraria:painel:disposicao:<id da conta>`) — no computador
@@ -72,27 +72,28 @@ Separadores no topo                         Barra lateral
   (chave `livraria:painel:barra-aberta:<id>`).
 - Topo: emblema, "Painel", "Livraria Adventista" (leva ao Início). Fim: "Ver a loja", com espaço
   por baixo para o botão do atendimento (canto inferior esquerdo).
+- **Os grupos abrem e fecham** (22/12): só vem aberto o grupo onde se está. Os que a pessoa abre ficam lembrados no
+  aparelho (`livraria_painel_menu_abertos`). Um grupo fechado mostra a soma do que pede acção lá dentro. Um grupo com uma
+  secção só (Produção, Funcionários) não leva nome: é a própria secção. Recolhida aos ícones, aparecem os ícones todos.
 - A secção aberta fica sempre à vista na lista.
-- **A secção aberta desdobra-se** e mostra as suas vistas por baixo (com o título do grupo, nas
-  Configurações), com os números do que pede acção (Candidaturas 2); as outras secções continuam
+- **A secção aberta desdobra-se** e mostra as suas vistas por baixo (por grupos nas
+  Configurações e na Colportagem, com o grupo da vista aberta desdobrado e os outros a um toque), com os números do que pede acção (Candidaturas 2); as outras secções continuam
   à vista, e as que têm vistas mostram uma seta. Recolhida aos ícones, as vistas passam para a
   linha das vistas dentro da secção (§1.10).
 
 ### 1.4 Telemóvel (< 768 px) — as duas disposições
 - A navegação completa é a **gaveta** (abre do botão do menu, fecha ao escolher uma secção, com
   Escape ou tocando fora).
-- Alertas da equipa com o texto em 3 linhas no máximo.
+- Alertas da equipa numa linha.
 
 ### 1.5 Alertas da equipa — `components/admin/StaffAlertBar.jsx`
 Largura inteira, por baixo da navegação, para quem gere encomendas: encomendas novas, alertas
-urgentes e de segurança. Compacta (2026-11-08): uma linha de resumo ("4 avisos por tratar · 3
-encomendas por assumir · 1 crítico"), "Activar som" pequeno à direita, dois avisos à vista (um no
-telemóvel) e "Ver todos (N)" para abrir o resto numa lista com scroll. Antes mostrava quatro avisos
-de três linhas e o botão do som em largura inteira: no telemóvel tapava o ecrã todo, em todas as
-páginas. "Ver" leva ao Acompanhamento ou ao Atendimento.
+urgentes e de segurança. **Uma linha só** (22/12): o alerta mais urgente (os críticos, depois as encomendas por assumir,
+depois o resto) com o botão que o trata, "+N" para abrir os outros numa lista com scroll e o resumo ("4 avisos por tratar ·
+3 encomendas por assumir · 1 crítico"), e "Activar som", que no telemóvel é só o ícone. "Ver" leva ao Acompanhamento ou ao Atendimento.
 
 ### 1.6 Cabeçalho da secção — `AdminSectionHeader.jsx`
-Igual em todas as secções: **grupo** (12 px, maiúsculas), **título** (`h1`, 28 px, Source Serif 4),
+Igual em todas as secções: **grupo** (12 px, só no telemóvel: no computador já está no caminho do topo), **título** (`h1`, 28 px, Source Serif 4),
 **descrição** (14 px, até 48 rem) e, à direita, as **acções** da secção (ex.: "Adicionar produto").
 Os textos vêm do registo (§3). Os separadores internos não repetem o título; mostram só o seu
 estado e os seus botões (ex.: "3 no ar agora", "Actualizar", "Nova loja").
@@ -161,7 +162,8 @@ no fim. Ao mudar de secção, a página volta ao topo e o foco passa para o tít
   outra secção ou sem acesso abre a de omissão (a primeira).
 - **A linha das vistas** aparece no topo do conteúdo da secção — nos separadores no topo, no
   telemóvel e com a barra lateral recolhida. Com a barra lateral aberta, as vistas estão lá e a
-  linha não se repete. Nas Configurações é uma coluna à esquerda, com os grupos.
+  linha não se repete. Nas Configurações é uma coluna à esquerda, com os grupos. Na Colportagem (18 vistas) são duas
+  linhas: os grupos (Resumo, Pessoas, Trabalho, Livros e dinheiro, Configuração) e as vistas do grupo aberto.
 - Numa vista, o cabeçalho da secção mostra `Grupo › Secção` por cima e o título da vista.
 - Voltar a uma secção abre a última vista onde se estava nela (nesta visita).
 - **O «voltar» do navegador (e do telemóvel) regressa ao contexto anterior**: mudar de secção ou de

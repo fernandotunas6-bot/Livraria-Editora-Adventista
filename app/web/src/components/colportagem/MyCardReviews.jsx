@@ -11,9 +11,9 @@ import { imprimirCartao, Estrelas } from '@/components/admin/colportagem/Colport
 /**
  * Na área do colportor: o seu cartão de identificação (para imprimir) e as avaliações que os
  * clientes lhe deram (a média e os comentários, sem saber quem os escreveu), mais os livros que
- * mais vendeu este ano.
+ * mais vendeu este ano. `comAvaliacoes={false}`: na área do colportor activo, as avaliações têm a sua vista («Avaliações»).
  */
-export default function MyCardReviews({ me }) {
+export default function MyCardReviews({ me, comAvaliacoes = true }) {
   const { toast } = useToast();
   const [reviews, setReviews] = useState(null);
   const [books, setBooks] = useState([]);
@@ -22,10 +22,10 @@ export default function MyCardReviews({ me }) {
 
   useEffect(() => {
     let vivo = true;
-    colporteurReviews().then((r) => { if (vivo) setReviews(r); }).catch(() => { if (vivo) setReviews({ avg: null, count: 0, items: [] }); });
+    if (comAvaliacoes) colporteurReviews().then((r) => { if (vivo) setReviews(r); }).catch(() => { if (vivo) setReviews({ avg: null, count: 0, items: [] }); });
     if (me.id) colporteurTopBooks({ colporteurId: me.id }).then((b) => { if (vivo) setBooks(b || []); }).catch(() => {});
     return () => { vivo = false; };
-  }, [me.id]);
+  }, [me.id, comAvaliacoes]);
 
   const imprimir = async () => {
     setBusy(true);
@@ -51,7 +51,7 @@ export default function MyCardReviews({ me }) {
           <Button size="sm" onClick={imprimir} disabled={busy}><Printer className="mr-1.5 h-4 w-4" />Imprimir o meu cartão</Button>
         </div>
       )}
-      <div className="rounded-2xl border border-border p-5">
+      {comAvaliacoes && <div className="rounded-2xl border border-border p-5">
         <h3 className="mb-2 flex items-center gap-2 font-semibold"><Star className="h-4 w-4" />Avaliações dos clientes</h3>
         {!reviews ? <p className="text-sm text-muted-foreground">A carregar…</p> : reviews.count ? (
           <>
@@ -64,7 +64,7 @@ export default function MyCardReviews({ me }) {
             </ul>
           </>
         ) : <p className="text-sm text-muted-foreground">Ainda sem avaliações. Os clientes avaliam depois de receberem uma encomenda entregue por si ou comprada com o seu código.</p>}
-      </div>
+      </div>}
       {books.length > 0 && (
         <div className="rounded-2xl border border-border p-5 sm:col-span-2">
           <h3 className="mb-3 font-semibold">Os livros que mais vendeu este ano</h3>

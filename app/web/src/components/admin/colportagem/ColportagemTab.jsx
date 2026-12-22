@@ -29,6 +29,8 @@ import LevantamentosPanel from './LevantamentosPanel';
 import PontuacaoPanel from './PontuacaoPanel';
 import ConversasColportagem from '@/components/colportagem/ConversasColportagem';
 import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
+import { carregarPedidos } from '@/lib/balcaoColportor';
+import VendasEmMao from './VendasEmMao';
 
 const EMPTY_REG = { fields: [], districts: [], churches: [], pastors: [], assignments: [], provinces: [], municipalities: [] };
 
@@ -96,15 +98,24 @@ export default function ColportagemTab() {
   useEffect(() => { loadToPrepare(); }, [loadToPrepare]);
   useSignal('painel', ['entregas'], () => { loadToPrepare(); });
 
+  // Os livros que os colportores pediram à livraria (vista Guias): por tratar pedem acção da equipa.
+  const [pedidos, setPedidos] = useState([]);
+  const lerPedidos = useCallback(async () => {
+    if (soMissao) return;
+    try { setPedidos(await carregarPedidos()); } catch { /* sem eles, as guias abrem na mesma */ }
+  }, [soMissao]);
+  useEffect(() => { lerPedidos(); }, [lerPedidos]);
+  useSignal('painel', ['colportor_pedidos'], () => { lerPedidos(); });
+
   const run = useCallback(async (fn, success) => {
     try {
       const out = await fn();
       toast({ title: typeof out === 'string' ? out : (success || 'Feito.') });
-      await reload();
+      await Promise.all([reload(), lerPedidos()]);
     } catch (err) {
       toast({ title: 'Não foi possível', description: err.message, variant: 'destructive' });
     }
-  }, [toast, reload]);
+  }, [toast, reload, lerPedidos]);
 
   const idx = useMemo(() => indexRegistry(reg), [reg]);
   const pending = (data?.colporteurs || []).filter((c) => c.status === 'candidatura' || c.status === 'em_analise').length;
@@ -121,6 +132,7 @@ export default function ColportagemTab() {
     relatorios: { count: toValidate, tone: 'warning' },
     entregas: { count: toPrepare, tone: 'warning' },
     conversas: { count: conversasPorLer, tone: 'warning' },
+    guias: { count: pedidos.filter((p) => p.estado === 'enviado').length, tone: 'warning' },
     colportores: { count: active, tone: 'count' },
   };
   useReportViewBadges(sv, viewBadges);
@@ -158,13 +170,13 @@ export default function ColportagemTab() {
         <Button variant="ghost" size="sm" onClick={reload}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
       </div>
       <AdminViewNav state={sv} badges={viewBadges} />
-      {view === 'resumo' && needsOps(<SummaryPanel {...opsProps} reg={reg} idx={idx} />)}
+      {view === 'resumo' && needsOps(<><SummaryPanel {...opsProps} reg={reg} idx={idx} />{!soMissao && <VendasEmMao colporteurs={data.colporteurs} />}</>)}
       {view === 'candidaturas' && <ColporteursPanel mode="candidaturas" {...props} />}
       {view === 'colportores' && <ColporteursPanel mode="colportores" {...props} />}
       {view === 'relatorios' && needsOps(<ReportsPanel {...opsProps} />)}
       {view === 'interessados' && needsOps(<InterestsPanel data={data} ops={ops} idx={idx} />)}
       {view === 'entregas' && <DeliveriesPanel onCount={setToPrepare} colporteurs={data.colporteurs} provinceName={idx.provinceName} />}
-      {view === 'guias' && needsOps(<GuidesPanel {...opsProps} />)}
+      {view === 'guias' && needsOps(<GuidesPanel {...opsProps} pedidos={pedidos} />)}
       {view === 'levantamentos' && <LevantamentosPanel />}
       {view === 'contas' && needsOps(<AccountsPanel {...opsProps} />)}
       {view === 'reclassificacao' && needsOps(<ReclassPanel {...opsProps} />)}

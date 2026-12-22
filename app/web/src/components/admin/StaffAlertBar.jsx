@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, Check, ChevronDown, ChevronUp, Loader2, Siren, Volume2, X } from 'lucide-react';
+import { BellRing, Check, ChevronDown, Loader2, Siren, Volume2, X } from 'lucide-react';
 import { acknowledgeOrder, dismissAlert, listActionAlerts } from '@/lib/opsApi';
 import { useSignal } from '@/hooks/useSignal';
 import { cn } from '@/lib/utils';
@@ -18,6 +18,10 @@ export function alertSummary(alerts) {
     critical ? `${critical} ${critical === 1 ? 'crítico' : 'críticos'}` : '',
   ].filter(Boolean).join(' · ');
 }
+
+const peso = (a) => (a.severity === 'critical' ? 0 : a.kind === 'new_order' ? 1 : 2);
+/** Por ordem de urgência: os críticos, as encomendas por assumir e o resto (dentro de cada um, a ordem em que chegam). */
+export const porUrgencia = (alerts) => [...(Array.isArray(alerts) ? alerts : [])].sort((a, b) => peso(a) - peso(b));
 
 const POLL_MS = 20000;
 const SOUND_KEY = 'livraria_alertas_som';
@@ -56,18 +60,49 @@ function systemNotify(alert) {
   }
 }
 
+/** Um alerta numa linha: o que é e o botão que o trata. */
+function Alerta({ a, busy, onTake, onOpen, className }) {
+  const Icone = a.severity === 'critical' ? Siren : BellRing;
+  const ocupado = busy === a.id;
+  return (
+    <div className={cn('flex min-w-0 items-center gap-2.5 text-sm', className)} data-alerta={a.id}>
+      <Icone className={cn('h-4 w-4 shrink-0', a.severity === 'critical' ? 'text-destructive' : 'text-amber-600 dark:text-amber-400')} aria-hidden="true" />
+      <p className="min-w-0 max-w-none flex-1 truncate">
+        <span className="font-semibold">{a.title}</span>
+        {a.body && <span className="ml-2 text-muted-foreground max-sm:hidden">{a.body}</span>}
+      </p>
+      {a.kind === 'new_order' && a.order_id ? (
+        <button
+          type="button" onClick={() => onTake(a)} disabled={ocupado}
+          className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+        >
+          {ocupado ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />} Assumir
+        </button>
+      ) : (
+        <button type="button" onClick={() => onOpen?.(a)} className="min-h-8 shrink-0 rounded-md border border-border bg-background px-3 text-xs font-semibold hover:bg-muted">
+          Ver
+        </button>
+      )}
+      {a.kind !== 'new_order' && (
+        <button type="button" aria-label="Marcar como visto" onClick={() => onTake(a)} disabled={ocupado} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * Alertas da operação no painel, para quem está na loja: cada encomenda nova e cada alerta
  * alto ou crítico aparece numa barra fixa, com som e notificação do sistema, até alguém o
  * assumir. Pensado para o computador ou tablet da loja, que fica com o painel aberto.
+ *
+ * É uma linha só, com o alerta mais urgente; os outros ficam atrás do botão com o número deles.
  */
 export default function StaffAlertBar({ onOpen }) {
   const [alerts, setAlerts] = useState([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  // Fechada, mostra dois avisos (um no telemóvel); "Ver todos" abre o resto numa lista com scroll.
-  // Aberta com quatro avisos de três linhas, a barra fixa tapava o ecrã inteiro do telemóvel em
-  // todas as páginas do painel.
   const [expanded, setExpanded] = useState(false);
   const [soundOn, setSoundOn] = useState(() => {
     try { return localStorage.getItem(SOUND_KEY) === '1'; } catch { return false; }
@@ -140,87 +175,47 @@ export default function StaffAlertBar({ onOpen }) {
 
   if (!alerts.length && soundOn && !error) return null;
   const critical = alerts.some((a) => a.severity === 'critical');
-
-  const shown = alerts.slice(0, expanded ? 12 : 2);
-  const more = alerts.length - 2;
+  const [primeiro, ...outros] = porUrgencia(alerts);
+  const alerta = (a, className) => <Alerta key={a.id} a={a} busy={busy} onTake={take} onOpen={onOpen} className={className} />;
 
   return (
     <div
       role="region"
       aria-label="Alertas da operação"
-      className={`sticky top-0 z-30 border-b ${critical ? 'border-destructive/40 bg-destructive/10' : alerts.length ? 'border-amber-500/40 bg-amber-50' : 'border-border bg-muted/40'}`}
+      className={cn(
+        'sticky top-0 z-30 border-b',
+        critical ? 'border-destructive/30 bg-red-50 dark:bg-red-950/60' : alerts.length ? 'border-amber-500/30 bg-amber-50 dark:bg-amber-950/60' : 'border-border bg-muted',
+      )}
     >
-      <div className="container-custom py-2">
-        {(alerts.length > 0 || !soundOn) && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            {alerts.length > 0 && (
-              <p className={cn('text-xs font-semibold', critical ? 'text-destructive' : 'text-amber-900')} aria-live="polite">
-                {alertSummary(alerts)}
-              </p>
+      <div className="container-custom py-1.5">
+        <p className="sr-only" aria-live="polite">{alerts.length > 0 ? alertSummary(alerts) : ''}</p>
+        {(primeiro || !soundOn) && (
+          <div className="flex items-center gap-2">
+            {primeiro ? alerta(primeiro, 'flex-1') : <p className="max-w-none flex-1 text-xs text-muted-foreground">Som e notificação a cada encomenda nova, neste aparelho.</p>}
+            {outros.length > 0 && (
+              <button
+                type="button" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}
+                aria-label={expanded ? 'Esconder os outros avisos' : `Ver mais ${outros.length}`} title={alertSummary(alerts)}
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold tabular-nums hover:bg-background/70"
+              >
+                +{outros.length} <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', expanded && 'rotate-180')} aria-hidden="true" />
+              </button>
             )}
-            <div className="ml-auto flex items-center gap-2">
-              {!soundOn && (
-                <button
-                  type="button"
-                  onClick={enableSound}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-background px-3 py-1 text-xs font-semibold text-primary hover:bg-primary/5"
-                  title="Som e notificação do sistema a cada encomenda nova, neste aparelho"
-                >
-                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> Activar som
-                </button>
-              )}
-              {more > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setExpanded((v) => !v)}
-                  aria-expanded={expanded}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold hover:bg-muted"
-                >
-                  {expanded ? <>Mostrar menos <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /></> : <>Ver todos ({alerts.length}) <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /></>}
-                </button>
-              )}
-            </div>
+            {!soundOn && (
+              <button
+                type="button" onClick={enableSound} aria-label="Activar som" title="Som e notificação do sistema a cada encomenda nova, neste aparelho"
+                className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-primary hover:bg-background/70"
+              >
+                <Volume2 className="h-4 w-4" aria-hidden="true" /> <span className={cn(primeiro && 'max-lg:hidden')}>Activar som</span>
+              </button>
+            )}
           </div>
         )}
-        {error && <p role="alert" className="mt-1.5 text-xs text-destructive">{error}</p>}
-        {shown.length > 0 && (
-          <div className={cn('mt-2 space-y-1.5', expanded && 'max-h-[55vh] overflow-y-auto pr-1')}>
-            {shown.map((a, i) => (
-              <div
-                key={a.id}
-                className={cn('flex items-center gap-2 rounded-lg bg-background/90 px-3 py-2 text-sm shadow-xs', !expanded && i > 0 && 'max-sm:hidden')}
-              >
-                {a.severity === 'critical' ? <Siren className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" /> : <BellRing className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />}
-                <span className="min-w-0 flex-1">
-                  <span className="font-semibold max-sm:block max-sm:truncate">{a.title}</span>
-                  {/* No telemóvel, uma linha do texto, por baixo do título (que já diz o essencial). */}
-                  <span className="ml-2 text-muted-foreground max-sm:ml-0 max-sm:block max-sm:truncate max-sm:text-xs">{a.body}</span>
-                </span>
-                {a.kind === 'new_order' && a.order_id ? (
-                  <button
-                    type="button"
-                    onClick={() => take(a)}
-                    disabled={busy === a.id}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-                  >
-                    {busy === a.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Check className="h-3.5 w-3.5" aria-hidden="true" />} Assumir
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onOpen?.(a)}
-                    className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted"
-                  >
-                    Ver
-                  </button>
-                )}
-                {a.kind !== 'new_order' && (
-                  <button type="button" aria-label="Marcar como visto" onClick={() => take(a)} disabled={busy === a.id} className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted">
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            ))}
+        {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
+        {expanded && outros.length > 0 && (
+          <div className="mt-1.5 max-h-[55vh] overflow-y-auto border-t border-foreground/10 pb-1" data-outros-alertas>
+            <p className="pb-0.5 pt-2 text-xs text-muted-foreground">{alertSummary(alerts)}</p>
+            {outros.slice(0, 30).map((a) => alerta(a, 'py-1'))}
           </div>
         )}
       </div>

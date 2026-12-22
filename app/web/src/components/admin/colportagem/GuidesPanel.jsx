@@ -10,6 +10,7 @@ import { issueDocument } from '@/lib/colporteurApi';
 import { kz, resolvePct } from '@/lib/colporteurCommission';
 import { documentHtml, openPrint } from '@/lib/colporteurPrint';
 import { DataTable, FormField, NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
+import PedidosDosColportores from './PedidosDosColportores';
 
 export const GUIDE_KINDS = {
   entrega: { label: 'Entrega à consignação', hint: 'Os livros saem do stock da loja e ficam a cargo do colportor, ao preço de capa.' },
@@ -18,7 +19,7 @@ export const GUIDE_KINDS = {
 };
 
 /** Guias: entrega, devolução e compra, com o stock da loja e o do colportor actualizados. */
-export default function GuidesPanel({ data, ops, books, run }) {
+export default function GuidesPanel({ data, ops, books, run, pedidos = [] }) {
   const [colpId, setColpId] = useState('');
   const [kind, setKind] = useState('entrega');
   const [lines, setLines] = useState([]);
@@ -60,8 +61,9 @@ export default function GuidesPanel({ data, ops, books, run }) {
 
   return (
     <div className="space-y-8">
+      <PedidosDosColportores pedidos={pedidos} byId={byId} bookMap={bookMap} run={run} />
       <section className="rounded-xl border border-border p-4">
-        <h3 className="mb-3 font-semibold">Nova guia</h3>
+        <h3 className="mb-3 text-base font-semibold">Nova guia</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormField label="Tipo" hint={GUIDE_KINDS[kind].hint}>
             <NativeSelect value={kind} onChange={(v) => { setKind(v); setLines([]); }}>
@@ -136,7 +138,7 @@ export default function GuidesPanel({ data, ops, books, run }) {
 
       <section>
         <Toolbar>
-          <h3 className="font-semibold">Guias emitidas</h3>
+          <h3 className="text-base font-semibold">Guias emitidas</h3>
           <NativeSelect value={filter} onChange={setFilter} className="ml-auto w-auto">
             <option value="">Todos os colportores</option>
             {data.colporteurs.filter((c) => c.code).map((c) => <option key={c.id} value={c.id}>{c.code} · {c.full_name}</option>)}

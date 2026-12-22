@@ -172,6 +172,10 @@ const ProfilePage = () => {
   const reader = useReaderStatus({ refreshKey: readerTick });
 
   const tabsRef = useRef(null);
+  // No telemóvel os separadores são uma fila que desliza: o aberto fica à vista.
+  useEffect(() => {
+    tabsRef.current?.querySelector('[role="tab"][data-state="active"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+  }, [activeTab]);
   const tabClicked = useRef(false);
   const changeTab = (tab) => {
     if (tab === activeTab) return;
@@ -526,11 +530,11 @@ const ProfilePage = () => {
             {/* Tabs principais. No computador, o menu da conta à esquerda (a conta, as ferramentas
                 da equipa e as outras áreas da pessoa); no telemóvel, a fila de separadores. As
                 vistas vêm de lib/siteAreas.js e a aberta fica no endereço (?tab=…). */}
-            <Tabs ref={tabsRef} value={activeTab} onValueChange={changeTab} className="w-full scroll-mt-20 grid items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
-              <aside aria-label="Menu da conta" className="space-y-4 lg:sticky lg:top-24 lg:rounded-xl lg:border lg:border-border lg:bg-background lg:p-2">
+            <Tabs ref={tabsRef} value={activeTab} onValueChange={changeTab} className="w-full scroll-mt-20 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+              <aside aria-label="Menu da conta" className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:rounded-xl lg:border lg:border-border lg:bg-background lg:p-2">
                 <div>
-                  <p className="hidden px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground lg:block">A minha conta</p>
-                  <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 lg:flex-col lg:items-stretch lg:gap-0.5 lg:bg-transparent lg:p-0 [&>button]:min-h-10">
+                  <p className="hidden px-2 pb-1 pt-1 text-xs font-semibold text-muted-foreground lg:block">A minha conta</p>
+                  <TabsList className="flex h-auto w-full justify-start gap-1 max-lg:overflow-x-auto max-lg:scrollbar-none lg:flex-col lg:items-stretch lg:gap-0.5 lg:bg-transparent lg:p-0 [&>button]:min-h-10 [&>button]:shrink-0">
                     {views.filter((v) => !v.staff).map((v) => (
                     <TabsTrigger
                       key={v.id}
@@ -544,8 +548,8 @@ const ProfilePage = () => {
                 </div>
                 {views.some((v) => v.staff) && (
                   <div>
-                    <p className="px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Equipa</p>
-                    <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 lg:flex-col lg:items-stretch lg:gap-0.5 lg:bg-transparent lg:p-0 [&>button]:min-h-10">
+                    <p className="px-2 pb-1 pt-1 text-xs font-semibold text-muted-foreground">Equipa</p>
+                    <TabsList className="flex h-auto w-full justify-start gap-1 max-lg:overflow-x-auto max-lg:scrollbar-none lg:flex-col lg:items-stretch lg:gap-0.5 lg:bg-transparent lg:p-0 [&>button]:min-h-10 [&>button]:shrink-0">
                       {views.filter((v) => v.staff).map((v) => (
                     <TabsTrigger
                         key={v.id}
@@ -560,7 +564,7 @@ const ProfilePage = () => {
                 )}
                 {(colporteur || canAccessAdmin) && (
                   <div className="hidden lg:block">
-                    <p className="px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Outras áreas</p>
+                    <p className="px-2 pb-1 pt-1 text-xs font-semibold text-muted-foreground">Outras áreas</p>
                     <ul className="space-y-0.5 text-sm">
                       {colporteur && (
                         <li><Link to={colporteurHref()} className="flex items-center gap-2 rounded-md px-2.5 py-2 font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><BookOpen className="h-4 w-4" />Área do colportor</Link></li>

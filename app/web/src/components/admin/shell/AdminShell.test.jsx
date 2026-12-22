@@ -42,6 +42,7 @@ async function mount(ui) {
 
 beforeEach(() => {
   mobile = false;
+  localStorage.clear();
   window.scrollTo = vi.fn();
 });
 afterEach(() => {
@@ -84,6 +85,18 @@ describe('AdminShell', () => {
     expect(side.querySelectorAll('button[data-sidebar="menu-button"]').length).toBe(35);
     expect(side.querySelector('[aria-current="page"]').textContent).toContain('Produtos');
     expect(side.textContent).toContain('4');
+    // só o grupo onde se está vem aberto; os outros abrem com um toque e lembram-se neste aparelho
+    const grupo = (id) => el.querySelector(`[data-grupo="${id}"]`);
+    expect([...el.querySelectorAll('[data-aberto="true"]')].map((g) => g.dataset.grupo)).toEqual(['inicio', 'catalogo', 'producao', 'funcionarios']);
+    const vendas = grupo('vendas').querySelector('button[aria-expanded]');
+    expect(vendas.textContent).toContain('4');
+    act(() => vendas.click());
+    expect(grupo('vendas').dataset.aberto).toBe('true');
+    expect(JSON.parse(localStorage.getItem('livraria_painel_menu_abertos'))).toEqual(['vendas']);
+    act(() => vendas.click());
+    expect(grupo('vendas').dataset.aberto).toBe('false');
+    // um grupo com uma secção só não leva nome
+    expect(grupo('producao').querySelector('button[aria-expanded="true"][aria-controls]')).toBeNull();
     expect(el.querySelector('nav[aria-label="Grupos do painel"]')).toBeNull();
   });
 
@@ -132,7 +145,11 @@ describe('navegação por contexto (vistas)', () => {
     const el = await mount(colp({ layout: 'sidebar' }));
     const sub = el.querySelector('ul[aria-label="Vistas de Colportagem"]');
     expect(sub).not.toBeNull();
-    expect(sub.querySelectorAll('button').length).toBe(18); // as vistas da Colportagem, com «Interessados», «Campanhas e grupos», «Conversas», «Missões», «Levantamentos» e «Pontuação»
+    // o Resumo, os quatro grupos, e só as vistas do grupo da que está aberta
+    const vistas = () => [...sub.querySelectorAll('[data-vista]')].map((b) => b.dataset.vista);
+    expect(vistas()).toEqual(['resumo', 'guias', 'levantamentos', 'contas', 'percentagens']);
+    act(() => [...sub.querySelectorAll('button[aria-expanded]')].find((b) => b.textContent.includes('Pessoas')).click());
+    expect(vistas()).toHaveLength(11);
     expect(sub.querySelector('[aria-current="page"]').textContent).toContain('Contas');
     // só a secção aberta se desdobra
     expect(el.querySelectorAll('[data-sidebar="menu-sub"]').length).toBe(1);
@@ -158,9 +175,12 @@ describe('navegação por contexto (vistas)', () => {
     const el = await mount(colp({ onNavigate }));
     const linha = el.querySelector('#conteudo-painel nav[aria-label="Vistas de Colportagem"]');
     expect(linha).not.toBeNull();
-    const cand = [...linha.querySelectorAll('button')].find((b) => b.textContent.includes('Candidaturas'));
-    expect(cand.textContent).toContain('2');
-    act(() => cand.click());
+    // os grupos em cima; por baixo só as vistas do grupo aberto
+    expect([...linha.querySelectorAll('[data-grupos-de-vistas] button')].map((b) => b.firstChild.textContent)).toEqual(['Resumo', 'Pessoas', 'Trabalho', 'Livros e dinheiro', 'Configuração']);
+    expect(linha.querySelector('[aria-current="page"]').textContent).toContain('Contas');
+    const pessoas = [...linha.querySelectorAll('button')].find((b) => b.textContent.includes('Pessoas'));
+    expect(pessoas.textContent).toContain('2');
+    act(() => pessoas.click());
     // mudar na linha não rouba o foco
     expect(onNavigate).toHaveBeenLastCalledWith('colportagem', { focus: false, view: 'candidaturas' });
   });
@@ -184,9 +204,10 @@ describe('navegação por contexto (vistas)', () => {
   it('fora do painel a secção guarda a vista sozinha, com a linha das vistas', async () => {
     const el = await mount(<SecaoComVistas />);
     expect(el.querySelector('[data-vista]').dataset.vista).toBe('resumo');
-    const contas = [...el.querySelectorAll('nav button')].find((b) => b.textContent.includes('Contas'));
-    act(() => contas.click());
-    expect(el.querySelector('[data-vista]').dataset.vista).toBe('contas');
+    const botao = (nome) => [...el.querySelectorAll('nav button')].find((b) => b.textContent.includes(nome));
+    act(() => botao('Livros e dinheiro').click());
+    act(() => botao('Contas').click());
+    expect(el.querySelector('p[data-vista]').dataset.vista).toBe('contas');
   });
 });
 

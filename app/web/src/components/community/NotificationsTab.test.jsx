@@ -8,11 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // O separador «Notificações» do perfil: os filtros, os grupos por dia, marcar como lido e as preferências.
 
-const state = vi.hoisted(() => ({ items: [], markAll: vi.fn(), markOne: vi.fn() }));
+const state = vi.hoisted(() => ({ items: [], markAll: vi.fn(), markMany: vi.fn() }));
 vi.mock('@/hooks/useNotifications', () => ({
   useNotifications: () => ({
     items: state.items, loading: false, unread: state.items.filter((n) => !n.read_at).length,
-    markAll: state.markAll, markOne: state.markOne, refresh: vi.fn(),
+    markAll: state.markAll, markMany: state.markMany, refresh: vi.fn(),
   }),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthed: true, user: { id: 'u1' } }) }));
@@ -41,7 +41,7 @@ const ha = (h) => new Date(agora - h * 3600000).toISOString();
 
 beforeEach(() => {
   state.markAll.mockClear();
-  state.markOne.mockClear();
+  state.markMany.mockClear();
   state.items = [
     { id: '1', kind: 'colportagem', title: 'Nova oferta de entrega', body: 'Huambo, 3 km', href: '/colportor?tab=entregas', read_at: null, created_at: ha(0.01) },
     { id: '2', kind: 'order', title: 'Encomenda LEA-1 paga', body: 'Já está a ser preparada.', href: '/profile?tab=orders', read_at: ha(1), created_at: ha(0.02) },
@@ -79,9 +79,26 @@ describe('NotificationsTab', () => {
     const el = await montar();
     const resposta = [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Resposta da Livraria'));
     await click(resposta);
-    expect(state.markOne).toHaveBeenCalledWith('3');
+    expect(state.markMany).toHaveBeenCalledWith(['3']);
     await click([...el.querySelectorAll('button')].find((b) => b.textContent.includes('Marcar tudo como lido')));
     expect(state.markAll).toHaveBeenCalled();
+  });
+
+  it('junta os avisos do mesmo assunto numa linha e põe primeiro o que espera resposta', async () => {
+    state.items = [
+      { id: 'a', kind: 'delivery', title: 'Encomenda expedida', body: 'LEA-9', href: '/profile?tab=orders', order_id: 'o9', read_at: null, created_at: ha(0.01) },
+      { id: 'b', kind: 'payment', title: 'Pagamento confirmado', body: 'LEA-9', href: '/profile?tab=orders', order_id: 'o9', read_at: null, created_at: ha(0.02) },
+      { id: 'c', kind: 'payment', title: 'Pagamento não confirmado', body: 'LEA-8', href: '/profile?tab=orders', order_id: 'o8', read_at: null, created_at: ha(24 * 3) },
+    ];
+    const el = await montar();
+    expect([...el.querySelectorAll('[data-parte]')].map((x) => x.dataset.parte)).toEqual(['pedem', 'hoje']);
+    expect(el.querySelector('[data-parte="pedem"]').textContent).toContain('Pagamento não confirmado');
+    const nove = el.querySelector('[data-assunto="encomenda:o9"]');
+    expect(nove.textContent).not.toContain('Pagamento confirmado');
+    await click([...nove.querySelectorAll('button')].find((b) => b.textContent.includes('Mais 1 deste assunto')));
+    expect(nove.textContent).toContain('Pagamento confirmado');
+    await click(nove.querySelector('a'));
+    expect(state.markMany).toHaveBeenCalledWith(['a', 'b']);
   });
 
   it('sem avisos mostra o vazio e as preferências', async () => {

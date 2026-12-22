@@ -1,22 +1,126 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader,
   SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton,
   SidebarMenuSubItem, SidebarRail, useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { badgeLabel } from '@/lib/adminSections';
+import { agruparVistas, badgeLabel, somarNumeros } from '@/lib/adminSections';
+
+const MENU_KEY = 'livraria_painel_menu_abertos';
+const lerAbertos = () => {
+  try {
+    const l = JSON.parse(localStorage.getItem(MENU_KEY) || '[]');
+    return Array.isArray(l) ? l.filter((x) => typeof x === 'string') : [];
+  } catch { return []; }
+};
+
+/** Os grupos que a pessoa abriu, lembrados neste aparelho. O grupo onde se está abre sempre, sem ficar na lista. */
+function useAbertos() {
+  const [abertos, setAbertos] = useState(lerAbertos);
+  const alternar = (id) => setAbertos((l) => {
+    const novo = l.includes(id) ? l.filter((x) => x !== id) : [...l, id];
+    try { localStorage.setItem(MENU_KEY, JSON.stringify(novo)); } catch { /* sem armazenamento */ }
+    return novo;
+  });
+  return [abertos, alternar];
+}
+
+function Numero({ badge, className }) {
+  if (!badge) return null;
+  return (
+    <span
+      className={cn(
+        'inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums',
+        badge.tone === 'warning' ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' : 'bg-primary/10 text-primary',
+        className,
+      )}
+    >
+      {badge.count > 99 ? '99+' : badge.count}
+      <span className="sr-only"> ({badgeLabel(badge)})</span>
+    </span>
+  );
+}
+
+/** O nome de um grupo, que abre e fecha o que tem por baixo. Fechado, mostra a soma do que pede acção lá dentro. */
+function NomeDoGrupo({ aberto, fixo, onClick, controla, badge, icon: Icone, className, children }) {
+  return (
+    <button
+      type="button" onClick={onClick} aria-expanded={aberto} aria-controls={controla} disabled={fixo}
+      className={cn(
+        'flex w-full items-center gap-2 rounded-md px-2 text-left outline-hidden ring-sidebar-ring transition-colors focus-visible:ring-2 enabled:hover:bg-sidebar-accent enabled:hover:text-sidebar-foreground',
+        className,
+      )}
+    >
+      {Icone && <Icone aria-hidden="true" className="h-4 w-4 shrink-0" />}
+      <span className="flex-1 truncate">{children}</span>
+      {!aberto && <Numero badge={badge} />}
+      {!fixo && <ChevronRight aria-hidden="true" className={cn('h-3.5 w-3.5 shrink-0 opacity-60 transition-transform duration-200', aberto && 'rotate-90')} />}
+    </button>
+  );
+}
+
+/** As vistas da secção aberta. Com grupos, só o grupo da vista onde se está (e os que a pessoa abriu) mostra as suas. */
+function Vistas({ item, view, go, abertos, alternar }) {
+  const base = useId();
+  return (
+    <SidebarMenuSub aria-label={`Vistas de ${item.label}`}>
+      {agruparVistas(item.views).map((g) => {
+        const chave = `${item.id}/${g.label}`;
+        const aqui = g.items.some((v) => v.id === view);
+        const aberto = !g.label || aqui || abertos.includes(chave);
+        return (
+          <React.Fragment key={chave}>
+            {g.label && (
+              <li>
+                <NomeDoGrupo
+                  aberto={aberto} fixo={aqui} onClick={() => alternar(chave)} controla={`${base}-${g.items[0].id}`}
+                  badge={somarNumeros(g.items.map((v) => v.badge))} className="h-9 text-xs font-semibold text-sidebar-foreground/75 md:h-7"
+                >
+                  {g.label}
+                </NomeDoGrupo>
+              </li>
+            )}
+            {aberto && g.items.map((v, i) => {
+              const viewActive = v.id === view;
+              const ViewIcon = v.icon;
+              return (
+                <SidebarMenuSubItem key={v.id} id={g.label && i === 0 ? `${base}-${v.id}` : undefined}>
+                  <SidebarMenuSubButton asChild isActive={viewActive} className={cn('h-9 md:h-7', viewActive && 'font-medium text-primary')}>
+                    <button
+                      type="button" data-vista={v.id}
+                      aria-current={viewActive ? 'page' : undefined}
+                      title={v.description || undefined}
+                      onClick={() => go(item.id, { view: v.id })}
+                      className="w-full text-left"
+                    >
+                      {ViewIcon && <ViewIcon aria-hidden="true" className={viewActive ? 'text-primary!' : 'opacity-70'} />}
+                      <span className="flex-1 truncate">{v.label}</span>
+                      <Numero badge={v.badge && v.badge.tone !== 'count' ? v.badge : null} className="ml-auto" />
+                    </button>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              );
+            })}
+          </React.Fragment>
+        );
+      })}
+    </SidebarMenuSub>
+  );
+}
 
 /**
- * Disposição "Barra lateral": todas as secções à esquerda, por grupos, com o número do que há a
- * tratar. Recolhe aos ícones (botão do topo, Ctrl+B ou a margem da barra), e aí os nomes passam
- * a dica e os números a um ponto. No telemóvel é a gaveta que abre do botão de menu — nas duas
- * disposições.
+ * Disposição "Barra lateral": as secções à esquerda, por grupos que abrem e fecham, com o número do que há a tratar.
+ * Só o grupo onde se está vem aberto (e os que a pessoa abriu neste aparelho); um grupo fechado mostra a soma do que
+ * pede acção lá dentro. Um grupo com uma secção só não leva nome: é a própria secção.
+ *
+ * Recolhe aos ícones (botão do topo, Ctrl+B ou a margem da barra), e aí os nomes passam a dica e os números a um ponto.
+ * No telemóvel é a gaveta que abre do botão de menu — nas duas disposições.
  *
  * A secção aberta desdobra-se e mostra as suas vistas (Colportagem › Resumo, Candidaturas,
  * Contas…), com os números do que pedem acção; as outras secções continuam à vista. Recolhida aos
@@ -25,6 +129,8 @@ import { badgeLabel } from '@/lib/adminSections';
 export default function AdminSidebarNav({ nav, active, view = null, onNavigate, collapsible = 'icon' }) {
   const { isMobile, setOpenMobile, openMobile } = useSidebar();
   const navRef = useRef(null);
+  const base = useId();
+  const [abertos, alternar] = useAbertos();
 
   // A secção aberta fica à vista na lista (Colportagem, Configurações… ficam lá em baixo) — e,
   // desdobrada, a vista aberta dela, que fica por baixo do nome.
@@ -58,10 +164,23 @@ export default function AdminSidebarNav({ nav, active, view = null, onNavigate, 
 
       <SidebarContent>
         <nav aria-label="Secções do painel" ref={navRef}>
-          {nav.map((group) => (
-            <SidebarGroup key={group.id} className="py-1.5">
-              {group.label && <SidebarGroupLabel className="uppercase tracking-wider text-sidebar-foreground/80">{group.label}</SidebarGroupLabel>}
-              <SidebarGroupContent>
+          {nav.map((group) => {
+            const comNome = !!group.label && group.items.length > 1;
+            const aqui = group.items.some((i) => i.id === active);
+            const aberto = !comNome || aqui || abertos.includes(group.id);
+            return (
+            <SidebarGroup key={group.id} className="py-0.5" data-grupo={group.id} data-aberto={aberto}>
+              {comNome && (
+                <NomeDoGrupo
+                  aberto={aberto} fixo={aqui} onClick={() => alternar(group.id)} controla={`${base}-${group.id}`} icon={group.icon}
+                  badge={somarNumeros(group.items.map((i) => i.badge))}
+                  className="h-10 text-sm text-sidebar-foreground group-data-[collapsible=icon]:hidden md:h-8"
+                >
+                  {group.label}
+                </NomeDoGrupo>
+              )}
+              {/* Recolhida aos ícones, os nomes dos grupos não se vêem: aparecem os ícones todos. */}
+              <SidebarGroupContent id={`${base}-${group.id}`} className={cn(comNome && 'pl-3 group-data-[collapsible=icon]:pl-0', !aberto && 'hidden group-data-[collapsible=icon]:block')}>
                 <SidebarMenu>
                   {group.items.map((item) => {
                     const isActive = item.id === active;
@@ -109,61 +228,15 @@ export default function AdminSidebarNav({ nav, active, view = null, onNavigate, 
                             <span className="sr-only"> ({badgeLabel(item.badge)})</span>
                           </SidebarMenuBadge>
                         )}
-                        {hasViews && isActive && (
-                          <SidebarMenuSub aria-label={`Vistas de ${item.label}`}>
-                            {item.views.map((v, i) => {
-                              const viewActive = v.id === view;
-                              const ViewIcon = v.icon;
-                              const groupStart = v.group && v.group !== item.views[i - 1]?.group;
-                              const alert = v.badge && v.badge.tone !== 'count' ? v.badge : null;
-                              return (
-                                <React.Fragment key={v.id}>
-                                  {groupStart && (
-                                    <li aria-hidden="true" className="px-2 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/70">
-                                      {v.group}
-                                    </li>
-                                  )}
-                                  <SidebarMenuSubItem>
-                                    <SidebarMenuSubButton
-                                      asChild
-                                      isActive={viewActive}
-                                      className={cn('h-9 md:h-7', viewActive && 'font-medium text-primary')}
-                                    >
-                                      <button
-                                        type="button"
-                                        aria-current={viewActive ? 'page' : undefined}
-                                        title={v.description || undefined}
-                                        onClick={() => go(item.id, { view: v.id })}
-                                        className="w-full text-left"
-                                      >
-                                        {ViewIcon && <ViewIcon aria-hidden="true" className={viewActive ? 'text-primary!' : 'opacity-70'} />}
-                                        <span className="flex-1 truncate">{v.label}</span>
-                                        {alert && (
-                                          <span
-                                            className={cn(
-                                              'ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums',
-                                              alert.tone === 'warning' ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300' : 'bg-primary/10 text-primary',
-                                            )}
-                                          >
-                                            {alert.count > 99 ? '99+' : alert.count}
-                                            <span className="sr-only"> ({badgeLabel(alert)})</span>
-                                          </span>
-                                        )}
-                                      </button>
-                                    </SidebarMenuSubButton>
-                                  </SidebarMenuSubItem>
-                                </React.Fragment>
-                              );
-                            })}
-                          </SidebarMenuSub>
-                        )}
+                        {hasViews && isActive && <Vistas item={item} view={view} go={go} abertos={abertos} alternar={alternar} />}
                       </SidebarMenuItem>
                     );
                   })}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-          ))}
+            );
+          })}
         </nav>
       </SidebarContent>
 

@@ -22,6 +22,7 @@ import { COLPORTEUR_VIEWS, resolveColporteurView } from '@/lib/siteAreas';
 import MyCardReviews from '@/components/colportagem/MyCardReviews';
 import CabecalhoDaApp from '@/components/colportagem/CabecalhoDaApp';
 import { useModoColportor } from '@/hooks/useModoColportor';
+import { cn } from '@/lib/utils';
 
 const EVENT_TEXT = {
   candidatura: () => 'Candidatura enviada',
@@ -48,6 +49,9 @@ export default function ColporteurAreaPage() {
   const [me, setMe] = useState(undefined);
   const [error, setError] = useState('');
   const claimed = useRef(false);
+  // O `setParams` do router muda a cada endereço: numa referência, mudar de vista não volta a pedir a ficha.
+  const limparEndereco = useRef(null);
+  limparEndereco.current = () => setParams({}, { replace: true });
   // Na app, o colportor só tem a sua área: o cabeçalho da app em vez do da loja, sem carrinho nem rodapé.
   const modoColportor = useModoColportor();
 
@@ -62,7 +66,7 @@ export default function ColporteurAreaPage() {
           // Os menus do site passam a mostrar a "Área do colportor".
           forgetColporteurMe(user?.id);
           toast({ title: r?.already ? 'A conta já estava ligada.' : `Bem-vindo! O seu código é ${r?.code}.` });
-          setParams({}, { replace: true });
+          limparEndereco.current();
         }
         const data = await colporteurMe();
         if (alive) setMe(data);
@@ -71,7 +75,7 @@ export default function ColporteurAreaPage() {
       }
     })();
     return () => { alive = false; };
-  }, [ready, isAuthed, invite, setParams, toast, user?.id]);
+  }, [ready, isAuthed, invite, toast, user?.id]);
 
   // A vista aberta (Relatório, Entregas…) no caminho e no título, só com a área à vista.
   const viewLabel = me ? COLPORTEUR_VIEWS.find((v) => v.id === resolveColporteurView(params.get('tab')))?.label : '';
@@ -142,7 +146,7 @@ export default function ColporteurAreaPage() {
           </div>
         </div>
 
-        <MyCardReviews me={me} />
+        <MyCardReviews me={me} comAvaliacoes={!activo} />
 
         <div className="rounded-2xl border border-border p-5">
           <h3 className="mb-3 flex items-center gap-2 font-semibold"><ScrollText className="h-4 w-4" />Histórico</h3>
@@ -167,22 +171,26 @@ export default function ColporteurAreaPage() {
     ) : ficha;
   }
 
+  // A área do colportor activo tem a barra lateral no computador: precisa de mais largura do que a ficha.
+  const activa = me?.status === 'activo';
+  const largura = activa ? 'max-w-5xl' : 'max-w-3xl';
   return (
     <>
       <Helmet><title>{pageTitle(`${viewLabel ? `${viewLabel} · ` : ''}Área do colportor`)}</title><meta name="robots" content="noindex" /></Helmet>
       {modoColportor ? (
-        <CabecalhoDaApp titulo={viewLabel || 'Área do colportor'} subtitulo={me ? [me.full_name, me.code].filter(Boolean).join(' · ') : ''} />
+        <CabecalhoDaApp titulo={viewLabel || 'Área do colportor'} subtitulo={me ? [me.full_name, me.code].filter(Boolean).join(' · ') : ''} largura={largura} />
       ) : (
         <>
           <Header pinned onCartOpen={() => setIsCartOpen(true)} />
           <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
         </>
       )}
-      <main className={modoColportor ? 'container mx-auto max-w-3xl px-4 pb-6 pt-4' : 'container mx-auto max-w-3xl px-4 py-6 sm:py-10'}>
-        {!modoColportor && <AreaBreadcrumb items={[{ label: 'Área do colportor', to: '/colportor' }, viewLabel && { label: viewLabel }]} />}
+      <main className={cn('container mx-auto px-4', largura, modoColportor ? 'pb-6 pt-4' : 'py-6 sm:py-10')}>
+        {/* No telemóvel, a barra de baixo e o topo da secção já dizem onde se está: sem o caminho nem o rodapé da loja. */}
+        {!modoColportor && <div className={activa ? 'hidden md:block' : undefined}><AreaBreadcrumb items={[{ label: 'Área do colportor', to: '/colportor' }, viewLabel && { label: viewLabel }]} /></div>}
         {body}
       </main>
-      {!modoColportor && <Footer />}
+      {!modoColportor && <div className={activa ? 'hidden md:block' : undefined}><Footer /></div>}
     </>
   );
 }

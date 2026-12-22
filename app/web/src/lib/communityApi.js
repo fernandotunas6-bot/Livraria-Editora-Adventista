@@ -303,7 +303,7 @@ export async function loadStaffPosts(query = '') {
 /** Avisos do próprio (o RLS só devolve os seus), mais recentes primeiro. */
 export async function loadNotifications(limit = 20) {
   const { data, error } = await supabase.from('customer_notifications')
-    .select('id, kind, title, body, href, read_at, created_at')
+    .select('id, kind, title, body, href, order_id, thread_id, read_at, created_at')
     .order('created_at', { ascending: false }).limit(limit);
   raise(error);
   return data || [];

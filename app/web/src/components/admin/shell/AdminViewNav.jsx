@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { ADMIN_SECTIONS, badgeLabel } from '@/lib/adminSections';
+import { ADMIN_SECTIONS, agruparVistas, badgeLabel, somarNumeros } from '@/lib/adminSections';
 
 /**
  * As vistas de uma secção (Colportagem › Contas, Configurações › Envio…): qual está aberta, como
@@ -90,20 +90,10 @@ function ViewBadge({ badge, active }) {
   );
 }
 
-/** Vistas seguidas com o mesmo `group` ficam juntas, sob o título do grupo. */
-function groupViews(views) {
-  const out = [];
-  for (const v of views) {
-    const last = out[out.length - 1];
-    if (last && last.label === v.group) last.items.push(v);
-    else out.push({ label: v.group, items: [v] });
-  }
-  return out;
-}
-
 /**
  * A linha das vistas, dentro da secção. `variant="tabs"` (a de omissão): uma fila, que no
- * telemóvel desliza na horizontal. `variant="aside"`: uma coluna com os grupos (Configurações).
+ * telemóvel desliza na horizontal; com grupos (Colportagem), primeiro os grupos e por baixo só as vistas do grupo aberto.
+ * `variant="aside"`: uma coluna com os grupos (Configurações).
  * `badges` junta-se aos números que a navegação já tem.
  */
 export function AdminViewNav({ state, badges = {}, variant = 'tabs', className }) {
@@ -140,9 +130,9 @@ export function AdminViewNav({ state, badges = {}, variant = 'tabs', className }
   if (variant === 'aside') {
     return (
       <nav aria-label={label} ref={listRef} className={cn('space-y-3 rounded-xl border border-border bg-background p-2 lg:sticky lg:top-24', className)}>
-        {groupViews(state.views).map((group) => (
+        {agruparVistas(state.views).map((group) => (
           <div key={group.label || group.items[0].id}>
-            {group.label && <p className="px-2 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{group.label}</p>}
+            {group.label && <p className="px-2 pb-1 pt-1 text-xs font-semibold text-muted-foreground">{group.label}</p>}
             <ul className="flex flex-row flex-wrap gap-0.5 lg:flex-col">
               {group.items.map((v) => (
                 <li key={v.id}>
@@ -156,15 +146,45 @@ export function AdminViewNav({ state, badges = {}, variant = 'tabs', className }
     );
   }
 
+  const grupos = agruparVistas(state.views);
+  const comGrupos = grupos.length > 2;
+  const aberto = grupos.find((g) => g.items.some((v) => v.id === active)) || grupos[0];
+  const linha = comGrupos ? aberto.items : state.views;
   return (
     <nav aria-label={label} className={cn('mb-4', className)}>
-      <ul ref={listRef} className="relative flex max-w-full gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground scrollbar-none sm:w-fit sm:flex-wrap sm:overflow-visible">
-        {state.views.map((v) => (
-          <li key={v.id} className="shrink-0">
-            {button(v, (on) => cn('h-8 px-3', on ? 'bg-background text-foreground shadow-sm' : 'hover:text-foreground'))}
-          </li>
-        ))}
-      </ul>
+      {comGrupos && (
+        <ul className="flex max-w-full gap-5 overflow-x-auto border-b border-border scrollbar-none" data-grupos-de-vistas>
+          {grupos.map((g) => {
+            const on = g === aberto;
+            const uma = g.items.length === 1;
+            return (
+              <li key={g.items[0].id} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => { if (!on) state.setView(g.items[0].id); }}
+                  aria-current={on ? (uma ? 'page' : 'true') : undefined}
+                  className={cn(
+                    '-mb-px inline-flex h-10 items-center gap-1.5 whitespace-nowrap border-b-2 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                    on ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {g.label || g.items[0].label}
+                  <ViewBadge badge={on && !uma ? null : somarNumeros(g.items.map(badgeOf))} active={on} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {(!comGrupos || linha.length > 1) && (
+        <ul ref={listRef} className={cn('relative flex max-w-full gap-1 overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground scrollbar-none sm:w-fit sm:flex-wrap sm:overflow-visible', comGrupos && 'mt-3')}>
+          {linha.map((v) => (
+            <li key={v.id} className="shrink-0">
+              {button(v, (on) => cn('h-8 px-3', on ? 'bg-background text-foreground shadow-sm' : 'hover:text-foreground'))}
+            </li>
+          ))}
+        </ul>
+      )}
     </nav>
   );
 }

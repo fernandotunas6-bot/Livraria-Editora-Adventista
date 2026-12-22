@@ -116,6 +116,35 @@ export const PROPRIOS = {
   compras: [{ id: 'doc-compra-1', number: 'GUI-000131', created: dia(10, 10), qtd: 6, total_value: 24000, discount_value: 8400, amount: 15600, store: 'Loja do Huambo' }],
 };
 
+/** O recibo da venda V-0003 (o código do link). */
+export const RECIBO = '0123456789abcdef0123456789abcdef';
+/** O balcão da colportora (`colporteur_balcao`): 4 + 2 livros à consignação, 4 seus, dois clientes, uma encomenda e uma venda a prazo. */
+export const balcao = () => ({
+  livros: [
+    { book_id: 'livro-caminho', source: 'consignacao', title: 'O Caminho a Cristo', book_code: 'LIV-001', cover: '', unit_price: 4500, em_mao: 4, por_relatar: 1, disponivel: 3 },
+    { book_id: 'livro-conflito', source: 'consignacao', title: 'O Grande Conflito', book_code: 'LIV-002', cover: '', unit_price: 12000, em_mao: 2, por_relatar: 0, disponivel: 2 },
+    { book_id: 'livro-vida-jesus', source: 'proprio', title: 'Vida de Jesus', book_code: 'LIV-0042', cover: '', unit_price: 4000, em_mao: 4, por_relatar: 0, disponivel: 4 },
+  ],
+  clientes: [
+    { id: '00000000-0000-4000-8000-0000000000a1', nome: 'Joana Mateus', telefone: '923111222', bairro: 'Académico', notas: '', compras: 1, total: 4500, deve: 2500, ultima: dia(0, 9) },
+    { id: '00000000-0000-4000-8000-0000000000a2', nome: 'Rui Sapalo', telefone: '923333444', bairro: 'Cidade Alta', notas: '', compras: 0, total: 0, deve: 0, ultima: null },
+  ],
+  vendas: [{
+    id: '00000000-0000-4000-8000-0000000000b3', numero: 3, cliente_id: '00000000-0000-4000-8000-0000000000a1', cliente: 'Joana Mateus', telefone: '923111222', encomenda_id: null,
+    vendida_em: dia(0, 9), semana: segunda(), linhas: [{ book_id: 'livro-caminho', book_code: 'LIV-001', title: 'O Caminho a Cristo', qty: 1, unit_price: 4500, source: 'consignacao' }],
+    total: 4500, pago: 2000, recebimentos: [{ em: dia(0, 9), valor: 2000, metodo: 'numerario' }], notas: '', estado: 'feita', recibo: RECIBO, estrelas: null, comentario: '',
+  }],
+  encomendas: [{
+    id: '00000000-0000-4000-8000-0000000000d1', cliente_id: '00000000-0000-4000-8000-0000000000a2', cliente: 'Rui Sapalo', telefone: '923333444', bairro: 'Cidade Alta',
+    linhas: [{ book_id: 'livro-conflito', book_code: 'LIV-002', title: 'O Grande Conflito', qty: 3, unit_price: 12000 }], total: 36000, para: null, notas: '', estado: 'aberta', created: dia(1, 9),
+  }],
+  pedidos: [{ id: '00000000-0000-4000-8000-0000000000e1', numero: 'PED-000004', tipo: 'entrega', linhas: [{ book_id: 'livro-caminho', title: 'O Caminho a Cristo', qty: 5, unit_price: 4500 }], notas: '', estado: 'recusado', resposta: 'Sem stock até Janeiro.', guia: null, created: dia(3, 9), tratado_em: dia(2, 9) }],
+  resumo: { hoje: 4500, hoje_vendas: 1, semana: 4500, mes: 4500, por_receber: 2500, avaliacao: null, avaliacoes: 0 },
+  em: new Date().toISOString(),
+});
+/** Uma resposta que faz falhar a ligação, como um telemóvel sem Internet. */
+export const SEM_REDE = Symbol('sem rede');
+
 /** A classificação do mês (`colportagem_classificacao`): a colportora em 2.º, com 2 estrelas. */
 export function classificacao({ p_periodo: periodo = 'mes', p_ref: ref = null } = {}) {
   const hoje = new Date(Date.now() + 3600000).toISOString().slice(0, 10);
@@ -171,6 +200,11 @@ export class Servidor {
       colporteur_livros_proprios: PROPRIOS,
       colportagem_classificacao: (corpo) => classificacao.call(this, corpo),
       staff_mfa_status: null,
+      colporteur_balcao: () => balcao(),
+      colporteur_venda_registar: ({ p }) => ({ id: p.id, numero: 4, total: 0, pago: p.pago, recibo: RECIBO, semana: segunda(), repetida: false }),
+      colporteur_cliente_gravar: ({ p }) => ({ id: p.id }),
+      colporteur_encomenda_gravar: ({ p }) => ({ id: p.id }),
+      colporteur_pedido_enviar: ({ p }) => ({ id: p.id, numero: 'PED-000005', repetido: false }),
     };
     /** Tabelas do PostgREST (leituras): nome → linhas. As que faltam seguem para a loja falsa (lista vazia). */
     this.tabelas = {
@@ -178,6 +212,7 @@ export class Servidor {
       colporteur_reports: [],
       colporteur_documents: [],
       colporteur_ledger: [],
+      colporteur_pedidos: [],
       colporteur_work_sessions: [],
     };
     /** Rotas da Edge Function `app`: «MÉTODO /caminho» → resposta, ou (corpo) => resposta. */
@@ -249,6 +284,7 @@ export class Servidor {
       this.pedidos.push({ tipo: 'rpc', nome, metodo, corpo: corpo ?? {}, url: url.href });
       if (!(nome in this.rpc)) return route.fallback();
       const r = await responder(this.rpc[nome]);
+      if (r === SEM_REDE) return route.abort('internetdisconnected');
       return r instanceof Error ? json({ code: 'P0001', message: r.message }, 400) : json(r ?? null);
     }
 

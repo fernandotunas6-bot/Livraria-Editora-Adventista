@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyText, filterCounts, filterNotifications, groupByDay, kindOf } from './notificationKinds';
+import { emptyText, filterCounts, filterNotifications, filtrarAssuntos, groupByDay, juntarPorAssunto, kindOf, partesDaLista, pedeResposta } from './notificationKinds';
 
 const N = (id, kind, created_at, read_at = null) => ({ id, kind, created_at, read_at, title: id });
 
@@ -44,6 +44,37 @@ describe('notificationKinds', () => {
       ['Mais antigos', ['antigo', 'sem-data']],
     ]);
     expect(groupByDay([], now)).toEqual([]);
+  });
+
+  it('junta por assunto: a encomenda (pelo número ou pelo endereço), a conversa e a publicação; o resto fica sozinho', () => {
+    const items = [
+      { ...N('oferta', 'colportagem', '2026-12-19T06:00:00Z'), title: 'Entrega para si — LEA-1', href: '/colportor?tab=entregas&encomenda=o1' },
+      { ...N('retirada', 'colportagem', '2026-12-19T08:00:00Z'), title: 'Oferta passada a outro — LEA-1', order_id: 'o1' },
+      { ...N('gosto', 'community', '2026-12-18T08:00:00Z', '2026-12-18T09:00:00Z'), href: '/comunidade/p/p1' },
+      { ...N('resposta', 'community', '2026-12-18T07:00:00Z'), href: '/comunidade/p/p1' },
+      { ...N('guia-1', 'colportagem', '2026-12-17T08:00:00Z'), href: '/colportor?tab=livros' },
+      { ...N('guia-2', 'colportagem', '2026-12-17T07:00:00Z'), href: '/colportor?tab=livros' },
+    ];
+    const assuntos = juntarPorAssunto(items);
+    expect(assuntos.map((a) => [a.ultimo.id, a.anteriores.map((n) => n.id), a.porLer, a.pede])).toEqual([
+      ['retirada', ['oferta'], ['retirada', 'oferta'], false], // a oferta já passou a outro: não pede resposta
+      ['gosto', ['resposta'], ['resposta'], false],
+      ['guia-1', [], ['guia-1'], false],
+      ['guia-2', [], ['guia-2'], false],
+    ]);
+    expect(filtrarAssuntos(assuntos, 'comunidade').map((a) => a.ultimo.id)).toEqual(['gosto']);
+    expect(filtrarAssuntos(assuntos, 'por-ler')).toHaveLength(4);
+    expect(juntarPorAssunto(undefined)).toEqual([]);
+  });
+
+  it('o que espera resposta vem primeiro, e deixa de vir depois de lido', () => {
+    const now = Date.parse('2026-12-19T10:00:00Z');
+    const devolvido = { ...N('d', 'colportagem', '2026-12-15T08:00:00Z'), title: 'Relatório da semana de 07/12 devolvido', href: '/colportor?tab=relatorio&semana=2026-12-07' };
+    const guia = { ...N('g', 'colportagem', '2026-12-19T08:00:00Z'), title: 'Guia GUI-1: 3 livros à consignação' };
+    expect(pedeResposta(devolvido)).toBe(true);
+    expect(pedeResposta({ ...devolvido, title: 'Relatório da semana de 07/12 validado' })).toBe(false);
+    expect(partesDaLista(juntarPorAssunto([guia, devolvido]), now).map((g) => g.id)).toEqual(['pedem', 'hoje']);
+    expect(partesDaLista(juntarPorAssunto([guia, { ...devolvido, read_at: '2026-12-16T08:00:00Z' }]), now).map((g) => g.id)).toEqual(['hoje', 'semana']);
   });
 
   it('tem uma frase para o vazio de cada filtro', () => {

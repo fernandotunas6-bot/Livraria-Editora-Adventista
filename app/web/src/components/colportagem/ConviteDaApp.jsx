@@ -26,14 +26,14 @@ export default function ConviteDaApp() {
     try { localStorage.setItem(FECHADO, '1'); } catch { /* sem armazenamento */ }
   };
   return (
-    <div className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-[linear-gradient(135deg,hsl(216_55%_18%),hsl(191_87%_32%))] p-4 pr-10 text-white shadow-sm" data-convite-da-app>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15"><AndroidIcon className="h-6 w-6" /></span>
+    <div className="relative mb-4 flex items-center gap-3 rounded-2xl border bg-card p-3 pr-10 shadow-sm" data-convite-da-app>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><AndroidIcon className="h-6 w-6" /></span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold leading-tight">A app do colportor</p>
-        <p className="mt-0.5 text-xs leading-snug text-white/80">Conta o trabalho sem Internet e avisa das entregas perto de si.</p>
+        <p className="mt-0.5 text-xs leading-snug text-muted-foreground">Conta o trabalho sem Internet e avisa das entregas perto de si.</p>
       </div>
-      <Link to="/app" className="control-press shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-[hsl(216_55%_20%)]">Descarregar</Link>
-      <button type="button" onClick={fechar} aria-label="Fechar o convite da app" className="absolute right-2 top-2 rounded-md p-1 text-white/70 hover:bg-white/10 hover:text-white">
+      <Link to="/app" className="control-press shrink-0 rounded-lg border px-3 py-2 text-sm font-semibold text-primary hover:bg-muted">Descarregar</Link>
+      <button type="button" onClick={fechar} aria-label="Fechar o convite da app" className="absolute right-2 top-2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>

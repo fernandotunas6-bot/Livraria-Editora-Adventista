@@ -15,7 +15,7 @@ const SHOWN = 3;
  */
 export default function UnreadNotices() {
   const isAuthed = !!useAuth()?.isAuthed;
-  const { items, markOne } = useNotifications({ enabled: isAuthed });
+  const { items, markMany } = useNotifications({ enabled: isAuthed });
   const unread = items.filter((n) => !n.read_at && n.kind === 'community');
   if (!unread.length) return null;
 
@@ -30,7 +30,7 @@ export default function UnreadNotices() {
           Ver todos
         </Link>
       </div>
-      <NotificationList items={unread.slice(0, SHOWN)} loading={false} onOpen={(n) => markOne(n.id)} />
+      <NotificationList items={unread.slice(0, SHOWN)} loading={false} onOpen={markMany} />
     </section>
   );
 }

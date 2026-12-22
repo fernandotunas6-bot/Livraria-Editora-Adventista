@@ -13,7 +13,7 @@ const ops = {
   dismissAlert: vi.fn(),
 };
 vi.mock('@/lib/opsApi', () => ops);
-const { default: StaffAlertBar, alertSummary } = await import('./StaffAlertBar');
+const { default: StaffAlertBar, alertSummary, porUrgencia } = await import('./StaffAlertBar');
 
 let root;
 let host;
@@ -73,18 +73,19 @@ describe('StaffAlertBar', () => {
     expect(ops.dismissAlert).toHaveBeenCalledWith(7);
   });
 
-  it('com muitos avisos fica compacta: um resumo, dois avisos e "Ver todos" para o resto', async () => {
-    const list = [1, 2, 3, 4, 5].map((n) => ({ id: n, kind: 'new_order', title: `Nova encomenda ENC-${n} — assumir`, body: '', order_id: `o${n}`, severity: 'high' }));
+  it('com muitos avisos é uma linha só, com o mais urgente; o botão com o número abre os outros', async () => {
+    const list = [1, 2, 3, 4].map((n) => ({ id: n, kind: 'new_order', title: `Nova encomenda ENC-${n} — assumir`, body: '', order_id: `o${n}`, severity: 'high' }));
+    list.push({ id: 5, kind: 'escalation', title: 'Sem resposta: ENC-9', body: '', severity: 'critical' });
     ops.listActionAlerts.mockResolvedValue(list);
     await mount();
-    expect(host.textContent).toContain('5 avisos por tratar · 5 encomendas por assumir');
-    expect(host.textContent).toContain('ENC-2');
-    expect(host.textContent).not.toContain('ENC-3');
-    const more = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Ver todos (5)'));
+    expect([...host.querySelectorAll('[data-alerta]')].map((x) => x.dataset.alerta)).toEqual(['5']);
+    const more = button('Ver mais 4');
     expect(more.getAttribute('aria-expanded')).toBe('false');
     await act(async () => more.click());
-    expect(host.textContent).toContain('ENC-5');
     expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(host.querySelector('[data-outros-alertas]').textContent).toContain('5 avisos por tratar · 4 encomendas por assumir · 1 crítico');
+    expect([...host.querySelectorAll('[data-alerta]')].map((x) => x.dataset.alerta)).toEqual(['5', '1', '2', '3', '4']);
+    expect(porUrgencia(undefined)).toEqual([]);
   });
 
   it('o resumo diz quantos, quantos por assumir e quantos críticos, com os plurais certos', () => {

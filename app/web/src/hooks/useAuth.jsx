@@ -125,6 +125,8 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
       // As conversas da colportagem guardadas neste telemóvel são desta conta: saem com ela.
       if (quemSai) import('@/lib/conversasNoTelemovel').then((m) => m.esquecerConversas(quemSai)).catch(() => {});
+      // A cópia do balcão do colportor também (tem os clientes dele); as vendas por enviar ficam até seguirem.
+      if (quemSai) import('@/lib/balcaoColportor').then((m) => m.esquecerCopias()).catch(() => {});
       // Sair é sair: o navegador não volta a entrar sozinho na próxima vez que a app abrir.
       preventSilentSignIn();
       // Termina também a ligação ao Google Workspace, se existir. O Firebase só serve as

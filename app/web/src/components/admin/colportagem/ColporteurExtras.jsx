@@ -9,6 +9,7 @@ import { Pill } from '@/components/admin/igreja/registryUi';
 import {
   cardVerifyLink, colporteurCard, colporteurReviews, colporteurTopBooks, hideColporteurReview, ratingText,
 } from '@/lib/colporteurApi';
+import { numeroDaVenda, ocultarAvaliacaoDirecta } from '@/lib/balcaoColportor';
 import { cardHtml, openPrint } from '@/lib/colporteurPrint';
 
 export const Estrelas = ({ value, size = 'h-4 w-4' }) => (
@@ -122,6 +123,29 @@ export default function ColporteurExtras({ colporteur: c, run }) {
           </ul>
         )}
       </section>
+
+      {reviews?.directas?.items?.length > 0 && (
+        <section className="space-y-2 rounded-xl border border-border p-4" data-avaliacoes-directas>
+          <h3 className="flex flex-wrap items-center gap-2 font-semibold">
+            Avaliações das vendas em mão
+            {Number(reviews.directas.count) > 0 && <span className="flex items-center gap-1 text-sm font-normal"><Estrelas value={reviews.directas.avg} /> {ratingText(reviews.directas.avg, reviews.directas.count)}</span>}
+          </h3>
+          <p className="text-sm text-muted-foreground">Dadas no recibo que o colportor envia ao cliente. Não contam para a média do cartão nem para os pontos.</p>
+          <ul className="divide-y divide-border">
+            {reviews.directas.items.map((r) => (
+              <li key={r.id} className={`flex items-start gap-3 py-2 text-sm ${r.hidden ? 'opacity-60' : ''}`}>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2"><Estrelas value={r.rating} /><span className="text-muted-foreground">{numeroDaVenda(r.numero)} · {new Date(r.created).toLocaleDateString('pt-AO')}</span></span>
+                  {r.comment && <span className="mt-0.5 block">{r.comment}</span>}
+                </span>
+                <Button size="sm" variant="ghost" onClick={() => run(async () => { await ocultarAvaliacaoDirecta(r.id, !r.hidden); await load(); }, r.hidden ? 'Avaliação visível outra vez.' : 'Avaliação oculta.')}>
+                  {r.hidden ? <Eye className="mr-1.5 h-4 w-4" /> : <EyeOff className="mr-1.5 h-4 w-4" />}{r.hidden ? 'Mostrar' : 'Ocultar'}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {books && books.length > 0 && (
         <section className="space-y-2 rounded-xl border border-border p-4">
