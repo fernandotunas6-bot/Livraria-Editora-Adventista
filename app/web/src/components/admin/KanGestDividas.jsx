@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/icones';
 import { Badge } from '@/components/ui/badge';
 import { relatorioDividas } from '@/api/PlatformApi';
 import { data, kz } from '@/lib/kangestRecibo';

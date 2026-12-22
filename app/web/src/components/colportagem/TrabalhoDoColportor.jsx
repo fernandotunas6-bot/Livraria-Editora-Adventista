@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CloudOff, Minus, Pause, Play, Plus, Square, Timer, Trash2 } from 'lucide-react';
+import { CloudOff, Minus, Pause, Play, Plus, Square, Timer, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -129,7 +129,7 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
             <Timer className="h-10 w-10 text-primary" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">Ao sair para o trabalho, carregue em «Começar». O tempo conta mesmo com a aplicação fechada ou sem Internet.</p>
             <Button size="lg" className="h-14 w-full max-w-xs text-base" onClick={() => mudarSessao(comecar())}>
-              <Play className="mr-2 h-5 w-5" />Começar o trabalho
+              <Play className="h-5 w-5" />Começar o trabalho
             </Button>
             <Button variant="link" size="sm" onClick={() => setAMao({ dia: hojeEmAngola(), inicio: '08:00', fim: '12:00', contadores: {}, place: '' })}>
               Esqueci-me de começar: registar à mão
@@ -162,9 +162,9 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
             </div>
             <div className="grid grid-cols-2 gap-2">
               {pausado
-                ? <Button size="lg" variant="outline" className="h-12" onClick={() => mudarSessao(continuar(sessao))}><Play className="mr-2 h-4 w-4" />Continuar</Button>
-                : <Button size="lg" variant="outline" className="h-12" onClick={() => mudarSessao(pausar(sessao))}><Pause className="mr-2 h-4 w-4" />Pausa</Button>}
-              <Button size="lg" className="h-12" onClick={fechar}><Square className="mr-2 h-4 w-4" />Terminar</Button>
+                ? <Button size="lg" variant="outline" className="h-12" onClick={() => mudarSessao(continuar(sessao))}><Play className="h-4 w-4" />Continuar</Button>
+                : <Button size="lg" variant="outline" className="h-12" onClick={() => mudarSessao(pausar(sessao))}><Pause className="h-4 w-4" />Pausa</Button>}
+              <Button size="lg" className="h-12" onClick={fechar}><Square className="h-4 w-4" />Terminar</Button>
             </div>
           </div>
         )}

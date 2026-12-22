@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EyeOff, Eye, RefreshCw, Trash2 } from 'lucide-react';
+import { EyeOff, Eye, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { deletePost, isMissingTable, loadModerationQueue, restorePost, setHidden } from '@/lib/communityApi';
@@ -14,6 +14,7 @@ import { ClubsPanel, PostsPanel, TopicsPanel } from '@/components/admin/Communit
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import ReaderLevelsPanel from '@/components/admin/ReaderLevelsPanel';
 import { AreaCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 /**
  * Moderação da comunidade: publicações denunciadas ou ocultas. À terceira denúncia a base de
@@ -61,15 +62,8 @@ function ReportsPanel({ onMissing }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-base font-semibold">Denúncias</h3>
-          <p className="text-sm text-muted-foreground">Publicações denunciadas ou ocultas. Com 3 denúncias ficam ocultas até decidir.</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Actualizar
-        </Button>
-      </div>
+      <AccoesDaSeccao><BotaoActualizar onClick={load} loading={loading} /></AccoesDaSeccao>
+      <p className="text-sm text-muted-foreground">Com 3 denúncias, uma publicação fica oculta até decidir.</p>
 
       {loading ? (
         <AreaCarregando />
@@ -102,15 +96,15 @@ function ReportsPanel({ onMissing }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 {p.hidden ? (
                   <Button size="sm" variant="outline" disabled={busy === p.id} onClick={() => act(p.id, () => restorePost(p.id), 'Publicação visível outra vez')}>
-                    <Eye className="mr-1.5 h-4 w-4" /> Mostrar e limpar denúncias
+                    <Eye className="h-4 w-4" /> Mostrar e limpar denúncias
                   </Button>
                 ) : (
                   <Button size="sm" variant="outline" disabled={busy === p.id} onClick={() => act(p.id, () => setHidden(p.id, true), 'Publicação oculta')}>
-                    <EyeOff className="mr-1.5 h-4 w-4" /> Ocultar
+                    <EyeOff className="h-4 w-4" /> Ocultar
                   </Button>
                 )}
                 <Button size="sm" variant="ghost" className="text-destructive" disabled={busy === p.id} onClick={() => act(p.id, () => deletePost(p.id), 'Publicação apagada')}>
-                  <Trash2 className="mr-1.5 h-4 w-4" /> Apagar
+                  <Trash2 className="h-4 w-4" /> Apagar
                 </Button>
               </div>
             </li>

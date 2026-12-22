@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { AdminViewNav, useReportViewBadges, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { useSignal } from '@/hooks/useSignal';
@@ -31,6 +31,7 @@ import ConversasColportagem from '@/components/colportagem/ConversasColportagem'
 import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
 import { carregarPedidos } from '@/lib/balcaoColportor';
 import VendasEmMao from './VendasEmMao';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const EMPTY_REG = { fields: [], districts: [], churches: [], pastors: [], assignments: [], provinces: [], municipalities: [] };
 
@@ -141,7 +142,7 @@ export default function ColportagemTab() {
       <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-sm">
         <p className="font-semibold">Não foi possível abrir a colportagem.</p>
         <p className="mt-1 text-muted-foreground">{error}</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={reload}><RefreshCw className="mr-1.5 h-4 w-4" />Tentar de novo</Button>
+        <Button variant="outline" size="sm" className="mt-3" onClick={reload}><RefreshCw className="h-4 w-4" />Tentar de novo</Button>
       </div>
     );
   }
@@ -167,7 +168,7 @@ export default function ColportagemTab() {
         ) : (
           <p className="text-sm text-muted-foreground"><strong className="font-semibold text-foreground">{active}</strong> colportores activos · <strong className="font-semibold text-foreground">{pending}</strong> candidaturas por decidir</p>
         )}
-        <Button variant="ghost" size="sm" onClick={reload}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
+        <AccoesDaSeccao><BotaoActualizar onClick={reload} /></AccoesDaSeccao>
       </div>
       <AdminViewNav state={sv} badges={viewBadges} />
       {view === 'resumo' && needsOps(<><SummaryPanel {...opsProps} reg={reg} idx={idx} />{!soMissao && <VendasEmMao colporteurs={data.colporteurs} />}</>)}

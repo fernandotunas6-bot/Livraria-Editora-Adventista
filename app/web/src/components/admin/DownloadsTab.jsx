@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Eye, EyeOff, FileText, Loader2, Pencil, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
+import { Download, Eye, EyeOff, FileText, Loader2, Pencil, Plus, Trash2, Upload } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +17,7 @@ import { DOWNLOAD_KINDS, downloadKindLabel, formatFileSize, pdfFileError, varian
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import DigitalAccessPanel from '@/components/admin/DigitalAccessPanel';
 import { AreaCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const EMPTY = {
   title: '', description: '', kind: 'revista', edition: '', cover: '', file_path: '', file_name: '', file_size: 0,
@@ -164,17 +165,10 @@ function MaterialsPanel({ books = [] }) {
 
   return (
     <div className="space-y-4">
-      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui as acções. */}
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Actualizar
-          </Button>
-          <Button size="sm" onClick={() => setForm({ ...EMPTY })}>
-            <Plus className="mr-1.5 h-4 w-4" /> Novo material
-          </Button>
-        </div>
-      </div>
+      <AccoesDaSeccao>
+        <BotaoActualizar onClick={load} loading={loading} />
+        <Button onClick={() => setForm({ ...EMPTY })}><Plus className="h-4 w-4" /> Novo material</Button>
+      </AccoesDaSeccao>
 
       {loading ? (
         <AreaCarregando />
@@ -244,7 +238,7 @@ function MaterialsPanel({ books = [] }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <Button type="button" variant="outline" size="sm" asChild disabled={uploading}>
                     <label htmlFor="material-pdf" className="cursor-pointer">
-                      {uploading ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Upload className="mr-1.5 h-4 w-4" />}
+                      {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                       {form.file_path ? 'Substituir PDF' : 'Carregar PDF'}
                     </label>
                   </Button>
@@ -338,7 +332,7 @@ function MaterialsPanel({ books = [] }) {
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={closeForm}>Cancelar</Button>
                 <Button type="submit" disabled={saving || uploading}>
-                  {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Gravar
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />} Gravar
                 </Button>
               </DialogFooter>
             </form>

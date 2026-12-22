@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { ChevronRight, Contact, Loader2, MessageCircle, Pencil, Phone, Plus, ShoppingBag, ShoppingBasket } from 'lucide-react';
+import { ChevronRight, Contact, Loader2, MessageCircle, Pencil, Phone, Plus, ShoppingBag, ShoppingBasket } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { Input } from '@/components/ui/input';
@@ -37,7 +37,7 @@ function FormularioDoCliente({ cliente, balcao, onFechar }) {
   return (
     <Folha
       aberta onFechar={onFechar} titulo={cliente ? 'Mudar o cliente' : 'Cliente novo'} descricao="Só você vê os seus clientes." dados="cliente-formulario"
-      rodape={<>{erro && <p className="mb-2 text-sm text-destructive" role="alert">{erro}</p>}<Button className="h-11 w-full" disabled={busy} onClick={gravar}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar</Button></>}
+      rodape={<>{erro && <p className="mb-2 text-sm text-destructive" role="alert">{erro}</p>}<Button className="h-11 w-full" disabled={busy} onClick={gravar}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Guardar</Button></>}
     >
       <div className="space-y-4">
         <Campo label="Nome" htmlFor="bc-nome"><Input id="bc-nome" value={v.nome} onChange={set('nome')} maxLength={120} className="h-11" autoFocus /></Campo>
@@ -70,8 +70,8 @@ function FichaDoCliente({ cliente: c, balcao, catalogo, setVenda, onIr, onMudar,
       <div className="space-y-5">
         {c.telefone && (
           <div className="grid grid-cols-2 gap-2">
-            <Button asChild variant="outline" className="h-11"><a href={`tel:${c.telefone}`}><Phone className="mr-1.5 h-4 w-4" />Ligar</a></Button>
-            <Button asChild variant="outline" className="h-11"><a href={whatsapp(c.telefone, `Olá ${c.nome.split(' ')[0]}, `)} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-4 w-4" />WhatsApp</a></Button>
+            <Button asChild variant="outline" className="h-11"><a href={`tel:${c.telefone}`}><Phone className="h-4 w-4" />Ligar</a></Button>
+            <Button asChild variant="outline" className="h-11"><a href={whatsapp(c.telefone, `Olá ${c.nome.split(' ')[0]}, `)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a></Button>
           </div>
         )}
         <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-border bg-border text-center">
@@ -79,8 +79,8 @@ function FichaDoCliente({ cliente: c, balcao, catalogo, setVenda, onIr, onMudar,
         </dl>
         {c.notas && <p className="whitespace-pre-line rounded-xl bg-muted/50 p-3 text-sm">{c.notas}</p>}
         <div className="grid grid-cols-2 gap-2">
-          <Button className="h-11" onClick={() => { setVenda({ ...VENDA_VAZIA, cliente: c }); onIr('vender'); }}><ShoppingBasket className="mr-1.5 h-4 w-4" />Vender</Button>
-          <Button className="h-11" variant="outline" onClick={() => setAEncomendar(true)}><ShoppingBag className="mr-1.5 h-4 w-4" />Encomenda</Button>
+          <Button className="h-11" onClick={() => { setVenda({ ...VENDA_VAZIA, cliente: c }); onIr('vender'); }}><ShoppingBasket className="h-4 w-4" />Vender</Button>
+          <Button className="h-11" variant="outline" onClick={() => setAEncomendar(true)}><ShoppingBag className="h-4 w-4" />Encomenda</Button>
         </div>
         {vendas.length > 0 && (
           <section>
@@ -96,7 +96,7 @@ function FichaDoCliente({ cliente: c, balcao, catalogo, setVenda, onIr, onMudar,
           </section>
         )}
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-sm">
-          <Button size="sm" variant="ghost" onClick={onMudar}><Pencil className="mr-1.5 h-4 w-4" />Mudar os dados</Button>
+          <Button size="sm" variant="ghost" onClick={onMudar}><Pencil className="h-4 w-4" />Mudar os dados</Button>
           {aApagar ? <span className="ml-auto inline-flex items-center gap-1">Apagar? <Button size="sm" variant="ghost" className="text-destructive" onClick={apagar}>Sim</Button><Button size="sm" variant="ghost" onClick={() => setAApagar(false)}>Não</Button></span>
             : <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={() => setAApagar(true)}>Apagar</Button>}
         </div>
@@ -113,7 +113,7 @@ export default function Clientes({ balcao, catalogo, setVenda, onIr }) {
   const devedores = balcao.clientes.filter((c) => Number(c.deve) > 0);
   const lista = (soDevedores ? devedores : balcao.clientes).filter((c) => !procura.trim() || contem(`${c.nome} ${c.telefone} ${c.bairro}`, procura));
   const aberto = folha?.id ? balcao.clientes.find((c) => c.id === folha.id) : null;
-  const novo = <Button className="h-10" onClick={() => setFolha({ novo: true })}><Plus className="mr-1.5 h-4 w-4" />Cliente novo</Button>;
+  const novo = <Button className="h-10" onClick={() => setFolha({ novo: true })}><Plus className="h-4 w-4" />Cliente novo</Button>;
   return (
     <div data-clientes>
       {balcao.clientes.length === 0 ? (

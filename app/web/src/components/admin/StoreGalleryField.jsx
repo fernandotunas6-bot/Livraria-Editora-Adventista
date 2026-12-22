@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, Camera, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ImageField from '@/components/admin/ImageField';

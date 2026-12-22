@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { Eye, EyeOff } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CodeChip } from '@/components/admin/users/userFormat';
@@ -16,8 +16,8 @@ import { Estrelas } from './ColporteurExtras';
 function Moderacao({ item, onHide, onShow }) {
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState('');
-  if (item.hidden) return <Button size="sm" variant="ghost" onClick={onShow}><Eye className="mr-1.5 h-4 w-4" />Mostrar</Button>;
-  if (!aberto) return <Button size="sm" variant="ghost" onClick={() => setAberto(true)}><EyeOff className="mr-1.5 h-4 w-4" />Ocultar</Button>;
+  if (item.hidden) return <Button size="sm" variant="ghost" onClick={onShow}><Eye className="h-4 w-4" />Mostrar</Button>;
+  if (!aberto) return <Button size="sm" variant="ghost" onClick={() => setAberto(true)}><EyeOff className="h-4 w-4" />Ocultar</Button>;
   return (
     <span className="flex flex-1 flex-wrap items-center gap-2">
       <Input className="h-8 w-auto flex-1" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Porque oculta" maxLength={300} />
@@ -59,7 +59,8 @@ export default function ReviewsPanel({ data, run }) {
       try { setLivros(await recentBookReviews(soOcultasLivros === 'ocultas')); } catch { setLivros([]); }
     }
   }, [catalogo, soOcultasLivros]);
-  useEffect(() => { load(); }, [load]);
+  // `data`: o «Actualizar» da secção lê outra vez os colportores, e com eles as avaliações.
+  useEffect(() => { load(); }, [load, data]);
 
   const ranking = useMemo(() => [...ratings.entries()]
     .map(([id, r]) => ({ c: porId.get(id), ...r }))
@@ -69,7 +70,6 @@ export default function ReviewsPanel({ data, run }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end"><Button variant="ghost" size="sm" onClick={load}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button></div>
       {erro && <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">{erro}</p>}
 
       <section className="rounded-xl border border-border p-4">

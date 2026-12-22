@@ -16,7 +16,7 @@
 import {
   Bell, BookOpen, ClipboardList, Contact, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
   MessagesSquare, PackageOpen, PackagePlus, Receipt, ShoppingBag, ShoppingBasket, Star, Timer, Trophy, Truck, Users,
-} from 'lucide-react';
+} from '@/icones';
 import { adminHref, buildAdminNav, flattenNav } from '@/lib/adminSections';
 
 /** A minha conta. `allowed(c)`: c = { canAccessAdmin, canManageContacts }. `staff`: ferramentas da equipa. */

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, ChevronLeft, Lock, LogOut, UserRound } from 'lucide-react';
+import { Bell, ChevronLeft, Lock, LogOut, UserRound } from '@/icones';
 import NotificationBell from '@/components/NotificationBell.jsx';
 import UserAvatar from '@/components/UserAvatar';
 import {

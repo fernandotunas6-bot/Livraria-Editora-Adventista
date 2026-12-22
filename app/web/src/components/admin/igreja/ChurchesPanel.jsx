@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { Download, Pencil, Plus, Trash2, Users } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -99,8 +99,8 @@ export default function ChurchesPanel({ reg, idx, canEdit, run }) {
           <option value="all">Todas</option>
         </NativeSelect>
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
-          {canEdit && <Button size="sm" onClick={() => setEditing({ ...EMPTY, ...(contacto ? CONTACTO : {}), district_id: districtFilter && districtFilter !== '__none' ? districtFilter : '' })}><Plus className="mr-1.5 h-4 w-4" />Nova igreja</Button>}
+          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
+          {canEdit && <Button size="sm" onClick={() => setEditing({ ...EMPTY, ...(contacto ? CONTACTO : {}), district_id: districtFilter && districtFilter !== '__none' ? districtFilter : '' })}><Plus className="h-4 w-4" />Nova igreja</Button>}
         </div>
       </Toolbar>
 
@@ -115,7 +115,7 @@ export default function ChurchesPanel({ reg, idx, canEdit, run }) {
             <td className="px-3 py-2">{c.delegate_pastor_id ? idx.pastorLabel(c.delegate_pastor_id) : (c.delegate_name || '—')}</td>
             <td className="px-3 py-2">
               <Button variant="ghost" size="sm" className="h-auto px-2 py-1 text-left" title="Os colportores desta igreja" onClick={() => setFicha(c)}>
-                <Users className="mr-1.5 h-4 w-4 shrink-0" /><span className="text-xs">{stats.get(c.id) ? resumoIgreja(stats.get(c.id)) : 'ver'}</span>
+                <Users className="h-4 w-4 shrink-0" /><span className="text-xs">{stats.get(c.id) ? resumoIgreja(stats.get(c.id)) : 'ver'}</span>
               </Button>
             </td>
             <td className="px-3 py-2 text-right">
@@ -189,7 +189,7 @@ export default function ChurchesPanel({ reg, idx, canEdit, run }) {
           <DialogFooter className="gap-2 sm:justify-between">
             {editing?.id ? (
               <Button variant="ghost" className="text-destructive" onClick={() => run(async () => { await deleteRecord('church', editing.id); setEditing(null); }, 'Igreja apagada.')}>
-                <Trash2 className="mr-1.5 h-4 w-4" />Apagar
+                <Trash2 className="h-4 w-4" />Apagar
               </Button>
             ) : <span />}
             <Button onClick={() => run(save, 'Igreja guardada.')}>Guardar</Button>

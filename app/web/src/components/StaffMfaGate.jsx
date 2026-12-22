@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { LogOut, ShieldAlert, X } from 'lucide-react';
+import { LogOut, ShieldAlert, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/useAuth';
@@ -104,7 +104,7 @@ export default function StaffMfaGate({ children, notice = true }) {
           {/* Activado o código, a sessão passa a aal2 e o painel abre de raiz, já com os dados. */}
           <MfaPanel onEnabled={() => window.location.reload()} className="mt-6" />
           <Button type="button" variant="ghost" className="mt-4" onClick={() => logout()}>
-            <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
+            <LogOut className="h-4 w-4" aria-hidden="true" />
             Sair da conta
           </Button>
         </div>

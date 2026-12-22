@@ -4,7 +4,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { m as motion, AnimatePresence } from 'framer-motion';
-import { X, ShoppingCart, Eye, MessageCircle, BookOpen, Minimize2, Loader2 } from 'lucide-react';
+import { X, ShoppingCart, Eye, MessageCircle, BookOpen, Minimize2, Loader2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { capaGerada } from '@/lib/capaGerada';
 import { useCart } from '@/hooks/useCart';
@@ -73,7 +73,7 @@ export default function QuickViewModal({ product, open, onClose, onCartOpen, loa
             {product.subtitle && <p className="text-stone-500 text-sm mt-0.5">{product.subtitle}</p>}
           </div>
           <Button variant="outline" size="sm" onClick={() => setReadingMode(false)}>
-            <Minimize2 className="h-4 w-4 mr-1" /> Sair
+            <Minimize2 className="h-4 w-4" /> Sair
           </Button>
         </header>
         <article ref={readingScrollRef} className="flex-1 overflow-y-auto relative px-5 md:px-16 py-8 md:py-12 max-w-3xl mx-auto w-full">
@@ -117,7 +117,7 @@ export default function QuickViewModal({ product, open, onClose, onCartOpen, loa
               <div className="flex items-center gap-2">
                 {descriptionText && product && (
                   <Button size="sm" variant="outline" onClick={() => setReadingMode(true)} className="hidden sm:flex">
-                    <BookOpen className="h-4 w-4 mr-1" /> Modo Leitura
+                    <BookOpen className="h-4 w-4" /> Modo Leitura
                   </Button>
                 )}
                 <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fechar"><X className="h-5 w-5" /></Button>
@@ -179,12 +179,12 @@ export default function QuickViewModal({ product, open, onClose, onCartOpen, loa
                       // Tamanhos ou edições escolhem-se na página do produto: daqui só ia a variante base.
                       <Button asChild className="btn-primary w-full">
                         <Link to={`/product/${product.id}`} onClick={onClose}>
-                          <ShoppingCart className="h-4 w-4 mr-2" /> {variantNames(product.product_type, product.versions).pick}
+                          <ShoppingCart className="h-4 w-4" /> {variantNames(product.product_type, product.versions).pick}
                         </Link>
                       </Button>
                     ) : inStock ? (
                       <Button className="btn-primary w-full" onClick={handleAdd}>
-                        <ShoppingCart className="h-4 w-4 mr-2" /> Adicionar ao Carrinho
+                        <ShoppingCart className="h-4 w-4" /> Adicionar ao Carrinho
                       </Button>
                     ) : (
                       <p className="text-destructive text-sm text-center py-2">Esgotado — contacte-nos para encomenda</p>
@@ -192,17 +192,17 @@ export default function QuickViewModal({ product, open, onClose, onCartOpen, loa
                     {/* Só com páginas verdadeiras do livro, carregadas no painel. */}
                     {hasReadingSample(product) && (
                       <Button variant="outline" className="w-full border-primary/40 text-primary hover:bg-primary/5" onClick={() => setShowPreview(true)}>
-                        <BookOpen className="h-4 w-4 mr-2" /> Ler Amostra Grátis
+                        <BookOpen className="h-4 w-4" /> Ler Amostra Grátis
                       </Button>
                     )}
                     <Button variant="outline" asChild className="w-full">
                       <Link to={`/product/${product.id}`} onClick={onClose}>
-                        <Eye className="h-4 w-4 mr-2" /> Ver Página Completa
+                        <Eye className="h-4 w-4" /> Ver Página Completa
                       </Link>
                     </Button>
                     {(settings.whatsapp || settings.contact_phone) && (
                       <Button variant="outline" className="w-full border-green-500/30 text-green-700 hover:bg-green-50" onClick={() => shareBookOnWhatsApp(product, settings.whatsapp || settings.contact_phone)}>
-                        <MessageCircle className="h-4 w-4 mr-2" /> WhatsApp
+                        <MessageCircle className="h-4 w-4" /> WhatsApp
                       </Button>
                     )}
                   </div>

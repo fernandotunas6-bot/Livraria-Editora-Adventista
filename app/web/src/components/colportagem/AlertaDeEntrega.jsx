@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, CirclePause, Clock, Loader2, MapPin, Package, Truck, X } from 'lucide-react';
+import { Check, CirclePause, Clock, Loader2, MapPin, Package, Truck, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/useAuth';
@@ -204,14 +204,14 @@ export default function AlertaDeEntrega() {
         </p>
         <div className="grid grid-cols-2 gap-2">
           <Button disabled={!!busy} onClick={() => responder(true)}>
-            {busy === 'aceitar' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}Aceitar
+            {busy === 'aceitar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Aceitar
           </Button>
           <Button variant="outline" disabled={!!busy} onClick={() => responder(false)}>
-            {busy === 'recusar' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <X className="mr-1.5 h-4 w-4" />}Recusar
+            {busy === 'recusar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}Recusar
           </Button>
         </div>
         <Button variant="ghost" size="sm" className="w-full" disabled={!!busy} onClick={pausar} data-pausa-2h>
-          {busy === 'pausa' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CirclePause className="mr-1.5 h-4 w-4" />}Não posso nas próximas 2 horas
+          {busy === 'pausa' ? <Loader2 className="h-4 w-4 animate-spin" /> : <CirclePause className="h-4 w-4" />}Não posso nas próximas 2 horas
         </Button>
         <div className="flex justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={() => { fechar(); navigate(`/colportor?tab=entregas&encomenda=${encodeURIComponent(d.order_id)}`); }}>

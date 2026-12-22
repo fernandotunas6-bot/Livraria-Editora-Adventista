@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { X } from '@/icones';
 import { AndroidIcon } from '@/components/StoreIcons';
 import { aparelhoDe } from '@/lib/appDownload';
 import { eAppNativa } from '@/lib/nativeApp';

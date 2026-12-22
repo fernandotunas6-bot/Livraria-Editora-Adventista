@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Download, ExternalLink, FileText, Loader2, MessageCircle, Wallet } from 'lucide-react';
+import { BookOpen, Download, ExternalLink, FileText, Loader2, MessageCircle, Wallet } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { getDownloadUrl } from '@/lib/downloadsApi';
@@ -78,24 +78,24 @@ function LibraryItem({ item, onOpened }) {
         <div className="mt-2.5 flex flex-wrap gap-2">
           {actions.includes('open') && (
             <Button size="sm" onClick={() => open('open')} disabled={!!busy}>
-              {busy === 'open' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <BookOpen className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+              {busy === 'open' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <BookOpen className="h-4 w-4" aria-hidden="true" />}
               Abrir
             </Button>
           )}
           {actions.includes('download') && (
             <Button size="sm" variant={actions.includes('open') ? 'outline' : 'default'} onClick={() => open('download')} disabled={!!busy}>
-              {busy === 'download' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+              {busy === 'download' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
               Descarregar
             </Button>
           )}
           {actions.includes('pay') && (
             <Button size="sm" variant="outline" asChild>
-              <Link to="/profile?tab=orders"><Wallet className="mr-1.5 h-4 w-4" aria-hidden="true" />Ver a encomenda e pagar</Link>
+              <Link to="/profile?tab=orders"><Wallet className="h-4 w-4" aria-hidden="true" />Ver a encomenda e pagar</Link>
             </Button>
           )}
           {actions.includes('contact') && (
             <Button size="sm" variant="outline" asChild>
-              <Link to="/contact"><MessageCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />Falar connosco</Link>
+              <Link to="/contact"><MessageCircle className="h-4 w-4" aria-hidden="true" />Falar connosco</Link>
             </Button>
           )}
         </div>

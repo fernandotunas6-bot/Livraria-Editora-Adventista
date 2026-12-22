@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React from 'react';
-import { LayoutList } from 'lucide-react';
+import { LayoutList } from '@/icones';
 import { Switch } from '@/components/ui/switch';
 import { PERMISSIONS } from '@/lib/permissions';
 import {

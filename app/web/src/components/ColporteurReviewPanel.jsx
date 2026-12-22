@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, Star } from 'lucide-react';
+import { Loader2, Star } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -84,7 +84,7 @@ export default function ColporteurReviewPanel({ orderNumber }) {
               placeholder="Como foi? (opcional: simpatia, pontualidade, cuidado com os livros…)" aria-label={`Comentário sobre ${a.full_name}`} />
             <div className="flex items-center gap-3">
               <Button size="sm" onClick={() => guardar(a)} disabled={busy === a.colporteur_id}>
-                {busy === a.colporteur_id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{f.existe ? 'Actualizar avaliação' : 'Enviar avaliação'}
+                {busy === a.colporteur_id && <Loader2 className="h-4 w-4 animate-spin" />}{f.existe ? 'Actualizar avaliação' : 'Enviar avaliação'}
               </Button>
               {f.saved && <span className="text-sm text-emerald-700 dark:text-emerald-400">Avaliação guardada.</span>}
               {a.review?.hidden && <span className="text-xs text-muted-foreground">A equipa ocultou esta avaliação.</span>}

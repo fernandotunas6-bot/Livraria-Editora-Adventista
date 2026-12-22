@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { BookHeart, BookOpen, CircleHelp, Link2, Loader2, MessagesSquare, Quote, X } from 'lucide-react';
+import { BookHeart, BookOpen, CircleHelp, Link2, Loader2, MessagesSquare, Quote, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -340,7 +340,7 @@ export default function PostComposer({
           </Button>
         )}
         <Button type="submit" size="sm" disabled={sending || !body.trim()} className="bg-editorial-petroleo hover:bg-editorial-petroleo/90">
-          {sending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+          {sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {submitLabel}
         </Button>
       </div>

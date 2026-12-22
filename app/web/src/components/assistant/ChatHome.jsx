@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useId } from 'react';
-import { CreditCard, Headset, Package, Search, Truck } from 'lucide-react';
+import { CreditCard, Headset, Package, Search, Truck } from '@/icones';
 import { teamAvailability } from '@/lib/teamHours';
 import { Dot, useNow } from '@/components/assistant/TeamAvailability';
 

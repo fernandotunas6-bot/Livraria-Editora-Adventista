@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { Activity, Bug, Monitor, RefreshCw, Smartphone, X } from 'lucide-react';
+import { Activity, Bug, Monitor, Smartphone, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabaseClient';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@/lib/siteHealth';
 import SaudeEcossistema from '@/components/admin/SaudeEcossistema';
 import { AreaCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const RATING_STYLE = {
   good: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
@@ -190,8 +191,21 @@ export default function SiteHealthTab() {
   return (
     <div className="space-y-6">
       <SaudeEcossistema />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-3xl rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">
+      <AccoesDaSeccao>
+        <select
+          id={daysId}
+          aria-label="Período"
+          value={days}
+          onChange={(e) => setDays(Number(e.target.value))}
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+        >
+          <option value={1}>Últimas 24 horas</option>
+          <option value={7}>Últimos 7 dias</option>
+          <option value={30}>Últimos 30 dias</option>
+        </select>
+        <BotaoActualizar onClick={load} loading={loading} />
+      </AccoesDaSeccao>
+        <div className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground [&_p]:max-w-none">
           <p className="flex items-start gap-2">
             <Activity className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span>
@@ -203,25 +217,6 @@ export default function SiteHealthTab() {
           </p>
           <p className="mt-1 pl-6">Sem dados pessoais; guarda-se 30 dias.</p>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="space-y-1">
-            <label htmlFor={daysId} className="text-xs font-medium text-muted-foreground">Período</label>
-            <select
-              id={daysId}
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            >
-              <option value={1}>Últimas 24 horas</option>
-              <option value={7}>Últimos 7 dias</option>
-              <option value={30}>Últimos 30 dias</option>
-            </select>
-          </div>
-          <Button variant="outline" size="sm" onClick={load} disabled={loading} className="h-9">
-            <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" /> Actualizar
-          </Button>
-        </div>
-      </div>
 
       {missing && (
         <p className="rounded-xl border bg-muted/40 p-4 text-sm">

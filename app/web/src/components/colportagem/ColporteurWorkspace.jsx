@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookMarked, BookOpen, Loader2, PackagePlus, Printer } from 'lucide-react';
+import { BookMarked, BookOpen, Loader2, PackagePlus, Printer } from '@/icones';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -344,7 +344,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
               <>
                 <ReportForm value={form} onChange={change} inHand={ov.in_hand} books={books} ownBooks={ownBooks} weeks={weeks} />
                 <div className="sticky z-10 -mx-4 mt-6 flex flex-wrap gap-2 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-xs" style={{ bottom: 'calc(var(--barra-colportor, 0px) + env(safe-area-inset-bottom, 0px))' }} ref={setBarraEnviar} data-enviar-relatorio>
-                  <Button className="min-w-40 flex-1 sm:flex-none" disabled={busy || !form.week_start} onClick={() => submit(true)}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Enviar relatório</Button>
+                  <Button className="min-w-40 flex-1 sm:flex-none" disabled={busy || !form.week_start} onClick={() => submit(true)}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Enviar relatório</Button>
                   <Button variant="outline" disabled={busy || !form.week_start} onClick={() => submit(false)}>Guardar rascunho</Button>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">O que escreve fica guardado neste telemóvel enquanto não envia. Depois de enviado, só a equipa o pode devolver para corrigir.</p>
@@ -386,7 +386,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
               {ov.in_hand.length === 0 ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm text-muted-foreground">Não tem livros à consignação.</p>
-                  <Button size="sm" variant="outline" onClick={() => irPara('pedir')}><PackagePlus className="mr-1.5 h-4 w-4" />Pedir à livraria</Button>
+                  <Button size="sm" variant="outline" onClick={() => irPara('pedir')}><PackagePlus className="h-4 w-4" />Pedir à livraria</Button>
                 </div>
               ) : (
                 <ul className="divide-y divide-border text-sm">
@@ -477,7 +477,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
           <Cartao>
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="text-sm">{balance > 0 ? `Deve ${kz(balance)} à Livraria (livros à consignação e vendas por pagar).` : balance < 0 ? `A Livraria deve-lhe ${kz(-balance)}.` : 'Contas certas.'}</p>
-              <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: me, entries: ops.ledger, inHand: ov.in_hand }))}><Printer className="mr-1.5 h-4 w-4" />Extracto</Button>
+              <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: me, entries: ops.ledger, inHand: ov.in_hand }))}><Printer className="h-4 w-4" />Extracto</Button>
             </div>
             <ul className="divide-y divide-border text-sm">
               {statement.map((e) => (

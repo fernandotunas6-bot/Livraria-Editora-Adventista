@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, BookOpenCheck, Copy, Cpu, Download, Globe, Hash, KeyRound, Link2, LogOut, Plus, Settings2, ShieldCheck, ShieldOff, UserRound } from 'lucide-react';
+import { AlertTriangle, BookOpenCheck, Copy, Cpu, Download, Globe, Hash, KeyRound, Link2, LogOut, Plus, Settings2, ShieldCheck, ShieldOff, UserRound } from '@/icones';
 import { Button } from '@/components/ui/button';
 import {
   kangestPostoCodigo, kangestPostoConfiguracoes, kangestPostoConfigurar, kangestPostoCriar, kangestPostoLivro, kangestPostoRevogar, kangestPostos,
@@ -29,7 +29,7 @@ export function CodigoNovo({ codigo, endereco, expira, onFechar }) {
       <p className="font-semibold">Escreva este código no KanGest Livraria, em Livraria → Ligação ao site</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <code className="rounded-lg bg-background px-3 py-2 font-mono text-2xl font-bold tracking-[0.2em]">{codigo}</code>
-        <Button size="sm" variant="outline" onClick={() => copiar(codigo)}><Copy className="mr-1 h-3.5 w-3.5" />Copiar</Button>
+        <Button size="sm" variant="outline" onClick={() => copiar(codigo)}><Copy className="h-3.5 w-3.5" />Copiar</Button>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
         Serve uma vez e até às {new Date(expira).toLocaleTimeString('pt-PT', { timeZone: 'Africa/Luanda', hour: '2-digit', minute: '2-digit' })}.
@@ -37,7 +37,7 @@ export function CodigoNovo({ codigo, endereco, expira, onFechar }) {
       </p>
       <div className="mt-1 flex items-center gap-2">
         <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1 text-xs">{endereco}</code>
-        <Button size="sm" variant="outline" className="h-7" onClick={() => copiar(endereco)}><Copy className="mr-1 h-3.5 w-3.5" />Copiar</Button>
+        <Button size="sm" variant="outline" className="h-7" onClick={() => copiar(endereco)}><Copy className="h-3.5 w-3.5" />Copiar</Button>
       </div>
       <Button size="sm" variant="ghost" className="mt-2" onClick={onFechar}>Fechar</Button>
     </div>
@@ -221,11 +221,11 @@ export default function KanGestPostos({ lojas = [] }) {
                 )}
                 <span className="ml-auto flex gap-2">
                   <Button size="sm" variant="outline" className="h-7" onClick={() => novoCodigo(p)} disabled={!estado.configurado}>
-                    <KeyRound className="mr-1 h-3.5 w-3.5" />{p.estado === 'activo' ? 'Rodar a chave' : 'Novo código'}
+                    <KeyRound className="h-3.5 w-3.5" />{p.estado === 'activo' ? 'Rodar a chave' : 'Novo código'}
                   </Button>
                   {p.estado !== 'revogado' && (
                     <Button size="sm" variant="outline" className="h-7" onClick={() => revogar(p)}>
-                      <ShieldOff className="mr-1 h-3.5 w-3.5" />Revogar
+                      <ShieldOff className="h-3.5 w-3.5" />Revogar
                     </Button>
                   )}
                 </span>
@@ -303,7 +303,7 @@ export default function KanGestPostos({ lojas = [] }) {
           {lojas.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
         <Button size="sm" type="submit" disabled={!nome.trim() || aCriar || !estado.configurado}>
-          <Plus className="mr-1 h-4 w-4" />{aCriar ? 'A criar…' : 'Novo posto'}
+          <Plus className="h-4 w-4" />{aCriar ? 'A criar…' : 'Novo posto'}
         </Button>
       </form>
     </section>
@@ -546,7 +546,7 @@ export function SessoesDoPosto({ p, onTerminada }) {
                   <span className="text-muted-foreground">a terminar na próxima sincronização…</span>
                 ) : (
                   <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={aTerminar === s.sessao} onClick={() => terminar(s)}>
-                    <LogOut className="mr-1 h-3 w-3" />{aTerminar === s.sessao ? 'A pedir…' : 'Terminar'}
+                    <LogOut className="h-3 w-3" />{aTerminar === s.sessao ? 'A pedir…' : 'Terminar'}
                   </Button>
                 )}
               </span>
@@ -631,7 +631,7 @@ export function ConfiguracoesDoPosto({ p }) {
               {(aberto.versoes || []).map((v) => <option key={v.id} value={v.id}>{dataHora(v.recebido_em)}</option>)}
             </select>
             <Button size="sm" variant="outline" className="h-7" onClick={descarregar}>
-              <Download className="mr-1 h-3.5 w-3.5" />Descarregar (JSON)
+              <Download className="h-3.5 w-3.5" />Descarregar (JSON)
             </Button>
             <span className="text-muted-foreground">{(aberto.versoes || []).length} versão(ões) guardada(s), sem senhas nem chaves.</span>
           </div>

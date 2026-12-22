@@ -3,7 +3,7 @@
 
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ExternalLink, LogOut } from 'lucide-react';
+import { ExternalLink, LogOut } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
@@ -53,7 +53,7 @@ export default function PainelGestaoPage({ embutido = false }) {
         <p className="max-w-md text-sm text-muted-foreground">
           Peça ao administrador a permissão «Ver relatórios» (todas as lojas) ou «Painel da sua loja» (a loja da sua ficha de funcionário).
         </p>
-        {!embutido && <Button variant="outline" onClick={() => logout?.()}><LogOut className="mr-1.5 h-4 w-4" />Sair</Button>}
+        {!embutido && <Button variant="outline" onClick={() => logout?.()}><LogOut className="h-4 w-4" />Sair</Button>}
       </div>
     );
   }

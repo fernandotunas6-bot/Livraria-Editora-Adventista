@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { BellRing, Check } from 'lucide-react';
+import { BellRing, Check } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
@@ -76,7 +76,7 @@ export default function AviseMeQuandoChegar({ bookId, title }) {
   return (
     <div className="mt-3">
       <Button type="button" variant="outline" onClick={pedir} disabled={aFazer || inscrito === undefined} className="w-full sm:w-auto">
-        <BellRing className="mr-2 h-4 w-4" aria-hidden="true" />
+        <BellRing className="h-4 w-4" aria-hidden="true" />
         {isAuthed ? 'Avise-me quando chegar' : 'Entrar para ser avisado quando chegar'}
       </Button>
       <p className="mt-1 text-xs text-muted-foreground">Um aviso só, quando voltar a estar à venda. Pode cancelar a qualquer altura.</p>

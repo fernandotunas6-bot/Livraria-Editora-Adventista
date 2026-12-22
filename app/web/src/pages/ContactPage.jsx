@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { m as motion } from 'framer-motion';
-import { Mail, Phone, MapPin, MessageCircle } from 'lucide-react';
+import { Mail, Phone, MapPin, MessageCircle } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -94,8 +94,8 @@ const ContactPage = () => {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider>
-        <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Contacte-nos</h1>
-        <p className="text-base text-white/85 sm:text-lg">Teremos todo o gosto em ouvir de si</p>
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Contacte-nos</h1>
+        <p className="max-w-xl text-base text-white/85">Teremos todo o gosto em ouvir de si</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background overflow-x-clip">
@@ -103,7 +103,7 @@ const ContactPage = () => {
           {/* No telemóvel, falar já: ligar, WhatsApp e email a um toque, antes do formulário
               (que fica para quem prefere escrever com calma). */}
           {(telHref || whatsappDigits || contactEmail) && (
-            <nav aria-label="Contactar já" className="mx-auto mb-8 flex max-w-5xl gap-2 md:hidden">
+            <nav aria-label="Contactar já" className="mb-8 flex gap-2 md:hidden">
               {telHref && (
                 <a href={telHref} className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card text-sm font-medium text-foreground active:bg-muted">
                   <Phone className="h-5 w-5 text-primary" aria-hidden="true" /> Ligar
@@ -121,14 +121,14 @@ const ContactPage = () => {
               )}
             </nav>
           )}
-          <div className="grid md:grid-cols-2 gap-12 max-w-5xl mx-auto">
+          <div className="grid gap-10 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-16">
             <motion.div
               initial={{ opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: MOTION.base, delay: 0.2 }}
             >
               <h2 className="text-2xl font-semibold mb-6 text-foreground">Envie-nos uma mensagem</h2>
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <Label htmlFor="name">Nome</Label>
                   <Input
@@ -140,7 +140,7 @@ const ContactPage = () => {
                     value={formData.name}
                     onChange={handleChange}
                     required
-                    className="mt-1 bg-input border-border text-foreground"
+                    className="mt-1.5"
                   />
                 </div>
 
@@ -156,7 +156,7 @@ const ContactPage = () => {
                     value={formData.email}
                     onChange={handleChange}
                     required
-                    className="mt-1 bg-input border-border text-foreground"
+                    className="mt-1.5"
                   />
                 </div>
 
@@ -171,7 +171,7 @@ const ContactPage = () => {
                     enterKeyHint="next"
                     value={formData.phone}
                     onChange={handleChange}
-                    className="mt-1 bg-input border-border text-foreground"
+                    className="mt-1.5"
                   />
                 </div>
 
@@ -184,7 +184,7 @@ const ContactPage = () => {
                     onChange={handleChange}
                     required
                     rows={6}
-                    className="mt-1 bg-input border-border text-foreground"
+                    className="mt-1.5"
                   />
                 </div>
 
@@ -240,7 +240,7 @@ const ContactPage = () => {
                 </div>
               </div>
 
-              <div className="bg-muted/30 rounded-xl p-6">
+              <div className="rounded-xl border bg-card p-5">
                 <h3 className="text-lg font-semibold mb-3 text-foreground">Horário de Atendimento</h3>
                 <p className="text-muted-foreground text-sm mb-2">Segunda a Sexta: 8h – 17h</p>
                 <p className="text-muted-foreground text-sm mb-2">Sábado: 8h – 12h</p>

@@ -4,7 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, AlertTriangle, Loader2, PackageCheck } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Loader2, PackageCheck } from '@/icones';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ShoppingCart from '@/components/ShoppingCart';

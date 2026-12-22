@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, Copy, KeyRound, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Copy, KeyRound, Plus, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -22,7 +22,7 @@ function Bloco({ titulo, texto, aviso }) {
     <div className="space-y-1.5">
       <div className="flex items-center gap-2">
         <span className="text-xs font-semibold">{titulo}</span>
-        <Button size="sm" variant="outline" className="ml-auto h-7" onClick={() => copiar(texto)}><Copy className="mr-1 h-3.5 w-3.5" />Copiar</Button>
+        <Button size="sm" variant="outline" className="ml-auto h-7" onClick={() => copiar(texto)}><Copy className="h-3.5 w-3.5" />Copiar</Button>
       </div>
       <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-muted p-3 text-xs">{texto}</pre>
       {aviso && <p className="text-xs text-amber-700 dark:text-amber-400">{aviso}</p>}
@@ -130,7 +130,7 @@ export default function KanGestConfigurador({ ligacoesActuais = [], lojas = [] }
           )}
         </div>
       ))}
-      <Button size="sm" variant="outline" onClick={() => setForm((f) => [...f, vazia()])}><Plus className="mr-1 h-4 w-4" />Outro KanGest (uma loja com servidor próprio)</Button>
+      <Button size="sm" variant="outline" onClick={() => setForm((f) => [...f, vazia()])}><Plus className="h-4 w-4" />Outro KanGest (uma loja com servidor próprio)</Button>
 
       {metodos.length > 0 && (
         <div className="space-y-2 rounded-xl border p-4">
@@ -167,7 +167,7 @@ export default function KanGestConfigurador({ ligacoesActuais = [], lojas = [] }
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold">2. Agendador (de 5 em 5 minutos)</p>
           <Button size="sm" variant="outline" className="ml-auto" onClick={() => setToken(tokenAleatorio())}>
-            <KeyRound className="mr-1 h-4 w-4" />{token ? 'Gerar outro token' : 'Gerar token'}
+            <KeyRound className="h-4 w-4" />{token ? 'Gerar outro token' : 'Gerar token'}
           </Button>
         </div>
         {token ? (

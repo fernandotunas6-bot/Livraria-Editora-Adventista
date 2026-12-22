@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
+import { Loader2, ShieldCheck, ShieldOff, Smartphone } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -162,7 +162,7 @@ export default function MfaSettings({ isStaff = false, onEnabled, className = ''
               </div>
               {!confirmRemove && (
                 <Button type="button" variant="outline" size="sm" onClick={() => setConfirmRemove(true)}>
-                  <ShieldOff className="mr-2 h-4 w-4" aria-hidden="true" />
+                  <ShieldOff className="h-4 w-4" aria-hidden="true" />
                   Retirar a verificação em dois passos
                 </Button>
               )}
@@ -176,7 +176,7 @@ export default function MfaSettings({ isStaff = false, onEnabled, className = ''
                 </p>
                 <div className="flex gap-2">
                   <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={remove}>
-                    {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     Retirar
                   </Button>
                   <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmRemove(false)}>Cancelar</Button>
@@ -202,7 +202,7 @@ export default function MfaSettings({ isStaff = false, onEnabled, className = ''
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={busy || code.length !== 6}>
-                  {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                  {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   Activar
                 </Button>
                 <Button type="button" variant="ghost" disabled={busy} onClick={() => { setEnrolling(null); setError(''); }}>Cancelar</Button>
@@ -216,7 +216,7 @@ export default function MfaSettings({ isStaff = false, onEnabled, className = ''
               num minuto, e retira-se aqui quando quiser.
             </p>
             <Button type="button" className="shrink-0" disabled={busy} onClick={start}>
-              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               Activar a verificação em dois passos
             </Button>
           </div>

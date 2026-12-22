@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Facebook, Instagram, Youtube, Mail, MapPin, ExternalLink, CheckCircle2, PackageSearch, Truck, CreditCard, Store, MessageCircle } from 'lucide-react';
+import { Facebook, Instagram, Youtube, Mail, MapPin, ExternalLink, CheckCircle2, PackageSearch, Truck, CreditCard, Store, MessageCircle } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -299,13 +299,13 @@ const Footer = () => {
                         className="w-full bg-primary hover:bg-[#0891b2] text-white font-bold h-11 rounded-xl shadow-[0_4px_14px_rgba(14,165,201,0.3)] hover:shadow-[0_6px_20px_rgba(14,165,201,0.4)] transition-all flex items-center justify-center cursor-pointer" 
                         disabled={submitting}
                       >
-                        <Mail className="h-4 w-4 mr-2" />
+                        <Mail className="h-4 w-4" />
                         {submitting ? 'A processar...' : 'Subscrever Agora'}
                       </Button>
                     </form>
 
                     <p className="text-[11px] text-background/75 text-center">
-                      🔒 Respeitamos a sua privacidade. Cancele com um clique.
+                      Respeitamos a sua privacidade. Cancele com um clique.
                     </p>
                   </motion.div>
                 ) : (

@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 import React, { useEffect, useState } from 'react';
-import { ChevronRight, Home, LayoutGrid, MessagesSquare, ShoppingBasket, Timer } from 'lucide-react';
+import { ChevronRight, Home, LayoutGrid, MessagesSquare, ShoppingBasket, Timer } from '@/icones';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { COLPORTEUR_AREAS, areaDaVista, colporteurView } from '@/lib/siteAreas';
 import { cn } from '@/lib/utils';

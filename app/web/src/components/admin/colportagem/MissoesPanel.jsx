@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Landmark, Trash2, UserPlus } from 'lucide-react';
+import { Landmark, Trash2, UserPlus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { definirNaMissao, retirarDaMissao } from '@/lib/colporteurApi';
 import { PAPEIS_DA_MISSAO, missaoDoColportor } from '@/lib/colporteurMissoes';
@@ -86,7 +86,7 @@ export default function MissoesPanel({ data, idx, reg, painel, run }) {
                   </NativeSelect>
                   <Button type="button" size="sm" disabled={!sel.profile}
                     onClick={() => run(async () => { await definirNaMissao(m.id, sel.profile, sel.papel); setEscolha({ ...escolha, [m.id]: undefined }); }, `Juntou-se à ${m.name}.`)}>
-                    <UserPlus className="mr-1.5 h-4 w-4" />Juntar
+                    <UserPlus className="h-4 w-4" />Juntar
                   </Button>
                 </div>
               ) : (

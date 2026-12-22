@@ -3,7 +3,7 @@
 
 import React, { forwardRef } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Feather } from 'lucide-react';
+import { BookOpen, Feather } from '@/icones';
 import { engagePath } from '@/lib/readerLevels';
 
 /**

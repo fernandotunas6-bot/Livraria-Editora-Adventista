@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Download, FileSpreadsheet, BarChart3, ShoppingBag, MessageCircle, TrendingUp, Search, Calendar, BookOpen } from 'lucide-react';
+import { Download, FileSpreadsheet, BarChart3, ShoppingBag, MessageCircle, TrendingUp, Search, Calendar, BookOpen } from '@/icones';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -86,10 +86,10 @@ export default function SalesReportsPanel({ orders }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => exportOrdersToExcel(filtered)}>
-            <FileSpreadsheet className="h-4 w-4 mr-2" /> Exportar Filtrado (Excel)
+            <FileSpreadsheet className="h-4 w-4" /> Exportar Filtrado (Excel)
           </Button>
           <Button variant="outline" size="sm" onClick={() => exportSalesReportSummary(filtered)}>
-            <Download className="h-4 w-4 mr-2" /> Relatório Resumo
+            <Download className="h-4 w-4" /> Relatório Resumo
           </Button>
         </div>
       </div>

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, WifiOff } from 'lucide-react';
+import { BookOpen, WifiOff } from '@/icones';
 import { getFeaturedProducts, getProducts } from '@/api/EcommerceApi';
 import { buildShowcaseCategories } from '@/lib/catalogCategories';
 import { supabase } from '@/lib/supabaseClient';

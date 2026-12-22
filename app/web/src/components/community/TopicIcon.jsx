@@ -4,7 +4,7 @@
 import React from 'react';
 import {
   BookOpen, CalendarDays, Church, Globe, GraduationCap, HandHeart, HeartPulse, Music, ScrollText, Sparkles, Sunrise, Users,
-} from 'lucide-react';
+} from '@/icones';
 import { topicIcon } from '@/lib/communityStyle';
 
 const ICONS = {

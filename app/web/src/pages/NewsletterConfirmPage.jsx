@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Loader2, MailCheck, MailX } from 'lucide-react';
+import { CheckCircle2, Loader2, MailCheck, MailX } from '@/icones';
 import { Button } from '@/components/ui/button';
 import BrandLogo from '@/components/BrandLogo';
 import { pageTitle } from '@/lib/brand';
@@ -79,7 +79,7 @@ export default function NewsletterConfirmPage() {
                   fundo de cada mensagem.
                 </p>
                 <Button className="mt-6 w-full" onClick={confirm} disabled={state === 'loading'}>
-                  {state === 'loading' && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+                  {state === 'loading' && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
                   Confirmar a subscrição
                 </Button>
               </>

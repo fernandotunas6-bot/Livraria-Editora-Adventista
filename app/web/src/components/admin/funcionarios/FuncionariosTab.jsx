@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { Spinner } from '@/components/admin/igreja/registryUi';
@@ -15,6 +15,7 @@ import { keepUnchanged } from '@/lib/keepUnchanged';
 import { loadStaff } from '@/lib/productionApi';
 import StaffPanel from './StaffPanel';
 import PayrollPanel from './PayrollPanel';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 /**
  * Funcionários: a ficha de cada pessoa (com ou sem conta no painel) e os salários de cada mês.
@@ -69,7 +70,7 @@ export default function FuncionariosTab() {
       <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-sm">
         <p className="font-semibold">Não foi possível abrir os funcionários.</p>
         <p className="mt-1 text-muted-foreground">{error}</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={reload}><RefreshCw className="mr-1.5 h-4 w-4" />Tentar de novo</Button>
+        <Button variant="outline" size="sm" className="mt-3" onClick={reload}><RefreshCw className="h-4 w-4" />Tentar de novo</Button>
       </div>
     );
   }
@@ -83,7 +84,7 @@ export default function FuncionariosTab() {
           <strong className="font-semibold text-foreground">{active}</strong> {active === 1 ? 'pessoa a trabalhar' : 'pessoas a trabalhar'}
           {data.staff.length > active && <> · {data.staff.length - active} saíram</>}
         </p>
-        <Button variant="ghost" size="sm" onClick={reload}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
+        <AccoesDaSeccao><BotaoActualizar onClick={reload} /></AccoesDaSeccao>
       </div>
       <AdminViewNav state={sv} />
       {sv.view === 'fichas' && <StaffPanel data={data} canEdit={perms.staff} canSeePay={perms.finance} run={run} />}

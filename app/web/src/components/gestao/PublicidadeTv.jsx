@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowDown, ArrowUp, Clapperboard, Film, Image as ImageIcon, Newspaper, Plus, Trash2, Upload, Youtube } from 'lucide-react';
+import { ArrowDown, ArrowUp, Clapperboard, Film, Image as ImageIcon, Newspaper, Plus, Trash2, Upload, Youtube } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -314,7 +314,7 @@ function MensagensRodape() {
           {imagem ? 'Trocar' : 'Imagem'}
           <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(e) => setImagem(e.target.files?.[0] || null)} />
         </label>
-        <Button type="submit" disabled={aEnviar}><Plus className="mr-1 h-4 w-4" />{aEnviar ? 'A enviar…' : 'Acrescentar'}</Button>
+        <Button type="submit" disabled={aEnviar}><Plus className="h-4 w-4" />{aEnviar ? 'A enviar…' : 'Acrescentar'}</Button>
       </form>
       <ul className="max-h-[45vh] divide-y overflow-y-auto">
         {!lista.length && <li className="py-6 text-center text-sm text-muted-foreground">Ainda sem mensagens: o rodapé mostra só os números.</li>}
@@ -434,7 +434,7 @@ export function PublicidadeDialog({ open, onOpenChange, onMudou }) {
           <Input placeholder="https://… (vídeo, imagem ou YouTube)" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Endereço" />
           <Input placeholder="Título (opcional)" value={titulo} onChange={(e) => setTitulo(e.target.value)} aria-label="Título" />
           <Input type="number" min={3} max={3600} value={duracao} onChange={(e) => setDuracao(e.target.value)} aria-label="Segundos no ecrã (imagens)" title="Segundos no ecrã (só imagens: os vídeos passam até ao fim)" />
-          <Button type="submit"><Plus className="mr-1 h-4 w-4" />Acrescentar</Button>
+          <Button type="submit"><Plus className="h-4 w-4" />Acrescentar</Button>
         </form>
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3">
           <label className={cn('inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#0a748f] px-3 py-2 text-sm font-semibold text-white hover:bg-[#075a70]', envio && 'pointer-events-none opacity-60')}>

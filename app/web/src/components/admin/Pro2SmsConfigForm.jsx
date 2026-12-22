@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, Play, RefreshCw } from 'lucide-react';
+import { Loader2, Play, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -119,7 +119,7 @@ export default function Pro2SmsConfigForm({ app, onSave }) {
       </div>
 
       <Button type="button" size="sm" onClick={save} disabled={saving}>
-        {saving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}Guardar
+        {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Guardar
       </Button>
 
       <div className="space-y-1.5 border-t pt-3">
@@ -127,7 +127,7 @@ export default function Pro2SmsConfigForm({ app, onSave }) {
         <div className="flex flex-wrap gap-2">
           <PhoneInput className="max-w-xs" value={testPhone} onChange={setTestPhone} />
           <Button type="button" size="sm" variant="outline" onClick={test} disabled={testing || !testPhone.trim()}>
-            {testing ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Play className="mr-1.5 h-3.5 w-3.5" />}Testar
+            {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}Testar
           </Button>
         </div>
       </div>

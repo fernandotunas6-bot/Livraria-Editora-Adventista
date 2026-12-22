@@ -8,7 +8,7 @@ import { AnimatePresence, m as motion } from 'framer-motion';
 import {
   ChevronDown, BookOpen, Star, PackageCheck, Layers, Truck, Search, Info, Mail, HelpCircle,
   RotateCcw, MessageCircle, MapPin, ArrowRight,
-} from 'lucide-react';
+} from '@/icones';
 import { getFeaturedProducts, getProducts } from '@/api/EcommerceApi';
 import { getCollections, getPhysicalStores } from '@/api/PlatformApi';
 import { fotoDaLoja, lojaSrcSet } from '@/lib/stores';

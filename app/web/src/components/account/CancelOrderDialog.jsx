@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowRightLeft, BookOpen, Loader2, LogIn } from 'lucide-react';
+import { ArrowRightLeft, BookOpen, Loader2, LogIn } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -119,7 +119,7 @@ export default function CancelOrderDialog({ orderNumber, order = null, user = nu
             <p>Para anular, <strong>entre na sua conta</strong> (a do email desta encomenda): pedimos a sua senha para ter a certeza de que é mesmo o dono da encomenda.</p>
             <Button asChild size="sm">
               <Link to="/login" state={{ from: typeof window !== 'undefined' ? window.location.pathname : '/' }}>
-                <LogIn className="mr-1.5 h-4 w-4" aria-hidden="true" />Entrar
+                <LogIn className="h-4 w-4" aria-hidden="true" />Entrar
               </Link>
             </Button>
           </div>
@@ -173,7 +173,7 @@ export default function CancelOrderDialog({ orderNumber, order = null, user = nu
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-background p-2 text-xs">
                     <span>Trocar por <strong>«{escolha.title}»</strong> ({textoDiferenca(escolha.diferenca)}){Number(escolha.diferenca) > 0 ? ', a pagar na entrega' : ''}.</span>
                     <Button type="button" size="sm" className="h-7 text-xs" onClick={trocar} disabled={aTrocar}>
-                      {aTrocar && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />}Confirmar a troca
+                      {aTrocar && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}Confirmar a troca
                     </Button>
                   </div>
                 )}
@@ -210,7 +210,7 @@ export default function CancelOrderDialog({ orderNumber, order = null, user = nu
           <AlertDialogCancel disabled={busy || aTrocar}>Manter a encomenda</AlertDialogCancel>
           {user && (
             <Button variant="destructive" onClick={confirm} disabled={busy || aTrocar || !password}>
-              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               Anular a encomenda
             </Button>
           )}

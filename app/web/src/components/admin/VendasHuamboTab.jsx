@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Store } from 'lucide-react';
+import { Store } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { createPainelApi, detectMultiStore, listStores } from '@/painel-vendas/adapter';

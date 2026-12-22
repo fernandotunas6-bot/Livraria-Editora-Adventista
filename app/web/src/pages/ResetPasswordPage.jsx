@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2, Lock } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { pageTitle } from '@/lib/brand';
 import { IS_PASSWORD_RECOVERY_REDIRECT } from '@/lib/supabaseClient';
@@ -197,7 +197,7 @@ export default function ResetPasswordPage() {
               </div>
 
               <Button type="submit" className="w-full btn-primary py-6 text-base" disabled={loading}>
-                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 Guardar a palavra-passe
               </Button>
             </>

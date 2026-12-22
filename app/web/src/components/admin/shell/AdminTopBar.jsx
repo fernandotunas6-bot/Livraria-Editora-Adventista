@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { ChevronRight, ExternalLink, RefreshCw, Search, WifiOff } from 'lucide-react';
+import { ChevronRight, ExternalLink, RefreshCw, Search, WifiOff } from '@/icones';
 import { sinceLabel } from '@/hooks/useAutoRefresh';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
 import BrandLogo from '@/components/BrandLogo';
 import { BotaoInstalarApp } from '@/components/InstalarApp';
+import { LugarDasFerramentas } from '@/components/admin/shell/FerramentasDoTopo';
 import AdminUserMenu from '@/components/admin/shell/AdminUserMenu';
 import { BarraDeActividade } from '@/components/ui/carregando';
 
@@ -129,14 +130,15 @@ export default function AdminTopBar({
         <BotaoInstalarApp variante="icone" />
         <Button
           type="button" variant="outline" onClick={onOpenSearch}
-          className="h-9 w-9 justify-center gap-2 px-0 text-muted-foreground sm:w-64 sm:justify-start sm:px-3"
+          className="h-9 w-9 justify-center gap-2 px-0 text-muted-foreground sm:w-56 sm:justify-start sm:px-3"
           aria-label="Procurar no painel"
         >
           <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden truncate text-sm font-normal sm:inline">Procurar secção, encomenda…</span>
           <Kbd className="ml-auto hidden sm:inline-flex">{isMac() ? '⌘' : 'Ctrl'} K</Kbd>
         </Button>
-        <Button asChild variant="ghost" size="icon" className="hidden h-9 w-9 sm:inline-flex" title="Ver a loja (abre noutro separador)">
+        <LugarDasFerramentas />
+        <Button asChild variant="ghost" size="icon" className="hidden h-9 w-9 text-muted-foreground sm:inline-flex" title="Ver a loja (abre noutro separador)">
           <a href="/" target="_blank" rel="noopener noreferrer" aria-label="Ver a loja (abre noutro separador)">
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>

@@ -5,7 +5,7 @@ import React, { useMemo } from 'react';
 import {
   AlertTriangle, ArrowDownRight, ArrowLeftRight, ArrowRight, ArrowUpRight, CheckCircle2, Clock, ExternalLink, Factory, IdCard, Info,
   MessageCircle, PackageSearch, PanelTop, Plus, ShoppingBag, Siren, Wallet,
-} from 'lucide-react';
+} from '@/icones';
 import { attentionItems } from '@/lib/adminAttention';
 import { mergeAttention } from '@/lib/editoraAttention';
 import { monthSummary, topProducts } from '@/lib/managerSummary';
@@ -112,7 +112,7 @@ function AttentionList({ items, onAct, loading, perms }) {
                 <span className="block text-xs text-muted-foreground">{item.detail}</span>
               </span>
               <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => onAct(item.action)}>
-                Ver <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+                Ver <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </li>
           );
@@ -176,7 +176,7 @@ function MonthPanel({ orders, onNavigate }) {
           title={`Loja online · ${s.label}`}
           action={(
             <Button variant="ghost" size="sm" className="h-8 text-primary" onClick={() => onNavigate('vendas-huambo')}>
-              Relatórios <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+              Relatórios <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           )}
         >
@@ -305,7 +305,7 @@ export default function AdminOverview({
               title="Últimas encomendas"
               action={(
                 <Button variant="ghost" size="sm" className="h-8 text-primary" onClick={() => onNavigate('orders')}>
-                  Ver todas <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+                  Ver todas <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
               )}
             >

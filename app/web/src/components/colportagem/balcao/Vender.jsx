@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, CloudOff, Copy, Loader2, MessageCircle, PackagePlus, ShoppingBasket, X } from 'lucide-react';
+import { CheckCircle2, CloudOff, Copy, Loader2, MessageCircle, PackagePlus, ShoppingBasket, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -85,7 +85,7 @@ function Concluir({ venda, setVenda, balcao, me, reports, onFechar }) {
               variant="ghost" className="h-11"
               onClick={async () => { try { await navigator.clipboard.writeText(link); toast({ title: 'Ligação do recibo copiada.' }); } catch { /* sem área de transferência */ } }}
             >
-              <Copy className="mr-1.5 h-4 w-4" />Copiar a ligação do recibo
+              <Copy className="h-4 w-4" />Copiar a ligação do recibo
             </Button>
             <p className="text-center text-xs text-muted-foreground">No recibo, o cliente pode avaliar o seu atendimento.</p>
           </div>
@@ -101,7 +101,7 @@ function Concluir({ venda, setVenda, balcao, me, reports, onFechar }) {
         <>
           {erro && <p className="mb-2 text-sm text-destructive" role="alert">{erro}</p>}
           <Button className="h-12 w-full text-base" disabled={busy || !venda.linhas.length} onClick={registar}>
-            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Registar venda · {kz(total)}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}Registar venda · {kz(total)}
           </Button>
         </>
       )}
@@ -197,7 +197,7 @@ export default function Vender({ balcao, me, catalogo = [], reports = [], venda,
       )}
       {nada ? (
         <Vazio icone={ShoppingBasket} titulo="Não tem livros para vender" texto="Peça livros à livraria. Quando a guia sair, aparecem aqui.">
-          <Button onClick={() => onIr('pedir')}><PackagePlus className="mr-1.5 h-4 w-4" />Pedir livros</Button>
+          <Button onClick={() => onIr('pedir')}><PackagePlus className="h-4 w-4" />Pedir livros</Button>
         </Vazio>
       ) : (
         <div className="space-y-3">

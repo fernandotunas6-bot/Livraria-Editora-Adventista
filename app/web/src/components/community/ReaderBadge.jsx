@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React from 'react';
-import { Award, BookOpen, Crown } from 'lucide-react';
+import { Award, BookOpen, Crown } from '@/icones';
 import { cn } from '@/lib/utils';
 import { levelInfo } from '@/lib/readerLevels';
 

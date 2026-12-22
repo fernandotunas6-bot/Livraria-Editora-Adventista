@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, CirclePause, CirclePlay, Loader2, MapPin, MessageCircle, Navigation, Package, Phone, Truck, Undo2, X } from 'lucide-react';
+import { Check, CirclePause, CirclePlay, Loader2, MapPin, MessageCircle, Navigation, Package, Phone, Truck, Undo2, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -197,7 +197,7 @@ export default function ColporteurDeliveries({ onChanged }) {
               Em pausa até {when(data.paused_until)}: não recebe ofertas até lá, e depois volta a recebê-las sozinho.
             </span>
             <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run('pausa', () => pauseDeliveries(null), 'Volta a receber entregas')}>
-              {busy === 'pausa' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CirclePlay className="mr-1.5 h-4 w-4" />}Retomar já
+              {busy === 'pausa' ? <Loader2 className="h-4 w-4 animate-spin" /> : <CirclePlay className="h-4 w-4" />}Retomar já
             </Button>
           </div>
         ) : (
@@ -222,7 +222,7 @@ export default function ColporteurDeliveries({ onChanged }) {
             )}
           </span>
           <Button size="sm" variant="outline" onClick={() => locate()} disabled={locating || busy === 'local'}>
-            {locating || busy === 'local' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Navigation className="mr-1.5 h-4 w-4" />}
+            {locating || busy === 'local' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Navigation className="h-4 w-4" />}
             {data.latitude != null ? 'Actualizar' : 'Registar a minha localização'}
           </Button>
         </div>
@@ -247,10 +247,10 @@ export default function ColporteurDeliveries({ onChanged }) {
               <Items items={d.items} />
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button size="sm" disabled={!!busy} onClick={() => run(`a-${d.id}`, () => respondDelivery(d.id, true), (r) => (r?.status === 'expired' ? 'O prazo já tinha acabado' : 'Entrega aceite'))}>
-                  {busy === `a-${d.id}` ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}Aceitar
+                  {busy === `a-${d.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Aceitar
                 </Button>
                 <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run(`r-${d.id}`, () => respondDelivery(d.id, false), 'Recusada: passa a outro colportor')}>
-                  <X className="mr-1.5 h-4 w-4" />Recusar
+                  <X className="h-4 w-4" />Recusar
                 </Button>
               </div>
             </article>
@@ -323,7 +323,7 @@ export default function ColporteurDeliveries({ onChanged }) {
                       hint="Quem recebe assina como está no Bilhete de Identidade, com o dedo ou caneta." />
                     <div className="flex flex-wrap gap-2">
                       <Button type="submit" size="sm" disabled={!!busy}>
-                        {busy === `e-${d.id}` ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}Confirmar a entrega
+                        {busy === `e-${d.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Confirmar a entrega
                       </Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setDeliverForm(null)}>Cancelar</Button>
                     </div>
@@ -345,15 +345,15 @@ export default function ColporteurDeliveries({ onChanged }) {
                     {!out && (
                       <Button size="sm" variant="outline" disabled={!!busy || waitingStore}
                         onClick={() => run(`s-${d.id}`, () => deliveryStep(d.id, 'out_for_delivery'), 'O cliente foi avisado de que saiu')}>
-                        <Truck className="mr-1.5 h-4 w-4" />Saiu para entrega
+                        <Truck className="h-4 w-4" />Saiu para entrega
                       </Button>
                     )}
                     <Button size="sm" disabled={!!busy || waitingStore} onClick={() => setDeliverForm({ id: d.id, name: c.name || '', bi: '' })}>
-                      <Package className="mr-1.5 h-4 w-4" />Entregue
+                      <Package className="h-4 w-4" />Entregue
                     </Button>
                     {!d.picked_up_at && (
                       <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => setReleaseForm({ id: d.id, reason: '' })}>
-                        <Undo2 className="mr-1.5 h-4 w-4" />Não posso entregar
+                        <Undo2 className="h-4 w-4" />Não posso entregar
                       </Button>
                     )}
                   </div>

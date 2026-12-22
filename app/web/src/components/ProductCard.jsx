@@ -5,7 +5,7 @@ import React, { useState, useEffect, memo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { displayPrice } from '@/lib/productSort';
 import { capaGerada } from '@/lib/capaGerada';
-import { ShoppingCart, Loader2, Eye, MessageCircle, Heart, Star, AlertTriangle, Check, ArrowRight } from 'lucide-react';
+import { ShoppingCart, Loader2, Eye, MessageCircle, Heart, Star, AlertTriangle, Check, ArrowRight } from '@/icones';
 import { m as motion } from 'framer-motion';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
@@ -246,8 +246,8 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
             {adding
               ? <Loader2 className="h-4 w-4 animate-spin" />
               : added
-                ? <Check className="h-4 w-4 mr-1" />
-                : <ShoppingCart className="h-4 w-4 mr-1" />}
+                ? <Check className="h-4 w-4" />
+                : <ShoppingCart className="h-4 w-4" />}
             {added ? 'No carrinho' : buyLabel}
           </Button>
           <Link to={`/product/${product.id}`} className="hidden sm:block flex-1">
@@ -388,8 +388,8 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
                 {adding
                   ? <Loader2 className="h-4 w-4 animate-spin" />
                   : added
-                    ? <Check className="mr-1 h-4 w-4" />
-                    : <ShoppingCart className="mr-1 h-4 w-4" />}
+                    ? <Check className="h-4 w-4" />
+                    : <ShoppingCart className="h-4 w-4" />}
                 {added ? 'No carrinho' : buyLabel}
               </Button>
               {/* Página do livro: só o ícone, para caber ao lado de "Comprar" num cartão de

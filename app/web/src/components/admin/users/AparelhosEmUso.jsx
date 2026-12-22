@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Globe, Monitor, Smartphone } from 'lucide-react';
+import { Globe, Monitor, Smartphone } from '@/icones';
 
 /** Visto há menos disto conta como «a usar agora». */
 export const AGORA_MS = 15 * 60 * 1000;

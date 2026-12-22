@@ -3,7 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { CheckCircle2, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { CheckCircle2, Loader2, RefreshCw, Sparkles } from '@/icones';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
@@ -45,8 +45,8 @@ function VersionCard() {
       ) : (
         <Button size="sm" variant="outline" onClick={check} disabled={state === 'checking'}>
           {state === 'checking'
-            ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            : <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />}
+            ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
           Procurar actualizações
         </Button>
       )}
@@ -81,8 +81,8 @@ export default function NovidadesPage() {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider>
-        <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Novidades da app</h1>
-        <p className="text-base text-white/85 sm:text-lg">O que mudou em cada versão</p>
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Novidades da app</h1>
+        <p className="max-w-xl text-base text-white/85">O que mudou em cada versão</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background">

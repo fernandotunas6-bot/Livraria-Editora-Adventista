@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Download, Loader2, RefreshCw, Wallet, Zap } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Download, Loader2, RefreshCw, Wallet, Zap } from '@/icones';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -165,10 +165,10 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
             </>
           )}
           <Button variant="outline" size="sm" className="h-9" onClick={() => load()} disabled={loading}>
-            {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1" />} Actualizar
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Actualizar
           </Button>
           <Button variant="outline" size="sm" className="h-9" disabled={!report?.movements?.length} onClick={() => exportPaymentMovements(report)}>
-            <Download className="h-4 w-4 mr-1" /> Movimentos (Excel)
+            <Download className="h-4 w-4" /> Movimentos (Excel)
           </Button>
         </div>
       </div>

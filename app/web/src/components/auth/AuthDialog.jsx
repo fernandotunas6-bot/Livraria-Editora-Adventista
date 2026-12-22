@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { Heart, Package, Zap } from 'lucide-react';
+import { Heart, Package, Zap } from '@/icones';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import BrandLogo from '@/components/BrandLogo';
 import AuthForm from '@/components/auth/AuthForm';

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Loader2, Printer, ScanText, Timer, Trash2, X } from 'lucide-react';
+import { Camera, Loader2, Printer, ScanText, Timer, Trash2, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { reportPhotoUrls, setReportPhotos, uploadReportPhoto } from '@/lib/colporteurApi';
@@ -134,9 +134,9 @@ export default function RelatorioEmPapel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm"><span className="font-medium">Relatório em papel?</span> <span className="text-muted-foreground">Imprima a folha, escreva à mão e fotografe-a.</span></p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={imprimir}><Printer className="mr-1.5 h-4 w-4" />Folha em branco</Button>
+            <Button size="sm" variant="outline" onClick={imprimir}><Printer className="h-4 w-4" />Folha em branco</Button>
             <Button size="sm" disabled={locked || aCarregar} onClick={() => input.current?.click()}>
-              {aCarregar ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Camera className="mr-1.5 h-4 w-4" />}Fotografar a folha
+              {aCarregar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}Fotografar a folha
             </Button>
             <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => fotografar(e.target.files?.[0])} aria-label="Fotografia da folha do relatório" />
           </div>

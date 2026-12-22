@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { MapPin, Phone, Users } from 'lucide-react';
+import { MapPin, Phone, Users } from '@/icones';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { displayAngolaPhone } from '@/lib/angolaPhone';

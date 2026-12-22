@@ -22,7 +22,7 @@ import {
   Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Star, Store, TrendingUp, Trophy, Truck, UserCheck,
   UserCog, UserPlus, UserRound, Users, UsersRound, Wallet,
   PackageOpen,
-} from 'lucide-react';
+} from '@/icones';
 
 export const DEFAULT_SECTION = 'inicio';
 

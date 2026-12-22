@@ -3,7 +3,7 @@
 
 import React, { useEffect } from 'react';
 import { m as motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X } from '@/icones';
 import { Button } from '@/components/ui/button';
 
 /**

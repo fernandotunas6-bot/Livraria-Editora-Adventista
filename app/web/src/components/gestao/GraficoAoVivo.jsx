@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Settings2, TrendingDown, TrendingUp } from 'lucide-react';
+import { Activity, Settings2, TrendingDown, TrendingUp } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';

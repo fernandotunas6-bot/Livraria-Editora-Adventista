@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, MessageCircle, Navigation } from 'lucide-react';
+import { MapPin, MessageCircle, Navigation } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { addressNavigationLinks, pedidoDoPontoLink } from '@/lib/deliveryTracking';
 
@@ -19,7 +19,7 @@ export default function SemPontoNoMapa({ address, phone, orderNumber }) {
         {pedir && (
           <Button asChild size="sm">
             <a href={pedir} target="_blank" rel="noreferrer">
-              <MessageCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />Pedir o ponto ao cliente
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />Pedir o ponto ao cliente
             </a>
           </Button>
         )}
@@ -27,12 +27,12 @@ export default function SemPontoNoMapa({ address, phone, orderNumber }) {
           <>
             <Button asChild size="sm" variant="outline">
               <a href={links.google} target="_blank" rel="noreferrer">
-                <MapPin className="mr-1.5 h-4 w-4" aria-hidden="true" />Navegar até à morada
+                <MapPin className="h-4 w-4" aria-hidden="true" />Navegar até à morada
               </a>
             </Button>
             <Button asChild size="sm" variant="outline">
               <a href={links.waze} target="_blank" rel="noreferrer">
-                <Navigation className="mr-1.5 h-4 w-4" aria-hidden="true" />Waze
+                <Navigation className="h-4 w-4" aria-hidden="true" />Waze
               </a>
             </Button>
           </>

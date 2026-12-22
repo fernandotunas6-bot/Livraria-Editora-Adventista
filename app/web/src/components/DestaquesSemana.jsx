@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { m as motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, ShoppingCart, Sparkles, BookOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShoppingCart, Sparkles, BookOpen } from '@/icones';
 import { getFeaturedProducts, formatCurrency } from '@/api/EcommerceApi';
 import { capaGerada } from '@/lib/capaGerada';
 import { Button } from '@/components/ui/button';
@@ -201,11 +201,11 @@ export default function DestaquesSemana({ onCartOpen }) {
 
                   <div className="flex gap-3 w-full sm:w-auto">
                     <Button variant="outline" className="flex-1 sm:flex-initial bg-slate-900 text-white border-slate-700 hover:bg-slate-800" onClick={() => setQuickView(currentBook)}>
-                      <BookOpen className="h-4 w-4 mr-2" /> Detalhes
+                      <BookOpen className="h-4 w-4" /> Detalhes
                     </Button>
                     {currentBook.purchasable ? (
                       <Button onClick={handleAddToCart} className="flex-1 sm:flex-initial bg-primary hover:bg-primary/90 text-white">
-                        <ShoppingCart className="h-4 w-4 mr-2" />
+                        <ShoppingCart className="h-4 w-4" />
                         {needsVariantChoice(currentBook) ? variantNames(currentBook.product_type, currentBook.versions).pick : 'Comprar Agora'}
                       </Button>
                     ) : (

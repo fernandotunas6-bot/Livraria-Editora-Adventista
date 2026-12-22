@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from '@/icones';
 import ProductCard from '@/components/ProductCard';
 
 /** Livros por fila. O resto está a um clique, em "Ver todos". */

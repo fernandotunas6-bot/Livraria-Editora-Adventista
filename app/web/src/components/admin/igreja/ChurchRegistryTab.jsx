@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { adminPermissions } from '@/lib/adminSections';
@@ -16,6 +16,7 @@ import PastorsPanel from './PastorsPanel';
 import FieldsPanel from './FieldsPanel';
 import RegistryImport from './RegistryImport';
 import { DataTable, Pill, Spinner } from './registryUi';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const EMPTY_REG = { fields: [], districts: [], churches: [], pastors: [], assignments: [], provinces: [], municipalities: [] };
 
@@ -65,7 +66,7 @@ export default function ChurchRegistryTab() {
       <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-sm">
         <p className="font-semibold">Não foi possível ler o registo da Igreja.</p>
         <p className="mt-1 text-muted-foreground">{loadError}</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={() => { setLoading(true); reload(); }}><RefreshCw className="mr-1.5 h-4 w-4" />Tentar de novo</Button>
+        <Button variant="outline" size="sm" className="mt-3" onClick={() => { setLoading(true); reload(); }}><RefreshCw className="h-4 w-4" />Tentar de novo</Button>
       </div>
     );
   }
@@ -73,11 +74,8 @@ export default function ChurchRegistryTab() {
   const props = { reg, idx, canEdit, run };
   return (
     <div>
-      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui o acesso e as acções. */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{canEdit ? 'Pode editar.' : 'Só leitura: para alterar, peça a quem gere o registo da Igreja.'}</p>
-        <Button variant="ghost" size="sm" onClick={reload}><RefreshCw className="mr-1.5 h-4 w-4" />Actualizar</Button>
-      </div>
+      <AccoesDaSeccao><BotaoActualizar onClick={reload} /></AccoesDaSeccao>
+      {!canEdit && <p className="mb-4 text-sm text-muted-foreground">Só leitura: para alterar, peça a quem gere o registo da Igreja.</p>}
       <AdminViewNav
         state={sv}
         badges={{

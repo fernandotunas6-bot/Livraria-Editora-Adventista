@@ -3,7 +3,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, m as motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MOTION } from '@/lib/motion';
 import { useSwipe } from '@/hooks/useSwipe';
 
@@ -27,9 +26,22 @@ export function veuDoLadoDoTexto(opacidade) {
   return `linear-gradient(90deg, ${cor(Math.min(1, o + 0.25))} 0%, ${cor(o)} 45%, ${cor(o * 0.45)} 100%)`;
 }
 
+/** A imagem de cada página: sempre a mesma para o mesmo endereço, e diferente de página para página. */
+export function imagemDaPagina(imagens, endereco = '') {
+  if (imagens.length <= 1) return imagens;
+  const soma = [...endereco.replace(/\/+$/, '')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
+  return [imagens[soma % imagens.length]];
+}
+
+/**
+ * A faixa do topo das páginas: o título à esquerda, alinhado com o resto da página, e os livros à direita, a desvanecer.
+ * Numa página de tarefa (contactos, ajuda, rastrear…) a imagem fica parada e sem controlos: é fundo, não é conteúdo. Só a
+ * loja e a página das lojas a fazem rodar (`rodar`), porque aí são os banners e as fotografias que a equipa escolheu.
+ */
 export default function PageBannerSlider({
   children,
   images = SHOP_BANNER_IMAGES,
+  rodar = false,
   // O que mostrar quando `images` vem vazia. Por omissão, os banners da loja. A página das
   // lojas passa `[]`: enquanto as lojas carregam vê-se a cor da marca, e não um relance de
   // capas de livros que depois dá lugar às fotografias das lojas.
@@ -43,10 +55,11 @@ export default function PageBannerSlider({
   // Na loja, os livros ficam à direita, longe do texto, e o véu escurece o lado do texto (revisão do estilo de 27/11).
   // No computador, a imagem ocupa só a parte da direita e desvanece para a cor da faixa; no telemóvel, o enquadramento
   // leva os livros para a beira direita.
-  livrosADireita = false,
+  livrosADireita = true,
 }) {
   const configuredSlides = [...new Set((images || []).filter(Boolean))];
-  const slides = configuredSlides.length > 0 ? configuredSlides : fallbackImages;
+  const todas = configuredSlides.length > 0 ? configuredSlides : fallbackImages;
+  const slides = rodar ? todas : imagemDaPagina(todas, typeof window === 'undefined' ? '' : window.location.pathname);
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const activeIndex = current % slides.length;
@@ -68,13 +81,12 @@ export default function PageBannerSlider({
 
   return (
     <section
-      role="region"
-      aria-roledescription="carrossel"
-      aria-label={ariaLabel}
+      {...(slides.length > 1 ? { role: 'region', 'aria-roledescription': 'carrossel', 'aria-label': ariaLabel } : {})}
+      data-faixa={rodar ? 'rotativa' : 'fixa'}
       // No telemóvel, espaço para a barra fina do cabeçalho (56px, com o logótipo) e para a
       // área segura do topo (ver .pt-below-thin-bar): sem isto o texto centrado subia para
       // debaixo do logótipo.
-      className={`pt-below-thin-bar relative isolate flex ${compactOnMobile ? 'min-h-[150px] sm:min-h-[240px]' : 'min-h-[240px]'} items-center overflow-hidden bg-[#0c4a6e] text-white md:min-h-[290px]`}
+      className={`pt-below-thin-bar relative isolate flex ${compactOnMobile ? 'min-h-[150px]' : 'min-h-[168px]'} items-center overflow-hidden bg-[#0c4a6e] text-white sm:min-h-[200px] ${rodar ? 'md:min-h-[250px]' : 'md:min-h-[208px]'}`}
       {...(slides.length > 1 ? swipe : {})}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -105,34 +117,17 @@ export default function PageBannerSlider({
       <div
         className="absolute inset-0"
         style={{
-          background: livrosADireita
-            ? veuDoLadoDoTexto(overlayOpacity)
-            : `linear-gradient(90deg, rgba(12, 74, 110, ${overlayOpacity}) 0%, rgba(12, 74, 110, ${overlayOpacity * 0.82}) 58%, rgba(12, 74, 110, ${overlayOpacity * 0.68}) 100%)`,
+          background: veuDoLadoDoTexto(overlayOpacity),
         }}
       />
 
-      <div className={`container-custom relative z-10 ${compactOnMobile ? 'pb-4 pt-6 sm:pb-14 sm:pt-10' : 'pb-14 pt-10'} md:py-14 ${contentClassName}`}>
+      {/* `w-full`: dentro de um flex, sem ela, o bloco encolhia até ao texto e ficava a meio, num sítio diferente em cada página. */}
+      <div className={`container-custom relative z-10 w-full ${compactOnMobile ? 'pb-4 pt-6 sm:pb-10 sm:pt-8' : slides.length > 1 ? 'pb-14 pt-8' : 'pb-7 pt-6'} md:py-10 ${contentClassName}`}>
         {children}
       </div>
 
       {slides.length > 1 && (
         <>
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            aria-label="Faixa anterior"
-            className="absolute left-3 top-1/2 z-20 hidden -translate-y-1/2 rounded-full bg-black/25 p-2 text-white transition hover:bg-black/50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white sm:block md:left-6"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate(1)}
-            aria-label="Faixa seguinte"
-            className="absolute right-3 top-1/2 z-20 hidden -translate-y-1/2 rounded-full bg-black/25 p-2 text-white transition hover:bg-black/50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-white sm:block md:right-6"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
           {/* O ponto mede 8px: quem cresce é o botão à volta dele, até aos 24 que a WCAG
               2.5.8 pede em AA. O intervalo sai do contentor porque o preenchimento de cada
               botão já afasta os pontos — somados, davam uma fila larga de mais. */}

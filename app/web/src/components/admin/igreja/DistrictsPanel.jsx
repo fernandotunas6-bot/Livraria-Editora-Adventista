@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { ArrowRightLeft, Download, GitMerge, Pencil, Plus, Trash2, UserMinus } from 'lucide-react';
+import { ArrowRightLeft, Download, GitMerge, Pencil, Plus, Trash2, UserMinus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -64,8 +64,8 @@ export default function DistrictsPanel({ reg, idx, canEdit, run }) {
           <option value="all">Todos</option>
         </NativeSelect>
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
-          {canEdit && <Button size="sm" onClick={() => setEditing({ ...EMPTY, field_id: fieldFilter || reg.fields[0]?.id || '' })}><Plus className="mr-1.5 h-4 w-4" />Novo distrito</Button>}
+          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
+          {canEdit && <Button size="sm" onClick={() => setEditing({ ...EMPTY, field_id: fieldFilter || reg.fields[0]?.id || '' })}><Plus className="h-4 w-4" />Novo distrito</Button>}
         </div>
       </Toolbar>
 
@@ -123,7 +123,7 @@ export default function DistrictsPanel({ reg, idx, canEdit, run }) {
           <DialogFooter className="gap-2 sm:justify-between">
             {editing?.id && !(idx.churchesOf.get(editing.id) > 0) ? (
               <Button variant="ghost" className="text-destructive" onClick={() => run(async () => { await deleteRecord('district', editing.id); setEditing(null); }, 'Distrito apagado.')}>
-                <Trash2 className="mr-1.5 h-4 w-4" />Apagar
+                <Trash2 className="h-4 w-4" />Apagar
               </Button>
             ) : <span />}
             <Button onClick={() => run(save, 'Distrito guardado.')}>Guardar</Button>
@@ -143,7 +143,7 @@ export default function DistrictsPanel({ reg, idx, canEdit, run }) {
                 {[idx.titularOf.get(transfer.district.id), ...(idx.associatesOf.get(transfer.district.id) || [])].filter(Boolean).map((a) => (
                   <div key={a.id} className="flex items-center justify-between gap-2">
                     <span>{idx.pastorLabel(a.pastor_id)} <Pill tone={a.kind === 'titular' ? 'green' : 'blue'}>{a.kind}</Pill> <span className="text-xs text-muted-foreground">desde {a.start_date}</span></span>
-                    <Button variant="ghost" size="sm" onClick={() => run(() => endAssignment(a.id, today()), 'Atribuição terminada.')}><UserMinus className="mr-1 h-4 w-4" />Sai</Button>
+                    <Button variant="ghost" size="sm" onClick={() => run(() => endAssignment(a.id, today()), 'Atribuição terminada.')}><UserMinus className="h-4 w-4" />Sai</Button>
                   </div>
                 ))}
                 {!idx.titularOf.get(transfer.district.id) && !(idx.associatesOf.get(transfer.district.id) || []).length && <p className="text-muted-foreground">Sem pastores atribuídos.</p>}

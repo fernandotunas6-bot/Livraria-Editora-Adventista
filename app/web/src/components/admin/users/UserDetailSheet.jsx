@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Loader2, Mail, Phone, ShoppingBag, CalendarClock, LogIn, KeyRound, MessageCircle, Copy, Hash, MonitorSmartphone } from 'lucide-react';
+import { AlertTriangle, Loader2, Mail, Phone, ShoppingBag, CalendarClock, LogIn, KeyRound, MessageCircle, Copy, Hash, MonitorSmartphone } from '@/icones';
 import { personDataWarnings } from '@/lib/personDataChecks';
 import { Button } from '@/components/ui/button';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
@@ -112,21 +112,21 @@ export default function UserDetailSheet({ person, open, onOpenChange, actions })
               <>
                 <Button asChild size="sm" variant="outline">
                   <a href={buildWhatsAppUrl(person.phone, `Olá ${person.name || ''}!`)} target="_blank" rel="noreferrer">
-                    <MessageCircle className="h-4 w-4 mr-1" />WhatsApp
+                    <MessageCircle className="h-4 w-4" />WhatsApp
                   </a>
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <a href={`tel:+244${localDigits(person.phone)}`}><Phone className="h-4 w-4 mr-1" />Ligar</a>
+                  <a href={`tel:+244${localDigits(person.phone)}`}><Phone className="h-4 w-4" />Ligar</a>
                 </Button>
               </>
             )}
             {person.email && (
               <>
                 <Button asChild size="sm" variant="outline">
-                  <a href={`mailto:${person.email}`}><Mail className="h-4 w-4 mr-1" />Email</a>
+                  <a href={`mailto:${person.email}`}><Mail className="h-4 w-4" />Email</a>
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(person.email)}>
-                  <Copy className="h-4 w-4 mr-1" />Copiar email
+                  <Copy className="h-4 w-4" />Copiar email
                 </Button>
               </>
             )}

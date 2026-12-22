@@ -5,7 +5,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspens
 import { PRODUCT_TYPES, looksLikeProductCode, normalizeProductCode, productType, productTypeLabel } from '@/lib/productTypes';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Pencil, Trash2, PackageSearch, Image, ShoppingBag, ChevronDown, ChevronRight, AlertTriangle, Search, Star, Copy } from 'lucide-react';
+import { Plus, Pencil, Trash2, PackageSearch, Image, ShoppingBag, ChevronDown, ChevronRight, AlertTriangle, Search, Star, Copy } from '@/icones';
 import { SeccaoCarregando } from '@/components/ui/carregando';
 import { sanitizeBookPayload } from '@/lib/bookSave';
 import { pbErrorMessage } from '@/lib/mediaSave';

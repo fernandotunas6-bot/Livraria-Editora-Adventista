@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { X, Layers, BookOpen, Package } from 'lucide-react';
+import { X, Layers, BookOpen, Package } from '@/icones';
 import { BOOK_LANGUAGES } from '@/lib/bookConstants';
 import { productType } from '@/lib/productTypes';
 
@@ -233,7 +233,7 @@ const FilterPanel = ({
 
       {filterCount > 0 && (
         <Button onClick={clearFilters} variant="outline" className="w-full text-muted-foreground hover:text-foreground">
-          <X className="h-4 w-4 mr-2" />
+          <X className="h-4 w-4" />
           Limpar todos os filtros
         </Button>
       )}

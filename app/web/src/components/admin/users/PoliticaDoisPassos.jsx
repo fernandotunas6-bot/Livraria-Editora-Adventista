@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, ShieldCheck } from 'lucide-react';
+import { Loader2, ShieldCheck } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -184,7 +184,7 @@ function Regra({ id, nome, detalhe, obrigatoria, prazo, jaVale, diasOmissao, que
           )}
           <div className="flex gap-2">
             <Button type="button" size="sm" disabled={busy} onClick={confirmar}>
-              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {obrigatoria ? 'Tornar opcional' : 'Tornar obrigatória'}
             </Button>
             <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setAMudar(false)}>Cancelar</Button>

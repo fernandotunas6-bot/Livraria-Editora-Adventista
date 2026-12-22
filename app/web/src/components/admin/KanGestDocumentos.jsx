@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, FileText, Loader2, Printer, ReceiptText, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, Loader2, Printer, ReceiptText, Search } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -250,7 +250,7 @@ export function DocumentoDoKanGest({ id, onAbrir, onFechar }) {
                   </button>
                 ))}
               </div>
-              <Button size="sm" onClick={imprimir}><Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />Imprimir 2.ª via</Button>
+              <Button size="sm" onClick={imprimir}><Printer className="h-4 w-4" aria-hidden="true" />Imprimir 2.ª via</Button>
               {d.origem && (
                 <Button size="sm" variant="ghost" onClick={() => onAbrir(d.origem.id)}>Origem: {d.origem.numero_doc}</Button>
               )}

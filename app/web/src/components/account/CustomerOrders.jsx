@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   BookOpen, Check, CreditCard, Library, Loader2, Package, PencilLine, ReceiptText, RotateCcw, ShoppingBag, Store, Truck, XCircle,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/useCart';
 import { getProduct } from '@/api/EcommerceApi';
@@ -149,32 +149,32 @@ function OrderCard({ order, covers, user, settings, upfront, onCancel, onAdjust,
           <div className="mt-3 flex flex-wrap gap-2">
             {['to_pay', 'payment_failed'].includes(stage.key) && order.order_number && (
               <Button asChild size="sm" className="h-8">
-                <Link to="/track" state={trackState}><CreditCard className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Pagar e indicar a referência</Link>
+                <Link to="/track" state={trackState}><CreditCard className="h-3.5 w-3.5" aria-hidden="true" />Pagar e indicar a referência</Link>
               </Button>
             )}
             {!finished && order.order_number && (
               <Button asChild size="sm" variant="outline" className="h-8">
-                <Link to="/track" state={trackState}><Truck className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Acompanhar</Link>
+                <Link to="/track" state={trackState}><Truck className="h-3.5 w-3.5" aria-hidden="true" />Acompanhar</Link>
               </Button>
             )}
             <Button size="sm" variant="outline" className="h-8" onClick={() => downloadReceipt(receiptFromOrder(order), receiptBrand(settings))}>
-              <ReceiptText className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Recibo
+              <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />Recibo
             </Button>
             {finished && (
               <Button size="sm" variant="outline" className="h-8" onClick={() => onReorder(order)} disabled={reordering}>
-                {reordering ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />}
+                {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
                 Comprar de novo
               </Button>
             )}
             {/* o cliente ajusta o pagamento e a entrega até a loja começar a preparar (o dono, 2/12) */}
             {customerAdjustBlock(order) === null && order.id && (
               <Button size="sm" variant="outline" className="h-8" onClick={() => onAdjust(order)}>
-                <PencilLine className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Ajustar
+                <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />Ajustar
               </Button>
             )}
             {canCustomerCancel(order) && order.order_number && (
               <Button size="sm" variant="ghost" className="h-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onCancel(order)}>
-                <XCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Cancelar
+                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />Cancelar
               </Button>
             )}
           </div>

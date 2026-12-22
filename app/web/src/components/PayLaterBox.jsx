@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { CheckCircle2, Copy, CreditCard, Loader2 } from 'lucide-react';
+import { CheckCircle2, Copy, CreditCard, Loader2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -89,11 +89,11 @@ export default function PayLaterBox({
           <p className="tabular-nums tracking-wide text-sm wrap-break-word text-foreground">{accountInfo}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => copy(accountInfo, 'dados')}>
-              <Copy className="h-3.5 w-3.5 mr-1.5" /> {copied === 'dados' ? 'Copiado' : 'Copiar dados'}
+              <Copy className="h-3.5 w-3.5" /> {copied === 'dados' ? 'Copiado' : 'Copiar dados'}
             </Button>
             {orderNumber && (
               <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => copy(orderNumber, 'numero')}>
-                <Copy className="h-3.5 w-3.5 mr-1.5" /> {copied === 'numero' ? 'Copiado' : 'Copiar n.º da encomenda'}
+                <Copy className="h-3.5 w-3.5" /> {copied === 'numero' ? 'Copiado' : 'Copiar n.º da encomenda'}
               </Button>
             )}
           </div>
@@ -126,7 +126,7 @@ export default function PayLaterBox({
               aria-describedby={error ? 'referencia-erro' : undefined}
             />
             <Button type="submit" disabled={sending} className="shrink-0">
-              {sending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {sending && <Loader2 className="h-4 w-4 animate-spin" />}
               Enviar referência
             </Button>
           </div>

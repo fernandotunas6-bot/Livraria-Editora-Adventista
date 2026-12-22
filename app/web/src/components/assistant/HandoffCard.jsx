@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Headset, Loader2, LogIn, MessageCircle } from 'lucide-react';
+import { Headset, Loader2, LogIn, MessageCircle } from '@/icones';
 import TeamAvailability from '@/components/assistant/TeamAvailability';
 
 /** Número de WhatsApp em formato wa.me (só dígitos, com o indicativo de Angola se faltar). */

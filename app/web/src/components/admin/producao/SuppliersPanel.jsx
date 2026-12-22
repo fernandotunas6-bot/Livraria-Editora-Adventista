@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -37,7 +37,7 @@ export default function SuppliersPanel({ data, canEdit, run }) {
     <div>
       <Toolbar>
         <SearchBox value={query} onChange={setQuery} placeholder="Nome, NIF, código…" />
-        {canEdit && <Button size="sm" className="ml-auto" onClick={() => setEditing({ ...EMPTY })}><Plus className="mr-1.5 h-4 w-4" />Novo fornecedor</Button>}
+        {canEdit && <Button size="sm" className="ml-auto" onClick={() => setEditing({ ...EMPTY })}><Plus className="h-4 w-4" />Novo fornecedor</Button>}
       </Toolbar>
       <DataTable head={['Fornecedor', 'Tipo', 'Contacto', 'NIF', 'IBAN', '']} count={list.length}
         empty={data.suppliers.length ? 'Nenhum fornecedor com esta pesquisa.' : 'Ainda não há fornecedores. Comece pela gráfica.'}>
@@ -95,7 +95,7 @@ export default function SuppliersPanel({ data, canEdit, run }) {
           <DialogFooter className="gap-2 sm:justify-between">
             {editing?.id && uses(editing.id) === 0 ? (
               <Button variant="ghost" className="text-destructive" onClick={() => confirm(`Apagar ${editing.name}?`) && run(async () => { await deleteSupplier(editing.id); setEditing(null); }, 'Fornecedor apagado.')}>
-                <Trash2 className="mr-1.5 h-4 w-4" />Apagar
+                <Trash2 className="h-4 w-4" />Apagar
               </Button>
             ) : <span />}
             <Button onClick={() => run(save)}>Guardar</Button>

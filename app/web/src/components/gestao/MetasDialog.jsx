@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Wand2 } from 'lucide-react';
+import { Wand2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -113,7 +113,7 @@ export default function MetasDialog({ open, onOpenChange, alvos, ano, mes }) {
                     <div className="flex items-center justify-between gap-2">
                       {MESES[m.mes - 1]} {m.ano}
                       <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => proposta(m)} title="Propor a partir dos últimos meses">
-                        <Wand2 className="mr-1 h-3.5 w-3.5" />Propor
+                        <Wand2 className="h-3.5 w-3.5" />Propor
                       </Button>
                     </div>
                   </th>

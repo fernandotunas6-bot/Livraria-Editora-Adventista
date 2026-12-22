@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import {
   Bell, BellOff, BellRing, BookOpenCheck, CheckCheck, ChevronDown, CreditCard, Headset, Loader2, MessagesSquare,
   Package, Settings2, Truck,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useAuth } from '@/hooks/useAuth';

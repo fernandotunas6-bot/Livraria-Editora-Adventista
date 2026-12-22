@@ -4,7 +4,7 @@
 import React, { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { m as motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Sparkles, Bell, RotateCcw, Headset, Loader2, ArrowDown } from 'lucide-react';
+import { MessageCircle, X, Send, Sparkles, Bell, RotateCcw, Headset, Loader2, ArrowDown } from '@/icones';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { useChatPosition } from '@/hooks/useChatPosition';

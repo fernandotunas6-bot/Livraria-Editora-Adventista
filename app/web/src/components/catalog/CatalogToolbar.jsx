@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useId } from 'react';
-import { Layers, LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
+import { Layers, LayoutGrid, List, SlidersHorizontal } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -54,7 +54,7 @@ export default function CatalogToolbar({
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" className="h-11 sm:h-9 lg:hidden" onClick={onOpenFilters}>
-                <SlidersHorizontal className="mr-1 h-4 w-4" aria-hidden="true" />
+                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                 Filtros {filterCount > 0 && `(${filterCount})`}
               </Button>
             </TooltipTrigger>

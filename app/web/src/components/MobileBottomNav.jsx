@@ -3,7 +3,7 @@
 
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, LayoutGrid, MessagesSquare, ShoppingCart, User } from 'lucide-react';
+import { Home, LayoutGrid, MessagesSquare, ShoppingCart, User } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { useCart } from '@/hooks/useCart';
 import { useIsMobile } from '@/hooks/use-mobile';

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '@/icones';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 
@@ -33,7 +33,7 @@ export default function KanGestFinanceiro() {
         <h3 className="mr-auto font-semibold">Dinheiro das lojas (tesouraria do KanGest)</h3>
         <label className="text-xs">De <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className="ml-1 rounded border px-2 py-1" /></label>
         <label className="text-xs">Até <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className="ml-1 rounded border px-2 py-1" /></label>
-        <Button size="sm" variant="outline" className="h-8" onClick={carregar}><RefreshCw className="mr-1 h-3.5 w-3.5" />Actualizar</Button>
+        <Button size="sm" variant="outline" className="h-8" onClick={carregar}><RefreshCw className="h-3.5 w-3.5" />Actualizar</Button>
       </div>
       {erro && <p className="text-sm text-red-700 dark:text-red-400">{erro}</p>}
       {r && (

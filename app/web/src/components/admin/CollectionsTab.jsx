@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Loader2, Plus, Pencil, Trash2, BookOpen, Layers, ArrowUp, ArrowDown, Star, Eye, EyeOff, Search, X, ExternalLink, RefreshCw,
-} from 'lucide-react';
+} from '@/icones';
 import { Link } from 'react-router-dom';
 import pb from '@/lib/dataClient';
 import { supabase } from '@/lib/supabaseClient';
@@ -24,6 +24,7 @@ import { useIntegrations } from '@/hooks/useIntegrations';
 import { pbErrorMessage, saveRecordWithMedia } from '@/lib/mediaSave';
 import { isBookVisible } from '@/lib/pricing';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao } from '@/components/admin/shell/FerramentasDoTopo';
 
 const emptyCollection = {
   title: '',
@@ -256,17 +257,16 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
 
   return (
     <div className="space-y-6">
-      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui as acções. */}
-      <div className="flex justify-end">
+      <AccoesDaSeccao>
         <Button className="btn-primary shrink-0" onClick={openCreate}>
-          <Plus className="h-4 w-4 mr-2" /> Nova coleção
+          <Plus className="h-4 w-4" /> Nova coleção
         </Button>
-      </div>
+      </AccoesDaSeccao>
 
       {loadError && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
           <span className="text-destructive">Não foi possível carregar as coleções: {loadError}</span>
-          <Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-4 w-4 mr-1" /> Tentar de novo</Button>
+          <Button size="sm" variant="outline" onClick={load}><RefreshCw className="h-4 w-4" /> Tentar de novo</Button>
         </div>
       )}
 
@@ -349,7 +349,7 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
                 </div>
                 {selected.active && (
                   <Button asChild size="sm" variant="outline">
-                    <Link to={`/colecoes/${selected.slug || selected.id}`} target="_blank"><ExternalLink className="h-3.5 w-3.5 mr-1" /> Ver</Link>
+                    <Link to={`/colecoes/${selected.slug || selected.id}`} target="_blank"><ExternalLink className="h-3.5 w-3.5" /> Ver</Link>
                   </Button>
                 )}
               </div>
@@ -478,7 +478,7 @@ export default function CollectionsTab({ books = [], onBooksChange }) {
               <div className="flex gap-3 pt-2">
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setShowForm(false)} disabled={saving}>Cancelar</Button>
                 <Button type="submit" className="flex-1 btn-primary" disabled={saving}>
-                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                   Guardar
                 </Button>
               </div>

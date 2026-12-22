@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useParams } from 'react-router-dom';
 import { m as motion } from 'framer-motion';
-import { Layers, ChevronRight, BookOpen, Filter, X } from 'lucide-react';
+import { ChevronRight, BookOpen, Filter, X } from '@/icones';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ShoppingCart from '@/components/ShoppingCart';
@@ -138,7 +138,7 @@ export default function CollectionsPage() {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider contentClassName="text-left">
-        <nav aria-label="Caminho" className="mb-4 flex items-center gap-2 text-sm text-white/75">
+        <nav aria-label="Caminho" className="mb-2 flex items-center gap-2 text-sm text-white/75">
           <Link to="/" className="-my-1.5 inline-block py-1.5 hover:text-white">Início</Link>
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
           {activeCollection ? (
@@ -151,11 +151,10 @@ export default function CollectionsPage() {
             <span className="text-white" aria-current="page">Coleções</span>
           )}
         </nav>
-        <h1 className="flex items-center gap-2 text-2xl font-bold leading-tight sm:gap-3 sm:text-3xl/9 md:text-4xl/10">
-          <Layers className="h-6 w-6 shrink-0 sm:h-8 sm:w-8" />
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">
           {activeCollection ? activeCollection.title : 'Coleções de Livros'}
         </h1>
-        <p className="mt-3 max-w-2xl text-sm text-white/85 sm:text-base">
+        <p className="max-w-xl text-base text-white/85">
           {activeCollection
             ? (activeCollection.marketing_tagline || activeCollection.description?.replace(/<[^>]+>/g, '').slice(0, 200))
             : 'Explore catálogos temáticos seleccionados para fortalecer a sua fé e conhecimento.'}

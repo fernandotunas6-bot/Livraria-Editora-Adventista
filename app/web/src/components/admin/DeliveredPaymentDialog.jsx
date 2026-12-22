@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -123,7 +123,7 @@ export default function DeliveredPaymentDialog({ order, canConfirm, currentUserN
           <DialogFooter className="gap-2">
             <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>Cancelar</Button>
             <Button type="submit" disabled={busy}>
-              {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               Marcar como entregue
             </Button>
           </DialogFooter>

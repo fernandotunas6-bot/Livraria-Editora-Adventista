@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Crosshair, Loader2, MapPin, Navigation, Save, X } from 'lucide-react';
+import { Crosshair, Loader2, MapPin, Navigation, Save, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { mensagemDeErro } from '@/lib/localizacao';
@@ -158,15 +158,15 @@ export default function LiveTracking({ order, orderNumber, email, onSaved }) {
           )}
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" onClick={locate} disabled={locating}>
-              {locating ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+              {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Crosshair className="h-4 w-4" aria-hidden="true" />}
               {locating ? 'A procurar a localização…' : 'Usar a minha localização'}
             </Button>
             <Button type="button" size="sm" onClick={save} disabled={!draft || saving}>
-              {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
               Guardar o ponto
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => { setEditing(false); stopLocating(); }}>
-              <X className="mr-1.5 h-4 w-4" aria-hidden="true" /> Cancelar
+              <X className="h-4 w-4" aria-hidden="true" /> Cancelar
             </Button>
           </div>
         </div>
@@ -180,7 +180,7 @@ export default function LiveTracking({ order, orderNumber, email, onSaved }) {
           </p>
           {canSet && (
             <Button type="button" size="sm" variant="outline" onClick={startEditing} data-afinar>
-              <Crosshair className="mr-1.5 h-4 w-4" aria-hidden="true" /> {destination ? 'Afinar o ponto' : 'Marcar o ponto'}
+              <Crosshair className="h-4 w-4" aria-hidden="true" /> {destination ? 'Afinar o ponto' : 'Marcar o ponto'}
             </Button>
           )}
         </div>

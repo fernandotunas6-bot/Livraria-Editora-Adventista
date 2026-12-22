@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { MapPin, Clock, Phone, Mail, Navigation, MessageCircle, PackageCheck, Store, Search, LocateFixed, Loader2, Radio, X, AlertCircle } from 'lucide-react';
+import { MapPin, Clock, Phone, Mail, Navigation, MessageCircle, PackageCheck, Search, LocateFixed, Loader2, Radio, X, AlertCircle } from '@/icones';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
@@ -120,10 +120,9 @@ export default function StoresPage() {
       <Header onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
-      <PageBannerSlider images={fotosDoBanner} fallbackImages={[]} ariaLabel="Fotografias das lojas" contentClassName="text-left">
-        <p className="mb-2 flex items-center gap-2 text-sm font-medium text-white/80"><Store className="h-4 w-4" /> Lojas físicas</p>
-        <h1 className="mb-3 font-serif text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Visite-nos</h1>
-        <p className="max-w-xl text-sm text-white/85 sm:text-base">
+      <PageBannerSlider images={fotosDoBanner} fallbackImages={[]} ariaLabel="Fotografias das lojas" rodar livrosADireita={false}>
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Visite-nos</h1>
+        <p className="max-w-xl text-base text-white/85">
           Encontre a loja mais perto de si, veja o horário e combine o levantamento das suas encomendas.
         </p>
       </PageBannerSlider>
@@ -152,13 +151,13 @@ export default function StoresPage() {
                 )}
                 {estadoGps === 'activo' ? (
                   <Button type="button" variant="outline" onClick={parar} className="border-emerald-500/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300">
-                    <X className="h-4 w-4 mr-2" /> Parar de me localizar
+                    <X className="h-4 w-4" /> Parar de me localizar
                   </Button>
                 ) : (
                   <Button type="button" variant="outline" onClick={comecar} disabled={estadoGps === 'a-pedir'}>
                     {estadoGps === 'a-pedir'
-                      ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      : <LocateFixed className="h-4 w-4 mr-2" />}
+                      ? <Loader2 className="h-4 w-4 animate-spin" />
+                      : <LocateFixed className="h-4 w-4" />}
                     {estadoGps === 'a-pedir' ? 'À procura do sinal…' : 'Loja mais perto de mim'}
                   </Button>
                 )}
@@ -251,11 +250,11 @@ export default function StoresPage() {
                               )}
                               <div className="flex flex-wrap gap-2">
                                 <Button asChild size="sm" className="btn-primary">
-                                  <a href={directionsUrl(s)} target="_blank" rel="noopener noreferrer"><Navigation className="h-4 w-4 mr-1.5" /> Como chegar</a>
+                                  <a href={directionsUrl(s)} target="_blank" rel="noopener noreferrer"><Navigation className="h-4 w-4" /> Como chegar</a>
                                 </Button>
                                 {wa && (
                                   <Button asChild size="sm" variant="outline" className="border-green-500/30 text-green-700 hover:bg-green-50">
-                                    <a href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp</a>
+                                    <a href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
                                   </Button>
                                 )}
                                 <Button asChild size="sm" variant="ghost">
@@ -311,7 +310,7 @@ export default function StoresPage() {
                             )}
                           </div>
                           <Button asChild size="sm" variant="outline" className="shrink-0">
-                            <a href={directionsUrl(selected)} target="_blank" rel="noopener noreferrer"><Navigation className="h-4 w-4 mr-1.5" /> Direcções</a>
+                            <a href={directionsUrl(selected)} target="_blank" rel="noopener noreferrer"><Navigation className="h-4 w-4" /> Direcções</a>
                           </Button>
                         </div>
                       )}

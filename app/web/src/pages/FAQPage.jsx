@@ -41,16 +41,16 @@ const FAQPage = () => {
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
 
       <PageBannerSlider>
-        <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl/10 md:text-5xl/none">Perguntas Frequentes</h1>
-        <p className="text-base text-white/85 sm:text-lg">Encontre respostas às dúvidas mais comuns</p>
+        <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Perguntas Frequentes</h1>
+        <p className="max-w-xl text-base text-white/85">Encontre respostas às dúvidas mais comuns</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background">
-        <div className="container-custom max-w-4xl">
+        <div className="container-custom">
           <div className="space-y-8">
             {faqs.map((section, i) => (
-              <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-                <h2 className="text-2xl font-semibold mb-4 text-primary">{section.category}</h2>
+              <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
+                <h2 className="text-xl font-semibold md:text-2xl">{section.category}</h2>
                 <Accordion type="single" collapsible className="space-y-2">
                   {section.questions.map((faq, j) => (
                     <AccordionItem key={j} value={`${i}-${j}`} className="bg-card border border-border rounded-xl px-6">

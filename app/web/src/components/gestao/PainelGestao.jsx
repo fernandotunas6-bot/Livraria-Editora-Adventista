@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BadgeCheck, CalendarDays, Clock, Gauge, Megaphone, MonitorPlay, Receipt, Rocket, ShoppingBag, Target, TrendingDown,
   TrendingUp, Trophy, WifiOff,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
@@ -674,9 +674,9 @@ export function BotoesPainel({ onMetas, onPublicidade, onTv }) {
   const claro = 'border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white';
   return (
     <div className="flex flex-wrap gap-2">
-      {onMetas && <Button size="sm" variant="outline" className={claro} onClick={onMetas}><Target className="mr-1.5 h-4 w-4" />Metas</Button>}
-      {onPublicidade && <Button size="sm" variant="outline" className={claro} onClick={onPublicidade}><Megaphone className="mr-1.5 h-4 w-4" />Publicidade e rodapé</Button>}
-      {onTv && <Button size="sm" className="bg-white font-semibold text-[#075a70] shadow hover:bg-white/90" onClick={onTv}><MonitorPlay className="mr-1.5 h-4 w-4" />Modo TV</Button>}
+      {onMetas && <Button size="sm" variant="outline" className={claro} onClick={onMetas}><Target className="h-4 w-4" />Metas</Button>}
+      {onPublicidade && <Button size="sm" variant="outline" className={claro} onClick={onPublicidade}><Megaphone className="h-4 w-4" />Publicidade e rodapé</Button>}
+      {onTv && <Button size="sm" className="bg-white font-semibold text-[#075a70] shadow hover:bg-white/90" onClick={onTv}><MonitorPlay className="h-4 w-4" />Modo TV</Button>}
     </div>
   );
 }

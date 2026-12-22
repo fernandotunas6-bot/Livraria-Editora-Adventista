@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowDownLeft, ArrowUpRight, BookOpen, Download, HandCoins, Loader2, PackageCheck, PackageOpen, Printer, RefreshCw,
   ShoppingBag, Wallet,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { downloadCsv } from '@/lib/churchRegistryApi';
@@ -140,10 +140,10 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
               <RefreshCw className={cn('h-4 w-4', aCarregar && 'animate-spin')} aria-hidden="true" />
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={!dados} onClick={() => openPrint(levantamentoHtml(dados))}>
-              <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />Imprimir
+              <Printer className="h-4 w-4" aria-hidden="true" />Imprimir
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={!dados} onClick={exportar}>
-              <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />Excel
+              <Download className="h-4 w-4" aria-hidden="true" />Excel
             </Button>
           </div>
         </div>

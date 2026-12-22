@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { Headset } from 'lucide-react';
+import { Headset } from '@/icones';
 import { teamAvailability } from '@/lib/teamHours';
 
 /** A hora actual, renovada a cada minuto: "disponível" passa a "volta amanhã" sem recarregar. */

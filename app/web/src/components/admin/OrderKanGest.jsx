@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowRightLeft, MonitorUp, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ArrowRightLeft, MonitorUp, RotateCcw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabaseClient';
 import { kangestEnderecosWeb, kangestRepetir } from '@/api/PlatformApi';
@@ -117,7 +117,7 @@ export default function OrderKanGest({
             </p>
             {onPassarLoja && (
               <Button size="sm" variant="outline" className="mt-2 h-8 bg-background" onClick={onPassarLoja}>
-                <ArrowRightLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Passar para uma loja com KanGest
+                <ArrowRightLeft className="h-3.5 w-3.5" aria-hidden="true" />Passar para uma loja com KanGest
               </Button>
             )}
           </div>
@@ -138,7 +138,7 @@ export default function OrderKanGest({
                   )}
                   {d.estado === 'erro' && <span className="w-full text-red-700 dark:text-red-400">{d.erro}</span>}
                   {d.estado === 'erro' && podeRepetir && d.id && (
-                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => repetir(d.id)}><RotateCcw className="mr-1 h-3 w-3" />Repetir</Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => repetir(d.id)}><RotateCcw className="h-3 w-3" />Repetir</Button>
                   )}
                 </li>
               );

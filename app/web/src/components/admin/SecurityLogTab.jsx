@@ -2,13 +2,13 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { BellRing, RefreshCw, ShieldCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { BellRing, ShieldCheck } from '@/icones';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabaseClient';
 import { isMissingTable } from '@/lib/communityApi';
 import { AREAS, actorLabel, areaLabel, changeRows, filterRows } from '@/lib/securityLog';
 import { AreaCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const LIMIT = 300;
 
@@ -63,9 +63,8 @@ export default function SecurityLogTab() {
 
   return (
     <div className="space-y-4">
-      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui o que fazer. */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-3xl rounded-xl border border-border bg-card p-3">
+      <AccoesDaSeccao><BotaoActualizar onClick={load} loading={loading} /></AccoesDaSeccao>
+        <div className="rounded-xl border border-border bg-card p-3 [&_p]:max-w-none">
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <span>
@@ -78,14 +77,10 @@ export default function SecurityLogTab() {
             dois passos, termine as sessões dela em Utilizadores e reponha o valor anterior.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" /> Actualizar
-        </Button>
-      </div>
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
-          <label htmlFor={areaId} className="text-xs font-medium text-muted-foreground">Área</label>
+          <label htmlFor={areaId} className="block text-xs font-medium text-muted-foreground">Área</label>
           <select
             id={areaId}
             value={area}
@@ -97,7 +92,7 @@ export default function SecurityLogTab() {
           </select>
         </div>
         <div className="min-w-[200px] flex-1 space-y-1">
-          <label htmlFor={queryId} className="text-xs font-medium text-muted-foreground">Procurar</label>
+          <label htmlFor={queryId} className="block text-xs font-medium text-muted-foreground">Procurar</label>
           <Input id={queryId} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Email, encomenda, IBAN…" />
         </div>
         <label htmlFor={alertedId} className="flex h-9 items-center gap-2 text-sm">

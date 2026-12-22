@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Play } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Play } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
 import { useAuth } from '@/hooks/useAuth';
@@ -44,7 +44,7 @@ export default function StagesPanel({ data, canEdit, run, today }) {
           {people.filter((p) => p.id !== mine?.id).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
         </NativeSelect>
         <Button size="sm" variant={onlyLate ? 'default' : 'outline'} className="h-9" onClick={() => setOnlyLate(!onlyLate)} aria-pressed={onlyLate}>
-          <AlertTriangle className="mr-1.5 h-4 w-4" />Atrasadas <span className="ml-1 tabular-nums opacity-70">{late}</span>
+          <AlertTriangle className="h-4 w-4" />Atrasadas <span className="ml-1 tabular-nums opacity-70">{late}</span>
         </Button>
         <p className="ml-auto text-sm text-muted-foreground">{list.length} {list.length === 1 ? 'etapa por fazer' : 'etapas por fazer'}</p>
       </Toolbar>
@@ -69,9 +69,9 @@ export default function StagesPanel({ data, canEdit, run, today }) {
               {canEdit && (
                 <div className="flex gap-1">
                   {stage.status === 'por_fazer' && (
-                    <Button size="sm" variant="outline" onClick={() => set(stage, 'em_curso')}><Play className="mr-1 h-3.5 w-3.5" />Começar</Button>
+                    <Button size="sm" variant="outline" onClick={() => set(stage, 'em_curso')}><Play className="h-3.5 w-3.5" />Começar</Button>
                   )}
-                  <Button size="sm" variant="outline" onClick={() => set(stage, 'concluida')}><CheckCircle2 className="mr-1 h-3.5 w-3.5" />Feita</Button>
+                  <Button size="sm" variant="outline" onClick={() => set(stage, 'concluida')}><CheckCircle2 className="h-3.5 w-3.5" />Feita</Button>
                 </div>
               )}
             </li>

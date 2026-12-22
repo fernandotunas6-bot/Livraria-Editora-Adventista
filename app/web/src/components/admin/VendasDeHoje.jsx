@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ArrowRight, WifiOff } from 'lucide-react';
+import { Activity, ArrowRight, WifiOff } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { usePainelGestao } from '@/components/gestao/usePainelGestao';
 import { fmtKz, vendasDoInicio } from '@/lib/painelGestao';
@@ -70,7 +70,7 @@ export default function VendasDeHoje({ onNavigate }) {
           <EstadoAoVivo estado={estado} />
         </h2>
         <Button variant="ghost" size="sm" className="h-8 text-primary" onClick={() => onNavigate?.('painel-gestao')}>
-          Painel de Gestão <ArrowRight className="ml-1 h-3.5 w-3.5" aria-hidden="true" />
+          Painel de Gestão <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Button>
       </div>
 

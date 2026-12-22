@@ -74,10 +74,8 @@ export default function ShopHeroBackground({ settings, children }) {
       <PageBannerSlider
         images={[settings.shop_bg_image_url, ...SHOP_BANNER_IMAGES]}
         overlayOpacity={overlay}
-        // o texto encostado à esquerda (a 80 px no computador, longe da seta) e os livros à direita
-        contentClassName="text-left w-full md:pl-20"
         compactOnMobile
-        livrosADireita
+        rodar
       >
         {children}
       </PageBannerSlider>
@@ -99,7 +97,7 @@ export default function ShopHeroBackground({ settings, children }) {
 
   return (
     <section
-      className="text-white pt-16 pb-6 sm:pt-20 sm:pb-14 md:py-20 relative overflow-hidden"
+      className="text-white pt-16 pb-6 sm:pt-20 sm:pb-10 md:py-12 relative overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

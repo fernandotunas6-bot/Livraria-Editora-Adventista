@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, BookCheck, RefreshCw } from 'lucide-react';
+import { AlertTriangle, BookCheck, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Carregando } from '@/components/ui/carregando';
 import { supabase } from '@/lib/supabaseClient';
@@ -55,7 +55,7 @@ export default function KanGestLivroDeStock() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="kangest-livro" className="font-semibold">O livro de stock</h3>
         <Button variant="outline" size="sm" onClick={carregar} disabled={estado.aCarregar}>
-          <RefreshCw className={`mr-1.5 h-4 w-4 ${estado.aCarregar ? 'animate-spin' : ''}`} aria-hidden="true" /> Conferir outra vez
+          <RefreshCw className={`h-4 w-4 ${estado.aCarregar ? 'animate-spin' : ''}`} aria-hidden="true" /> Conferir outra vez
         </Button>
       </div>
       <p className="text-sm text-muted-foreground">

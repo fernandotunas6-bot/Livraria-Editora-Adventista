@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Copy, PackageCheck, Truck, XCircle } from 'lucide-react';
+import { Check, Copy, PackageCheck, Truck, XCircle } from '@/icones';
 
 /**
  * A encomenda no chat: número e estado, os passos (recebida → paga → preparação → expedida →
@@ -70,7 +70,7 @@ export default function OrderStatusCard({ card, authed = false }) {
                       : 'border-border bg-background'
                 }`}
               >
-                {s.done ? <Check className="h-3 w-3" strokeWidth={3} /> : s.current ? <span className="h-1.5 w-1.5 rounded-full bg-primary" /> : null}
+                {s.done ? <Check className="h-3 w-3" /> : s.current ? <span className="h-1.5 w-1.5 rounded-full bg-primary" /> : null}
               </span>
               <span className={`mt-1 px-0.5 text-[10px] leading-tight ${s.current ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                 {s.label}

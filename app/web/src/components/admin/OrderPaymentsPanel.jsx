@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Check, Copy, Loader2, Plus, RotateCcw, Undo2, X } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Loader2, Plus, RotateCcw, Undo2, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -178,13 +178,13 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
             <Button type="button" size="sm" variant="outline" className="h-8 text-xs" disabled={busy}
               onClick={() => setForm({ mode: 'record', amount: due || '', methodCode: o.payment_method_code || '', reference: '',
                 receivedAt: nowLocal(), account: '', collectedBy: currentUserName, notes: '' })}>
-              <Plus className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Registar pagamento
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Registar pagamento
             </Button>
             {netReceived(o) > 0 && (
               <Button type="button" size="sm" variant="outline" className="h-8 text-xs" disabled={busy}
                 onClick={() => setForm({ mode: 'refund', amount: refundDue(o) || overpaid(o) || netReceived(o), methodCode: o.payment_method_code || '',
                   reference: '', refundedAt: nowLocal(), account: '', reason: '' })}>
-                <RotateCcw className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Registar reembolso
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Registar reembolso
               </Button>
             )}
           </div>
@@ -257,18 +257,18 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
                       <>
                         <Button type="button" size="sm" className="h-8 text-xs" disabled={busy}
                           onClick={() => setForm({ mode: 'confirm', payment: p, amount: p.amount, receivedAt: nowLocal(), account: '', notes: '' })}>
-                          <Check className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Confirmar
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" /> Confirmar
                         </Button>
                         <Button type="button" size="sm" variant="outline" className="h-8 text-xs" disabled={busy}
                           onClick={() => setForm({ mode: 'reject', payment: p, reason: '' })}>
-                          <X className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Rejeitar
+                          <X className="h-3.5 w-3.5" aria-hidden="true" /> Rejeitar
                         </Button>
                       </>
                     )}
                     {p.status === 'confirmed' && (
                       <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" disabled={busy}
                         onClick={() => setForm({ mode: 'void', payment: p, reason: '' })}>
-                        <Undo2 className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Anular
+                        <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Anular
                       </Button>
                     )}
                   </div>
@@ -332,7 +332,7 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" disabled={busy || (form.needsShared && !form.sharedReferenceOk)}>
-              {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {{ confirm: 'Confirmar pagamento', reject: 'Rejeitar', void: 'Anular', record: 'Registar pagamento', refund: 'Registar reembolso' }[form.mode]}
             </Button>
             <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setForm(null)}>Cancelar</Button>

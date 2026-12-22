@@ -21,7 +21,7 @@ const AdminSectionHeader = forwardRef(function AdminSectionHeader({ section, vie
   const title = view ? view.title || view.label : section.title;
   const description = view?.description || section.description;
   return (
-    <div className="mb-5 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && (
           <p className="mb-1 text-xs text-muted-foreground md:hidden">{eyebrow}</p>
@@ -32,6 +32,8 @@ const AdminSectionHeader = forwardRef(function AdminSectionHeader({ section, vie
         {description && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {/* os botões que a própria secção põe aqui (FerramentasDoTopo.jsx, AccoesDaSeccao) */}
+      <div id="painel-accoes" className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden" />
     </div>
   );
 });

@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import { Bell } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { NotificationList, useNotifications } from '@/components/NotificationBell.jsx';
 

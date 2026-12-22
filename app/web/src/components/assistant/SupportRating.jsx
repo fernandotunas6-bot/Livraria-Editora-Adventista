@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { Loader2, Star } from 'lucide-react';
+import { Loader2, Star } from '@/icones';
 import { rateSupportThread } from '@/lib/supportApi';
 
 const LABELS = ['', 'Muito mau', 'Mau', 'Razoável', 'Bom', 'Excelente'];

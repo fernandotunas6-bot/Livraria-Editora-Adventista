@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import { ArrowUp, Feather, Loader2, MessagesSquare, RefreshCw } from 'lucide-react';
+import { ArrowUp, Feather, Loader2, MessagesSquare, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useCommunity } from '@/hooks/useCommunity';
@@ -179,7 +179,7 @@ export default function CommunityFeed({
         <div className="rounded-2xl border border-dashed border-editorial-filete bg-editorial-papel p-8 text-center" role="alert">
           <p className="text-sm text-editorial-tinta">{error} Verifique a ligação à internet.</p>
           <Button type="button" variant="outline" onClick={reload} className="mt-3 border-editorial-filete bg-editorial-papel">
-            <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" /> Tentar outra vez
+            <RefreshCw className="h-4 w-4" aria-hidden="true" /> Tentar outra vez
           </Button>
         </div>
       ) : posts.length === 0 ? (
@@ -189,7 +189,7 @@ export default function CommunityFeed({
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {(onWrite || !signedIn) && f.sort !== 'sem_resposta' && (
               <Button type="button" onClick={write} className="bg-editorial-petroleo hover:bg-editorial-petroleo/90">
-                <Feather className="mr-1.5 h-4 w-4" aria-hidden="true" /> Escrever
+                <Feather className="h-4 w-4" aria-hidden="true" /> Escrever
               </Button>
             )}
             {!book && onClearFilters && hasFilters(f) && (
@@ -215,14 +215,14 @@ export default function CommunityFeed({
             <div className="rounded-2xl border border-editorial-filete bg-editorial-papel p-4 text-center" role="alert">
               <p className="text-sm text-editorial-tinta">Não foi possível carregar mais publicações.</p>
               <Button type="button" variant="outline" onClick={loadMore} disabled={loadingMore} className="mt-2 border-editorial-filete bg-editorial-papel">
-                {loadingMore ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />}
+                {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
                 Tentar outra vez
               </Button>
             </div>
           ) : hasMore ? (
             <div className="flex justify-center">
               <Button type="button" variant="outline" onClick={loadMore} disabled={loadingMore} className="border-editorial-filete bg-editorial-papel">
-                {loadingMore && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
+                {loadingMore && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {loadingMore ? 'A carregar…' : 'Ver mais publicações'}
               </Button>
             </div>

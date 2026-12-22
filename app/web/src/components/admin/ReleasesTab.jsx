@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { BellRing, Loader2, Pencil, Plus, RefreshCw, Rocket, Send, Smartphone, Trash2 } from 'lucide-react';
+import { BellRing, Loader2, Pencil, Plus, Rocket, Send, Smartphone, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +15,7 @@ import {
   releaseDraft, releaseStatus, saveRelease,
 } from '@/lib/appReleases';
 import { AreaCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
 const STATUS_CLASS = {
   draft: 'bg-muted text-muted-foreground',
@@ -127,19 +128,15 @@ export default function ReleasesTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          A app avisa sozinha "Nova versão disponível" sempre que o site é publicado. Aqui conta o que mudou e, se quiser, avisa todos os telemóveis.
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Actualizar
-          </Button>
-          <Button size="sm" onClick={() => setForm({ version: published || (CURRENT_VERSION === 'dev' ? '' : CURRENT_VERSION), title: '', notes: '' })}>
-            <Plus className="mr-1.5 h-4 w-4" /> Novas novidades
-          </Button>
-        </div>
-      </div>
+      <AccoesDaSeccao>
+        <BotaoActualizar onClick={load} loading={loading} />
+        <Button onClick={() => setForm({ version: published || (CURRENT_VERSION === 'dev' ? '' : CURRENT_VERSION), title: '', notes: '' })}>
+          <Plus className="h-4 w-4" /> Novas novidades
+        </Button>
+      </AccoesDaSeccao>
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        A app avisa sozinha "Nova versão disponível" sempre que o site é publicado. Aqui conta o que mudou e, se quiser, avisa todos os telemóveis.
+      </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border bg-card p-3">
@@ -198,12 +195,12 @@ export default function ReleasesTab() {
                 <div className="mt-2 flex flex-wrap gap-1">
                   {!row.published_at && (
                     <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => act(row, () => publishRelease(row.id), 'Novidades publicadas')}>
-                      <Send className="mr-1.5 h-4 w-4" /> Publicar
+                      <Send className="h-4 w-4" /> Publicar
                     </Button>
                   )}
                   {canPush && (
                     <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => setConfirmPush(row)}>
-                      <BellRing className="mr-1.5 h-4 w-4" /> Avisar todos por push
+                      <BellRing className="h-4 w-4" /> Avisar todos por push
                     </Button>
                   )}
                   <Button size="sm" variant="ghost" title="Editar" onClick={() => setForm({ id: row.id, version: row.version || '', title: row.title, notes: row.notes || '' })}>
@@ -265,13 +262,13 @@ export default function ReleasesTab() {
                 <Button type="button" variant="outline" onClick={() => setForm(null)}>Cancelar</Button>
                 {editingPublished ? (
                   <Button type="submit" disabled={saving || !draft?.data}>
-                    {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Gravar
+                    {saving && <Loader2 className="h-4 w-4 animate-spin" />} Gravar
                   </Button>
                 ) : (
                   <>
                     <Button type="submit" variant="outline" disabled={saving || !draft?.data}>Gravar rascunho</Button>
                     <Button type="button" disabled={saving || !draft?.data} onClick={(e) => submit(e, { publish: true })}>
-                      {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />} Publicar
+                      {saving && <Loader2 className="h-4 w-4 animate-spin" />} Publicar
                     </Button>
                   </>
                 )}
@@ -292,7 +289,7 @@ export default function ReleasesTab() {
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setConfirmPush(null)}>Agora não</Button>
-            <Button onClick={sendPush}><BellRing className="mr-1.5 h-4 w-4" /> Avisar</Button>
+            <Button onClick={sendPush}><BellRing className="h-4 w-4" /> Avisar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

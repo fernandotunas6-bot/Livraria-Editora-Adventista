@@ -4,7 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { BadgeCheck, Church, Copy, Loader2, Percent, ScrollText } from 'lucide-react';
+import { BadgeCheck, Church, Copy, Loader2, Percent, ScrollText } from '@/icones';
 import { Button } from '@/components/ui/button';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Link2 } from 'lucide-react';
+import { Download, Link2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
@@ -91,7 +91,7 @@ export default function ColporteursPanel({ mode, data, reg, idx, run, soMissao =
             <option value="sem">Sem loja</option>
           </NativeSelect>
         )}
-        <Button variant="outline" size="sm" className="ml-auto" onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
+        <Button variant="outline" size="sm" className="ml-auto" onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
       </Toolbar>
 
       <DataTable count={rows.length}

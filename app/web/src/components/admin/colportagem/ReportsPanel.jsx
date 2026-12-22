@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Download, ImageIcon, PenLine, Timer } from 'lucide-react';
+import { CheckCircle2, Download, ImageIcon, PenLine, Timer } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -96,8 +96,8 @@ export default function ReportsPanel({ data, ops, books, run, soMissao = false, 
           <option value="all">Todos</option>
         </NativeSelect>
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="mr-1.5 h-4 w-4" />Excel</Button>
-          {!soMissao && <Button size="sm" onClick={() => setEntry({ colporteurId: '', form: { ...EMPTY_REPORT, week_start: weeks[1] } })}><PenLine className="mr-1.5 h-4 w-4" />Lançar por um colportor</Button>}
+          <Button variant="outline" size="sm" onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
+          {!soMissao && <Button size="sm" onClick={() => setEntry({ colporteurId: '', form: { ...EMPTY_REPORT, week_start: weeks[1] } })}><PenLine className="h-4 w-4" />Lançar por um colportor</Button>}
         </div>
       </Toolbar>
       <DataTable count={rows.length} head={['Semana', 'Colportor', 'Horas', 'Visitas', 'Estudos', 'Vendas', ...(soMissao ? [] : ['Comissão']), 'Estado', 'Missão']}

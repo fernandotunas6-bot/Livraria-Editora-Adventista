@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { Copy, MessageCircle } from 'lucide-react';
+import { Copy, MessageCircle } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -99,8 +99,8 @@ export function LinksPanel({ reg, idx }) {
         <p className="mb-3 text-sm text-muted-foreground">Diferente do registo de clientes: quem o abre candidata-se a colportor, sem precisar de conta. Também funciona {window.location.origin}/ser-colportor.</p>
         <div className="flex flex-wrap items-center gap-2">
           <code className="break-all rounded bg-muted px-2 py-1 text-sm">{general}</code>
-          <Button size="sm" variant="outline" onClick={() => copy(general)}><Copy className="mr-1.5 h-4 w-4" />Copiar</Button>
-          <Button size="sm" asChild><a href={wa(general)} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-4 w-4" />WhatsApp</a></Button>
+          <Button size="sm" variant="outline" onClick={() => copy(general)}><Copy className="h-4 w-4" />Copiar</Button>
+          <Button size="sm" asChild><a href={wa(general)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a></Button>
         </div>
       </div>
       <div>

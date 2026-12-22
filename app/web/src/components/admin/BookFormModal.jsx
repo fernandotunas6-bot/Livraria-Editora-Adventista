@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { m as motion } from 'framer-motion';
 import {
   X, Loader2, BookOpen, Hash, Barcode, ImageIcon, Sparkles, Copy, Check,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
 import { Input } from '@/components/ui/input';
@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BOOK_GENRES, BOOK_LANGUAGES, emptyBookForm, bookToForm } from '@/lib/bookConstants';
 import { PRODUCT_TYPES, isBookType, productType } from '@/lib/productTypes';
 import pb from '@/lib/dataClient';
-import { Megaphone, User, BookMarked, Layers, TrendingUp } from 'lucide-react';
+import { Megaphone, User, BookMarked, Layers, TrendingUp } from '@/icones';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import ImageField from '@/components/admin/ImageField';
 import StockHistory from '@/components/admin/StockHistory';
@@ -608,7 +608,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
           <div className="sticky bottom-0 flex gap-3 px-6 py-4 border-t bg-background/95 backdrop-blur-sm">
             <Button type="button" variant="outline" className="flex-1" onClick={onClose}>Cancelar</Button>
             <Button type="submit" className="flex-1 btn-primary py-6 text-base" disabled={saving || uploadPending}>
-              {(saving || uploadPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {(saving || uploadPending) && <Loader2 className="h-4 w-4 animate-spin" />}
               {uploadPending ? 'A enviar imagens…' : editing ? 'Guardar Alterações' : 'Publicar Livro'}
             </Button>
           </div>

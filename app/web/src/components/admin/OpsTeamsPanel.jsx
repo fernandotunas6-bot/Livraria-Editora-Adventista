@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Loader2, Pencil, Plus, Send, Star, Trash2, Users } from 'lucide-react';
+import { AlertTriangle, Loader2, Pencil, Plus, Send, Star, Trash2, Users } from '@/icones';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import {
   DUTIES, DUTY_LABELS, WEEK_DAYS, deleteTeam, loadRouting, loadTeams, saveOpsHours, saveTeam, sendTeamTest, setTeamMembers,
 } from '@/lib/opsApi';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import { AccoesDaSeccao } from '@/components/admin/shell/FerramentasDoTopo';
 
 const EMPTY_TEAM = {
   name: '', store_id: '', duties: [], escalation_minutes: 30, notify_email: true, notify_whatsapp: false, notify_push: true, active: true,
@@ -122,7 +123,7 @@ function TeamForm({ team, members, staff, stores, onCancel, onSaved }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={saving} className="btn-primary">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar equipa</Button>
+        <Button type="submit" disabled={saving} className="btn-primary">{saving && <Loader2 className="h-4 w-4 animate-spin" />}Guardar equipa</Button>
         <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>Cancelar</Button>
       </div>
     </form>
@@ -220,11 +221,10 @@ export default function OpsTeamsPanel({ canEdit = false }) {
 
   return (
     <div className="space-y-6">
-      {/* Título e descrição no cabeçalho do painel (lib/adminSections.js); aqui as acções. */}
       {canEdit && !editing && (
-        <div className="flex justify-end">
-          <Button type="button" className="btn-primary" onClick={() => setEditing({ ...EMPTY_TEAM })}><Plus className="mr-2 h-4 w-4" /> Nova equipa</Button>
-        </div>
+        <AccoesDaSeccao>
+          <Button type="button" className="btn-primary" onClick={() => setEditing({ ...EMPTY_TEAM })}><Plus className="h-4 w-4" /> Nova equipa</Button>
+        </AccoesDaSeccao>
       )}
 
       {missingDuties.length > 0 && (

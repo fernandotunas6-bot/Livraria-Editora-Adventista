@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { History, Mail, PackageSearch, Pencil, Phone, ShoppingBag } from 'lucide-react';
+import { History, Mail, PackageSearch, Pencil, Phone, ShoppingBag } from '@/icones';
 import { detectQuery, parseRecent } from '@/lib/adminSearch';
 import { findSection, findView, flattenViews } from '@/lib/adminSections';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';

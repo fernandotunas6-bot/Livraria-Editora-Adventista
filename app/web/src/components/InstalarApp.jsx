@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Copy, Download, EllipsisVertical, Share, SquarePlus } from 'lucide-react';
+import { Check, Copy, Download, EllipsisVertical, Share, SquarePlus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -90,7 +90,7 @@ export function InstalarAppDialog({ open, onOpenChange, modo, nome = 'Livraria A
         <DialogFooter className="flex-row gap-2 sm:justify-between">
           {modo === 'ios-app' ? (
             <Button type="button" variant="outline" onClick={copiar} className="flex-1 sm:flex-none">
-              {copiado ? <Check className="mr-2 h-4 w-4" aria-hidden="true" /> : <Copy className="mr-2 h-4 w-4" aria-hidden="true" />}
+              {copiado ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
               {copiado ? 'Endereço copiado' : 'Copiar o endereço'}
             </Button>
           ) : <span className="hidden sm:block" />}
@@ -142,7 +142,7 @@ export function BotaoInstalarApp({ variante = 'botao', className, onDepois, semA
     }
     return (
       <Button asChild className={className} {...props}>
-        <Link to="/app" onClick={onDepois}><Download className="mr-2 h-4 w-4" aria-hidden="true" /> Descarregar a app</Link>
+        <Link to="/app" onClick={onDepois}><Download className="h-4 w-4" aria-hidden="true" /> Descarregar a app</Link>
       </Button>
     );
   }
@@ -175,7 +175,7 @@ export function BotaoInstalarApp({ variante = 'botao', className, onDepois, semA
   } else {
     botao = (
       <Button type="button" onClick={carregar} className={className} {...props}>
-        <Download className="mr-2 h-4 w-4" aria-hidden="true" /> Instalar a app
+        <Download className="h-4 w-4" aria-hidden="true" /> Instalar a app
       </Button>
     );
   }

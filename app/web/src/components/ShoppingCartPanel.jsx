@@ -7,7 +7,7 @@ import { m as motion, AnimatePresence } from 'framer-motion';
 import {
   ShoppingCart as ShoppingCartIcon, X, Loader2, ChevronLeft, Truck, CreditCard, MapPin, Shield, Lock, MessageCircle, ChevronDown, ChevronUp, PenLine, Copy,
   Library, Store,
-} from 'lucide-react';
+} from '@/icones';
 import { useCart } from '@/hooks/useCart';
 import { capaGerada } from '@/lib/capaGerada';
 import { Button } from '@/components/ui/button';
@@ -1046,7 +1046,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                             <div className="ml-0 sm:ml-6 space-y-2">
                               {m.account_info && (
                                 <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => copyText(m.account_info, 'Dados de pagamento')}>
-                                  <Copy className="h-3.5 w-3.5 mr-1.5" /> Copiar dados de pagamento
+                                  <Copy className="h-3.5 w-3.5" /> Copiar dados de pagamento
                                 </Button>
                               )}
                               <p className="text-xs text-muted-foreground">
@@ -1296,7 +1296,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     )}
                     <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="checkout" />
                     <Button className="w-full btn-primary py-6 text-base" onClick={() => handleCheckout(false)} disabled={checkingOut || maintenanceMode || noDigitalPayment}>
-                      {checkingOut && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {checkingOut && <Loader2 className="h-4 w-4 animate-spin" />}
                       Confirmar Compra · {formatCurrency(serverTotal !== null ? Math.round(serverTotal * 100) : totalCents)}
                     </Button>
                     {(settings.whatsapp || settings.contact_phone) && (
@@ -1306,7 +1306,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         onClick={() => handleCheckout(true)}
                         disabled={checkingOut || maintenanceMode || needsLogin}
                       >
-                        <MessageCircle className="mr-2 h-4 w-4" />
+                        <MessageCircle className="h-4 w-4" />
                         {waApiActive ? 'Confirmar e receber no WhatsApp' : 'Finalizar via WhatsApp'}
                       </Button>
                     )}

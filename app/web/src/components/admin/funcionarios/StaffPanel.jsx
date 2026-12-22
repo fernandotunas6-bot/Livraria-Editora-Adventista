@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,6 +13,7 @@ import { kwanza } from '@/lib/money';
 import { DEPARTMENTS, STAFF_STATUS } from '@/lib/production';
 import { deleteStaff, savePayProfile, saveStaff } from '@/lib/productionApi';
 import { normalizeForSearch } from '@/lib/searchUtils';
+import { AccoesDaSeccao } from '@/components/admin/shell/FerramentasDoTopo';
 
 const EMPTY = {
   full_name: '', job_title: '', department: 'loja', store_id: '', phone: '', email: '', hired_on: '', left_on: '', status: 'activo', notes: '', profile_id: '',
@@ -70,7 +71,7 @@ export default function StaffPanel({ data, canEdit, canSeePay, run }) {
           <option value="todos">Todos</option>
         </NativeSelect>
         <SearchBox value={query} onChange={setQuery} placeholder="Nome, cargo, código…" />
-        {canEdit && <Button size="sm" className="ml-auto" onClick={() => open(null)}><Plus className="mr-1.5 h-4 w-4" />Nova ficha</Button>}
+        {canEdit && <AccoesDaSeccao><Button onClick={() => open(null)}><Plus className="h-4 w-4" />Nova ficha</Button></AccoesDaSeccao>}
       </Toolbar>
       <DataTable
         head={['Funcionário', 'Cargo', 'Loja', 'Contacto', 'Estado', ...(canSeePay ? ['Salário'] : []), '']}
@@ -174,7 +175,7 @@ export default function StaffPanel({ data, canEdit, canSeePay, run }) {
             {canEdit && editing?.id ? (
               <Button variant="ghost" className="text-destructive" onClick={() => confirm(`Apagar a ficha de ${editing.full_name}? Para quem deixou de trabalhar, use o estado "Saiu".`)
                 && run(async () => { await deleteStaff(editing.id); setEditing(null); }, 'Ficha apagada.')}>
-                <Trash2 className="mr-1.5 h-4 w-4" />Apagar
+                <Trash2 className="h-4 w-4" />Apagar
               </Button>
             ) : <span />}
             <Button onClick={() => run(save)}>Guardar</Button>

@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Award, BookOpen, CalendarCheck, ChevronLeft, ChevronRight, Clock, Coins, Crown, Droplets, Loader2, Medal, Sparkles, Star,
   ThumbsUp, Trophy, Truck,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';

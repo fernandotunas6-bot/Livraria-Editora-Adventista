@@ -3,7 +3,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { X } from '@/icones';
 import { cn } from '@/lib/utils';
 import { noticeLinkKind, noticeTone } from '@/lib/siteNotices';
 

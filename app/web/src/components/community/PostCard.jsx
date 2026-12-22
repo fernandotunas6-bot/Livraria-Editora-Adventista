@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   BadgeCheck, BookOpen, Copy, ExternalLink, EyeOff, Flag, Heart, MessageCircle, MoreHorizontal, Pin, PinOff,
   Share2, Trash2, UserX,
-} from 'lucide-react';
+} from '@/icones';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,

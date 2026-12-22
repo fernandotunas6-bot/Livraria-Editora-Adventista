@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronsRight, Handshake, Loader2, UserRoundSearch, Undo2 } from 'lucide-react';
+import { ChevronsRight, Handshake, Loader2, UserRoundSearch, Undo2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useSignal } from '@/hooks/useSignal';
@@ -90,12 +90,12 @@ export default function OrderColporteurDelivery({ order, onChanged }) {
             {active.status === 'accepted' && active.source === 'loja' && !active.picked_up_at && (
               <Button size="sm" className="h-8 text-xs" disabled={!!busy}
                 onClick={() => run('h', () => handoverDelivery(active.id), 'Livros entregues ao colportor; o cliente foi avisado')}>
-                {busy === 'h' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Handshake className="mr-1 h-3.5 w-3.5" />}
+                {busy === 'h' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Handshake className="h-3.5 w-3.5" />}
                 Entregue ao colportor
               </Button>
             )}
             <Button size="sm" variant="ghost" className="h-8 text-xs" disabled={!!busy} onClick={() => setTakeBack({ id: active.id, reason: '' })}>
-              <Undo2 className="mr-1 h-3.5 w-3.5" />Retirar ao colportor
+              <Undo2 className="h-3.5 w-3.5" />Retirar ao colportor
             </Button>
           </div>
         )
@@ -108,7 +108,7 @@ export default function OrderColporteurDelivery({ order, onChanged }) {
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" className="h-8 text-xs" disabled={!!busy}
               onClick={() => run('p', () => passDelivery(order.id), mensagemDaPassagem)}>
-              {busy === 'p' ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <ChevronsRight className="mr-1 h-3.5 w-3.5" />}
+              {busy === 'p' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ChevronsRight className="h-3.5 w-3.5" />}
               {active ? 'Passar ao seguinte' : 'Oferecer aos colportores'}
             </Button>
             <Button size="sm" variant="ghost" className="h-8 text-xs" disabled={!!busy}
@@ -116,7 +116,7 @@ export default function OrderColporteurDelivery({ order, onChanged }) {
                 if (candidatos) { setCandidatos(null); return; }
                 try { setCandidatos(await loadDeliveryCandidates(order.id)); } catch (err) { toast({ variant: 'destructive', title: 'Não foi possível', description: err.message }); }
               }}>
-              <UserRoundSearch className="mr-1 h-3.5 w-3.5" />{candidatos ? 'Fechar a lista' : 'Escolher o colportor'}
+              <UserRoundSearch className="h-3.5 w-3.5" />{candidatos ? 'Fechar a lista' : 'Escolher o colportor'}
             </Button>
           </div>
           {candidatos && (candidatos.length ? (

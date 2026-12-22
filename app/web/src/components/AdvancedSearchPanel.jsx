@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Search, X, BookOpen, Hash, Sparkles, Filter, Layers, ChevronDown } from 'lucide-react';
+import { Search, X, BookOpen, Hash, Sparkles, Filter, Layers, ChevronDown } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -267,7 +267,7 @@ export default function AdvancedSearchPanel({
             </p>
             {(hasAdvanced || local.search) && (
               <Button variant="ghost" size="sm" onClick={clear} className={`text-xs h-7 ${isHero ? 'text-white/80 hover:text-white' : ''}`}>
-                <X className="h-3 w-3 mr-1" /> Limpar
+                <X className="h-3 w-3" /> Limpar
               </Button>
             )}
           </div>
@@ -339,7 +339,7 @@ export default function AdvancedSearchPanel({
           </div>
 
           <Button onClick={apply} className={`w-full ${isHero ? 'bg-white text-(--brand-dark) hover:bg-white/90' : 'btn-primary'}`}>
-            <Filter className="h-4 w-4 mr-2" /> Aplicar Filtros
+            <Filter className="h-4 w-4" /> Aplicar Filtros
           </Button>
         </div>
       )}

@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, BookOpen, ChevronRight, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ExternalLink, BookOpen, ChevronRight, ThumbsDown, ThumbsUp } from '@/icones';
 import OrderStatusCard from '@/components/assistant/OrderStatusCard';
 
 // Caminhos que a IA (ou um texto antigo) ainda escreva no meio da frase — "Explore /shop." —

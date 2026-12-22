@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCheck } from 'lucide-react';
+import { CheckCheck } from '@/icones';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { NotificationList, useNotifications } from '@/components/NotificationBell.jsx';
@@ -82,7 +82,7 @@ export default function NotificationsTab({ userId }) {
             </h3>
             {unread > 0 && (
               <Button type="button" variant="ghost" size="sm" className="-mr-2 text-editorial-petroleo dark:text-sky-300" onClick={markAll} aria-label="Marcar tudo como lido">
-                <CheckCheck className="mr-1.5 h-4 w-4" aria-hidden="true" /> <span className="sm:hidden">Tudo lido</span><span className="max-sm:hidden">Marcar tudo como lido</span>
+                <CheckCheck className="h-4 w-4" aria-hidden="true" /> <span className="sm:hidden">Tudo lido</span><span className="max-sm:hidden">Marcar tudo como lido</span>
               </Button>
             )}
           </div>

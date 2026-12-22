@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { MonitorSmartphone, Plus } from 'lucide-react';
+import { MonitorSmartphone, Plus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { kangestPostoCriar } from '@/api/PlatformApi';
 import { CodigoNovo } from './KanGestPostos';
@@ -64,7 +64,7 @@ export default function KanGestDaLoja({ loja, postos = [], configurado = true, o
           disabled={aCriar || !configurado}
           title={configurado ? 'Cria o posto com o prefixo das séries da loja e mostra o código para o KanGest' : 'Falta configurar as chaves da sincronização'}
         >
-          <Plus className="mr-1 h-3.5 w-3.5" />{daLoja.length ? 'Outro posto do KanGest' : 'Criar o posto do KanGest'}
+          <Plus className="h-3.5 w-3.5" />{daLoja.length ? 'Outro posto do KanGest' : 'Criar o posto do KanGest'}
         </Button>
       )}
     </div>

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Minus, Plus, Trash2, UserPlus } from 'lucide-react';
+import { AlertTriangle, Minus, Plus, Trash2, UserPlus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -163,7 +163,7 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], o
         <div className="mb-2 flex items-center justify-between gap-2">
           <h4 className="font-semibold">Interessados (opcional)</h4>
           <Button type="button" size="sm" variant="outline" onClick={() => set({ interest_contacts: [...value.interest_contacts, { name: '', phone: '', place: '', request: '' }] })}>
-            <UserPlus className="mr-1.5 h-4 w-4" />Acrescentar
+            <UserPlus className="h-4 w-4" />Acrescentar
           </Button>
         </div>
         <p className="mb-2 text-xs text-muted-foreground">Pessoas que pediram estudos bíblicos, visita ou oração. A equipa encaminha-as ao pastor do distrito.</p>

@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { HeartPulse, RefreshCw } from 'lucide-react';
+import { HeartPulse, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { sistemaSaude } from '@/api/PlatformApi';
 import { cn } from '@/lib/utils';
@@ -57,7 +57,7 @@ export default function SaudeEcossistema() {
         <h3 id="saude-ecossistema" className="font-semibold">Ecossistema</h3>
         {s && <Estado estado={s.estado} />}
         <Button size="sm" variant="outline" className="ml-auto h-7" onClick={ler} disabled={aLer}>
-          <RefreshCw className={cn('mr-1 h-3.5 w-3.5', aLer && 'animate-spin')} />Actualizar
+          <RefreshCw className={cn('h-3.5 w-3.5', aLer && 'animate-spin')} />Actualizar
         </Button>
       </div>
       {erro && <p className="text-estado-erro">{erro}</p>}
