@@ -6,7 +6,7 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
 
 ## Estado em 2026-12-22
 
-- **`main`** em `2520606` (merge do #292). Não há PRs nem issues abertos. Cada sessão trabalha no seu ramo
+- **`main`:** o último trabalho entrou com o #293 (Biblioteca, KanGest pela conta, ícones, segurança). Cada sessão trabalha no seu ramo
   `claude/…` e abre um PR para o `main`.
 - **Publicar é automático no merge para o `main`** (o Actions funciona desde a migração do repositório):
   - `deploy-cloudflare.yml` publica o site no Cloudflare Pages (`livrariaadventista.ao`);
@@ -75,7 +75,8 @@ O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do 
 
 ### Biblioteca, KanGest pela conta e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
-**No ramo, à espera de o dono autorizar o PR.** Nada disto está em produção.
+Entrou com o **#293**, autorizado pelo dono a 22/12 («sim, publica tudo»). O KanGest Livraria **1.4.17** publica-se a seguir ao
+merge, à mão.
 
 - **Ícones e ecrãs:** uma só família de ícones (`@/icones`) no site, no painel, na app e no KanGest, e ecrãs mais limpos.
 - **Biblioteca** (antes «Materiais», agora dentro da Comunidade): 5354 livros e 1305 estudos em PDF, por 14 áreas, com
@@ -85,7 +86,7 @@ O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do 
   o **nosso** botão: a ligação à fonte oficial fica sempre aberta, porque o White Estate e as licenças Creative Commons
   não deixam cobrar nem pôr condições.
 - **KanGest pela conta do site:** organização, entrada, sincronização e a autorização em nome de cada pessoa.
-  [KANGEST-AUTORIZACAO.md](KANGEST-AUTORIZACAO.md). **Só chega às pessoas com uma versão nova do KanGest.**
+  [KANGEST-AUTORIZACAO.md](KANGEST-AUTORIZACAO.md). Chega às pessoas com o KanGest 1.4.17.
 - **Sem Natal:** o ambiente de Natal foi feito e retirado no mesmo dia, a pedido do dono, antes de chegar à produção.
 - **Capas:** a da loja, a página de rosto do Internet Archive ou o ícone oficial de PDF ([BIBLIOTECA.md](BIBLIOTECA.md), «As
   capas»).
@@ -108,7 +109,7 @@ pedidos de fora). Os outros são de pacotes parados que vêm com o Tauri no Linu
 
 ### Ícones novos e layouts mais limpos (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
-A pedido do dono: ícones modernos em todo o sistema e melhores layouts. **Está no ramo, sem PR.**
+A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou com o #293.
 
 - **Ícones:** uma só família no site, no painel, na app e no KanGest (Phosphor Icons, licença MIT), em vez do
   `lucide-react`, que saiu das duas aplicações. Importam-se de `@/icones`; um ícone novo entra em
@@ -120,13 +121,14 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. **Está
   som» na barra do topo. Eram três linhas por cima de cada lista. Os títulos repetidos saíram.
 - **KanGest:** a ajuda passou para a barra de cima (o botão no canto tapava os totais; quem o quiser liga-o nas
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
-  ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Só chega às lojas com uma versão nova.
+  ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
 
 ### Fica por fazer
 
-1. **Publicar o KanGest Livraria 1.4.16** (inclui a 1.4.15, as guias do colportor): **Actions → KanGest Livraria →
-   Run workflow**, no `main`, edição `livraria`, com «Publicar o instalador no site». O KanGest Escolas 1.4.16 já
-   está publicado. As duas edições saem de ensaio enquanto faltarem os segredos `KANGEST_AGT_*`.
+1. **Conferir o KanGest Livraria publicado:** `kangest-atualizacao.json` em `/kangest/actualizacoes/` tem de dizer 1.4.17
+   (inclui as guias do colportor da 1.4.15 e o visual da 1.4.16). O **KanGest Escolas** está na 1.4.16: os ícones e as
+   correcções da 1.4.17 chegam-lhe correndo o mesmo workflow com a edição `escolas`. As duas edições saem de ensaio
+   enquanto faltarem os segredos `KANGEST_AGT_*`.
 2. **Notificações com a app fechada:** falta o Firebase — `GOOGLE_SERVICES_JSON` no GitHub e
    `FCM_SERVICE_ACCOUNT` no Supabase ([APPS.md](APPS.md), passo 4; `scripts/firebase/ligar-notificacoes.mjs`
    confere). Até lá os avisos chegam ao sino, à janela com a app aberta e ao WhatsApp.
