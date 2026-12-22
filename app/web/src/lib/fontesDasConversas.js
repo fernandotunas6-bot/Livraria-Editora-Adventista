@@ -53,7 +53,8 @@ export function mensagemDoPedido(m, t, conta) {
   return {
     id: m.id, minha, corpo: m.anexo && m.body === SO_IMAGEM ? '' : m.body, created: m.created_at, anexo: m.anexo || null, responde: null, autor_lado: 'livraria',
     autor_nome: AUTOR_DO_PEDIDO[m.author_kind] || 'Equipa',
-    vistas: minha ? Number(lida(t?.staff_last_read_at)) : null,
+    // Ao criar o pedido, a base grava a leitura da equipa com a mesma hora da primeira mensagem: isso ainda não é ser vista.
+    vistas: minha ? Number(Date.parse(t?.staff_last_read_at) > Date.parse(m.created_at)) : null,
     nova: !minha && !lida(t?.customer_last_read_at),
   };
 }

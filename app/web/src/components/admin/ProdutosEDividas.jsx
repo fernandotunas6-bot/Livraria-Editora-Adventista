@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { relatorioDividas } from '@/api/PlatformApi';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,26 +49,31 @@ export default function ProdutosEDividas() {
     });
   }, [veTudo]);
 
+  const perguntar = usePerguntaActual([vista, loja, de, ate].join('|'));
   const carregar = useCallback(async () => {
+    const vale = perguntar();
     setACarregar(true);
     setErro('');
     try {
       if (vista === 'dividas') {
         const r = await relatorioDividas(loja);
+        if (!vale()) return;
         setLinhas(r?.dividas || []);
       } else {
         const fn = vista === 'sem' ? 'produtos_sem_vendas' : 'produtos_vendidos';
         const { data, error } = await supabase.rpc(fn, { p_de: de, p_ate: ate, p_loja: loja || null });
+        if (!vale()) return;
         if (error) throw error;
         setLinhas(data || []);
       }
     } catch (e) {
+      if (!vale()) return;
       setErro(e?.message || 'Não foi possível carregar.');
       setLinhas([]);
     } finally {
-      setACarregar(false);
+      if (vale()) setACarregar(false);
     }
-  }, [vista, loja, de, ate]);
+  }, [vista, loja, de, ate, perguntar]);
 
   useEffect(() => { carregar(); }, [carregar]);
 

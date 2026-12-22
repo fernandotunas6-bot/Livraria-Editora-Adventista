@@ -8,6 +8,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useTheme } from '@/hooks/useTheme';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { useSignal } from '@/hooks/useSignal';
@@ -63,17 +64,21 @@ export default function FinanceTab() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const perguntar = usePerguntaActual(`${from}|${to}`);
   const load = useCallback(async (opts) => {
+    const vale = perguntar();
     if (!opts?.quiet) setLoading(true);
     try {
-      setReport(await cashFlowReport(from, to));
+      const r = await cashFlowReport(from, to);
+      if (!vale()) return;
+      setReport(r);
       setError('');
     } catch (err) {
-      if (!opts?.quiet) setError(err.message);
+      if (!opts?.quiet && vale()) setError(err.message);
     } finally {
-      if (!opts?.quiet) setLoading(false);
+      if (!opts?.quiet && vale()) setLoading(false);
     }
-  }, [from, to]);
+  }, [from, to, perguntar]);
   useEffect(() => { load(); }, [load]);
   // Em tempo real: um pagamento de cliente confirmado, a um fornecedor ou um salário pago. Sem o
   // canal ligado, volta a ler de minuto a minuto (de 5 em 5 com ele).

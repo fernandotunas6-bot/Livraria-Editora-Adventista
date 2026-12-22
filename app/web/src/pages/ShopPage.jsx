@@ -84,10 +84,13 @@ const ShopPage = () => {
     }
     setModalProduct(quickView);
     setModalLoading(true);
+    // Abriu-se outro livro entretanto: a resposta deste já não serve (mostrava um e punha outro no carrinho).
+    let vivo = true;
     getProduct(quickView.id)
-      .then(setModalProduct)
+      .then((p) => { if (vivo) setModalProduct(p); })
       .catch(() => {})
-      .finally(() => setModalLoading(false));
+      .finally(() => { if (vivo) setModalLoading(false); });
+    return () => { vivo = false; };
   }, [quickView]);
 
   const {

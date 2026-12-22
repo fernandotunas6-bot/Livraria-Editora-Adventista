@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { Activity, Bug, Monitor, Smartphone, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabaseClient';
@@ -161,7 +162,9 @@ export default function SiteHealthTab() {
   const [causa, setCausa] = useState(null);
   const daysId = useId();
 
+  const perguntar = usePerguntaActual(days);
   const load = useCallback(async () => {
+    const vale = perguntar();
     setLoading(true);
     setError('');
     try {
@@ -169,18 +172,20 @@ export default function SiteHealthTab() {
         supabase.rpc('site_health_vitals', { p_days: days }),
         supabase.rpc('site_health_errors', { p_days: days }),
       ]);
+      if (!vale()) return;
       const failed = v.error || e.error;
       if (failed) throw failed;
       setVitals(v.data || []);
       setErrors(e.data || []);
       setMissing(false);
     } catch (err) {
+      if (!vale()) return;
       if (missingFunction(err)) setMissing(true);
       else setError(err.message || 'Não foi possível carregar a saúde do site.');
     } finally {
-      setLoading(false);
+      if (vale()) setLoading(false);
     }
-  }, [days]);
+  }, [days, perguntar]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { setCausa(null); }, [device, days]);

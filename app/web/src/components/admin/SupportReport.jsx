@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { BarChart3, Loader2 } from '@/icones';
 import { loadSupportReport } from '@/lib/opsApi';
 import { AreaCarregando } from '@/components/ui/carregando';
@@ -41,17 +42,20 @@ export default function SupportReport() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const perguntar = usePerguntaActual(days);
   const load = useCallback(async () => {
+    const vale = perguntar();
     setLoading(true);
     setError('');
     try {
-      setData(await loadSupportReport(days));
+      const r = await loadSupportReport(days);
+      if (vale()) setData(r);
     } catch (err) {
-      setError(err?.status === 404 ? 'A Edge Function publicada ainda não tem os indicadores.' : err.message);
+      if (vale()) setError(err?.status === 404 ? 'A Edge Function publicada ainda não tem os indicadores.' : err.message);
     } finally {
-      setLoading(false);
+      if (vale()) setLoading(false);
     }
-  }, [days]);
+  }, [days, perguntar]);
 
   useEffect(() => { load(); }, [load]);
 

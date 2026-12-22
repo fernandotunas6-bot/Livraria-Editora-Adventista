@@ -49,6 +49,10 @@ No painel → Atendimento, cada pedido traz:
   escreveu;
 - a conversa inteira, incluindo as respostas do assistente;
 - **notas internas** (separador "Nota interna"), que o cliente nunca vê;
+- **imagens** nas respostas ao cliente (uma nota interna não leva);
+- **um rascunho por pedido**: o que se escreve para um cliente não passa para a conversa de outro;
+- no telemóvel, o pedido aberto ocupa o lugar da lista («Conversas» volta a ela), e o estado, o responsável e a prioridade
+  abrem-se a pedido;
 - **respostas rápidas**: textos guardados pela equipa, com `{nome}`, `{pedido}` e `{encomenda}`
   preenchidos automaticamente (há quatro para começar: pagamento confirmado, a tratar, pedir
   comprovativo, devolução aceite).

@@ -15,13 +15,21 @@ import { openPrint, statementHtml } from '@/lib/colporteurPrint';
 import { DataTable, NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
 
 const METHODS = ['Numerário', 'Multicaixa Express', 'Transferência', 'Outro'];
+const semPagamento = () => ({ direction: 'recebido', amount: '', method: METHODS[0], reference: '', date: today(), notes: '' });
 
 /** Contas correntes: saldo de cada colportor, extracto, pagamentos e correcções. */
 export function AccountsPanel({ data, ops, run }) {
   const [open, setOpen] = useState(null);
-  const [pay, setPay] = useState({ direction: 'recebido', amount: '', method: METHODS[0], reference: '', date: today(), notes: '' });
+  const [pay, setPay] = useState(semPagamento);
   const [adj, setAdj] = useState({ amount: '', description: '' });
   const [orderNumber, setOrderNumber] = useState('');
+  // Cada conta abre com os campos vazios: o valor escrito para um colportor não pode ficar à espera na conta de outro.
+  const abrir = (id) => {
+    setPay(semPagamento());
+    setAdj({ amount: '', description: '' });
+    setOrderNumber('');
+    setOpen(id);
+  };
   const ov = useMemo(() => new Map(ops.overview.map((o) => [o.colporteur_id, o])), [ops.overview]);
   const rows = data.colporteurs.filter((c) => c.code)
     .sort((a, b) => Math.abs(Number(ov.get(b.id)?.balance || 0)) - Math.abs(Number(ov.get(a.id)?.balance || 0)));
@@ -45,7 +53,7 @@ export function AccountsPanel({ data, ops, run }) {
           const o = ov.get(x.id) || {};
           const bal = Number(o.balance || 0);
           return (
-            <tr key={x.id} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpen(x.id)}>
+            <tr key={x.id} className="cursor-pointer hover:bg-muted/40" onClick={() => abrir(x.id)}>
               <td className="px-3 py-2"><CodeChip code={x.code} /> {x.full_name}</td>
               <td className="px-3 py-2"><Pill tone={STATUSES[x.status]?.tone}>{STATUSES[x.status]?.label}</Pill></td>
               <td className="px-3 py-2 tabular-nums">{kz(o.in_hand_value)}</td>

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -58,18 +59,21 @@ export default function DigitalAccessPanel() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState('');
 
+  const perguntar = usePerguntaActual(query);
   const load = useCallback(async () => {
+    const vale = perguntar();
     setLoading(true);
     try {
       const { rows: list, missing: noTable } = await loadDigitalAccess({ search: query });
+      if (!vale()) return;
       setRows(list);
       setMissing(noTable);
     } catch (e) {
       toast({ variant: 'destructive', title: 'Não foi possível carregar', description: e.message });
     } finally {
-      setLoading(false);
+      if (vale()) setLoading(false);
     }
-  }, [query, toast]);
+  }, [query, toast, perguntar]);
 
   useEffect(() => { load(); }, [load]);
 
