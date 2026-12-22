@@ -196,7 +196,9 @@ O botão do chat recolhe-se enquanto a página desce (§7b). O assistente (chat)
 **Páginas e ficheiros:**
 - `/comunidade` (`pages/CommunityPage.jsx`): topo editorial, clube do livro do mês, temas à esquerda, feed ao centro e coluna lateral. No telemóvel é uma coluna, com os temas em chips que deslizam.
 - `/comunidade/p/:id` (`CommunityPostPage.jsx`): a publicação com todas as respostas.
-- `/comunidade/leitor/:key` (`ReaderProfilePage.jsx`): o perfil público do leitor.
+- `/comunidade/leitor/:key` (`ReaderProfilePage.jsx`): o perfil público do leitor, com «Enviar mensagem».
+- `/comunidade/mensagens/:id?` (`ReaderMessagesPage.jsx`): o módulo de chat, o mesmo da app ([CONVERSAS.md](CONVERSAS.md)).
+- **«Escrever»** pergunta se é para conversar ou para publicar (`components/community/WriteChoice.jsx`): na folha de baixo no telemóvel, numa janela no computador.
 - O separador **Discussão** da ficha usa o mesmo `CommunityFeed`, já filtrado pelo livro.
 - Componentes em `components/community/`. Lógica em `hooks/useCommunity.jsx` (feed) e `hooks/useCommunityThread.jsx` (uma publicação). Funções puras em `lib/communityStyle.js`.
 
@@ -227,7 +229,7 @@ O botão do chat recolhe-se enquanto a página desce (§7b). O assistente (chat)
 
 **Avisos:** o sino (`components/NotificationBell.jsx`) junta os da comunidade e os do atendimento e recarrega a cada minuto enquanto a página está à vista. O perfil tem o separador **Notificações**, com o interruptor dos da comunidade. O push sai pela Edge Function.
 
-**Moderação:** "Denunciar" com motivo; à 3.ª denúncia a publicação fica oculta. O painel → Clientes → Comunidade tem os separadores Denúncias, Publicações, Temas, Clube do livro e Sites bloqueados.
+**Moderação:** "Denunciar" com motivo; à 3.ª denúncia a publicação fica oculta. O painel → Clientes → Comunidade tem os separadores Denúncias, Mensagens, Publicações, Temas, Clube do livro e Sites bloqueados.
 
 **Partilha:** a Pages Function `functions/comunidade/p/[id].js` escreve o título, o texto e a capa nas etiquetas `og:`.
 

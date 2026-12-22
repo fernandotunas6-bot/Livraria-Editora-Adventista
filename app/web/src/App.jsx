@@ -49,6 +49,7 @@ const PrivacyPage = lazy(() => import('@/pages/PrivacyPage.jsx'));
 const TermsPage = lazy(() => import('@/pages/TermsPage.jsx'));
 const CommunityPostPage = lazy(() => import('@/pages/CommunityPostPage.jsx'));
 const ReaderProfilePage = lazy(() => import('@/pages/ReaderProfilePage.jsx'));
+const ReaderMessagesPage = lazy(() => import('@/pages/ReaderMessagesPage.jsx'));
 const BibliotecaPage = lazy(() => import('@/pages/BibliotecaPage.jsx'));
 const LivroPage = lazy(() => import('@/pages/LivroPage.jsx'));
 const LerPage = lazy(() => import('@/pages/LerPage.jsx'));
@@ -355,6 +356,8 @@ function App() {
               <Route path="/termos-e-condicoes" element={<Navigate to="/termos" replace />} />
               <Route path="/comunidade/p/:id" element={<CommunityPostPage />} />
               <Route path="/comunidade/leitor/:key" element={<ReaderProfilePage />} />
+              {/* A lista das conversas e a conversa aberta são a mesma página (hooks/useRouteRemountKey.js). */}
+              <Route path="/comunidade/mensagens/:id?" element={<ReaderMessagesPage />} />
               <Route path="/biblioteca" element={<BibliotecaPage />} />
               <Route path="/biblioteca/:chave" element={<LivroPage />} />
               <Route path="/ler/:chave" element={<LerPage />} />

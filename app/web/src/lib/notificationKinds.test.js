@@ -67,6 +67,11 @@ describe('notificationKinds', () => {
     expect(juntarPorAssunto(undefined)).toEqual([]);
   });
 
+  it('os avisos da mesma conversa privada ficam numa linha', () => {
+    const items = ['m1', 'm2'].map((id, i) => ({ ...N(id, 'community', `2026-12-18T0${8 - i}:00:00Z`), href: '/comunidade/mensagens/leitor-abc' }));
+    expect(juntarPorAssunto(items)).toHaveLength(1);
+  });
+
   it('o que espera resposta vem primeiro, e deixa de vir depois de lido', () => {
     const now = Date.parse('2026-12-19T10:00:00Z');
     const devolvido = { ...N('d', 'colportagem', '2026-12-15T08:00:00Z'), title: 'Relatório da semana de 07/12 devolvido', href: '/colportor?tab=relatorio&semana=2026-12-07' };

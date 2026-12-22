@@ -332,6 +332,18 @@ export async function setCommunityNotify(userId, on) {
   raise(error);
 }
 
+/** Aceita mensagens privadas de outros leitores? (`profiles.community_messages`, ligado por omissão) */
+export async function loadCommunityMessages(userId) {
+  const { data, error } = await supabase.from('profiles').select('community_messages').eq('id', userId).maybeSingle();
+  raise(error);
+  return data?.community_messages !== false;
+}
+
+export async function setCommunityMessages(userId, on) {
+  const { error } = await supabase.from('profiles').update({ community_messages: !!on }).eq('id', userId);
+  raise(error);
+}
+
 /** Títulos e capas dos livros dos clubes (para a lista do painel). */
 export async function loadBookTitles(ids) {
   const list = [...new Set((ids || []).filter(Boolean))];

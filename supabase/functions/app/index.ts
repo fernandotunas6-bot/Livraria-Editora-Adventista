@@ -6759,7 +6759,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
   const orders = [...new Map([...byAccount, ...byEmail].map((o: Row) => [o.id, o])).values()]
     .sort((a: Row, b: Row) => String(b.created).localeCompare(String(a.created)));
   const orderIds = orders.map((o: Row) => o.id);
-  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings, kangest, gifts] = await Promise.all([
+  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings, kangest, gifts, chats] = await Promise.all([
     orderIds.length
       ? listOr(db.from("order_payments").select("order_id, kind, status, amount, method_name, reference, created, decided_at, decision_reason").in("order_id", orderIds).limit(2000))
       : [],
@@ -6780,6 +6780,8 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     listOr(db.from("library_ratings").select("stars, updated, downloads (title)").eq("user_id", auth.id).limit(5000)),
     listOr(db.from("kangest_autorizacoes").select("numero, nome, ambito, perfil, versao, estado, computadores, emitida_em, renovada_em, pedido_em, pedido_nota").eq("profile_id", auth.id).limit(1)),
     email ? listOr(db.from("book_gift_sends").select("status, sent_at, book_gifts (subject)").eq("email", email).limit(200)) : [],
+    // Só o que a própria pessoa escreveu: as mensagens dos outros são deles.
+    listOr(db.from("community_chat_messages").select("body, created, community_chats (kind)").eq("user_id", auth.id).order("id").limit(10000)),
   ]);
   const threadIds = threads.map((t: Row) => t.id);
   // As notas internas da equipa ("note") não são do cliente: ficam de fora, como no site.
@@ -6808,7 +6810,10 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     encomendas: ordersOut,
     lista_de_desejos: wishlist,
     avaliacoes: reviews,
-    comunidade: { publicacoes: posts, gostos: likes },
+    comunidade: {
+      publicacoes: posts, gostos: likes,
+      mensagens: chats.map((m: Row) => ({ onde: (m.community_chats as Row | null)?.kind === "sala" ? "sala dos leitores" : "conversa privada", texto: m.body, escrita_em: m.created })),
+    },
     biblioteca: { estante: shelf, notas: notes, planos_de_leitura: plans, gostos: bookLikes, avaliacoes: bookRatings },
     avisos: notices,
     atendimento: threads.map((t: Row) => ({ ...t, mensagens: messages.filter((m: Row) => m.thread_id === t.id).map(({ thread_id: _t, ...m }: Row) => m) })),

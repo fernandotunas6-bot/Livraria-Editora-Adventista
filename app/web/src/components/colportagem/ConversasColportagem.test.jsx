@@ -21,6 +21,20 @@ const api = vi.hoisted(() => ({
   assinarFotografia: vi.fn(async (c) => `https://exemplo.invalid/${c}`),
 }));
 vi.mock('@/lib/colportagemComunidade', async (importOriginal) => ({ ...(await importOriginal()), ...api }));
+const leitores = vi.hoisted(() => ({
+  loadChats: vi.fn(async () => []), readChat: vi.fn(async () => []), sendMessage: vi.fn(async () => 1), searchChats: vi.fn(async () => []),
+  loadChatUnread: vi.fn(async () => 0), openChat: vi.fn(async () => 'leitor-novo'), findReaders: vi.fn(async () => []),
+  deleteMessage: vi.fn(async () => {}), reportMessage: vi.fn(async () => {}), moderateMessage: vi.fn(async () => {}),
+}));
+vi.mock('@/lib/readerChatApi', () => leitores);
+const pedidos = vi.hoisted(() => ({
+  listSupportThreads: vi.fn(async () => []), getSupportThread: vi.fn(async () => null), listSupportMessages: vi.fn(async () => []),
+  sendSupportMessage: vi.fn(async () => {}), createSupportThread: vi.fn(async () => 'p9'), markSupportThreadRead: vi.fn(async () => {}),
+  markThreadNotificationsRead: vi.fn(async () => {}),
+}));
+vi.mock('@/lib/supportApi', () => pedidos);
+const conta = vi.hoisted(() => ({ ficha: null }));
+vi.mock('@/hooks/useColporteurMe', () => ({ useColporteurMe: () => conta.ficha }));
 vi.mock('@/hooks/useSignal', () => ({ useSignal: () => false }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 const toast = vi.fn();
@@ -39,7 +53,7 @@ async function mount(node) {
   await act(async () => {});
   return host;
 }
-afterEach(() => { act(() => root?.unmount()); host?.remove(); vi.clearAllMocks(); localStorage.clear(); });
+afterEach(() => { act(() => root?.unmount()); host?.remove(); vi.clearAllMocks(); localStorage.clear(); conta.ficha = null; });
 
 const escrever = async (caixa, valor) => {
   const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
@@ -222,10 +236,140 @@ describe('ConversasColportagem', () => {
     expect(onAbrir).toHaveBeenCalledWith('conv-equipa');
   });
 
-  it('no painel (modo equipa) não há os botões do colportor', async () => {
+  it('no painel (modo equipa) não há os botões do colportor, nem as conversas pessoais de quem lá está', async () => {
     api.carregarConversas.mockResolvedValue([]);
     const el = await mount(<ConversasColportagem modo="equipa" aberta={null} onAbrir={vi.fn()} />);
+    expect(leitores.loadChats).not.toHaveBeenCalled();
+    expect(pedidos.listSupportThreads).not.toHaveBeenCalled();
     expect(el.textContent).not.toContain('Falar com a equipa');
     expect(el.textContent).toContain('Ainda nenhum colportor escreveu');
+  });
+});
+
+// O módulo é um só para todas as conversas: as da comunidade e as da livraria entram na mesma lista (lib/fontesDasConversas.js).
+const SALA = { id: 'sala', tipo: 'sala', titulo: 'Sala dos leitores', ultima_em: '2026-12-02T09:00:00Z', ultima: { autor: 'Eva', corpo: 'Bom dia a todos!' }, nao_lidas: 7, barreira: '' };
+const RUI = { id: 'leitor-r1', tipo: 'leitor', titulo: 'Rui Cândido', chave: 'chave-rui', equipa: false, ultima_em: '2026-12-02T09:00:00Z', ultima: { autor: 'Rui Cândido', corpo: 'Tenho sim.' }, nao_lidas: 1, barreira: '' };
+const DA_SALA = [
+  { id: 11, autor_nome: 'Eva', autor_lado: 'leitor', autor_chave: 'chave-eva', minha: false, corpo: 'Bom dia a todos!', created: '2026-12-02T09:00:00Z' },
+  { id: 12, autor_nome: 'Eu', autor_lado: 'leitor', autor_chave: 'chave-eu', minha: true, corpo: 'Bom dia, Eva.', created: '2026-12-02T09:01:00Z' },
+];
+const PEDIDO = {
+  id: 'p1', subject: 'Encomenda por chegar', status: 'pending', ticket_number: 1001, last_sender_id: 'equipa', created_at: '2026-12-01T09:00:00Z',
+  last_message_at: '2026-12-02T09:00:00Z', customer_last_read_at: '2026-12-01T09:00:00Z', staff_last_read_at: '2026-12-02T09:00:00Z',
+};
+const fontesNoEcra = (el) => [...el.querySelectorAll('[data-fonte]')].map((s) => s.dataset.fonte);
+const menu = async (el, rotulo, opcao) => {
+  const b = botao(el, rotulo);
+  await act(async () => { b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+  await act(async () => [...document.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent.trim().startsWith(opcao)).click());
+};
+
+describe('ConversasColportagem: um só módulo para todas as conversas', () => {
+  it('na área do colportor, a sala e as privadas ficam na mesma lista; a sala não conta para o número', async () => {
+    api.carregarConversas.mockResolvedValue(CONVERSAS);
+    leitores.loadChats.mockResolvedValue([SALA, RUI]);
+    pedidos.listSupportThreads.mockResolvedValue([PEDIDO]);
+    const onNaoLidas = vi.fn();
+    const el = await mount(<ConversasColportagem aberta={null} onAbrir={vi.fn()} onNaoLidas={onNaoLidas} />);
+    expect(fontesNoEcra(el)).toEqual(['colportagem', 'livraria', 'comunidade']);
+    expect(el.textContent).toContain('Pedido n.º 1001 · a equipa respondeu');
+    expect(onNaoLidas).toHaveBeenLastCalledWith(4); // 2 do grupo, 1 do Rui e 1 da livraria
+  });
+
+  it('uma fonte que falha não estraga as outras', async () => {
+    api.carregarConversas.mockResolvedValue(CONVERSAS);
+    leitores.loadChats.mockRejectedValue(new Error('As mensagens abrem em breve.'));
+    pedidos.listSupportThreads.mockRejectedValue(new Error('Failed to fetch'));
+    const el = await mount(<ConversasColportagem aberta={null} onAbrir={vi.fn()} />);
+    expect(fontesNoEcra(el)).toEqual(['colportagem']);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('na comunidade, um leitor vê a sala, as privadas e a livraria; um colportor activo, também a colportagem', async () => {
+    api.carregarConversas.mockResolvedValue(CONVERSAS);
+    leitores.loadChats.mockResolvedValue([SALA, RUI]);
+    let el = await mount(<ConversasColportagem modo="comunidade" aberta={null} onAbrir={vi.fn()} />);
+    expect(api.carregarConversas).not.toHaveBeenCalled();
+    expect(botao(el, 'Falar com a equipa')).toBeUndefined();
+    expect(botao(el, 'Com a livraria')).toBeTruthy();
+    act(() => root.unmount());
+    host.remove();
+    conta.ficha = { status: 'activo' };
+    el = await mount(<ConversasColportagem modo="comunidade" aberta={null} onAbrir={vi.fn()} />);
+    expect(fontesNoEcra(el)).toEqual(['comunidade', 'colportagem']);
+    expect(botao(el, 'Falar com a equipa')).toBeTruthy();
+  });
+
+  it('na sala escreve-se pelas funções da comunidade, sem fotografias nem mensagens rápidas', async () => {
+    leitores.loadChats.mockResolvedValue([SALA]);
+    leitores.readChat.mockResolvedValue(DA_SALA);
+    const el = await mount(<ConversasColportagem modo="comunidade" aberta="sala" onAbrir={vi.fn()} />);
+    expect(leitores.readChat).toHaveBeenCalledWith('sala', null);
+    expect(api.lerMensagens).not.toHaveBeenCalled();
+    expect(botao(el, 'Mensagens rápidas')).toBeUndefined();
+    expect(botao(el, 'Tirar uma fotografia')).toBeUndefined();
+    await act(async () => botao(el, 'Responder a Eva').click());
+    await escrever(el.querySelector('textarea[aria-label="Mensagem"]'), 'Que lê?');
+    await act(async () => el.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(leitores.sendMessage).toHaveBeenCalledWith('sala', 'Que lê?', 11);
+  });
+
+  it('o que se escreveu para uma pessoa não passa para a sala', async () => {
+    leitores.loadChats.mockResolvedValue([SALA, RUI]);
+    const el = await mount(<ConversasColportagem modo="comunidade" aberta="leitor-r1" onAbrir={vi.fn()} />);
+    await escrever(el.querySelector('textarea[aria-label="Mensagem"]'), 'Só para o Rui');
+    await act(async () => root.render(<ConversasColportagem modo="comunidade" aberta="sala" onAbrir={vi.fn()} />));
+    expect(el.querySelector('textarea[aria-label="Mensagem"]').value).toBe('');
+    await act(async () => root.render(<ConversasColportagem modo="comunidade" aberta="leitor-r1" onAbrir={vi.fn()} />));
+    expect(el.querySelector('textarea[aria-label="Mensagem"]').value).toBe('Só para o Rui');
+  });
+
+  it('uma mensagem recusada fica na caixa', async () => {
+    leitores.loadChats.mockResolvedValue([RUI]);
+    leitores.sendMessage.mockRejectedValueOnce(new Error('Esta pessoa não está a receber mensagens.'));
+    const el = await mount(<ConversasColportagem modo="comunidade" aberta="leitor-r1" onAbrir={vi.fn()} />);
+    await escrever(el.querySelector('textarea[aria-label="Mensagem"]'), 'Olá!');
+    await act(async () => el.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(el.querySelector('textarea[aria-label="Mensagem"]').value).toBe('Olá!');
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Não foi enviada', description: 'Esta pessoa não está a receber mensagens.' }));
+  });
+
+  it('quando não se pode escrever, diz porquê em vez da caixa', async () => {
+    leitores.loadChats.mockResolvedValue([{ ...RUI, barreira: 'espera' }]);
+    const el = await mount(<ConversasColportagem modo="comunidade" aberta="leitor-r1" onAbrir={vi.fn()} />);
+    expect(el.querySelector('[data-barreira="espera"]').textContent).toContain('Espere pela resposta');
+    expect(el.querySelector('textarea[aria-label="Mensagem"]')).toBeNull();
+  });
+
+  it('denunciar pede o motivo; apagar pede confirmação', async () => {
+    leitores.loadChats.mockResolvedValue([SALA]);
+    leitores.readChat.mockResolvedValue(DA_SALA);
+    const el = await mount(<ConversasColportagem modo="comunidade" aberta="sala" onAbrir={vi.fn()} />);
+    await menu(el, 'Opções da mensagem de Eva', 'Denunciar');
+    expect(leitores.reportMessage).not.toHaveBeenCalled();
+    await act(async () => botao(el, 'Link suspeito').click());
+    expect(leitores.reportMessage).toHaveBeenCalledWith(11, 'Link suspeito');
+    await menu(el, 'Opções da minha mensagem', 'Apagar');
+    expect(leitores.deleteMessage).not.toHaveBeenCalled();
+    await act(async () => botao(el.querySelector('[data-pergunta="apagar"]'), 'Apagar').click());
+    expect(leitores.deleteMessage).toHaveBeenCalledWith(12);
+  });
+
+  it('com a livraria: continua o pedido em curso, ou cria um com a primeira mensagem', async () => {
+    leitores.loadChats.mockResolvedValue([SALA]);
+    pedidos.listSupportThreads.mockResolvedValue([{ ...PEDIDO, id: 'velho', status: 'closed' }, PEDIDO]);
+    const onAbrir = vi.fn();
+    let el = await mount(<ConversasColportagem modo="comunidade" aberta={null} onAbrir={onAbrir} />);
+    await act(async () => botao(el, 'Com a livraria').click());
+    expect(onAbrir).toHaveBeenCalledWith('livraria-p1');
+    act(() => root.unmount());
+    host.remove();
+    pedidos.listSupportThreads.mockResolvedValue([]);
+    el = await mount(<ConversasColportagem modo="comunidade" aberta="livraria-nova" onAbrir={onAbrir} />);
+    expect(pedidos.createSupportThread).not.toHaveBeenCalled();
+    await escrever(el.querySelector('textarea[aria-label="Mensagem"]'), 'Têm a Bíblia de estudo?');
+    await act(async () => el.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(pedidos.createSupportThread).toHaveBeenCalledWith({ subject: 'Têm a Bíblia de estudo?', body: 'Têm a Bíblia de estudo?' });
+    expect(onAbrir).toHaveBeenLastCalledWith('livraria-p9', { replace: true });
   });
 });

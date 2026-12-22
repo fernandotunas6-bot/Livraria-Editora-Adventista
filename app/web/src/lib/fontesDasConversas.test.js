@@ -1,0 +1,83 @@
+// Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+// © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const api = vi.hoisted(() => ({
+  conversas: vi.fn(async () => [{ id: 'g1', nao_lidas: 2 }]), porLer: vi.fn(async () => 3), pedidos: vi.fn(async () => []),
+  lido: vi.fn(async () => {}), avisos: vi.fn(async () => {}), pedido: vi.fn(async () => null), mensagens: vi.fn(async () => []),
+}));
+vi.mock('@/lib/colportagemComunidade', async (importOriginal) => ({ ...(await importOriginal()), carregarConversas: api.conversas }));
+vi.mock('@/lib/readerChatApi', () => ({ loadChatUnread: api.porLer, loadChats: vi.fn(), readChat: vi.fn(), searchChats: vi.fn(), sendMessage: vi.fn() }));
+vi.mock('@/lib/supportApi', () => ({
+  listSupportThreads: api.pedidos, getSupportThread: api.pedido, listSupportMessages: api.mensagens, markSupportThreadRead: api.lido,
+  markThreadNotificationsRead: api.avisos, createSupportThread: vi.fn(), sendSupportMessage: vi.fn(),
+}));
+
+const { FONTES, LIVRARIA_NOVA, assuntoDoPedido, contarPorLer, conversaDoPedido, fonteDe, mensagemDoPedido, porLer } = await import('./fontesDasConversas');
+afterEach(() => vi.clearAllMocks());
+
+const PEDIDO = {
+  id: 'p1', subject: 'Encomenda', status: 'pending', ticket_number: 1001, last_sender_id: 'equipa', created_at: '2026-12-01T09:00:00Z',
+  last_message_at: '2026-12-02T09:00:00Z', customer_last_read_at: '2026-12-01T10:00:00Z', staff_last_read_at: '2026-12-01T12:00:00Z',
+};
+
+describe('fontes das conversas', () => {
+  it('a fonte de uma conversa sabe-se pelo id', () => {
+    expect(fonteDe('sala')).toBe(FONTES.comunidade);
+    expect(fonteDe('leitor-abc123')).toBe(FONTES.comunidade);
+    expect(fonteDe(LIVRARIA_NOVA)).toBe(FONTES.livraria);
+    expect(fonteDe('0b8e1c4e-0000-4000-8000-000000000001')).toBe(FONTES.colportagem);
+  });
+
+  it('a sala é de todos: não conta para o número das mensagens por ler', () => {
+    expect(porLer([{ id: 'sala', nao_lidas: 40 }, { id: 'leitor-a', nao_lidas: 2 }, { id: 'g1', nao_lidas: 1 }])).toBe(3);
+  });
+
+  it('soma as por ler das fontes pedidas, e uma que falhe conta zero', async () => {
+    expect(await contarPorLer(['colportagem', 'comunidade'], 'eu')).toBe(5);
+    api.conversas.mockRejectedValueOnce(new Error('Failed to fetch'));
+    expect(await contarPorLer(['colportagem', 'comunidade'], 'eu')).toBe(3);
+  });
+
+  it('um pedido do Atendimento é uma conversa: por ler se a última é da equipa, e fechada quando está resolvido', () => {
+    expect(conversaDoPedido(PEDIDO, 'eu')).toMatchObject({ id: 'livraria-p1', tipo: 'livraria', titulo: 'Encomenda', nao_lidas: 1, barreira: '' });
+    expect(conversaDoPedido({ ...PEDIDO, last_sender_id: 'eu' }, 'eu').nao_lidas).toBe(0);
+    expect(conversaDoPedido({ ...PEDIDO, status: 'closed' }, 'eu').barreira).toBe('resolvido');
+  });
+
+  it('as conversas só com o assistente e os pedidos resolvidos há muito ficam de fora', async () => {
+    const agora = new Date().toISOString();
+    api.pedidos.mockResolvedValueOnce([
+      { ...PEDIDO, id: 'a', status: 'bot', last_message_at: agora }, { ...PEDIDO, id: 'b', status: 'closed', last_message_at: '2026-01-01T00:00:00Z' },
+      { ...PEDIDO, id: 'c', status: 'closed', last_message_at: agora }, { ...PEDIDO, id: 'd', status: 'open' },
+    ]);
+    expect((await FONTES.livraria.listar({ conta: 'eu' })).map((c) => c.id)).toEqual(['livraria-c', 'livraria-d']);
+    expect(await FONTES.livraria.listar({ conta: null })).toEqual([]);
+  });
+
+  it('as mensagens do Atendimento: de quem são, se foram vistas e quais são novas', () => {
+    const minha = mensagemDoPedido({ id: 1, author_kind: 'customer', body: 'Olá', created_at: '2026-12-01T11:00:00Z' }, PEDIDO, 'eu');
+    expect(minha).toMatchObject({ minha: true, corpo: 'Olá', vistas: 1, nova: false });
+    const dela = mensagemDoPedido({ id: 2, author_kind: 'staff', body: 'Bom dia', created_at: '2026-12-02T09:00:00Z' }, PEDIDO, 'eu');
+    expect(dela).toMatchObject({ minha: false, autor_nome: 'Equipa', autor_lado: 'livraria', nova: true });
+  });
+
+  it('ler um pedido com novidades marca-o como lido; sem novidades, não escreve nada', async () => {
+    api.pedido.mockResolvedValue(PEDIDO);
+    api.mensagens.mockResolvedValueOnce([{ id: 1, author_kind: 'customer', body: 'Olá', created_at: '2026-12-01T09:00:00Z' }]);
+    await FONTES.livraria.ler('livraria-p1', 'eu');
+    expect(api.lido).not.toHaveBeenCalled();
+    api.mensagens.mockResolvedValueOnce([{ id: 2, author_kind: 'staff', body: 'Bom dia', created_at: '2026-12-02T09:00:00Z' }]);
+    await FONTES.livraria.ler('livraria-p1', 'eu');
+    expect(api.lido).toHaveBeenCalledWith('p1');
+    expect(api.avisos).toHaveBeenCalledWith('p1');
+  });
+
+  it('o assunto de um pedido novo é o começo da mensagem, sem cortar palavras', () => {
+    expect(assuntoDoPedido('  Têm a Bíblia\n de estudo? ')).toBe('Têm a Bíblia de estudo?');
+    const longo = assuntoDoPedido('palavra '.repeat(30));
+    expect(longo.length).toBeLessThanOrEqual(71);
+    expect(longo.endsWith('palavra…')).toBe(true);
+  });
+});

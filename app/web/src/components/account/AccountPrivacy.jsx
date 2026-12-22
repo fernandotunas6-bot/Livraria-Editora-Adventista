@@ -129,7 +129,7 @@ export default function AccountPrivacy({ user, isStaff, onDeleted }) {
           ) : (
             <>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Saem o perfil, a lista de desejos, as publicações e gostos na comunidade, a leitura e os avisos, e deixa de
+                Saem o perfil, a lista de desejos, as publicações, os gostos e as mensagens na comunidade, a leitura e os avisos, e deixa de
                 receber novidades. As encomendas ficam (a lei obriga a guardá-las) e continuam a poder ser rastreadas com o
                 número e o email.
               </p>

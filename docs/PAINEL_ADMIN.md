@@ -235,7 +235,7 @@ Só o que **pede acção**, nunca totais:
 | | Mais vendidos (`mais-vendidos`) | `view_reports` ou `edit_reports` (lançar: `edit_reports`) |
 | | Cargos (`cargos`) | administrador |
 | Contactos e campanhas | Contactos, Grupos, Campanhas, Histórico (`contacts`, `groups`, `campaigns`, `history`) | quem vê a secção |
-| Comunidade | Denúncias, Publicações, Temas, Clube do livro, Sites bloqueados, Níveis dos leitores (`denuncias`, `publicacoes`, `temas`, `clube`, `sites`, `niveis`) | quem vê a secção |
+| Comunidade | Denúncias, Mensagens, Publicações, Temas, Clube do livro, Sites bloqueados, Níveis dos leitores (`denuncias`, `mensagens`, `publicacoes`, `temas`, `clube`, `sites`, `niveis`) | quem vê a secção |
 | Colportagem | Resumo, Candidaturas, Colportores, Relatórios, Entregas, Guias e stock, Contas, Reclassificação, Avaliações, Percentagens, Links, Definições (`resumo`, `candidaturas`, `colportores`, `relatorios`, `entregas`, `guias`, `contas`, `reclassificacao`, `avaliacoes`, `percentagens`, `links`, `definicoes`) | quem vê a secção |
 | Registo da Igreja | Resumo, Distritos, Igrejas, Pastores, Campos (`resumo`, `distritos`, `igrejas`, `pastores`, `campos`) | quem vê a secção |
 | | Importar (`importar`) | `manage_church_registry` (quem só gere colportores vê o registo só de leitura) |

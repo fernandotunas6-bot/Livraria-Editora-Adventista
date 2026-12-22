@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { deletePost, isMissingTable, loadModerationQueue, restorePost, setHidden } from '@/lib/communityApi';
 import { linkHost } from '@/lib/communityLinks';
+import { loadChatQueue, moderateMessage } from '@/lib/readerChatApi';
 import { relativeTime } from '@/lib/communityText';
 import BlockedDomainsPanel from '@/components/admin/BlockedDomainsPanel';
 import { ClubsPanel, PostsPanel, TopicsPanel } from '@/components/admin/CommunityStaffPanels';
@@ -115,6 +116,73 @@ function ReportsPanel({ onMissing }) {
   );
 }
 
+/**
+ * As mensagens denunciadas do chat (migração conversas_da_comunidade) e as ocultas da sala. As conversas privadas não se
+ * lêem: aparece só a mensagem que um dos dois denunciou.
+ */
+function MessagesPanel() {
+  const { toast } = useToast();
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(0);
+
+  const load = useCallback(async () => {
+    try { setItems(await loadChatQueue()); setError(''); } catch (e) { setItems([]); setError(e.message); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const act = async (m, action, done) => {
+    setBusy(m.id);
+    try { await moderateMessage(m.id, action); toast({ title: done }); await load(); } catch (e) {
+      toast({ variant: 'destructive', title: 'Não foi possível', description: e.message });
+    } finally { setBusy(0); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <AccoesDaSeccao><BotaoActualizar onClick={load} loading={items === null} /></AccoesDaSeccao>
+      <p className="text-sm text-muted-foreground">Na sala dos leitores, com 3 denúncias uma mensagem fica oculta até decidir. Numa conversa privada, a mensagem continua à vista dos dois até a equipa a ocultar.</p>
+      {items === null ? <AreaCarregando /> : items.length === 0 ? (
+        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{error || 'Nenhuma mensagem denunciada.'}</p>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((m) => (
+            <li key={m.id} className="rounded-xl border bg-card p-4" data-mensagem={m.id}>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className={`rounded-full px-2 py-0.5 font-medium ${m.hidden || m.deleted ? 'bg-destructive/10 text-destructive' : 'bg-amber-100 text-amber-800'}`}>
+                  {m.deleted ? 'Apagada pelo autor' : m.hidden ? 'Oculta' : 'Visível'}
+                </span>
+                <span>{m.reports} denúncia{m.reports === 1 ? '' : 's'}</span>
+                <span>· {m.kind === 'sala' ? 'sala dos leitores' : `privada, para ${m.to}`}</span>
+                <span>· {relativeTime(m.created)}</span>
+              </div>
+              <p className="mt-2 text-sm font-medium">{m.name}</p>
+              <p className="mt-0.5 whitespace-pre-line wrap-break-word text-sm">{m.body}</p>
+              {m.note && <p className="mt-1 text-xs font-medium text-destructive">{m.note}</p>}
+              {m.reasons.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Motivos: {m.reasons.join(' · ')}</p>}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {!m.deleted && (
+                  <Button size="sm" variant="outline" disabled={busy === m.id} onClick={() => act(m, 'mostrar', 'Denúncias limpas: a mensagem está visível')}>
+                    <Eye className="h-4 w-4" /> {m.hidden ? 'Mostrar e limpar denúncias' : 'Está bem: limpar denúncias'}
+                  </Button>
+                )}
+                {!m.hidden && !m.deleted && (
+                  <Button size="sm" variant="outline" disabled={busy === m.id} onClick={() => act(m, 'ocultar', 'Mensagem oculta')}>
+                    <EyeOff className="h-4 w-4" /> Ocultar
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" className="text-destructive" disabled={busy === m.id} onClick={() => act(m, 'apagar', 'Mensagem apagada')}>
+                  <Trash2 className="h-4 w-4" /> Apagar
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** Painel da comunidade: moderação, publicações, temas, clube do livro e sites bloqueados. */
 export default function CommunityTab() {
   // As vistas vêm do registo do painel (lib/adminSections.js) e a aberta do endereço.
@@ -126,6 +194,7 @@ export default function CommunityTab() {
       <AdminViewNav state={sv} className="mb-0" />
       <div className="pt-2">
         {view === 'denuncias' && <ReportsPanel />}
+        {view === 'mensagens' && <MessagesPanel />}
         {view === 'publicacoes' && <PostsPanel />}
         {view === 'temas' && <TopicsPanel />}
         {view === 'clube' && <ClubsPanel />}

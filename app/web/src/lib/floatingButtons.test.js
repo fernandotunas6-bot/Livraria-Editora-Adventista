@@ -34,6 +34,12 @@ describe('isFloatingHidden', () => {
     expect(isFloatingHidden('chat', '/shop', {})).toBe(false);
     expect(isFloatingHidden('top', '/', {})).toBe(false);
   });
+  it('numa conversa aberta da comunidade não tapam a caixa de escrita; na lista das conversas aparecem', () => {
+    for (const k of ['chat', 'top']) {
+      expect(isFloatingHidden(k, '/comunidade/mensagens/sala', { chat_hidden_on: [], scroll_top_hidden_on: [] }), k).toBe(true);
+      expect(isFloatingHidden(k, '/comunidade/mensagens', {}), k).toBe(false);
+    }
+  });
   it('segue a escolha do painel, para cada botão', () => {
     const settings = { chat_hidden_on: ['painel'], scroll_top_hidden_on: [] };
     expect(isFloatingHidden('chat', '/admin', settings)).toBe(true);

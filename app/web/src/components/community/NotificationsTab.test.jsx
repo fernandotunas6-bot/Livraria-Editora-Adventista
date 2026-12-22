@@ -16,7 +16,11 @@ vi.mock('@/hooks/useNotifications', () => ({
   }),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ isAuthed: true, user: { id: 'u1' } }) }));
-vi.mock('@/lib/communityApi', () => ({ loadCommunityNotify: vi.fn(async () => true), setCommunityNotify: vi.fn(async () => {}) }));
+const prefs = vi.hoisted(() => ({
+  loadCommunityNotify: vi.fn(async () => true), setCommunityNotify: vi.fn(async () => {}),
+  loadCommunityMessages: vi.fn(async () => false), setCommunityMessages: vi.fn(async () => {}),
+}));
+vi.mock('@/lib/communityApi', () => prefs);
 
 const { default: NotificationsTab } = await import('./NotificationsTab');
 
@@ -105,8 +109,21 @@ describe('NotificationsTab', () => {
     state.items = [];
     const el = await montar();
     expect(el.textContent).toContain('Sem avisos por agora');
-    expect(el.textContent).toContain('Respostas e gostos na comunidade');
+    expect(el.textContent).toContain('Respostas, gostos e mensagens na comunidade');
     const aparelho = [...el.querySelectorAll('a')].find((a) => a.textContent.includes('Notificações neste aparelho'));
     expect(aparelho.getAttribute('href')).toBe('/profile?tab=settings');
+  });
+
+  it('as mensagens privadas ligam-se e desligam-se, e voltam atrás se não ficou guardado', async () => {
+    const el = await montar();
+    const interruptor = () => el.querySelector('[role="switch"][aria-labelledby="community-messages-label"]');
+    expect(interruptor().getAttribute('aria-checked')).toBe('false');
+    await click(interruptor());
+    expect(prefs.setCommunityMessages).toHaveBeenCalledWith('u1', true);
+    expect(interruptor().getAttribute('aria-checked')).toBe('true');
+    prefs.setCommunityMessages.mockRejectedValueOnce(new Error('sem rede'));
+    await click(interruptor());
+    expect(interruptor().getAttribute('aria-checked')).toBe('true');
+    expect(el.textContent).toContain('Não foi possível guardar');
   });
 });

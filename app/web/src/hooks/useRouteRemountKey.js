@@ -32,25 +32,31 @@ import { useLocation, useNavigationType } from 'react-router-dom';
  *
  * A Biblioteca também não: os filtros estão todos no endereço, e a barra da pesquisa não pode perder o foco.
  *
+ * Nem as mensagens da comunidade: a lista e a conversa aberta (`/comunidade/mensagens/:id`) são uma página só, e no
+ * computador, lado a lado, trocar de conversa voltava a carregar tudo.
+ *
  * Um `<Navigate replace>` para outro caminho (por exemplo `/loja` → `/shop`) muda o caminho,
  * por isso continua a remontar.
  */
 const SO_MUDA_A_VISTA = /^\/(colportor|biblioteca)\/?$/;
+const MENSAGENS = /^\/comunidade\/mensagens(\/|$)/;
+const pagina = (pathname) => (MENSAGENS.test(pathname) ? '/comunidade/mensagens' : pathname);
 
 export function useRouteRemountKey() {
   const location = useLocation();
   const navigationType = useNavigationType();
   const chave = useRef(location.key);
-  const caminho = useRef(location.pathname);
+  const aqui = pagina(location.pathname);
+  const caminho = useRef(aqui);
 
   // Actualizado durante o desenho, e não num efeito: num efeito a nova chave só chegava um
   // desenho depois, e a página chegava a desenhar uma vez com o estado antigo. O cálculo é
   // idempotente — o mesmo endereço dá sempre a mesma chave —, por isso desenhar duas vezes
   // (StrictMode, desenho concorrente) não muda o resultado.
-  const mesmaPagina = location.pathname === caminho.current;
-  if (!mesmaPagina || (navigationType !== 'REPLACE' && !SO_MUDA_A_VISTA.test(location.pathname))) {
+  const mesmaPagina = aqui === caminho.current;
+  if (!mesmaPagina || (navigationType !== 'REPLACE' && !SO_MUDA_A_VISTA.test(aqui) && !MENSAGENS.test(aqui))) {
     chave.current = location.key;
   }
-  caminho.current = location.pathname;
+  caminho.current = aqui;
   return chave.current;
 }

@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ArrowUp, Feather, Loader2, MessagesSquare, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +11,7 @@ import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useScrollMemory } from '@/hooks/useScrollMemory';
 import PostComposer from '@/components/community/PostComposer';
 import ComposerSheet from '@/components/community/ComposerSheet';
+import WriteChoiceDialog from '@/components/community/WriteChoice';
 import PostCard from '@/components/community/PostCard';
 import PostSkeleton from '@/components/community/PostSkeleton';
 import ReaderGate from '@/components/community/ReaderGate';
@@ -19,10 +21,13 @@ import { useSignal } from '@/hooks/useSignal';
 import { PAGE_SIZE } from '@/lib/communityApi';
 import { draftStorageKey } from '@/lib/composerDraft';
 import { plural } from '@/lib/communityStyle';
+import { chatPath } from '@/lib/readerChat';
 
 const EMPTY = { topic: '', kind: '', sort: 'recentes', query: '', book: '' };
 // De quanto em quanto tempo se pergunta se há publicações novas (só com a página à vista).
 const NEW_POSTS_EVERY_MS = 60_000;
+// O tempo de a folha ou a janela da escolha sair do ecrã, antes de se mexer na página por trás.
+const CHOICE_GONE_MS = 250;
 
 function emptyText({ book, filters }) {
   if (book) return 'Ainda ninguém falou deste livro. Seja o primeiro.';
@@ -46,16 +51,18 @@ function FeedPlace({ ready }) {
  * `book`, a discussão desse livro na ficha do produto, já com o livro escolhido; com `book.biblioteca`,
  * a de um livro da Biblioteca (o `id` é o de `downloads`).
  *
- * `onWrite`: o que fazem os botões "Escrever" dos estados vazios e do fim do feed.
- * `composerInSheet`: a barra fechada do compositor também chama `onWrite` (no telemóvel, a
- * folha de baixo) em vez de abrir o formulário no meio do feed. `onClearFilters`: "Ver todas".
+ * Os botões "Escrever" (do topo da página, do canto do telemóvel e dos estados vazios) chamam `onWrite`, que passa
+ * `writing` a 'escolha': conversar, ou escrever uma publicação. A publicação abre no feed (no computador) ou, com
+ * `composerInSheet` (no telemóvel), na folha de baixo (`writing` 'publicar'), em vez de empurrar o feed. A barra
+ * "Partilhe uma ideia…" vai directa à publicação. `onClearFilters`: "Ver todas".
  */
 export default function CommunityFeed({
   book = null, filters = EMPTY, topics = [], onWrite = null, onClearFilters = null, composerInSheet = false,
-  sheetOpen = false, onSheetOpenChange = null,
+  writing = '', onWritingChange = null,
 }) {
   const { user, canAccessAdmin } = useAuth();
   const { openAuth } = useAuthDialog();
+  const navigate = useNavigate();
   const f = { ...EMPTY, ...filters };
   const {
     posts, replies, liked, loading, refreshing, loadingMore, loadMoreFailed, hasMore, unavailable, error, signedIn, newCount,
@@ -77,6 +84,7 @@ export default function CommunityFeed({
   // Comentar um livro da Biblioteca é para qualquer conta (migração 20261222130000).
   const mayPublish = !!book?.biblioteca || !reader || canPublish({ level: reader.level, staff: staff || reader.staff });
   const gateRef = useRef(null);
+  const root = useRef(null);
 
   // Ao chegar ao fim da lista carrega a página seguinte; o botão fica para o teclado. Depois de
   // uma falha pára: com a rede em baixo, o sentinel continuava à vista e pedia sem parar.
@@ -119,16 +127,33 @@ export default function CommunityFeed({
 
   const write = () => {
     if (!signedIn) { needAuth(); return; }
-    if (!mayPublish) {
-      gateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      gateRef.current?.focus({ preventScroll: true });
-      return;
-    }
     onWrite?.();
+  };
+  const showGate = () => {
+    gateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    gateRef.current?.focus({ preventScroll: true });
+  };
+  // No computador, vai ao editor fechado do feed e abre-o (o foco passa para o texto).
+  const openInline = () => {
+    const bar = root.current?.querySelector('[data-composer-open]');
+    if (!bar) { root.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => bar.click(), 350);
+  };
+  // As duas opções do botão "Escrever". Conversar é para todos os que têm conta; publicar, para os Leitores: a conta
+  // nova vai ver como lá se chega.
+  const choice = {
+    mayPublish,
+    onChat: () => { onWritingChange(''); navigate(chatPath()); },
+    onPost: () => {
+      if (mayPublish && composerInSheet) { onWritingChange('publicar'); return; }
+      onWritingChange('');
+      setTimeout(mayPublish ? openInline : showGate, CHOICE_GONE_MS);
+    },
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" ref={root}>
       {!book && <FeedPlace ready={!loading && posts.length > 0} />}
       {signedIn && !mayPublish ? (
         <ReaderGate ref={gateRef} status={reader} />
@@ -142,7 +167,7 @@ export default function CommunityFeed({
           author={author}
           placeholder={book ? `O que achou de "${book.title}"?` : undefined}
           onSubmit={publish}
-          onOpenRequest={composerInSheet && onWrite ? onWrite : undefined}
+          onOpenRequest={composerInSheet && onWritingChange ? () => onWritingChange('publicar') : undefined}
           draftKey={draftKey}
         />
       ) : (
@@ -155,9 +180,12 @@ export default function CommunityFeed({
         </div>
       )}
 
-      {signedIn && mayPublish && onSheetOpenChange && (
+      {signedIn && onWritingChange && !composerInSheet && (
+        <WriteChoiceDialog open={writing === 'escolha'} onOpenChange={(open) => { if (!open) onWritingChange(''); }} {...choice} />
+      )}
+      {signedIn && onWritingChange && composerInSheet && (
         <ComposerSheet
-          open={sheetOpen} onOpenChange={onSheetOpenChange}
+          open={!!writing} onOpenChange={(open) => { if (!open) onWritingChange(''); }} choice={writing === 'publicar' ? null : choice}
           book={book} allowBook={!book} topics={topics} defaultTopic={f.topic} author={author}
           placeholder={book ? `O que achou de "${book.title}"?` : undefined}
           onSubmit={publish} draftKey={draftKey}
