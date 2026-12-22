@@ -5,7 +5,7 @@
 // URL: <SUPABASE_URL>/functions/v1/app/<rota>  — as rotas mantêm os caminhos de /api/app/*.
 // Deploy com verify_jwt=false: a autenticação é feita aqui (token do Supabase Auth, quando existe).
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
-import nodemailer from "npm:nodemailer@6.9.16";
+import nodemailer from "npm:nodemailer@10.6.6";
 import {
   brandFromSettings, categoryStates, emailDocument, formatKz, isCategoryEnabled,
   isEmail as isDeliverableEmail, isRetriableFailure, retryDelaySeconds, secretsMatch, type BannerKey, type Brand, type FailureSource,
@@ -6751,7 +6751,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
   const orders = [...new Map([...byAccount, ...byEmail].map((o: Row) => [o.id, o])).values()]
     .sort((a: Row, b: Row) => String(b.created).localeCompare(String(a.created)));
   const orderIds = orders.map((o: Row) => o.id);
-  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings] = await Promise.all([
+  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings, kangest, gifts] = await Promise.all([
     orderIds.length
       ? listOr(db.from("order_payments").select("order_id, kind, status, amount, method_name, reference, created, decided_at, decision_reason").in("order_id", orderIds).limit(2000))
       : [],
@@ -6770,6 +6770,8 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     listOr(db.from("reading_plans").select("title, kind, unit, total, progress, weekdays, start_date, end_date, remind_at, status, created, reading_plan_days (day, amount)").eq("user_id", auth.id).limit(200)),
     listOr(db.from("library_likes").select("created, downloads (title)").eq("user_id", auth.id).limit(5000)),
     listOr(db.from("library_ratings").select("stars, updated, downloads (title)").eq("user_id", auth.id).limit(5000)),
+    listOr(db.from("kangest_autorizacoes").select("numero, nome, ambito, perfil, versao, estado, computadores, emitida_em, renovada_em, pedido_em, pedido_nota").eq("profile_id", auth.id).limit(1)),
+    email ? listOr(db.from("book_gift_sends").select("status, sent_at, book_gifts (subject)").eq("email", email).limit(200)) : [],
   ]);
   const threadIds = threads.map((t: Row) => t.id);
   // As notas internas da equipa ("note") não são do cliente: ficam de fora, como no site.
@@ -6806,14 +6808,17 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     notificacoes_push: pushes,
     newsletter,
     contactos_de_marketing: contacts,
+    livros_de_oferta: gifts,
+    autorizacao_do_kangest: kangest[0] || null,
   });
 });
 
 /**
  * O cliente apaga a sua conta (direito ao apagamento, Lei n.º 22/11). Pede o email da conta
  * escrito à mão, como confirmação. Vale o mesmo que apagar no painel: saem o perfil, a lista
- * de desejos, as publicações e gostos da comunidade e os avisos; as encomendas ficam (estão
- * ligadas ao email e a lei fiscal obriga a guardá-las) e continuam a poder ser rastreadas.
+ * de desejos, as publicações e gostos da comunidade, a leitura e os avisos, e o contacto fica
+ * com «não contactar» (gatilho `profiles_sem_campanhas`); as encomendas ficam (estão ligadas ao
+ * email e a lei fiscal obriga a guardá-las) e continuam a poder ser rastreadas.
  * As contas da equipa e dos colportores apagam-se pela administração, que trata do que está
  * pendurado nelas (permissões, guias, comissões).
  */

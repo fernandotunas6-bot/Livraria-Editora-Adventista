@@ -70,7 +70,7 @@ A decisão vive em `supabase/functions/app/campaigns.ts`, sem nada de Deno, com 
 
 | Canal | Entrega quando |
 |-------|----------------|
-| email | `order_email_enabled` ligado **e** fornecedor com credenciais (`smtp_host`, ou `sendgrid_api_key` se o fornecedor for sendgrid) |
+| email | `order_email_enabled` ligado **e** fornecedor com credenciais: a chave da Brevo, a do Cloudflare (com o id da conta), a do SendGrid ou o `smtp_host`, conforme o fornecedor escolhido |
 | whatsapp | `getWhatsAppConfig()` devolve configuração (token e `phone_number_id` da Meta) |
 
 Ligado sem fornecedor é o estado mais enganador, porque o painel mostra o interruptor verde.
@@ -139,3 +139,14 @@ Duas origens, diferentes no mecanismo:
   mudar comportamento.
 - O painel lê os membros pelo `member_ids`; passar a ler `contact_group_members` e retirar o
   trigger quando já não houver leitores antigos.
+
+## O livro de oferta
+
+*Contactos e campanhas → Livro de oferta* manda por email um livro da Biblioteca, para ler no site e descarregar. Tem o seu
+público, o seu limite por dia e nunca repete uma pessoa: [LIVRO-DE-OFERTA.md](LIVRO-DE-OFERTA.md).
+
+## Quem apaga a conta
+
+Desde a migração `20261222180000`, apagar uma conta (pelo próprio ou no painel) deixa o contacto com «não contactar» e tira a
+subscrição da newsletter. O contacto não se apaga de propósito: sem a marca, uma encomenda antiga, que a lei obriga a guardar,
+punha a pessoa outra vez na lista. Teste: `scripts/pglite/conta-apagada.mjs`.

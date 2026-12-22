@@ -14,7 +14,7 @@
  * (app/mobile/ios/App/App/PrivacyInfo.xcprivacy) e com a ficha das lojas.
  */
 
-export const PRIVACY_UPDATED = '3 de Dezembro de 2026';
+export const PRIVACY_UPDATED = '22 de Dezembro de 2026';
 export const PRIVACY_PATH = '/privacidade';
 
 /** Contactos para pedidos sobre dados: o email e o telefone das Configurações, se existirem. */
@@ -60,8 +60,10 @@ export function privacySections(settings = {}) {
         { p: '**Atendimento e assistente.** As mensagens que nos envia no chat, nos pedidos de ajuda e por email. O assistente automático usa um serviço de inteligência artificial (Google Gemini ou DeepSeek, conforme a configuração da loja), ao qual enviamos o texto da conversa, o seu primeiro nome e o número e o estado das suas encomendas; nunca o email, o telefone ou a morada. As conversas do assistente feitas sem conta e que não passaram a pedido de ajuda são apagadas ao fim de 90 dias.' },
         { p: '**Avaliações de livros.** O nome e a fotografia do perfil aparecem publicamente junto da avaliação.' },
         { p: '**Lista de desejos e sugestões.** Os livros que guarda e os que vê com sessão iniciada, para lhe sugerirmos outros (página [Para si](/sugestoes)).' },
-        { p: '**Newsletter e campanhas.** O email com que subscreve. Se nos deu o seu contacto, por exemplo numa loja, podemos enviar-lhe novidades por email ou WhatsApp. Cada email de novidades tem um link para deixar de receber, e pode pedir-nos que deixemos de o contactar a qualquer momento.' },
+        { p: '**Biblioteca.** Com a conta, guardamos os livros da sua estante, a página em que vai, as suas notas, os planos de leitura e os dias em que leu, para continuar em qualquer aparelho e para os lembretes que pedir. Só você os vê. As estrelas e os gostos contam nos totais de cada livro, sem o seu nome; o que escrever na conversa de um livro é uma publicação da comunidade. Se ligar um plano ao calendário do telemóvel, criamos um endereço secreto só com os dias de leitura, que pode trocar quando quiser (o antigo deixa de funcionar). Sem conta, a leitura fica só no seu navegador. Alguns livros abrem no site de quem os publica (por exemplo, o Centro White), que tem a sua própria política.' },
+        { p: '**Newsletter e campanhas.** O email com que subscreve. Se nos deu o seu contacto, por exemplo numa loja, podemos enviar-lhe novidades por email ou WhatsApp, e oferecer-lhe um livro da Biblioteca por email se já comprou connosco. Cada email de novidades tem um link para deixar de receber, e pode pedir-nos que deixemos de o contactar a qualquer momento.' },
         { p: '**Notificações.** Se activar as notificações no navegador ou na app, guardamos o endereço técnico que o navegador ou o telemóvel nos dá (na app, o identificador do aparelho da Apple ou da Google) para lhe enviar avisos de encomendas, de atendimento, da comunidade e das novidades da app. Desligá-las no perfil apaga esse endereço.' },
+        { p: '**KanGest.** Ao abrir a página do [KanGest](/kangest) com a sua conta, ou ao instalá-lo com ela, criamos uma autorização com o seu nome, a versão, o número de computadores que ligou e as datas. Quem gere a loja vê-a e pode revogá-la.' },
         { p: '**Segurança.** O endereço IP é usado durante pouco tempo para travar tentativas repetidas (por exemplo, palavras-passe erradas seguidas) e é apagado automaticamente.' },
         { p: '**Funcionamento do site.** Para encontrarmos avarias e sabermos se o site está rápido, o navegador envia-nos quanto tempo cada página demorou a aparecer e a responder, e os erros técnicos que aconteçam, com a página (sem números de encomenda nem outros identificadores), o tipo de aparelho (telemóvel ou computador), o tipo de rede e a versão do site. Não vai nada que o identifique: nem a conta, nem o email, nem o endereço IP.' },
         { p: '**Localização na página das lojas.** Só é pedida quando carrega em "lojas perto de mim", e fica no seu navegador: serve para ordenar as lojas pela distância e não nos é enviada.' },
@@ -139,7 +141,8 @@ export function privacySections(settings = {}) {
           'Conversas do assistente sem conta e sem pedido de ajuda: 90 dias.',
           'Candidaturas a colportor: enquanto estiverem em análise, ou até pedir que as apaguemos; fichas, relatórios, horas de trabalho, fotografias das folhas e contas dos colportores: enquanto colaborar connosco e, depois, durante o tempo que a lei fiscal e comercial exige.',
           'Conversas da colportagem: enquanto o colportor colaborar connosco. As conversas com a equipa e com colegas apagam-se com a ficha do colportor; numa conversa de grupo, as mensagens ficam no grupo com o nome de quem as escreveu.',
-          'Newsletter e campanhas: até deixar de as querer receber.',
+          'Estante, notas e planos de leitura: até os apagar ou a sua conta ser apagada.',
+          'Newsletter e campanhas: até deixar de as querer receber ou apagar a conta.',
           'Endereços IP para segurança: pouco tempo, apagados automaticamente.',
           'Medições de velocidade e erros técnicos do site: 30 dias.',
         ] },
@@ -154,8 +157,8 @@ export function privacySections(settings = {}) {
           'Corrigir o nome, o telefone e a fotografia: em [Perfil → Dados pessoais](/profile?tab=settings).',
           'Desligar avisos e notificações: em [Perfil → Notificações](/profile?tab=notifications).',
           'Apagar publicações da comunidade: no menu "⋯" de cada uma.',
-          'Descarregar uma cópia dos seus dados (perfil, encomendas, pagamentos, lista de desejos, avaliações, comunidade, avisos e conversas de apoio): em [Perfil → Segurança e privacidade](/profile?tab=security), num ficheiro JSON.',
-          'Apagar a conta: no mesmo sítio. Saem o perfil, a lista de desejos, as publicações e os gostos da comunidade e os avisos; as encomendas ficam, porque a lei obriga a guardá-las, e continuam a poder ser rastreadas com o número e o email. As contas da equipa e dos colportores apagam-se pela administração.',
+          'Descarregar uma cópia dos seus dados (perfil, encomendas, pagamentos, lista de desejos, avaliações, comunidade, leitura, avisos e conversas de apoio): em [Perfil → Segurança e privacidade](/profile?tab=security), num ficheiro JSON.',
+          'Apagar a conta: no mesmo sítio. Saem o perfil, a lista de desejos, as publicações e os gostos da comunidade, a leitura e os avisos, e deixa de receber novidades; as encomendas ficam, porque a lei obriga a guardá-las, e continuam a poder ser rastreadas com o número e o email. As contas da equipa e dos colportores apagam-se pela administração.',
           `Sem conta, ou se preferir: contacte-nos ${contactLine}. Podemos pedir-lhe que confirme a identidade antes de responder.`,
         ] },
         { p: 'Se achar que não tratámos bem os seus dados, pode apresentar queixa à Agência de Protecção de Dados (APD).' },

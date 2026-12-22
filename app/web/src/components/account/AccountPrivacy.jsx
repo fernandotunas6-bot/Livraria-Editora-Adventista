@@ -129,8 +129,9 @@ export default function AccountPrivacy({ user, isStaff, onDeleted }) {
           ) : (
             <>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Saem o perfil, a lista de desejos, as publicações e gostos na comunidade e os avisos. As encomendas ficam
-                (a lei obriga a guardá-las) e continuam a poder ser rastreadas com o número e o email.
+                Saem o perfil, a lista de desejos, as publicações e gostos na comunidade, a leitura e os avisos, e deixa de
+                receber novidades. As encomendas ficam (a lei obriga a guardá-las) e continuam a poder ser rastreadas com o
+                número e o email.
               </p>
               <Button
                 type="button" variant="outline" className="mt-3 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"

@@ -60,8 +60,9 @@ Todos entram no KanGest com a sua conta do site (o email, a senha e os dois pass
 
 ## 2. Pôr uma loja a funcionar
 
-1. **Instalar o KanGest Livraria** no computador servidor da loja. Os instaladores para Windows e para Mac estão no
-   painel, em *Sistema → Ligação ao KanGest → Descarregar*.
+1. **Instalar o KanGest Livraria** no computador servidor da loja. Os instaladores para Windows e para Mac estão na página
+   `/kangest` do site e no painel, em *Sistema → Ligação ao KanGest → Descarregar*. A partir da versão seguinte à 1.4.16, o
+   primeiro arranque pede a organização e a conta do site e faz sozinho o passo 3: [KANGEST-AUTORIZACAO.md](KANGEST-AUTORIZACAO.md).
 2. **Trazer os dados:** do KanGest oficial, pela cópia de segurança; ou do KIGEST, pela importação, que pode ficar
    automática enquanto a loja ainda o usa.
 3. **Criar o posto da loja** no painel, em *Sistema → Ligação ao KanGest → Postos*. O código vale 10 minutos:
