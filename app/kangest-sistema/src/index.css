@@ -240,6 +240,37 @@ input, textarea, select, [data-selectable] { user-select: text; -webkit-user-sel
   100% { transform: translateX(300%); }
 }
 
+/* ---------- O primeiro arranque (pages/Comecar.tsx, components/Orbita.tsx) ---------- */
+@keyframes kg-cena {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.kg-cena { animation: kg-cena 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes kg-orbita { to { transform: rotate(360deg); } }
+/* os anéis rodam devagar em sentidos contrários, e cada ponto roda ao contrário do seu anel (o ícone fica direito) */
+.kg-orbita { animation: kg-orbita 90s linear infinite; }
+.kg-orbita-contra { animation-duration: 130s; animation-direction: reverse; }
+.kg-orbita-no { animation: kg-orbita 90s linear infinite reverse; }
+.kg-orbita-no-contra { animation-duration: 130s; animation-direction: normal; }
+@keyframes kg-respira {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.5); opacity: 1; }
+}
+.kg-respira { animation: kg-respira 2.6s ease-in-out infinite; }
+@keyframes kg-aurora {
+  0% { transform: translate3d(-4%, -2%, 0); }
+  100% { transform: translate3d(5%, 4%, 0); }
+}
+.kg-aurora {
+  background:
+    radial-gradient(38% 34% at 72% 24%, rgb(var(--rgb-accent) / 0.2), transparent 70%),
+    radial-gradient(44% 40% at 26% 72%, rgb(255 255 255 / 0.1), transparent 70%);
+  animation: kg-aurora 16s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kg-cena, .kg-orbita, .kg-orbita-no, .kg-respira, .kg-aurora { animation: none; }
+}
+
 /* ---------- Impressão: só a área #print-area ---------- */
 @media screen {
   #print-area { display: none; }

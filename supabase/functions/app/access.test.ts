@@ -148,6 +148,8 @@ describe("o registo das rotas no index.ts", () => {
       "GET /integrations",
       // o endereço e a chave pública do Auth, para a ligação automática do KanGest (pedido do dono a 27/11)
       "GET /kangest/auth",
+      // a livraria e as suas lojas, para o primeiro ecrã de um KanGest acabado de instalar (pedido do dono a 22/12)
+      "GET /kangest/organizacoes",
       // o calendário dos planos de leitura: a chave de cada pessoa vai no endereço (docs/BIBLIOTECA.md)
       "GET /leitura/calendario",
       "GET /messaging/status",

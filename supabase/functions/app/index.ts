@@ -88,6 +88,9 @@ import {
   verificadorValido,
 } from "./kangestEntrada.ts";
 import {
+  empresaParaOKanGest, lojasPermitidas, nomeDoPosto, perfilNoKanGest, porqueNaoInstala, primeiroNome, regraDeAutorizar, saudacaoDaHora, versaoLimpa,
+} from "./kangestAutorizacao.ts";
+import {
   type AcessoAberto, type AcessoComSessao, type Access, equipa, permissao, permissaoCom, publica, recusa, segredo, sessao,
 } from "./access.ts";
 import { createRateLimit, funcaoEmFalta } from "./rateLimit.ts";
@@ -3820,7 +3823,6 @@ route("GET", "/kangest/auth", publica("o endereço e a chave pública do Auth do
 route("POST", "/kangest/ligar-com-a-conta", permissao("manage_settings"), async ({ body, auth, ip }) => {
   if (!await sincConfigurada()) throw new HttpError(503, SINC_POR_CONFIGURAR);
   if (!await checkRateLimit("kangest-ligar-conta", ip, 10)) throw tooMany("Demasiadas tentativas. Espere um minuto.");
-  const chaves = chavesSinc();
   const loja = String(body.store_id ?? "").trim();
   let nomeLoja = "";
   if (loja) {
@@ -3829,20 +3831,202 @@ route("POST", "/kangest/ligar-com-a-conta", permissao("manage_settings"), async 
     nomeLoja = String(s.name ?? "");
   }
   const nome = (String(body.nome ?? "").trim() || (nomeLoja ? `KanGest — ${nomeLoja}` : "KanGest")).slice(0, 80);
+  const ligacao = await postoLigado({ nome, loja, autor: auth.id, chave: body.chave_publica, versao: body.versao });
+  console.log("KanGest: posto ligado com a conta de", auth.id, "—", nome);
+  return json(ligacao);
+});
+
+/**
+ * Cria um posto e emparelha-o no mesmo passo, com a chave pública que o KanGest gerou: o que devolve é a ligação que o
+ * KanGest guarda (o posto, a chave do centro, o Auth e o tempo real). O código de emparelhamento nasce e gasta-se aqui.
+ */
+async function postoLigado(p: { nome: string; loja: string; autor: string; chave: unknown; versao: unknown }): Promise<Row> {
+  const chaves = chavesSinc();
   const resumo = await resumoSinc(normalizarCodigo(codigoEmparelhamento()));
   const { error: eCriar } = await db.rpc("kangest_posto_criar", {
-    p_nome: nome, p_store_id: loja || null, p_codigo_resumo: resumo, p_criado_por: auth.id,
+    p_nome: p.nome, p_store_id: p.loja || null, p_codigo_resumo: resumo, p_criado_por: p.autor,
   });
   if (eCriar) throw new Error(eCriar.message);
   const { data, error } = await db.rpc("kangest_emparelhar", {
-    p_codigo_resumo: resumo, p_chave_publica: String(body.chave_publica ?? ""), p_versao: String(body.versao ?? ""),
+    p_codigo_resumo: resumo, p_chave_publica: String(p.chave ?? ""), p_versao: String(p.versao ?? ""),
   });
   if (error) throw bad(error.message);
-  console.log("KanGest: posto ligado com a conta de", auth.id, "—", nome);
-  return json({
+  return {
     posto: data, centro: { kid: chaves[0].kid, chave_publica: chaves[0].publica }, auth: authParaPostos(),
     tempo_real: { topico: (data as Row)?.topico ?? null }, hora: Math.floor(Date.now() / 1000),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// O KanGest e o site como um só (pedido do dono a 22/12; kangestAutorizacao.ts e docs/KANGEST-AUTORIZACAO.md)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** O endereço do site, sem a barra do fim. */
+const enderecoDoSite = async () => (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+
+/** As lojas da ficha de funcionário de uma pessoa (uma ficha de quem saiu não conta). */
+async function lojasDaFicha(id: string): Promise<string[]> {
+  const { data, error } = await db.from("staff_members").select("store_id").eq("profile_id", id).neq("status", "saiu").not("store_id", "is", null);
+  if (error) throw new Error(error.message);
+  return [...new Set((data || []).map((x: Row) => String(x.store_id)))];
+}
+
+/**
+ * A pessoa perante o KanGest: o papel, as lojas e a regra do painel. Uma conta da equipa a quem faltam os dois passos
+ * chega aqui como cliente (getAuth): diz-se-lhe isso, em vez de «não é da equipa».
+ */
+async function pessoaNoKanGest(auth: NonNullable<Auth>) {
+  const [settings, lojas, { data: p }] = await Promise.all([
+    getSettings(), lojasDaFicha(auth.id), db.from("profiles").select("name, phone, role").eq("id", auth.id).maybeSingle(),
+  ]);
+  const perfil = perfilNoKanGest(auth);
+  return {
+    perfil, lojas, regra: regraDeAutorizar(settings?.kangest_autorizar), gereConfiguracoes: can(auth, "manage_settings"),
+    nome: String(p?.name || "").trim() || auth.email, telefone: String(p?.phone || "").trim() || null,
+    faltamDoisPassos: !perfil && (p?.role === "admin" || p?.role === "manager"),
+  };
+}
+
+const FALTAM_DOIS_PASSOS = "A sua conta do site precisa dos dois passos: entre no painel do site, active-os (o painel pede-os) e volte a entrar aqui com o código.";
+const AUTORIZACAO_REVOGADA = "A autorização do KanGest desta conta foi revogada: fale com a direcção da livraria.";
+
+/** O que se manda da autorização: o número e o que o ecrã mostra, com a saudação já escrita. */
+function autorizacaoParaMostrar(a: Row): Row {
+  return {
+    numero: a.numero, nome: a.nome, ambito: a.ambito, perfil: a.perfil, versao: a.versao, estado: a.estado, emitida_em: a.emitida_em,
+    renovada_em: a.renovada_em, computadores: a.computadores, pedido_em: a.pedido_em,
+    saudacao: `${saudacaoDaHora()}, ${primeiroNome(a.nome)}`,
+  };
+}
+
+// O primeiro ecrã de um KanGest acabado de instalar: as organizações (a livraria, com as suas lojas) e o Auth do site,
+// para a pessoa entrar. Tudo isto já é público no site; nada aqui diz quem tem acesso.
+route("GET", "/kangest/organizacoes", publica("a livraria, as suas lojas activas (já públicas no site) e a chave pública do Auth; para o KanGest acabado de instalar"), async () => {
+  const auth = authParaPostos();
+  if (!auth || !await sincConfigurada()) return json({ message: "Rota não encontrada." }, 404);
+  const [settings, { data: lojas, error }] = await Promise.all([
+    getSettings(), db.from("physical_stores").select("id, name, province").eq("active", true).order("sort_order").order("name"),
+  ]);
+  if (error) throw new Error(error.message);
+  return json({
+    organizacoes: [{
+      id: "livraria", nome: String(settings?.site_name || "Livraria Editora Adventista"),
+      lojas: (lojas || []).map((l: Row) => ({ id: l.id, nome: l.name, provincia: l.province ?? null })),
+    }],
+    site: await enderecoDoSite(), auth,
   });
+});
+
+// A instalação com a conta: confere o papel e a loja, cria o posto já ligado, conta o computador na autorização da
+// pessoa e devolve tudo o que o KanGest precisa para não começar do zero (a empresa, a pessoa e a ligação). Fica no
+// registo de segurança e avisa quem gere as configurações. A sessão da pessoa só serve para este pedido.
+route("POST", "/kangest/autorizar", sessao("Entre com a sua conta do site."), async ({ body, auth, ip }) => {
+  if (!await sincConfigurada()) throw new HttpError(503, SINC_POR_CONFIGURAR);
+  if (!await checkRateLimit("kangest-autorizar", ip, 10) || !await checkRateLimit("kangest-autorizar-conta", auth.id, 5)) {
+    throw tooMany("Demasiadas tentativas. Espere um minuto.");
+  }
+  const pessoa = await pessoaNoKanGest(auth);
+  if (pessoa.faltamDoisPassos) throw new HttpError(403, FALTAM_DOIS_PASSOS);
+  const loja = String(body.store_id ?? "").trim();
+  let nomeLoja = "";
+  if (loja) {
+    const { data: s } = await db.from("physical_stores").select("id, name").eq("id", loja).eq("active", true).maybeSingle();
+    if (!s) throw bad("Essa loja não existe.");
+    nomeLoja = String(s.name ?? "");
+  }
+  const motivo = porqueNaoInstala({ ...pessoa, loja });
+  if (motivo) {
+    // o papel e as lojas dele vão na recusa, para o ecrã mostrar as lojas certas ou o pedido de acesso
+    return json({ message: motivo, perfil: pessoa.perfil, lojas_permitidas: lojasPermitidas(pessoa) }, 403);
+  }
+  const versao = versaoLimpa(body.versao);
+  const { data: antes } = await db.from("kangest_autorizacoes").select("estado").eq("profile_id", auth.id).maybeSingle();
+  if (antes?.estado === "revogada") throw new HttpError(403, AUTORIZACAO_REVOGADA);
+  // cinco computadores por dia chegam para montar uma loja: mais do que isso pede-se a quem gere as configurações
+  if (!pessoa.gereConfiguracoes) {
+    const { count } = await db.from("kangest_postos").select("id", { count: "exact", head: true })
+      .eq("criado_por", auth.id).gte("criado_em", new Date(Date.now() - 24 * 3600_000).toISOString());
+    if ((count ?? 0) >= 5) throw tooMany("Já ligou cinco computadores hoje: peça a um administrador, ou espere por amanhã.");
+  }
+  const nome = nomeDoPosto(body.computador, nomeLoja);
+  const ligacao = await postoLigado({ nome, loja, autor: auth.id, chave: body.chave_publica, versao: body.versao });
+  const posto = ligacao.posto as Row;
+  // uma instalação interrompida deixa um posto que nunca sincronizou: o novo toma o lugar dele
+  const { data: orfaos } = await db.from("kangest_postos").select("id").eq("criado_por", auth.id).eq("estado", "activo").is("ultima_sinc", null)
+    .eq("nome", nome).neq("id", posto.id).gte("criado_em", new Date(Date.now() - 24 * 3600_000).toISOString());
+  for (const o of (orfaos || []) as Row[]) await db.rpc("kangest_posto_revogar", { p_id: o.id });
+  const { data: a, error } = await db.rpc("kangest_autorizar", { p_profile: auth.id, p_perfil: pessoa.perfil, p_versao: versao, p_computador: true });
+  if (error) throw new Error(error.message);
+  await avisarQuemGereOKanGest(auth.id, `KanGest novo: ${pessoa.nome}`,
+    `${pessoa.nome} ligou um computador ao KanGest${nomeLoja ? ` da loja ${nomeLoja}` : ""} (${(a as Row).numero}). Se não o esperava, revogue-o em Configurações → KanGest.`);
+  const definicoes = await getSettings();
+  const { data: outros } = loja
+    ? await db.from("kangest_postos").select("nome, ultima_sinc").eq("store_id", loja).eq("estado", "activo").neq("id", posto.id).not("ultima_sinc", "is", null)
+      .order("ultima_sinc", { ascending: false }).limit(5)
+    : { data: [] };
+  console.log("KanGest: instalado com a conta de", auth.id, "—", nome);
+  return json({
+    ...ligacao,
+    organizacao: { nome: String(definicoes?.site_name || "Livraria Editora Adventista"), loja: nomeLoja || null },
+    empresa: empresaParaOKanGest(await fotografiaDaEmpresa(loja, String(posto.id)), definicoes),
+    pessoa: {
+      id: auth.id, nome: pessoa.nome, email: auth.email.toLowerCase(), telefone: pessoa.telefone, perfil: pessoa.perfil,
+      posto_na_ficha: loja && pessoa.lojas.length ? pessoa.lojas.includes(loja) : null,
+    },
+    autorizacao: autorizacaoParaMostrar(a as Row),
+    outros_computadores: (outros || []).map((o: Row) => ({ nome: o.nome, ultima_sinc: o.ultima_sinc })),
+    site: await enderecoDoSite(),
+  });
+});
+
+/** Os dados da empresa que outro posto já guardou no site: um da mesma loja, senão o que manda no catálogo, senão o último. */
+async function fotografiaDaEmpresa(loja: string, novo: string): Promise<unknown> {
+  const { data: postos } = await db.from("kangest_postos").select("id, store_id, manda_catalogo").neq("id", novo).limit(200);
+  const ordem = ((postos || []) as Row[]).sort((a, b) =>
+    Number(!!loja && b.store_id === loja) - Number(!!loja && a.store_id === loja) || Number(!!b.manda_catalogo) - Number(!!a.manda_catalogo));
+  for (const p of ordem.slice(0, 10)) {
+    const { data: c } = await db.from("kangest_configuracoes").select("empresa:dados->empresa").eq("posto_id", p.id)
+      .order("recebido_em", { ascending: false }).limit(1).maybeSingle();
+    const e = (c as Row | null)?.empresa;
+    if (e && typeof e === "object" && String(e.nif ?? "").trim()) return e;
+  }
+  return null;
+}
+
+/** Um aviso no painel a quem gere as configurações (e aos administradores), menos à própria pessoa. */
+async function avisarQuemGereOKanGest(menos: string, titulo: string, corpo: string) {
+  const { data: staff } = await db.from("profiles").select("id, role, permissions").in("role", ["admin", "manager"]);
+  const linhas = (staff || [])
+    .filter((p: Row) => p.id !== menos && (p.role === "admin" || p.permissions?.manage_settings === true))
+    .map((p: Row) => ({ staff_id: p.id, kind: "kangest_autorizacao", title: clipText(titulo, 120), body: clipText(corpo, 500) }));
+  if (!linhas.length) return;
+  const { error } = await db.from("staff_notifications").insert(linhas);
+  if (error) console.log("staff_notifications:", error.message);
+}
+
+// A página /kangest do site: a autorização de quem entrou, emitida sozinha à primeira vez. Uma conta da equipa recebe-a
+// para a livraria; qualquer outra, para a sua empresa ou escola (com o período de experiência de sempre).
+route("POST", "/kangest/a-minha-autorizacao", sessao("Entre com a sua conta."), async ({ body, auth }) => {
+  if (!await checkRateLimit("kangest-a-minha", auth.id, 20)) throw tooMany("Demasiados pedidos. Espere um minuto.");
+  const pessoa = await pessoaNoKanGest(auth);
+  const { data: a, error } = await db.rpc("kangest_autorizar", {
+    p_profile: auth.id, p_perfil: pessoa.perfil, p_versao: versaoLimpa(body.versao), p_computador: false,
+  });
+  if (error) throw new Error(error.message);
+  const permitidas = lojasPermitidas(pessoa);
+  const { data: lojas } = await db.from("physical_stores").select("id, name").eq("active", true).order("sort_order").order("name");
+  return json({
+    autorizacao: autorizacaoParaMostrar(a as Row), faltam_dois_passos: pessoa.faltamDoisPassos,
+    lojas: pessoa.perfil ? (lojas || []).filter((l: Row) => permitidas === null || permitidas.includes(l.id)).map((l: Row) => ({ id: l.id, nome: l.name })) : [],
+    motivo: pessoa.perfil && permitidas?.length === 0 ? porqueNaoInstala({ ...pessoa, loja: "" }) : null,
+  });
+});
+
+route("POST", "/kangest/pedir-acesso", sessao("Entre com a sua conta."), async ({ body, auth }) => {
+  if (!await checkRateLimit("kangest-pedir-acesso", auth.id, 3)) throw tooMany("Demasiados pedidos. Espere um minuto.");
+  const { data, error } = await db.rpc("kangest_pedir_acesso", { p_profile: auth.id, p_nota: String(body.nota ?? "") });
+  if (error) throw bad(error.message);
+  return json({ avisado: data === true });
 });
 
 // A entrada nos dois sentidos (pedido do dono a 27/11: «o login deve funcionar para os dois»; kangestEntrada.ts).

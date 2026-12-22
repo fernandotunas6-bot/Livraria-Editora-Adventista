@@ -109,7 +109,7 @@ pub struct MoedaPosIn {
     cambio: f64,
 }
 
-async fn gravar_empresa(st: &AppState, e: &EmpresaIn) -> AppResult<()> {
+pub(crate) async fn gravar_empresa(st: &AppState, e: &EmpresaIn) -> AppResult<()> {
     if e.nome.trim().is_empty() || e.nif.trim().is_empty() {
         return Err(AppError::msg("Nome e NIF da empresa são obrigatórios."));
     }

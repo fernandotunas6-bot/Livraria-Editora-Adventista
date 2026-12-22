@@ -38,6 +38,7 @@ pub mod loja;
 pub mod modelo;
 pub mod pagamentos;
 pub mod pessoa;
+pub mod primeiro;
 pub mod produtos;
 pub mod promocoes;
 pub mod registos;
@@ -800,6 +801,23 @@ async fn emparelhar(st: &AppState, e: EmparelharIn) -> AppResult<Value> {
 /// Guarda a ligação que o site deu (o posto, a chave do centro e o Auth) e põe tudo na fila: o mesmo para o código do
 /// painel e para a ligação com a conta do site.
 async fn guardar_ligacao(st: &AppState, url: &str, semente: &[u8; 32], v: &Value) -> AppResult<Value> {
+    gravar_ligacao(st, url, semente, v).await?;
+    let mut e = estado(st).await?;
+    if let Some(aviso) = aviso_do_relogio(v) {
+        e["aviso"] = json!(aviso);
+    }
+    Ok(e)
+}
+
+/// O relógio deste computador está longe da hora do site (os envios assinados só valem cinco minutos).
+fn aviso_do_relogio(v: &Value) -> Option<&'static str> {
+    let hora = v["hora"].as_i64().unwrap_or(0);
+    (hora > 0 && (agora_s() - hora).abs() > 120)
+        .then_some("A hora deste computador está diferente da hora certa: acerte o relógio, senão o site recusa os envios.")
+}
+
+/// Grava a ligação e põe tudo na fila. Não precisa de sessão: serve também o primeiro arranque (primeiro.rs).
+async fn gravar_ligacao(st: &AppState, url: &str, semente: &[u8; 32], v: &Value) -> AppResult<()> {
     let (Some(posto_id), Some(kid), Some(centro)) = (v["posto"]["id"].as_str(), v["centro"]["kid"].as_str(), v["centro"]["chave_publica"].as_str()) else {
         return Err(AppError::msg("O site respondeu sem o posto ou sem a chave do centro."));
     };
@@ -829,10 +847,11 @@ async fn guardar_ligacao(st: &AppState, url: &str, semente: &[u8; 32], v: &Value
     .execute(&st.pool)
     .await?;
     // para as pessoas entrarem com a conta do site (pessoa.rs) e o tempo real (tempo_real.rs)
-    sqlx::query("UPDATE sinc_ligacao SET auth_url = ?, auth_apikey = ?, tempo_real_topico = ? WHERE id = 1")
+    sqlx::query("UPDATE sinc_ligacao SET auth_url = ?, auth_apikey = ?, tempo_real_topico = ?, site_url = COALESCE(NULLIF(?, ''), site_url) WHERE id = 1")
         .bind(v["auth"]["url"].as_str().unwrap_or_default())
         .bind(v["auth"]["apikey"].as_str().unwrap_or_default())
         .bind(v["tempo_real"]["topico"].as_str().unwrap_or_default())
+        .bind(v["site"].as_str().unwrap_or_default())
         .execute(&st.pool)
         .await?;
     // outro posto: o que já tinha seguido foi para o anterior, por isso volta tudo à fila; e a cópia da Loja online
@@ -857,12 +876,7 @@ async fn guardar_ligacao(st: &AppState, url: &str, semente: &[u8; 32], v: &Value
     financeiro::enfileirar_tudo(&st.pool).await?;
     // o catálogo todo segue uma vez: o site fica com o stock e os preços de agora
     catalogo::enfileirar_tudo(&st.pool).await?;
-    let mut e = estado(st).await?;
-    let hora = v["hora"].as_i64().unwrap_or(0);
-    if hora > 0 && (agora_s() - hora).abs() > 120 {
-        e["aviso"] = json!("A hora deste computador está diferente da hora certa: acerte o relógio, senão o site recusa os envios.");
-    }
-    Ok(e)
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------------------------------------------

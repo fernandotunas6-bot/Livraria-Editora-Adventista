@@ -125,41 +125,68 @@ pub async fn validar(pool: &SqlitePool, email: &str, senha: &str, codigo: Option
         Ok(a) => a,
         Err(e) => return Ok(Validacao::SemLigacao(e.to_string())),
     };
-    let (estado, v) = match pedir("POST", format!("{}/auth/v1/token?grant_type=password", a.url), &a.apikey, None, json!({ "email": email, "password": senha })).await {
-        Ok(r) => r,
-        Err(x) => return Ok(x.into()),
-    };
-    let Some(tokens) = pessoa::tokens_da_resposta(&v).filter(|_| estado == 200) else {
-        return Ok(Validacao::Recusada(pessoa::mensagem(&v, estado)));
-    };
-    concluir(pool, &a, tokens, &v, codigo, email).await
+    match sessao_com_senha(&a, email, senha, codigo).await {
+        Ok(tokens) => quem_e(pool, &a, tokens, email).await,
+        Err(f) => Ok(f.into()),
+    }
 }
 
-/// Com a sessão do site já dada (pela senha ou pelo Google): os dois passos, se a conta os tem, e quem é a pessoa.
-async fn concluir(pool: &SqlitePool, a: &pessoa::Auth, mut tokens: Tokens, v: &Value, codigo: Option<&str>, email: &str) -> AppResult<Validacao> {
-    // com os dois passos, a sessão só serve depois do código (aal2), como no painel
-    if let Some(factor) = factor_totp(v) {
-        let codigo: String = codigo.unwrap_or_default().chars().filter(char::is_ascii_digit).collect();
-        if codigo.len() != 6 {
-            return Ok(Validacao::PedirCodigo);
-        }
-        let base = format!("{}/auth/v1/factors/{factor}", a.url);
-        let (estado, v) = match pedir("POST", format!("{base}/challenge"), &a.apikey, Some(&tokens.access), json!({})).await {
-            Ok(r) => r,
-            Err(x) => return Ok(x.into()),
-        };
-        let Some(desafio) = v["id"].as_str().filter(|_| estado == 200) else {
-            return Ok(Validacao::Recusada(pessoa::mensagem(&v, estado)));
-        };
-        let (estado, v) = match pedir("POST", format!("{base}/verify"), &a.apikey, Some(&tokens.access), json!({ "challenge_id": desafio, "code": codigo })).await {
-            Ok(r) => r,
-            Err(x) => return Ok(x.into()),
-        };
-        match pessoa::tokens_da_resposta(&v).filter(|_| estado == 200) {
-            Some(t) => tokens = t,
-            None => return Ok(Validacao::Recusada(pessoa::mensagem(&v, estado))),
+/// O que falta para a pessoa ficar com a sessão do site.
+#[derive(Debug)]
+pub(super) enum Falta {
+    /// A conta tem os dois passos: falta o código.
+    Codigo,
+    Recusada(String),
+    SemLigacao(String),
+}
+
+impl From<Falha> for Falta {
+    fn from(f: Falha) -> Self {
+        match f {
+            Falha::SemLigacao(m) => Falta::SemLigacao(m),
+            Falha::Recusada(m) => Falta::Recusada(m),
         }
     }
+}
+
+impl From<Falta> for Validacao {
+    fn from(f: Falta) -> Self {
+        match f {
+            Falta::Codigo => Validacao::PedirCodigo,
+            Falta::Recusada(m) => Validacao::Recusada(m),
+            Falta::SemLigacao(m) => Validacao::SemLigacao(m),
+        }
+    }
+}
+
+/// A sessão do site com o email e a senha (e o código, se a conta tem os dois passos), sem perguntar quem é a pessoa: é
+/// também a do primeiro arranque (primeiro.rs), quando este KanGest ainda não está ligado.
+pub(super) async fn sessao_com_senha(a: &pessoa::Auth, email: &str, senha: &str, codigo: Option<&str>) -> Result<Tokens, Falta> {
+    let (estado, v) = pedir("POST", format!("{}/auth/v1/token?grant_type=password", a.url), &a.apikey, None, json!({ "email": email, "password": senha })).await?;
+    let Some(tokens) = pessoa::tokens_da_resposta(&v).filter(|_| estado == 200) else {
+        return Err(Falta::Recusada(pessoa::mensagem(&v, estado)));
+    };
+    dois_passos(a, tokens, &v, codigo).await
+}
+
+/// Com os dois passos, a sessão só serve depois do código (aal2), como no painel.
+async fn dois_passos(a: &pessoa::Auth, tokens: Tokens, v: &Value, codigo: Option<&str>) -> Result<Tokens, Falta> {
+    let Some(factor) = factor_totp(v) else { return Ok(tokens) };
+    let codigo: String = codigo.unwrap_or_default().chars().filter(char::is_ascii_digit).collect();
+    if codigo.len() != 6 {
+        return Err(Falta::Codigo);
+    }
+    let base = format!("{}/auth/v1/factors/{factor}", a.url);
+    let (estado, v) = pedir("POST", format!("{base}/challenge"), &a.apikey, Some(&tokens.access), json!({})).await?;
+    let Some(desafio) = v["id"].as_str().filter(|_| estado == 200) else {
+        return Err(Falta::Recusada(pessoa::mensagem(&v, estado)));
+    };
+    let (estado, v) = pedir("POST", format!("{base}/verify"), &a.apikey, Some(&tokens.access), json!({ "challenge_id": desafio, "code": codigo })).await?;
+    pessoa::tokens_da_resposta(&v).filter(|_| estado == 200).ok_or_else(|| Falta::Recusada(pessoa::mensagem(&v, estado)))
+}
+
+/// Com a sessão do site já dada (e os dois passos cumpridos): quem é a pessoa, para este KanGest.
+async fn quem_e(pool: &SqlitePool, a: &pessoa::Auth, tokens: Tokens, email: &str) -> AppResult<Validacao> {
     // o posto deste KanGest, para o site dizer se é da loja da ficha da pessoa
     let posto: Option<String> = sqlx::query_scalar("SELECT posto_id FROM sinc_ligacao WHERE id = 1 AND ativa = 1").fetch_optional(pool).await?;
     let (estado, eu) = match pedir("POST", format!("{}/rest/v1/rpc/kangest_eu", a.url), &a.apikey, Some(&tokens.access), json!({ "p_posto": posto })).await {
@@ -314,9 +341,14 @@ pub fn via_em_curso() -> Option<Via> {
 pub async fn site_iniciar(pool: &SqlitePool) -> AppResult<String> {
     pessoa::auth(pool).await.map_err(|_| AppError::msg("Para entrar com a sessão do site, este KanGest tem de estar ligado ao site."))?;
     let site: String = sqlx::query_scalar("SELECT site_url FROM sinc_ligacao WHERE id = 1 AND ativa = 1").fetch_optional(pool).await?.unwrap_or_default();
+    pelo_site(&site)
+}
+
+/// Começa uma entrada pela sessão do site e devolve a página que o navegador abre.
+pub(super) fn pelo_site(site: &str) -> AppResult<String> {
     let verificador = aleatorio(32);
     let estado = aleatorio(18);
-    let url = pagina_entrar_com_o_site(&site, &estado, &desafio_pkce(&verificador))
+    let url = pagina_entrar_com_o_site(site, &estado, &desafio_pkce(&verificador))
         .ok_or_else(|| AppError::msg("A ligação ao site não tem o endereço do site: ligue este KanGest outra vez em Livraria → Ligação ao site."))?;
     *GOOGLE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Google::Iniciada { via: Via::Site, verificador, estado, em: agora_s() });
     Ok(url)
@@ -346,13 +378,18 @@ async fn sessao_do_site(a: &pessoa::Auth, codigo: &str, verificador: &str, estad
 pub async fn google_iniciar(pool: &SqlitePool) -> AppResult<String> {
     let a = pessoa::auth(pool).await.map_err(|_| AppError::msg("Para entrar com o Google, este KanGest tem de estar ligado ao site."))?;
     let site: String = sqlx::query_scalar("SELECT site_url FROM sinc_ligacao WHERE id = 1 AND ativa = 1").fetch_optional(pool).await?.unwrap_or_default();
+    pelo_google(&a, &site).await
+}
+
+/// Começa uma entrada com o Google num Auth dado e devolve o endereço que o navegador abre.
+pub(super) async fn pelo_google(a: &pessoa::Auth, site: &str) -> AppResult<String> {
     let verificador = aleatorio(32);
     let estado = aleatorio(18);
     // directo ao KanGest, se o Auth o aceitar; senão, pela página do site
-    let retorno = if retorno_directo_aceite(&a).await {
+    let retorno = if retorno_directo_aceite(a).await {
         retorno_directo(&estado)
     } else {
-        pagina_de_retorno(&site, &estado)
+        pagina_de_retorno(site, &estado)
             .ok_or_else(|| AppError::msg("A ligação ao site não tem o endereço do site: ligue este KanGest outra vez em Livraria → Ligação ao site."))?
     };
     let url = tauri::Url::parse_with_params(
@@ -368,50 +405,49 @@ pub async fn google_iniciar(pool: &SqlitePool) -> AppResult<String> {
 /// código dos dois passos (a segunda). Só vale uma entrada começada aqui, com o mesmo estado e dentro do prazo; depois
 /// de confirmada ou recusada, acaba.
 pub async fn google_concluir(pool: &SqlitePool, estado: &str, code: Option<&str>, codigo: Option<&str>) -> AppResult<Validacao> {
-    let actual = GOOGLE.lock().unwrap_or_else(|e| e.into_inner()).take();
-    let fora = || Ok(Validacao::Recusada("Esta entrada não foi começada neste KanGest, ou já passou o tempo: carregue outra vez no botão de entrar.".into()));
-    let fresca = |em: i64| agora_s() - em <= GOOGLE_VALIDADE;
     let a = match pessoa::auth(pool).await {
         Ok(a) => a,
         Err(e) => return Ok(Validacao::SemLigacao(e.to_string())),
     };
+    match sessao_do_navegador(&a, estado, code, codigo).await {
+        Ok((tokens, email)) => quem_e(pool, &a, tokens, &email).await,
+        Err(f) => Ok(f.into()),
+    }
+}
+
+/// A sessão do site que vem do navegador, com os dois passos cumpridos, e o email da conta.
+pub(super) async fn sessao_do_navegador(a: &pessoa::Auth, estado: &str, code: Option<&str>, codigo: Option<&str>) -> Result<(Tokens, String), Falta> {
+    let actual = GOOGLE.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let fora = || Falta::Recusada("Esta entrada não foi começada neste KanGest, ou já passou o tempo: carregue outra vez no botão de entrar.".into());
+    let fresca = |em: i64| agora_s() - em <= GOOGLE_VALIDADE;
+    let code = || code.map(str::trim).filter(|c| !c.is_empty() && c.len() <= 200);
     let (via, tokens, resposta, em) = match actual {
         Some(Google::Iniciada { via: Via::Site, verificador, estado: e, em }) if e == estado && fresca(em) => {
-            let Some(code) = code.map(str::trim).filter(|c| !c.is_empty() && c.len() <= 200) else { return fora() };
-            match sessao_do_site(&a, code, &verificador, estado).await {
-                Ok((t, v)) => (Via::Site, t, v, em),
-                Err(x) => return Ok(x.into()),
-            }
+            let (t, v) = sessao_do_site(a, code().ok_or_else(fora)?, &verificador, estado).await?;
+            (Via::Site, t, v, em)
         }
         Some(Google::Iniciada { via: Via::Google, verificador, estado: e, em }) if e == estado && fresca(em) => {
-            let Some(code) = code.map(str::trim).filter(|c| !c.is_empty() && c.len() <= 200) else { return fora() };
-            let (st, v) = match pedir(
-                "POST",
-                format!("{}/auth/v1/token?grant_type=pkce", a.url),
-                &a.apikey,
-                None,
-                json!({ "auth_code": code, "code_verifier": verificador }),
-            )
-            .await
-            {
-                Ok(r) => r,
-                Err(x) => return Ok(x.into()),
-            };
+            let corpo = json!({ "auth_code": code().ok_or_else(fora)?, "code_verifier": verificador });
+            let (st, v) = pedir("POST", format!("{}/auth/v1/token?grant_type=pkce", a.url), &a.apikey, None, corpo).await?;
             let Some(t) = pessoa::tokens_da_resposta(&v).filter(|_| st == 200) else {
-                return Ok(Validacao::Recusada(pessoa::mensagem(&v, st)));
+                return Err(Falta::Recusada(pessoa::mensagem(&v, st)));
             };
             (Via::Google, t, v, em)
         }
         Some(Google::PorCodigo { via, estado: e, tokens, resposta, em }) if e == estado && fresca(em) => (via, tokens, resposta, em),
-        _ => return fora(),
+        _ => return Err(fora()),
     };
     let email = resposta["user"]["email"].as_str().unwrap_or_default().trim().to_lowercase();
-    let r = concluir(pool, &a, tokens.clone(), &resposta, codigo, &email).await?;
-    if matches!(r, Validacao::PedirCodigo) {
-        // a sessão fica à espera do código, só em memória e só até ao fim do prazo
-        *GOOGLE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Google::PorCodigo { via, estado: estado.to_string(), tokens, resposta, em });
+    match dois_passos(a, tokens.clone(), &resposta, codigo).await {
+        Ok(t) => Ok((t, email)),
+        Err(f) => {
+            if matches!(f, Falta::Codigo) {
+                // a sessão fica à espera do código, só em memória e só até ao fim do prazo
+                *GOOGLE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Google::PorCodigo { via, estado: estado.to_string(), tokens, resposta, em });
+            }
+            Err(f)
+        }
     }
-    Ok(r)
 }
 
 /// Desiste da entrada pelo navegador que estiver a decorrer.

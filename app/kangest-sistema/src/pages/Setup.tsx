@@ -34,8 +34,8 @@ type Passo = "modo" | "dados" | "rever";
 const PASSOS: Passo[] = ESCOLAS ? ["dados", "rever"] : ["modo", "dados", "rever"];
 const TITULOS: Record<Passo, string> = { modo: "Tipo de gestão", dados: "Dados", rever: "Rever e começar" };
 
-export default function Setup({ onDone }: { onDone: () => void }) {
-  const [modo, setModo] = useState<ModoId>(ESCOLAS ? "escola" : "loja");
+export default function Setup({ onDone, comeco, onVoltar }: { onDone: () => void; comeco?: "loja" | "escola" | "copia"; onVoltar?: () => void }) {
+  const [modo, setModo] = useState<ModoId>(ESCOLAS || comeco === "escola" ? "escola" : "loja");
   const [e, setE] = useState({ nome: "", nif: "", endereco: "", localidade: "Luanda", provincia: "Luanda", telefone: "", email: "", regime_iva: "GERAL" });
   const [a, setA] = useState({ login: "admin", senha: "", confirmar: "" });
   // escola: valores da propina mensal e da matrícula (vazios = a definir em Artigos)
@@ -43,7 +43,9 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   const [matricula, setMatricula] = useState("");
   // moedas aceites em numerário no POS, com o câmbio do dia (nenhuma: o POS só recebe kwanzas)
   const [moedasPos, setMoedasPos] = useState<Record<string, string>>({});
-  const [passo, setPasso] = useState(0);
+  // quem já escolheu «A minha empresa» ou «A minha escola» no primeiro ecrã (Comecar.tsx) começa nos dados
+  const [passo, setPasso] = useState(!ESCOLAS && (comeco === "loja" || comeco === "escola") ? 1 : 0);
+  const soCopia = comeco === "copia";
   const [busy, setBusy] = useState(false);
   // computador novo: restaurar uma cópia de segurança em vez de configurar do zero
   const [copia, setCopia] = useState("");
@@ -103,11 +105,18 @@ export default function Setup({ onDone }: { onDone: () => void }) {
   return (
     <div className="min-h-full bg-[radial-gradient(ellipse_at_top_left,var(--color-brand-100),transparent_55%)] px-4 py-10 sm:px-6">
       <div className="mx-auto max-w-2xl">
+        {onVoltar && (
+          <button type="button" onClick={onVoltar} className="-ml-1 mb-5 inline-flex items-center gap-1.5 rounded px-1 py-0.5 text-[13.5px] text-ink-3 hover:text-ink">
+            <ArrowLeft className="size-4" /> Outra organização
+          </button>
+        )}
         <div className="mb-6">
           <Logo className="mb-4 size-12 drop-shadow-sm" />
-          <h1 className="text-[28px] font-semibold tracking-tight">Bem-vindo ao {ESCOLAS ? NOME_PRODUTO : "KanGest"}</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight">{soCopia ? "Trazer os seus dados" : `Bem-vindo ao ${ESCOLAS ? NOME_PRODUTO : "KanGest"}`}</h1>
           <p className="mt-1 text-ink-2">
-            {ESCOLAS
+            {soCopia
+              ? "Com uma cópia de segurança, o KanGest fica como estava no outro computador."
+              : ESCOLAS
               ? "Dois passos e a escola começa a matricular e a cobrar as propinas. O resto ajusta-se depois em Configurações."
               : "Três passos e começa a facturar. O resto ajusta-se depois em Configurações."}
           </p>
@@ -143,12 +152,12 @@ export default function Setup({ onDone }: { onDone: () => void }) {
               <Button type="button" onClick={() => setTrazerOficial(true)}>
                 <ArrowRightLeft className="size-4" /> Trazer os dados
               </Button>
-              <span className="text-[12.5px] text-ink-3">Ou configure do zero, em baixo.</span>
+              {!soCopia && <span className="text-[12.5px] text-ink-3">Ou configure do zero, em baixo.</span>}
             </div>
           </Card>
         )}
 
-        <ol className="mb-5 flex flex-wrap gap-1.5" aria-label="Passos da instalação">
+        {!soCopia && <ol className="mb-5 flex flex-wrap gap-1.5" aria-label="Passos da instalação">
           {PASSOS.map((p, i) => (
             <li key={p}>
               <button
@@ -168,9 +177,9 @@ export default function Setup({ onDone }: { onDone: () => void }) {
               </button>
             </li>
           ))}
-        </ol>
+        </ol>}
 
-        <form onSubmit={seguinte}>
+        {!soCopia && <form onSubmit={seguinte}>
           {atual === "modo" && (
             <Card className="p-6">
               <div className="mb-3 font-semibold">Que tipo de gestão vai fazer?</div>
@@ -354,10 +363,10 @@ export default function Setup({ onDone }: { onDone: () => void }) {
               </Button>
             )}
           </div>
-        </form>
+        </form>}
 
         {passo === 0 && (
-          <Card className="mt-8 p-6">
+          <Card className={cn("p-6", !soCopia && "mt-8")}>
             <div className="mb-2 flex items-center gap-2 font-semibold">
               <DatabaseBackup className="size-5 text-brand" /> Já tem uma cópia de segurança do KanGest?
             </div>
