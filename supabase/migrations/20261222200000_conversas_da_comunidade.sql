@@ -23,12 +23,17 @@
 --    * a equipa não lê conversas privadas: vê só a mensagem que um dos dois denunciar.
 -- 4. Cada mensagem privada manda um sinal (sem dados) à outra conta e um aviso no sino, um por conversa até a ler. O aviso
 --    diz quem escreveu e nunca o quê. O push sai com os outros avisos da comunidade.
--- 5. Apagar: o autor apaga a sua mensagem para todos. Se já foi denunciada, sai da vista de todos mas a equipa ainda a vê
+-- 5. Imagens (pedido do dono a 22/12: «permitir colocar foto nos ícones das conversas, e imagens»): cada pessoa pode pôr a sua
+--    fotografia nas conversas (profiles.community_photo; a da conta e a da Google nunca se mostram), a equipa a da sala, e
+--    todos mandam imagens, menos dois casos: uma conta nova na sala, e numa privada antes de a outra pessoa responder.
+--    Os ficheiros estão no balde privado «conversas» (20261222210000_imagens_nas_conversas).
+-- 6. Apagar: o autor apaga a sua mensagem para todos. Se já foi denunciada, sai da vista de todos mas a equipa ainda a vê
 --    até decidir. Apagar a conta apaga as mensagens dela e as conversas privadas em que estava.
 --
 -- Reverter: drop das funções public.community_chat*, private.community_chat_* e private.community_has_blocked,
--- private.community_present, private.community_reader_name; drop das tabelas community_chat_reports, community_chat_reads, community_chat_messages e
--- community_chats; drop da coluna profiles.community_messages; repor private.community_hide_blocked_domain de
+-- private.community_present, private.community_reader_name, private.imagem_da_conversa, private.minha_chave_de_leitor, public.community_room_photo,
+-- public.community_photo_remove; drop das tabelas community_chat_reports, community_chat_reads, community_chat_messages e
+-- community_chats; drop das colunas profiles.community_messages e profiles.community_photo; repor private.community_hide_blocked_domain de
 -- 20261106220000_comunidade_links_seguros.
 
 -- ---------------------------------------------------------------------------
@@ -37,6 +42,14 @@
 alter table public.profiles add column if not exists community_messages boolean not null default true;
 comment on column public.profiles.community_messages is
   'Aceita mensagens privadas de outros leitores da comunidade. Desligado, ninguém lhe escreve em privado, e a própria pessoa também não.';
+
+-- Só um ficheiro da própria pessoa: a pasta é a da sua chave pública de leitor, para o endereço não dizer qual é a conta.
+alter table public.profiles add column if not exists community_photo text not null default '';
+alter table public.profiles drop constraint if exists profiles_community_photo_check;
+alter table public.profiles add constraint profiles_community_photo_check
+  check (community_photo = '' or (community_photo ~ '^perfil/[^/]+/foto-[a-z0-9-]+\.jpg$' and split_part(community_photo, '/', 2) = reader_key));
+comment on column public.profiles.community_photo is
+  'A fotografia que a pessoa pôs nas conversas (balde «conversas», perfil/<reader_key>/…). Vazia por omissão; não é a da conta.';
 
 create table if not exists public.community_chats (
   id text primary key default 'leitor-' || public.gen_record_id(),
@@ -47,7 +60,10 @@ create table if not exists public.community_chats (
   started_by uuid,
   opening int not null default 0,
   answered_at timestamptz,
+  -- A imagem da sala, posta pela equipa. Nas privadas vê-se a de cada pessoa.
+  photo text not null default '',
   created timestamptz not null default now(),
+  constraint community_chats_photo check (photo = '' or (kind = 'sala' and photo ~ '^sala/foto-[a-z0-9-]+\.jpg$')),
   constraint community_chats_kind check (kind in ('sala', 'privada')),
   constraint community_chats_readers check (
     (kind = 'sala' and reader_a is null and reader_b is null)
@@ -67,6 +83,8 @@ create table if not exists public.community_chat_messages (
   chat_id text not null references public.community_chats (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,
   body text not null,
+  -- Uma imagem: {caminho, largura, altura}; o caminho é comunidade/<conversa>/<chave de leitor de quem enviou>/<ficheiro>.
+  anexo jsonb,
   reply_to bigint references public.community_chat_messages (id) on delete set null,
   reports_count int not null default 0,
   hidden boolean not null default false,
@@ -74,12 +92,14 @@ create table if not exists public.community_chat_messages (
   -- Só nas que foram denunciadas e que o autor apagou depois: ninguém as vê, menos a equipa, até decidir.
   deleted_at timestamptz,
   created timestamptz not null default now(),
-  constraint community_chat_messages_body check (char_length(btrim(body)) >= 1 and char_length(body) <= 2000),
+  constraint community_chat_messages_body check (char_length(body) <= 2000 and (char_length(btrim(body)) >= 1 or anexo is not null)),
+  constraint community_chat_messages_anexo check (anexo is null or (jsonb_typeof(anexo) = 'object' and coalesce(anexo ->> 'caminho', '') like 'comunidade/%')),
   constraint community_chat_messages_note check (char_length(moderation_note) <= 200)
 );
 create index if not exists community_chat_messages_chat_idx on public.community_chat_messages (chat_id, id desc);
 create index if not exists community_chat_messages_user_idx on public.community_chat_messages (user_id, created desc);
 create index if not exists community_chat_messages_reply_idx on public.community_chat_messages (reply_to) where reply_to is not null;
+create index if not exists community_chat_messages_anexo_idx on public.community_chat_messages ((anexo ->> 'caminho')) where anexo is not null;
 create index if not exists community_chat_messages_queue_idx on public.community_chat_messages (id desc) where reports_count > 0 or hidden;
 
 create table if not exists public.community_chat_reads (
@@ -138,6 +158,18 @@ as $$
 $$;
 revoke all on function private.community_reader_name(text) from public, anon, authenticated;
 
+-- A chave pública de quem tem sessão: é o nome das suas pastas no balde das imagens, para um endereço nunca dizer qual é a conta.
+create or replace function private.minha_chave_de_leitor()
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.reader_key from public.profiles p where p.id = (select auth.uid());
+$$;
+revoke all on function private.minha_chave_de_leitor() from public, anon, authenticated;
+
 -- Já aparece na comunidade: publicou, respondeu ou falou na sala. Só o nome destes é que já é público.
 create or replace function private.community_present(p_user uuid)
 returns boolean
@@ -184,6 +216,26 @@ end;
 $$;
 revoke all on function private.community_chat_barrier(text) from public, anon, authenticated;
 
+-- Quem tem sessão pode mandar imagens nesta conversa? Na sala, os Leitores, os colportores activos e a equipa; numa privada,
+-- depois de a outra pessoa ter respondido (ninguém recebe uma imagem de quem não conhece). A equipa pode sempre.
+create or replace function private.community_chat_images(p_chat text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.community_chat_barrier(p_chat) = '' and exists (
+    select 1 from public.community_chats c
+    where c.id = p_chat and (
+      private.is_staff()
+      or (c.kind = 'privada' and c.answered_at is not null)
+      or (c.kind = 'sala' and (private.meu_colportor() is not null
+                               or (select p.reader_level from public.profiles p where p.id = (select auth.uid())) <> 'novo'))
+    ));
+$$;
+revoke all on function private.community_chat_images(text) from public, anon, authenticated;
+
 -- O sinal de uma conversa: à outra conta e aos outros aparelhos de quem escreve; na sala, no canal público, sem dados.
 create or replace function private.community_chat_signal(p_chat public.community_chats, p_payload jsonb default '{}'::jsonb)
 returns void
@@ -225,8 +277,9 @@ create trigger community_chats_drop_notices
 -- ---------------------------------------------------------------------------
 -- As conversas de quem tem sessão, com os campos de colportagem_conversas_minhas: a sala, e as privadas que já têm
 -- mensagens. `p_open`: a conversa que está aberta vem também, mesmo ainda vazia (acabou de se escolher o leitor). A mais:
--- `chave` (a chave pública do outro leitor), `equipa` (é da livraria) e `barreira` (o que impede de escrever). `nao_lidas`
--- conta até 100; na sala, só depois de a pessoa lá ter entrado uma vez.
+-- `chave` (a chave pública do outro leitor), `equipa` (é da livraria), `barreira` (o que impede de escrever), `foto` (a do
+-- ícone), `pode_foto` (quem lê pode mudá-la) e `imagens` (pode mandar imagens). `nao_lidas` conta até 100; na sala, só depois
+-- de a pessoa lá ter entrado uma vez.
 create or replace function public.community_chats_mine(p_open text default null)
 returns jsonb
 language plpgsql
@@ -250,10 +303,14 @@ begin
           'chave', p.reader_key,
           'equipa', coalesce(p.role in ('admin', 'manager'), false),
           'barreira', case when c.kind = 'sala' then '' else private.community_chat_barrier(c.id) end,
+          'foto', case when c.kind = 'sala' then c.photo else p.community_photo end,
+          'pode_foto', c.kind = 'sala' and private.has_permission('manage_catalog'),
+          'imagens', private.community_chat_images(c.id),
           'created', c.created, 'ultima_em', l.created,
           'ultima', case when l.id is not null then jsonb_build_object(
             'autor', private.community_reader_name(lp.name), 'lado', case when lp.role in ('admin', 'manager') then 'livraria' else 'leitor' end,
-            'minha', l.user_id = v_me, 'anexo', false, 'corpo', left(l.body, 140)) end,
+            'minha', l.user_id = v_me, 'anexo', l.anexo is not null,
+            'corpo', case when btrim(l.body) = '' then 'Fotografia' else left(l.body, 140) end) end,
           'nao_lidas', case
             when (c.kind = 'sala' and r.read_to is null) or p.id = any (v_blocked) then 0
             else (select count(*) from (
@@ -266,7 +323,7 @@ begin
       left join public.profiles p on c.kind = 'privada' and p.id = case when c.reader_a = v_me then c.reader_b else c.reader_a end
       left join public.community_chat_reads r on r.chat_id = c.id and r.user_id = v_me
       left join lateral (
-        select m.id, m.user_id, m.body, m.created from public.community_chat_messages m
+        select m.id, m.user_id, m.body, m.anexo, m.created from public.community_chat_messages m
         where m.chat_id = c.id and not m.hidden and m.deleted_at is null
           and (c.kind = 'privada' or m.user_id <> all (v_blocked))
         order by m.id desc limit 1
@@ -302,7 +359,7 @@ grant execute on function public.community_chat_unread() to authenticated;
 
 -- As mensagens de uma conversa (as últimas, ou as anteriores a `p_before`), da mais antiga para a mais recente, com os campos
 -- de colportagem_mensagens_ler; `autor_chave` é a chave pública de quem escreveu. Abrir marca-a como lida. `vistas` diz se a
--- outra pessoa já leu a minha (só nas privadas) e `nova` se chegou depois da última vez que a abri. Aqui não há fotografias.
+-- outra pessoa já leu a minha (só nas privadas) e `nova` se chegou depois da última vez que a abri.
 create or replace function public.community_chat_read(p_chat text, p_before bigint default null, p_limit int default 60)
 returns jsonb
 language plpgsql
@@ -334,10 +391,10 @@ begin
   end if;
 
   select coalesce(jsonb_agg(jsonb_build_object(
-           'id', s.id, 'minha', s.user_id = v_me, 'corpo', s.body, 'created', s.created, 'anexo', null,
-           'autor_nome', private.community_reader_name(p.name), 'autor_chave', p.reader_key,
+           'id', s.id, 'minha', s.user_id = v_me, 'corpo', s.body, 'created', s.created, 'anexo', s.anexo,
+           'autor_nome', private.community_reader_name(p.name), 'autor_chave', p.reader_key, 'autor_foto', p.community_photo,
            'autor_lado', case when p.role in ('admin', 'manager') then 'livraria' else 'leitor' end,
-           'responde', (select jsonb_build_object('id', q.id, 'autor_nome', private.community_reader_name(qp.name), 'corpo', left(q.body, 140), 'anexo', false)
+           'responde', (select jsonb_build_object('id', q.id, 'autor_nome', private.community_reader_name(qp.name), 'corpo', left(q.body, 140), 'anexo', q.anexo is not null)
                         from public.community_chat_messages q join public.profiles qp on qp.id = q.user_id
                         where q.id = s.reply_to and not q.hidden and q.deleted_at is null and q.user_id <> all (v_blocked)),
            'vistas', case when c.kind = 'privada' and s.user_id = v_me then case when v_other_read >= s.id then 1 else 0 end end,
@@ -388,9 +445,9 @@ begin
   v_pattern := '%' || replace(replace(replace(v_text, '\', '\\'), '%', '\%'), '_', '\_') || '%';
   return coalesce((
     select jsonb_agg(jsonb_build_object('conversa_id', x.chat_id, 'id', x.id, 'autor_nome', private.community_reader_name(x.name), 'autor_lado', x.side,
-                                        'minha', x.user_id = v_me, 'corpo', left(x.body, 300), 'created', x.created, 'anexo', false) order by x.id desc)
+                                        'minha', x.user_id = v_me, 'corpo', left(x.body, 300), 'created', x.created, 'anexo', x.anexo is not null) order by x.id desc)
     from (
-      select m.id, m.chat_id, m.user_id, m.body, m.created, p.name, case when p.role in ('admin', 'manager') then 'livraria' else 'leitor' end as side
+      select m.id, m.chat_id, m.user_id, m.body, m.anexo, m.created, p.name, case when p.role in ('admin', 'manager') then 'livraria' else 'leitor' end as side
       from public.community_chat_messages m
       join public.community_chats c on c.id = m.chat_id and (c.kind = 'sala' or v_me in (c.reader_a, c.reader_b))
       join public.profiles p on p.id = m.user_id
@@ -420,10 +477,10 @@ declare
 begin
   if v_me is null then raise exception 'Entre na sua conta para conversar.' using errcode = '42501'; end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('key', x.reader_key, 'name', x.name, 'staff', x.staff, 'level', x.level) order by x.at desc, x.name)
+    select jsonb_agg(jsonb_build_object('key', x.reader_key, 'name', x.name, 'staff', x.staff, 'level', x.level, 'photo', x.photo) order by x.at desc, x.name)
     from (
       select p.reader_key, private.community_reader_name(p.name) as name,
-             p.role in ('admin', 'manager') as staff, nullif(p.reader_level, 'novo') as level, a.at
+             p.role in ('admin', 'manager') as staff, nullif(p.reader_level, 'novo') as level, p.community_photo as photo, a.at
       from (
         select s.user_id, max(s.created) as at from (
           select c.user_id, c.created from public.community_posts c where not c.hidden
@@ -447,6 +504,30 @@ grant execute on function public.community_chat_people(text) to authenticated;
 -- ---------------------------------------------------------------------------
 -- 4. Escrever
 -- ---------------------------------------------------------------------------
+-- A imagem que acompanha uma mensagem, já carregada no balde «conversas» na pasta `p_pasta` (a conversa e quem envia): fica só
+-- o que se mostra. Recusa um caminho de outra pessoa, de outra conversa, ou que não existe.
+create or replace function private.imagem_da_conversa(p_anexo jsonb, p_pasta text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_caminho text := p_anexo ->> 'caminho';
+begin
+  if v_caminho is null or char_length(v_caminho) > 300 or not starts_with(v_caminho, p_pasta || '/')
+     or substr(v_caminho, char_length(p_pasta) + 2) !~ '^foto-[a-z0-9-]+\.jpg$'
+     or not exists (select 1 from storage.objects o where o.bucket_id = 'conversas' and o.name = v_caminho) then
+    raise exception 'Esta imagem não chegou bem. Escolha-a outra vez.' using errcode = '22023';
+  end if;
+  return jsonb_build_object('caminho', v_caminho,
+    'largura', case when p_anexo ->> 'largura' ~ '^[0-9]{1,5}$' then (p_anexo ->> 'largura')::int end,
+    'altura', case when p_anexo ->> 'altura' ~ '^[0-9]{1,5}$' then (p_anexo ->> 'altura')::int end);
+end;
+$$;
+revoke all on function private.imagem_da_conversa(jsonb, text) from public, anon, authenticated;
+
 -- A conversa privada com o leitor desta chave pública. Cria-a se ainda não existir.
 create or replace function public.community_chat_open(p_key text)
 returns text
@@ -497,8 +578,9 @@ $$;
 revoke all on function public.community_chat_open(text) from public, anon;
 grant execute on function public.community_chat_open(text) to authenticated;
 
--- Envia uma mensagem, com a resposta a outra (`p_reply_to`) se for o caso. Devolve o número dela.
-create or replace function public.community_chat_send(p_chat text, p_body text, p_reply_to bigint default null)
+-- Envia uma mensagem, com a resposta a outra (`p_reply_to`) e uma imagem já carregada (`p_anexo`: {caminho, largura, altura})
+-- se for o caso. Devolve o número dela.
+create or replace function public.community_chat_send(p_chat text, p_body text, p_reply_to bigint default null, p_anexo jsonb default null)
 returns bigint
 language plpgsql
 security definer
@@ -513,6 +595,7 @@ declare
   v_url text;
   v_problem text;
   v_links int := 0;
+  v_anexo jsonb;
   v_id bigint;
 begin
   if v_me is null then raise exception 'Entre na sua conta para conversar.' using errcode = '42501'; end if;
@@ -528,7 +611,17 @@ begin
       when 'espera' then 'Espere pela resposta desta pessoa para continuar a escrever.'
       else 'Esta conversa já não está disponível.' end using errcode = '42501';
   end if;
-  if v_body = '' then raise exception 'Escreva a mensagem.' using errcode = '22023'; end if;
+  if p_anexo is not null then
+    if not private.community_chat_images(c.id) then
+      raise exception '%', case c.kind when 'sala' then 'Na sala, as imagens são dos Leitores da comunidade. Pode escrever à mesma.'
+        else 'Pode mandar imagens depois de esta pessoa responder.' end using errcode = '42501';
+    end if;
+    v_anexo := private.imagem_da_conversa(p_anexo, 'comunidade/' || c.id || '/' || private.minha_chave_de_leitor());
+    if not private.check_rate_limit('comunidade-imagens', v_me::text, 30, interval '1 hour') then
+      raise exception 'Muitas imagens seguidas: espere um pouco.';
+    end if;
+  end if;
+  if v_body = '' and v_anexo is null then raise exception 'Escreva a mensagem.' using errcode = '22023'; end if;
   if char_length(v_body) > 2000 then raise exception 'A mensagem passa dos 2000 caracteres.' using errcode = '22023'; end if;
   if p_reply_to is not null and not exists (
     select 1 from public.community_chat_messages m
@@ -546,7 +639,7 @@ begin
     raise exception 'Muitas mensagens seguidas: espere um minuto.';
   end if;
 
-  insert into public.community_chat_messages (chat_id, user_id, body, reply_to) values (c.id, v_me, v_body, p_reply_to)
+  insert into public.community_chat_messages (chat_id, user_id, body, anexo, reply_to) values (c.id, v_me, v_body, v_anexo, p_reply_to)
   returning id into v_id;
   insert into public.community_chat_reads (chat_id, user_id, read_to) values (c.id, v_me, v_id)
   on conflict (chat_id, user_id) do update set read_to = greatest(public.community_chat_reads.read_to, excluded.read_to);
@@ -581,8 +674,8 @@ begin
   return v_id;
 end;
 $$;
-revoke all on function public.community_chat_send(text, text, bigint) from public, anon;
-grant execute on function public.community_chat_send(text, text, bigint) to authenticated;
+revoke all on function public.community_chat_send(text, text, bigint, jsonb) from public, anon;
+grant execute on function public.community_chat_send(text, text, bigint, jsonb) to authenticated;
 
 -- Apagar a minha mensagem, para todos.
 create or replace function public.community_chat_delete(p_message bigint)
@@ -672,8 +765,8 @@ begin
     select jsonb_agg(x.item order by x.reports desc, x.id desc)
     from (
       select m.id, m.reports_count as reports, jsonb_build_object(
-        'id', m.id, 'kind', c.kind, 'body', m.body, 'created', m.created,
-        'name', private.community_actor_name(m.user_id), 'key', p.reader_key,
+        'id', m.id, 'kind', c.kind, 'body', m.body, 'anexo', m.anexo, 'created', m.created,
+        'name', private.community_actor_name(m.user_id), 'key', p.reader_key, 'photo', p.community_photo,
         'to', case when c.kind = 'privada' then
                 private.community_actor_name(case when c.reader_a = m.user_id then c.reader_b else c.reader_a end) end,
         'reports', m.reports_count, 'hidden', m.hidden, 'deleted', m.deleted_at is not null, 'note', m.moderation_note,
@@ -729,6 +822,43 @@ end;
 $$;
 revoke all on function public.community_chat_moderate(bigint, text) from public, anon;
 grant execute on function public.community_chat_moderate(bigint, text) to authenticated;
+
+-- A imagem da sala (`p_path` vazio retira-a), por quem gere a comunidade.
+create or replace function public.community_room_photo(p_path text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c public.community_chats;
+begin
+  if not private.has_permission('manage_catalog') then
+    raise exception 'Só para quem gere a comunidade.' using errcode = '42501';
+  end if;
+  update public.community_chats set photo = coalesce(p_path, '') where id = 'sala' returning * into c;
+  perform private.community_chat_signal(c);
+end;
+$$;
+revoke all on function public.community_room_photo(text) from public, anon;
+grant execute on function public.community_room_photo(text) to authenticated;
+
+-- Retirar a fotografia de uma pessoa (não respeita as regras), por quem gere a comunidade. A pessoa pode pôr outra.
+create or replace function public.community_photo_remove(p_key text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.has_permission('manage_catalog') then
+    raise exception 'Só para quem gere a comunidade.' using errcode = '42501';
+  end if;
+  update public.profiles set community_photo = '' where reader_key = btrim(coalesce(p_key, '')) and community_photo <> '';
+end;
+$$;
+revoke all on function public.community_photo_remove(text) from public, anon;
+grant execute on function public.community_photo_remove(text) to authenticated;
 
 -- Um site bloqueado oculta também as mensagens que o têm (as publicações, como em 20261106220000).
 create or replace function private.community_hide_blocked_domain()

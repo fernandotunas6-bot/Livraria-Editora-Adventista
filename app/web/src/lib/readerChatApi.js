@@ -36,7 +36,8 @@ export const loadChats = async (openId = null) => (await rpc('community_chats_mi
 export const loadChatUnread = async () => Number(await rpc('community_chat_unread')) || 0;
 /** As mensagens de uma conversa: as últimas (e marca-a como lida), ou as anteriores a `before`. */
 export const readChat = (id, before = null) => rpc('community_chat_read', { p_chat: id, p_before: before, p_limit: 60 });
-export const sendMessage = (id, body, replyTo = null) => rpc('community_chat_send', { p_chat: id, p_body: body, p_reply_to: replyTo });
+/** `image`: `{ caminho, largura, altura }` de uma imagem já carregada (lib/fotografiasDasConversas.js). */
+export const sendMessage = (id, body, replyTo = null, image = null) => rpc('community_chat_send', { p_chat: id, p_body: body, p_reply_to: replyTo, p_anexo: image });
 /** Procura o texto na sala e nas minhas conversas privadas (ou só numa). */
 export const searchChats = (text, id = null) => rpc('community_chat_search', { p_texto: text, p_chat: id });
 /** A conversa privada com um leitor (pela chave pública); cria-a se ainda não existir. Devolve o id. */
@@ -46,9 +47,14 @@ export const findReaders = async (query = '') => (await rpc('community_chat_peop
 export const deleteMessage = (id) => rpc('community_chat_delete', { p_message: id });
 export const reportMessage = (id, reason = '') => rpc('community_chat_report', { p_message: id, p_reason: reason });
 
+/** A imagem da sala dos leitores ('' retira-a). Só quem gere a comunidade. */
+export const setRoomPhoto = (path) => rpc('community_room_photo', { p_path: path || '' });
+
 // ── Equipa ───────────────────────────────────────────────────────────────
 
 /** As mensagens denunciadas (e as ocultas da sala). De uma conversa privada vem só a que foi denunciada. */
 export const loadChatQueue = async () => (await rpc('community_chat_queue')) || [];
+/** Retira a fotografia que uma pessoa pôs nas conversas. */
+export const removeReaderPhoto = (key) => rpc('community_photo_remove', { p_key: key });
 /** `action`: 'mostrar' (e limpar as denúncias), 'ocultar' ou 'apagar'. */
 export const moderateMessage = (id, action) => rpc('community_chat_moderate', { p_message: id, p_action: action });

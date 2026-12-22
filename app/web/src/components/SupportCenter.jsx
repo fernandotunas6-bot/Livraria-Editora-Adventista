@@ -13,6 +13,7 @@ import { normalizeForSearch } from '@/lib/searchUtils';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { getDeliveryStatusLabel, getOrderStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils';
 import SupportRating from '@/components/assistant/SupportRating';
+import { FotografiaDaMensagem } from '@/components/colportagem/conversas/Fotografia';
 import SupportReport from '@/components/admin/SupportReport';
 import { suggestSupportReply } from '@/lib/opsApi';
 import { adminHref } from '@/lib/adminSections';
@@ -698,7 +699,8 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
                 <p className={`mb-0.5 flex items-center gap-1 text-[10px] font-semibold ${mine ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
                   {author === 'assistant' && <Sparkles className="h-3 w-3" />} {label}
                 </p>
-                <p className="whitespace-pre-wrap wrap-break-word">{message.body}</p>
+                {message.anexo?.caminho && <FotografiaDaMensagem anexo={message.anexo} minha={mine} onAbrir={(foto) => window.open(foto.url, '_blank', 'noopener')} />}
+                {!(message.anexo && message.body === 'Fotografia') && <p className="whitespace-pre-wrap wrap-break-word">{message.body}</p>}
                 <time className={`mt-1 block text-[10px] ${mine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`} dateTime={message.created_at}>
                   {when}
                 </time>

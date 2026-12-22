@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React from 'react';
-import { Copy, EyeOff, Flag, MessageCircle, MoreHorizontal, Trash2, UserX } from '@/icones';
+import { Copy, EyeOff, Flag, MessageCircle, MoreHorizontal, Trash2, UserMinus, UserX } from '@/icones';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -25,7 +25,7 @@ export function OpcoesDaMensagem({ m, sala, equipa, em }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align={m.minha ? 'end' : 'start'}>
         {sala && !m.minha && <DropdownMenuItem onSelect={() => em.privado(m)}><MessageCircle className="mr-1 h-4 w-4" aria-hidden="true" /> Conversar em privado</DropdownMenuItem>}
-        <DropdownMenuItem onSelect={() => em.copiar(m)}><Copy className="mr-1 h-4 w-4" aria-hidden="true" /> Copiar o texto</DropdownMenuItem>
+        {m.corpo && <DropdownMenuItem onSelect={() => em.copiar(m)}><Copy className="mr-1 h-4 w-4" aria-hidden="true" /> Copiar o texto</DropdownMenuItem>}
         <DropdownMenuSeparator />
         {m.minha
           ? <DropdownMenuItem onSelect={() => em.perguntar('apagar', m)} className="text-destructive focus:text-destructive"><Trash2 className="mr-1 h-4 w-4" aria-hidden="true" /> Apagar</DropdownMenuItem>
@@ -34,6 +34,7 @@ export function OpcoesDaMensagem({ m, sala, equipa, em }) {
           <DropdownMenuItem onSelect={() => em.perguntar('bloquear', m)}><UserX className="mr-1 h-4 w-4" aria-hidden="true" /> Bloquear {primeiroNome(m.autor_nome)}</DropdownMenuItem>
         )}
         {sala && !m.minha && equipa && <DropdownMenuItem onSelect={() => em.ocultar(m)}><EyeOff className="mr-1 h-4 w-4" aria-hidden="true" /> Ocultar (equipa)</DropdownMenuItem>}
+        {sala && !m.minha && equipa && m.autor_foto && <DropdownMenuItem onSelect={() => em.retirarFoto(m)}><UserMinus className="mr-1 h-4 w-4" aria-hidden="true" /> Retirar a fotografia (equipa)</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -72,13 +73,16 @@ export function Barreira({ barreira, onDesbloquear, onLigar, onNovoPedido }) {
 }
 
 const INTRODUCOES = {
-  sala: 'Aqui falam todos os leitores com conta. Respeito, sempre: discorde das ideias, não das pessoas. Não escreva telefones, moradas nem documentos.',
+  sala: 'Aqui falam todos os leitores com conta. Respeito, sempre: discorde das ideias, não das pessoas. Não escreva telefones, moradas nem documentos, nem mostre outras pessoas sem elas saberem.',
   leitor: 'Só os dois lêem esta conversa. A equipa da livraria só vê uma mensagem se um dos dois a denunciar. Não envie palavras-passe, dados de pagamento nem documentos.',
   livraria: 'Escreva à equipa da livraria: uma encomenda, um pagamento, uma entrega ou outra dúvida. A resposta chega aqui e aos seus avisos.',
 };
 
+// Porque é que ainda não há o botão das imagens.
+const SEM_IMAGENS = { sala: ' As imagens são dos Leitores da comunidade.', leitor: ' Pode mandar imagens depois de a outra pessoa responder.' };
+
 /** O que fica à cabeça de uma conversa: quem a lê e o que não se deve lá escrever. As da colportagem não têm. */
-export function Introducao({ tipo }) {
+export function Introducao({ tipo, imagens = true }) {
   if (!INTRODUCOES[tipo]) return null;
-  return <p className="mx-auto max-w-md rounded-xl bg-muted/60 px-4 py-3 text-center text-[13px] leading-snug text-muted-foreground" data-introducao={tipo}>{INTRODUCOES[tipo]}</p>;
+  return <p className="mx-auto max-w-md rounded-xl bg-muted/60 px-4 py-3 text-center text-[13px] leading-snug text-muted-foreground" data-introducao={tipo}>{INTRODUCOES[tipo]}{!imagens && SEM_IMAGENS[tipo]}</p>;
 }

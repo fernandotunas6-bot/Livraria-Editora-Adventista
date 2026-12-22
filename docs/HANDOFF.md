@@ -81,7 +81,9 @@ app Android, para todas as comunicações. O detalhe está em [CONVERSAS.md](CON
 - **Site:** `/comunidade/mensagens`, com a sala dos leitores, as mensagens privadas entre dois leitores e os pedidos à livraria.
   Os colportores vêem lá também as conversas da colportagem.
 - **App:** as Conversas do colportor passam a ter também a sala e as privadas. **Não precisa de APK novo.**
-- **Base de dados:** `20261222200000_conversas_da_comunidade` (tabelas só pelas funções).
+- **Imagens:** fotografia de cada pessoa, da sala e dos grupos no ícone, e imagens nas mensagens da comunidade e da livraria.
+- **Base de dados:** `20261222200000_conversas_da_comunidade` (tabelas só pelas funções) e `20261222210000_imagens_nas_conversas`
+  (balde privado `conversas`).
 - **Painel:** Clientes → Comunidade → Mensagens, com as denunciadas.
 - **Privacidade e termos** actualizados; a cópia dos dados da conta leva as mensagens que a própria pessoa escreveu.
 

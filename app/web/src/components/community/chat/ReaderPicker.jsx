@@ -7,7 +7,7 @@ import { BadgeCheck, Loader2, Search } from '@/icones';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
-import Monogram from '@/components/community/Monogram';
+import { Retrato } from '@/components/colportagem/conversas/Fotografia';
 import ReaderBadge from '@/components/community/ReaderBadge';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useReaderStatus } from '@/hooks/useReader';
@@ -86,7 +86,7 @@ function Readers({ onOpened, podeComecar }) {
                   type="button" onClick={() => start(p)} disabled={!!opening} data-leitor={p.key}
                   className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-editorial-tela focus-visible:bg-editorial-tela focus-visible:outline-hidden disabled:opacity-60"
                 >
-                  <Monogram name={p.name} authorKey={p.key} staff={p.staff} />
+                  <Retrato foto={p.photo} nome={p.name} chave={p.key} className="h-10 w-10 text-sm" />
                   <span className="min-w-0 flex-1 truncate font-semibold text-editorial-tinta">{p.name}</span>
                   {p.staff ? (
                     <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-editorial-ouro-texto"><BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Equipa</span>

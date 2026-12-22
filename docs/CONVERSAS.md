@@ -26,8 +26,7 @@ Uma fonte nova precisa só de `listar`, `ler`, `enviar` e `procurar`. Uma que fa
   por «Enviar mensagem» no perfil de um leitor e pelos avisos.
 - Na app, o aviso de uma mensagem da comunidade abre a conversa em `/colportor?tab=conversas` (`lib/portaDaApp.js`).
 - A equipa da loja responde aos pedidos no painel → Atendimento, como antes: lá estão os prazos, as notas e as equipas.
-- As fotografias e as mensagens rápidas são só da colportagem: na sala escreve qualquer conta, e uma imagem não passa por
-  nenhum filtro.
+- As mensagens rápidas são só da colportagem.
 - As últimas mensagens ficam no aparelho (`lib/conversasNoTelemovel.js`) para abrirem sem Internet, e saem ao sair da conta.
 
 ## Regras da comunidade
@@ -44,9 +43,24 @@ Uma fonte nova precisa só de `listar`, `ler`, `enviar` e `procurar`. Uma que fa
 - **Moderação:** painel → Clientes → Comunidade → **Mensagens**. De uma conversa privada, a equipa vê só a mensagem denunciada.
 - **Apagar:** o autor apaga a sua mensagem para todos. Apagar a conta apaga as mensagens dela e as conversas privadas inteiras.
 
+## Fotografias e imagens
+
+Pedido do dono a 22/12: «permitir colocar foto nos ícones das conversas e imagens e imagens de grupos» (`20261222210000`).
+
+- **No ícone:** cada pessoa põe a sua em «Pôr a minha fotografia», no topo da lista (`profiles.community_photo`; a da conta e a
+  da Google nunca se mostram). A da sala muda-a quem gere a comunidade; a de um grupo, o líder, a missão ou a livraria: toca-se no
+  ícone dentro da conversa. Sem fotografia aparecem as iniciais; um colportor aparece aos colegas com a do cartão.
+- **Nas mensagens:** na colportagem, como já era; na sala, os Leitores, os colportores activos e a equipa; numa privada, só
+  depois de a outra pessoa responder; num pedido à livraria, o cliente (quem atende vê-as no painel; ainda não as envia de lá).
+- **Balde privado `conversas`:** `perfil/`, `sala/`, `grupos/`, `comunidade/` e `livraria/`. Só vê uma imagem quem vê a mensagem;
+  oculta ou apagada, deixa de se ver. As pastas da comunidade têm a chave pública de leitor, e não o id da conta.
+- **Moderação:** a equipa vê a imagem de uma mensagem denunciada e pode retirar a fotografia de uma pessoa. Não há filtro
+  automático de imagens: vale a denúncia.
+- **Conta apagada:** a Edge Function apaga também os ficheiros (`conversas_ficheiros_da_conta`).
+
 ## Tempo real
 
 `conta:<id>` com os eventos `colportagem`, `conversas` e `atendimento`; a sala usa o canal público `comunidade`, evento `sala`,
 sem dados. Sem o canal, a conversa aberta pede-se de 12 em 12 segundos.
 
-Cenários: `scripts/pglite/conversas-da-comunidade.mjs`. Testes: `ConversasColportagem.test.jsx`, `fontesDasConversas.test.js`.
+Cenários: `scripts/pglite/conversas-da-comunidade.mjs` e `imagens-nas-conversas.mjs`. Testes: `ConversasColportagem.test.jsx`, `fontesDasConversas.test.js`.

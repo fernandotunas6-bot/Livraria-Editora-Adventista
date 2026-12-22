@@ -3,12 +3,14 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EyeOff, Eye, Trash2 } from '@/icones';
+import { EyeOff, Eye, Trash2, UserMinus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { deletePost, isMissingTable, loadModerationQueue, restorePost, setHidden } from '@/lib/communityApi';
 import { linkHost } from '@/lib/communityLinks';
-import { loadChatQueue, moderateMessage } from '@/lib/readerChatApi';
+import { FotografiaDaMensagem, Retrato } from '@/components/colportagem/conversas/Fotografia';
+import { apagarImagem } from '@/lib/fotografiasDasConversas';
+import { loadChatQueue, moderateMessage, removeReaderPhoto } from '@/lib/readerChatApi';
 import { relativeTime } from '@/lib/communityText';
 import BlockedDomainsPanel from '@/components/admin/BlockedDomainsPanel';
 import { ClubsPanel, PostsPanel, TopicsPanel } from '@/components/admin/CommunityStaffPanels';
@@ -133,7 +135,12 @@ function MessagesPanel() {
 
   const act = async (m, action, done) => {
     setBusy(m.id);
-    try { await moderateMessage(m.id, action); toast({ title: done }); await load(); } catch (e) {
+    try {
+      if (action === 'fotografia') { await removeReaderPhoto(m.key); await apagarImagem(m.photo); } else await moderateMessage(m.id, action);
+      if (action === 'apagar') await apagarImagem(m.anexo?.caminho);
+      toast({ title: done });
+      await load();
+    } catch (e) {
       toast({ variant: 'destructive', title: 'Não foi possível', description: e.message });
     } finally { setBusy(0); }
   };
@@ -156,8 +163,9 @@ function MessagesPanel() {
                 <span>· {m.kind === 'sala' ? 'sala dos leitores' : `privada, para ${m.to}`}</span>
                 <span>· {relativeTime(m.created)}</span>
               </div>
-              <p className="mt-2 text-sm font-medium">{m.name}</p>
-              <p className="mt-0.5 whitespace-pre-line wrap-break-word text-sm">{m.body}</p>
+              <p className="mb-1 mt-2 flex max-w-none items-center gap-2 text-sm font-medium"><Retrato foto={m.photo} nome={m.name} chave={m.key} className="h-7 w-7 text-[10px]" /> {m.name}</p>
+              {m.anexo?.caminho && <FotografiaDaMensagem anexo={m.anexo} onAbrir={(foto) => window.open(foto.url, '_blank', 'noopener')} />}
+              {m.body && <p className="mt-0.5 whitespace-pre-line wrap-break-word text-sm">{m.body}</p>}
               {m.note && <p className="mt-1 text-xs font-medium text-destructive">{m.note}</p>}
               {m.reasons.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Motivos: {m.reasons.join(' · ')}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
@@ -169,6 +177,11 @@ function MessagesPanel() {
                 {!m.hidden && !m.deleted && (
                   <Button size="sm" variant="outline" disabled={busy === m.id} onClick={() => act(m, 'ocultar', 'Mensagem oculta')}>
                     <EyeOff className="h-4 w-4" /> Ocultar
+                  </Button>
+                )}
+                {m.photo && (
+                  <Button size="sm" variant="ghost" disabled={busy === m.id} onClick={() => act(m, 'fotografia', 'Fotografia da pessoa retirada')}>
+                    <UserMinus className="h-4 w-4" /> Retirar a fotografia da pessoa
                   </Button>
                 )}
                 <Button size="sm" variant="ghost" className="text-destructive" disabled={busy === m.id} onClick={() => act(m, 'apagar', 'Mensagem apagada')}>

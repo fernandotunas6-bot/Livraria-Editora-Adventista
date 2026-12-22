@@ -136,7 +136,7 @@ export function termsSections(settings = {}) {
           'não publicar conteúdo de outros sem autorização;',
           'ser fiel à sua experiência quando avalia um livro ou o serviço.',
         ] },
-        { p: 'As mesmas regras valem para as mensagens, na sala dos leitores e em privado. Em privado, não insista com quem não lhe responde e nunca peça dinheiro, palavras-passe nem dados de pagamento.' },
+        { p: 'As mesmas regras valem para as mensagens, na sala dos leitores e em privado. Em privado, não insista com quem não lhe responde e nunca peça dinheiro, palavras-passe nem dados de pagamento. Envie só imagens que pode partilhar: nada de nudez, violência, documentos ou fotografias de outras pessoas sem a autorização delas, e nunca de crianças sem a dos pais.' },
         { p: 'Não há tolerância para conteúdo ofensivo, abusivo ou ilegal, nem para quem incomoda outras pessoas: o que não cumprir estas regras é ocultado, e a conta de quem insiste pode ser suspensa.' },
         { p: 'Publica-se sem revisão prévia. Qualquer pessoa pode denunciar uma publicação ou uma mensagem; a equipa revê as denúncias, e uma publicação com várias denúncias fica oculta até a equipa decidir. Pode também bloquear quem não quer ver, no menu "⋯" das publicações dessa pessoa. Pode apagar o que publicou na comunidade a qualquer momento. [O que fica visível e o que não fica](/privacidade#comunidade).' },
       ],

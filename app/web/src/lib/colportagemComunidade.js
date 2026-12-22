@@ -20,6 +20,8 @@ export const gravarCampanha = (c) => rpc('colportagem_campanha_gravar', { p: c }
 export const gravarGrupo = (g) => rpc('colportagem_grupo_gravar', { p: g });
 export const membroDoGrupo = (grupoId, colporteurId, juntar = true) =>
   rpc('colportagem_grupo_membro', { p_grupo: grupoId, p_colporteur: colporteurId, p_juntar: !!juntar });
+/** A imagem de um grupo nas conversas ('' retira-a): o líder, a missão ou a livraria. */
+export const mudarFotoDoGrupo = (grupoId, caminho) => rpc('colportagem_grupo_foto', { p_grupo: grupoId, p_caminho: caminho || '' });
 export const carregarColegas = () => rpc('colportagem_colegas');
 export const carregarConversas = () => rpc('colportagem_conversas_minhas');
 export const lerMensagens = (conversaId, antes = null) => rpc('colportagem_mensagens_ler', { p_conversa: conversaId, p_antes: antes, p_limite: 60 });

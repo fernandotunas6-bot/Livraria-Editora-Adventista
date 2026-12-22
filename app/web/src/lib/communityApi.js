@@ -344,6 +344,18 @@ export async function setCommunityMessages(userId, on) {
   raise(error);
 }
 
+/** A chave pública de leitor e a fotografia que a pessoa pôs nas conversas: `{ key, photo }`. */
+export async function loadMyChatPhoto(userId) {
+  const { data, error } = await supabase.from('profiles').select('reader_key, community_photo').eq('id', userId).maybeSingle();
+  raise(error);
+  return { key: data?.reader_key || '', photo: data?.community_photo || '' };
+}
+
+export async function setMyChatPhoto(userId, path) {
+  const { error } = await supabase.from('profiles').update({ community_photo: path || '' }).eq('id', userId);
+  raise(error);
+}
+
 /** Títulos e capas dos livros dos clubes (para a lista do painel). */
 export async function loadBookTitles(ids) {
   const list = [...new Set((ids || []).filter(Boolean))];

@@ -17,14 +17,15 @@ import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { useSignal } from '@/hooks/useSignal';
 import { accountTopic } from '@/lib/realtimeSignals';
 import {
-  MENSAGENS_RAPIDAS, TIPOS_DE_CONVERSA, assinarFotografia, carregarColegas, carregarFotografiaDaConversa, conversaComEquipa,
-  conversaDirecta, estadoDaMensagem, horaDaMensagem, mensagensPorDia, primeiraNova, quandoFoi, resumoDaMensagem,
+  MENSAGENS_RAPIDAS, TIPOS_DE_CONVERSA, carregarColegas, conversaComEquipa, conversaDirecta, estadoDaMensagem, horaDaMensagem,
+  mensagensPorDia, mudarFotoDoGrupo, primeiraNova, quandoFoi, resumoDaMensagem,
 } from '@/lib/colportagemComunidade';
 import { FONTES, LIVRARIA_NOVA, fonteDe, porLer } from '@/lib/fontesDasConversas';
-import { setCommunityMessages } from '@/lib/communityApi';
+import { loadMyChatPhoto, setCommunityMessages, setMyChatPhoto } from '@/lib/communityApi';
 import { bloquearPessoa, carregarBloqueios, desbloquearPessoa } from '@/lib/communityBlocks';
 import { linkifySegments } from '@/lib/communityLinks';
-import { deleteMessage, moderateMessage, openChat, reportMessage } from '@/lib/readerChatApi';
+import { deleteMessage, moderateMessage, openChat, removeReaderPhoto, reportMessage, setRoomPhoto } from '@/lib/readerChatApi';
+import { apagarImagem, assinar, carregarRetrato } from '@/lib/fotografiasDasConversas';
 import {
   conversasGuardadas, fotografiaDaConversa, guardarConversas, guardarFotografiaEnviada, guardarMensagens, guardarNoTelemovel,
   mensagensGuardadas, nomeParaGuardar,
@@ -33,11 +34,14 @@ import { problemaDoFicheiro } from '@/lib/fotografia';
 import { NativeSelect, Pill } from '@/components/admin/igreja/registryUi';
 import ReaderPicker from '@/components/community/chat/ReaderPicker';
 import { cn } from '@/lib/utils';
+import { FotografiaDaMensagem, MudarFotografia, Retrato } from './conversas/Fotografia';
 import { Barreira, Introducao, OpcoesDaMensagem, Pergunta, primeiroNome } from './conversas/Moderacao';
 
 const LADO = { livraria: 'Livraria', missao: 'Missão' };
 const DE_FORA = new Set(Object.keys(LADO));
-const ICONE_DO_TIPO = { grupo: Users, equipa: Headset, directa: MessageSquarePlus, sala: MessagesSquare, leitor: UserRound, livraria: Store };
+// Sem fotografia, uma pessoa mostra-se pelas iniciais; as outras conversas, pelo ícone.
+const ICONE_DO_TIPO = { grupo: Users, equipa: Headset, sala: MessagesSquare, livraria: Store };
+const iconeDe = (c, modo) => (c.tipo === 'equipa' && modo === 'equipa' ? null : ICONE_DO_TIPO[c.tipo] || null);
 // Sem o tempo real, a lista das outras fontes pede-se só uma vez em cada cinco: poupa dados.
 const VOLTAS_DAS_OUTRAS = 5;
 
@@ -61,44 +65,23 @@ function Realce({ texto, procura }) {
   return <>{t.slice(0, i)}<mark className="rounded bg-amber-200/80 px-0.5 text-foreground">{t.slice(i, i + p.length)}</mark>{t.slice(i + p.length)}</>;
 }
 
-/** A fotografia de uma mensagem: do telemóvel se já foi descarregada, senão da Internet (e fica guardada). */
-function FotografiaDaMensagem({ anexo, minha, onAbrir }) {
-  const [foto, setFoto] = useState(null);
-  const [erro, setErro] = useState(false);
-  useEffect(() => {
-    let vivo = true;
-    setErro(false);
-    fotografiaDaConversa(anexo.caminho, assinarFotografia)
-      .then((f) => { if (vivo) setFoto(f); })
-      .catch(() => { if (vivo) setErro(true); });
-    return () => { vivo = false; };
-  }, [anexo.caminho]);
-  const proporcao = anexo.largura && anexo.altura ? `${anexo.largura} / ${anexo.altura}` : '4 / 3';
-  return (
-    <button type="button" onClick={() => foto && onAbrir(foto)} disabled={!foto}
-      className={cn('mb-1 grid w-56 max-w-full place-items-center overflow-hidden rounded-xl', minha ? 'bg-primary-foreground/15' : 'bg-foreground/5')}
-      style={{ aspectRatio: proporcao, maxHeight: '18rem' }} aria-label="Abrir a fotografia" data-fotografia>
-      {foto ? <img src={foto.url} alt="Fotografia enviada na conversa" className="h-full w-full object-cover" loading="lazy" decoding="async" />
-        : erro ? <span className="px-3 text-xs opacity-80">Fotografia indisponível sem Internet</span>
-          : <Loader2 className="h-5 w-5 animate-spin opacity-70" />}
-    </button>
-  );
-}
-
 /** Uma mensagem: a citação, a fotografia, o texto, a hora e, nas minhas, ✓ ou ✓✓. Sem `onResponder`, não se responde a ela. */
 const Mensagem = memo(function Mensagem({ m, tipo, destaque, equipa, em, onResponder, onIrPara, onAbrirFoto }) {
   const { estado, texto } = estadoDaMensagem(m, tipo);
   const corpo = String(m.corpo || '');
   const daEquipa = DE_FORA.has(m.autor_lado);
+  // Numa conversa de várias pessoas, a fotografia de quem escreveu ao lado da mensagem.
+  const deVarios = tipo === 'sala' || tipo === 'grupo';
   const opcoes = em && <OpcoesDaMensagem m={m} sala={tipo === 'sala'} equipa={equipa} em={em} />;
   return (
     <div id={`mensagem-${m.id}`} className={cn('group flex items-end gap-1', m.minha ? 'justify-end' : 'justify-start')}>
+      {deVarios && !m.minha && <Retrato foto={m.autor_foto} nome={m.autor_nome} chave={m.autor_chave} className="h-8 w-8 text-[11px]" />}
       {m.minha && opcoes}
       {m.minha && onResponder && (
         <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-muted-foreground opacity-70 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
           aria-label="Responder a esta mensagem" onClick={() => onResponder(m)}><Reply className="h-3.5 w-3.5" /></Button>
       )}
-      <div className={cn('max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-xs transition-shadow',
+      <div className={cn('min-w-0 max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-xs transition-shadow',
         m.minha ? 'rounded-br-sm bg-primary text-primary-foreground' : daEquipa ? 'rounded-bl-sm border border-primary/30 bg-primary/5' : 'rounded-bl-sm bg-muted',
         destaque && 'ring-2 ring-amber-400 ring-offset-2 ring-offset-background')} data-mensagem={m.id}>
         {!m.minha && <p className="mb-0.5 text-[11px] font-semibold opacity-80">{m.autor_nome}{daEquipa && ` · ${LADO[m.autor_lado]}`}</p>}
@@ -239,9 +222,11 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
   const [vista, setVista] = useState(null); // a fotografia aberta: { url, blob, doTelemovel, created }
   const [colegas, setColegas] = useState(null);
   const [escolhido, setEscolhido] = useState('');
-  const [escolherLeitor, setEscolherLeitor] = useState(false);
+  const [escolherLeitor, setEscolherLeitor] = useState(null); // null: ainda não se abriu nesta visita, e não se monta
   const [pergunta, setPergunta] = useState(null); // { tipo: 'denunciar' | 'apagar' | 'bloquear', m }
   const [ocupado, setOcupado] = useState(false);
+  const [eu, setEu] = useState(null); // { key, photo }: a minha chave de leitor e a fotografia que pus nas conversas
+  const [aMudarFoto, setAMudarFoto] = useState(''); // 'minha' ou 'conversa'
   const [haNovas, setHaNovas] = useState(false); // chegaram mensagens com a pessoa a ler mais acima
   const fundo = useRef(null);
   const rolo = useRef(null);
@@ -263,6 +248,13 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
     todas.current = porFonte(guardadas);
     if (guardadas) setListas((l) => ({ ...todas.current, ...l }));
   }, [conta]);
+
+  useEffect(() => {
+    if (!conta || modo === 'equipa') return undefined;
+    let vivo = true;
+    loadMyChatPhoto(conta).then((x) => { if (vivo) setEu(x); }).catch(() => {}); // sem rede ou sem a migração: fica sem fotografia
+    return () => { vivo = false; };
+  }, [conta, modo]);
 
   const carregarLista = useCallback((quais = fontes) => Promise.all(quais.map(async (f) => {
     try {
@@ -477,7 +469,7 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
     try {
       let anexo = null;
       if (foto) {
-        const carregada = await carregarFotografiaDaConversa(id, conta, foto.ficheiro);
+        const carregada = await fonte.carregarFoto(id, { conta, chave: eu?.key || '' }, foto.ficheiro);
         anexo = { caminho: carregada.caminho, largura: carregada.largura, altura: carregada.altura };
         guardarFotografiaEnviada(carregada.caminho, carregada.blob);
       }
@@ -510,6 +502,10 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
     setTimeout(() => caixa.current?.focus?.(), 0);
   }, []);
 
+  const verRetrato = async (caminho) => {
+    if (/^https?:/.test(caminho)) { setVista({ url: caminho, blob: null, retrato: true }); return; }
+    try { setVista({ ...(await fotografiaDaConversa(caminho, assinar)), retrato: true }); } catch { avisar('Fotografia indisponível sem Internet'); }
+  };
   const guardarFoto = async () => {
     if (!vista) return;
     const r = await guardarNoTelemovel(vista, nomeParaGuardar(vista.created));
@@ -539,6 +535,14 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
     ocultar: async (m) => {
       try { await moderateMessage(m.id, 'ocultar'); tirar((x) => x.id === m.id); toast({ title: 'Mensagem ocultada.' }); } catch (err) { avisar('Não foi possível', err.message); }
     },
+    retirarFoto: async (m) => {
+      try {
+        await removeReaderPhoto(m.autor_chave);
+        apagarImagem(m.autor_foto);
+        setMensagens((x) => ({ ...x, lista: x.lista.map((y) => (y.autor_chave === m.autor_chave ? { ...y, autor_foto: '' } : y)) }));
+        toast({ title: 'Fotografia retirada.' });
+      } catch (err) { avisar('Não foi possível', err.message); }
+    },
   }), [avisar, tirar, toast]); // eslint-disable-line react-hooks/exhaustive-deps -- `onAbrir` só muda o endereço
   const fazer = async (motivo) => {
     const { tipo, m } = pergunta;
@@ -549,6 +553,7 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
         toast({ title: 'Obrigado.', description: 'A equipa vai rever esta mensagem.' });
       } else if (tipo === 'apagar') {
         await deleteMessage(m.id);
+        apagarImagem(m.anexo?.caminho);
         tirar((x) => x.id === m.id);
         setRespondendo((r) => (r?.id === m.id ? null : r));
       } else {
@@ -576,14 +581,42 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
     try { await setCommunityMessages(conta, true); carregarLista([FONTES.comunidade]); } catch { avisar('Não foi possível ligar as mensagens', 'Tente de novo.'); }
   };
 
-  const atual = useMemo(() => (aberta === LIVRARIA_NOVA ? { id: aberta, tipo: 'livraria', titulo: 'Falar com a livraria' } : (conversas || []).find((c) => c.id === aberta) || null), [conversas, aberta]);
+  const atual = useMemo(() => (aberta === LIVRARIA_NOVA ? { id: aberta, tipo: 'livraria', titulo: 'Falar com a livraria', imagens: false } : (conversas || []).find((c) => c.id === aberta) || null), [conversas, aberta]);
   const barreira = indisponivel === aberta && aberta ? 'sem-acesso' : atual?.barreira || '';
+  // As imagens esperam pela regra da conversa (`imagens`); nas da colportagem, pode-se sempre.
+  const comImagens = fonte.anexos && (fonte === FONTES.colportagem || !!atual?.imagens);
+
+  /** Grava a fotografia de um ícone (`ficheiro` null retira-a): a minha, a da sala ou a do grupo aberto. */
+  const mudarFotografia = async (ficheiro) => {
+    const minha = aMudarFoto === 'minha';
+    const antiga = minha ? eu?.photo : atual?.foto;
+    const pasta = minha ? `perfil/${eu.key}` : atual.tipo === 'sala' ? 'sala' : `grupos/${atual.grupo_id}`;
+    const nova = ficheiro ? await carregarRetrato(pasta, ficheiro) : { caminho: '' };
+    if (nova.caminho) guardarFotografiaEnviada(nova.caminho, nova.blob);
+    if (minha) {
+      try { await setMyChatPhoto(conta, nova.caminho); } catch { throw new Error('Não foi possível gravar a fotografia. Tente outra vez.'); }
+      setEu((x) => ({ ...x, photo: nova.caminho }));
+    } else {
+      await (atual.tipo === 'sala' ? setRoomPhoto(nova.caminho) : mudarFotoDoGrupo(atual.grupo_id, nova.caminho));
+      carregarLista([fonte]);
+    }
+    apagarImagem(antiga);
+  };
   const titulos = useMemo(() => Object.fromEntries((conversas || []).map((c) => [c.id, c.titulo || TIPOS_DE_CONVERSA[c.tipo]])), [conversas]);
   const dias = useMemo(() => mensagensPorDia(mensagens.id === aberta ? mensagens.lista : []), [mensagens, aberta]);
   const frases = MENSAGENS_RAPIDAS[modo === 'equipa' ? 'equipa' : 'colportor'];
 
   const lista = (
     <div className={cn('min-w-0 space-y-3', aberta && 'hidden md:block', preencher && 'md:overflow-y-auto md:pr-1')}>
+      {modo !== 'equipa' && eu?.key && (
+        <button type="button" onClick={() => setAMudarFoto('minha')} className="flex w-full items-center gap-3 rounded-xl px-1 py-1 text-left hover:bg-muted/50" data-minha-foto>
+          <Retrato foto={eu.photo} nome={user?.name || user?.email} chave={eu.key} className="h-10 w-10 text-sm" />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">{user?.name || 'A minha conta'}</span>
+            <span className="block text-xs text-primary">{eu.photo ? 'Mudar a minha fotografia' : 'Pôr a minha fotografia'}</span>
+          </span>
+        </button>
+      )}
       {modo !== 'equipa' && (
         <div className="flex flex-wrap gap-2">
           {colportor && (
@@ -625,9 +658,7 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
               <li key={c.id}>
                 <button type="button" onClick={() => onAbrir?.(c.id)} aria-current={c.id === aberta ? 'true' : undefined} data-conversa={c.id}
                   className={cn('flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-muted/50', c.id === aberta && 'bg-muted')}>
-                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
-                    {React.createElement(ICONE_DO_TIPO[c.tipo] || MessageSquarePlus, { className: 'h-4 w-4' })}
-                  </span>
+                  <Retrato foto={c.foto} nome={c.titulo} chave={c.chave} icone={iconeDe(c, modo)} className="h-10 w-10 text-sm" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
                       <span className={cn('truncate', c.nao_lidas > 0 ? 'font-semibold' : 'font-medium')}>{c.titulo || TIPOS_DE_CONVERSA[c.tipo]}</span>
@@ -655,6 +686,13 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
     <section className={cn('flex min-w-0 flex-col', preencher ? 'h-full min-h-0 bg-card md:overflow-hidden md:rounded-xl md:border md:border-border' : 'min-h-[60vh] rounded-xl border border-border md:min-h-[28rem]')} aria-label={atual?.titulo || 'Conversa'}>
       <header className="flex items-center gap-2 border-b border-border px-3 py-2">
         <Button size="icon" variant="ghost" className="h-8 w-8 md:hidden" aria-label="Voltar às conversas" onClick={() => onAbrir?.(null)}><ArrowLeft className="h-4 w-4" /></Button>
+        {atual && (atual.pode_foto || atual.foto ? (
+          <button type="button" className="shrink-0 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" data-foto-da-conversa
+            aria-label={atual.pode_foto ? `Mudar a imagem de ${atual.titulo}` : `Ver a fotografia de ${atual.titulo}`}
+            onClick={() => (atual.pode_foto ? setAMudarFoto('conversa') : verRetrato(atual.foto))}>
+            <Retrato foto={atual.foto} nome={atual.titulo} chave={atual.chave} icone={iconeDe(atual, modo)} />
+          </button>
+        ) : <Retrato nome={atual.titulo} chave={atual.chave} icone={iconeDe(atual, modo)} />)}
         <p className="min-w-0 max-w-none flex-1 truncate font-semibold">{atual?.titulo || 'Conversa'}</p>
         {atual && <Pill tone="muted">{TIPOS_DE_CONVERSA[atual.tipo]}</Pill>}
         <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Procurar nesta conversa" aria-pressed={procurarAqui}
@@ -684,7 +722,7 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
         </p>
       )}
       <div ref={rolo} className={cn('flex-1 space-y-3 overflow-y-auto px-3 py-3', preencher && 'relative min-h-0 overscroll-contain [overflow-anchor:none]')} aria-live="polite">
-        {mensagens.fim && !indisponivel && <Introducao tipo={atual?.tipo} />}
+        {mensagens.fim && !indisponivel && <Introducao tipo={atual?.tipo} imagens={comImagens} />}
         {!mensagens.fim && mensagens.lista.length > 0 && (
           <div className="text-center"><Button size="sm" variant="ghost" onClick={anteriores}>Mensagens anteriores</Button></div>
         )}
@@ -749,11 +787,13 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
               </div>
             )}
             <form className="flex items-end gap-1.5 p-2" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-              {fonte.anexos && (
+              {(comImagens || fonte.rapidas) && (
                 <div className="flex shrink-0 items-center">
-                  <Button type="button" size="icon" variant="ghost" className="h-10 w-10" aria-label="Mensagens rápidas" aria-pressed={rapidas} onClick={() => setRapidas((v) => !v)}>
-                    <Zap className="h-4 w-4" />
-                  </Button>
+                  {fonte.rapidas && (
+                    <Button type="button" size="icon" variant="ghost" className="h-10 w-10" aria-label="Mensagens rápidas" aria-pressed={rapidas} onClick={() => setRapidas((v) => !v)}>
+                      <Zap className="h-4 w-4" />
+                    </Button>
+                  )}
                   <Button type="button" size="icon" variant="ghost" className="h-10 w-10" aria-label="Tirar uma fotografia" onClick={() => camara.current?.click()}>
                     <Camera className="h-4 w-4" />
                   </Button>
@@ -784,18 +824,22 @@ export default function ConversasColportagem({ modo = 'colportor', aberta = null
     <div className={cn('grid gap-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]', preencher && 'h-full min-h-0 grid-rows-[minmax(0,1fr)]')}>
       {lista}
       {conversa || <div className="hidden items-center justify-center rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground md:flex">Escolha uma conversa.</div>}
-      {modo !== 'equipa' && (
+      {escolherLeitor !== null && (
         <ReaderPicker open={escolherLeitor} onOpenChange={setEscolherLeitor} podeComecar={colportor || equipa}
           onOpened={(id) => { setEscolherLeitor(false); onAbrir?.(id); }} />
       )}
+      <MudarFotografia aberta={!!aMudarFoto} onFechar={() => setAMudarFoto('')} onMudar={mudarFotografia}
+        {...(aMudarFoto === 'minha'
+          ? { titulo: 'A minha fotografia', texto: 'Aparece ao lado do seu nome nas conversas, a quem tem conta no site. A fotografia da sua conta não muda.', foto: eu?.photo, nome: user?.name || user?.email, chave: eu?.key }
+          : { titulo: atual?.tipo === 'sala' ? 'A imagem da sala' : 'A imagem do grupo', texto: 'Aparece no ícone da conversa, para todos os que a vêem.', foto: atual?.foto, nome: atual?.titulo, icone: atual ? iconeDe(atual, modo) : null })} />
       <Dialog open={!!vista} onOpenChange={(o) => { if (!o) setVista(null); }}>
         <DialogContent className="max-w-3xl">
           <DialogTitle>Fotografia</DialogTitle>
-          <DialogDescription>{vista?.doTelemovel ? 'Guardada neste telemóvel: abre mesmo sem Internet.' : 'Enviada na conversa.'}</DialogDescription>
+          <DialogDescription>{vista?.retrato ? atual?.titulo || '' : vista?.doTelemovel ? 'Guardada neste telemóvel: abre mesmo sem Internet.' : 'Enviada na conversa.'}</DialogDescription>
           {vista && <img src={vista.url} alt="Fotografia enviada na conversa" className="max-h-[70vh] w-full rounded-lg object-contain" />}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setVista(null)}>Fechar</Button>
-            <Button onClick={guardarFoto}><Download className="h-4 w-4" />Guardar no telemóvel</Button>
+            {!vista?.retrato && <Button onClick={guardarFoto}><Download className="h-4 w-4" />Guardar no telemóvel</Button>}
           </div>
         </DialogContent>
       </Dialog>

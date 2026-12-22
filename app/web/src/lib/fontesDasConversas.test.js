@@ -5,13 +5,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
   conversas: vi.fn(async () => [{ id: 'g1', nao_lidas: 2 }]), porLer: vi.fn(async () => 3), pedidos: vi.fn(async () => []),
-  lido: vi.fn(async () => {}), avisos: vi.fn(async () => {}), pedido: vi.fn(async () => null), mensagens: vi.fn(async () => []),
+  lido: vi.fn(async () => {}), avisos: vi.fn(async () => {}), pedido: vi.fn(async () => null), mensagens: vi.fn(async () => []), enviar: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/colportagemComunidade', async (importOriginal) => ({ ...(await importOriginal()), carregarConversas: api.conversas }));
 vi.mock('@/lib/readerChatApi', () => ({ loadChatUnread: api.porLer, loadChats: vi.fn(), readChat: vi.fn(), searchChats: vi.fn(), sendMessage: vi.fn() }));
+vi.mock('@/lib/fotografiasDasConversas', () => ({ carregarImagem: vi.fn(async (pasta) => ({ caminho: `${pasta}/f.jpg` })) }));
 vi.mock('@/lib/supportApi', () => ({
   listSupportThreads: api.pedidos, getSupportThread: api.pedido, listSupportMessages: api.mensagens, markSupportThreadRead: api.lido,
-  markThreadNotificationsRead: api.avisos, createSupportThread: vi.fn(), sendSupportMessage: vi.fn(),
+  markThreadNotificationsRead: api.avisos, createSupportThread: vi.fn(), sendSupportMessage: api.enviar,
 }));
 
 const { FONTES, LIVRARIA_NOVA, assuntoDoPedido, contarPorLer, conversaDoPedido, fonteDe, mensagemDoPedido, porLer } = await import('./fontesDasConversas');
@@ -61,6 +62,19 @@ describe('fontes das conversas', () => {
     expect(minha).toMatchObject({ minha: true, corpo: 'Olá', vistas: 1, nova: false });
     const dela = mensagemDoPedido({ id: 2, author_kind: 'staff', body: 'Bom dia', created_at: '2026-12-02T09:00:00Z' }, PEDIDO, 'eu');
     expect(dela).toMatchObject({ minha: false, autor_nome: 'Equipa', autor_lado: 'livraria', nova: true });
+  });
+
+  it('uma mensagem só com a imagem: a tabela leva «Fotografia», e o ecrã não a repete', async () => {
+    const anexo = { caminho: 'livraria/p1/eu/foto-1.jpg', largura: 800, altura: 600 };
+    await FONTES.livraria.enviar('livraria-p1', '', { anexo });
+    expect(api.enviar).toHaveBeenCalledWith('p1', 'Fotografia', anexo);
+    expect(mensagemDoPedido({ id: 3, author_kind: 'customer', body: 'Fotografia', anexo, created_at: '2026-12-01T11:00:00Z' }, PEDIDO, 'eu')).toMatchObject({ corpo: '', anexo });
+  });
+
+  it('cada imagem vai para a pasta da sua conversa: na comunidade com a chave de leitor, nunca com a conta', async () => {
+    const quem = { conta: 'conta-1', chave: 'chave-1' };
+    expect((await FONTES.comunidade.carregarFoto('sala', quem, {})).caminho).toBe('comunidade/sala/chave-1/f.jpg');
+    expect((await FONTES.livraria.carregarFoto('livraria-p1', quem, {})).caminho).toBe('livraria/p1/conta-1/f.jpg');
   });
 
   it('ler um pedido com novidades marca-o como lido; sem novidades, não escreve nada', async () => {

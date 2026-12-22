@@ -18,13 +18,14 @@ const api = vi.hoisted(() => ({
   carregarColegas: vi.fn(async () => []),
   procurarMensagens: vi.fn(async () => []),
   carregarFotografiaDaConversa: vi.fn(async () => ({ caminho: 'conversas/g1/u1/foto-1.jpg', largura: 1200, altura: 900, blob: null })),
-  assinarFotografia: vi.fn(async (c) => `https://exemplo.invalid/${c}`),
+  mudarFotoDoGrupo: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/colportagemComunidade', async (importOriginal) => ({ ...(await importOriginal()), ...api }));
 const leitores = vi.hoisted(() => ({
   loadChats: vi.fn(async () => []), readChat: vi.fn(async () => []), sendMessage: vi.fn(async () => 1), searchChats: vi.fn(async () => []),
   loadChatUnread: vi.fn(async () => 0), openChat: vi.fn(async () => 'leitor-novo'), findReaders: vi.fn(async () => []),
   deleteMessage: vi.fn(async () => {}), reportMessage: vi.fn(async () => {}), moderateMessage: vi.fn(async () => {}),
+  setRoomPhoto: vi.fn(async () => {}), removeReaderPhoto: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/readerChatApi', () => leitores);
 const pedidos = vi.hoisted(() => ({
@@ -33,6 +34,16 @@ const pedidos = vi.hoisted(() => ({
   markThreadNotificationsRead: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/supportApi', () => pedidos);
+const eu = vi.hoisted(() => ({
+  loadMyChatPhoto: vi.fn(async () => ({ key: 'chave-eu', photo: '' })), setMyChatPhoto: vi.fn(async () => {}), setCommunityMessages: vi.fn(async () => {}),
+}));
+vi.mock('@/lib/communityApi', async (importOriginal) => ({ ...(await importOriginal()), ...eu }));
+const ficheiros = vi.hoisted(() => ({
+  carregarImagem: vi.fn(async (pasta) => ({ caminho: `${pasta}/foto-1-1.jpg`, largura: 800, altura: 600, blob: null })),
+  carregarRetrato: vi.fn(async (pasta) => ({ caminho: `${pasta}/foto-2-2.jpg`, blob: null })), apagarImagem: vi.fn(async () => {}),
+  assinar: vi.fn(async (c) => `https://exemplo.invalid/${c}`),
+}));
+vi.mock('@/lib/fotografiasDasConversas', () => ficheiros);
 const conta = vi.hoisted(() => ({ ficha: null }));
 vi.mock('@/hooks/useColporteurMe', () => ({ useColporteurMe: () => conta.ficha }));
 vi.mock('@/hooks/useSignal', () => ({ useSignal: () => false }));
@@ -300,18 +311,81 @@ describe('ConversasColportagem: um só módulo para todas as conversas', () => {
     expect(botao(el, 'Falar com a equipa')).toBeTruthy();
   });
 
-  it('na sala escreve-se pelas funções da comunidade, sem fotografias nem mensagens rápidas', async () => {
+  it('na sala escreve-se pelas funções da comunidade, sem as mensagens rápidas da colportagem', async () => {
     leitores.loadChats.mockResolvedValue([SALA]);
     leitores.readChat.mockResolvedValue(DA_SALA);
     const el = await mount(<ConversasColportagem modo="comunidade" aberta="sala" onAbrir={vi.fn()} />);
     expect(leitores.readChat).toHaveBeenCalledWith('sala', null);
     expect(api.lerMensagens).not.toHaveBeenCalled();
     expect(botao(el, 'Mensagens rápidas')).toBeUndefined();
-    expect(botao(el, 'Tirar uma fotografia')).toBeUndefined();
     await act(async () => botao(el, 'Responder a Eva').click());
     await escrever(el.querySelector('textarea[aria-label="Mensagem"]'), 'Que lê?');
     await act(async () => el.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
-    expect(leitores.sendMessage).toHaveBeenCalledWith('sala', 'Que lê?', 11);
+    expect(leitores.sendMessage).toHaveBeenCalledWith('sala', 'Que lê?', 11, null);
+  });
+
+  it('imagens: o botão aparece quando a conversa as aceita, e a imagem vai para a pasta da chave de leitor', async () => {
+    leitores.loadChats.mockResolvedValue([{ ...RUI, imagens: false }]);
+    let el = await mount(<ConversasColportagem modo="comunidade" aberta="leitor-r1" onAbrir={vi.fn()} />);
+    expect(botao(el, 'Escolher da galeria do telemóvel')).toBeUndefined();
+    expect(el.querySelector('[data-introducao]').textContent).toContain('depois de a outra pessoa responder');
+    act(() => root.unmount());
+    host.remove();
+    leitores.loadChats.mockResolvedValue([{ ...SALA, imagens: true }]);
+    el = await mount(<ConversasColportagem modo="comunidade" aberta="sala" onAbrir={vi.fn()} />);
+    expect(botao(el, 'Escolher da galeria do telemóvel')).toBeTruthy();
+    const galeria = el.querySelector('[data-galeria]');
+    Object.defineProperty(galeria, 'files', { value: [new File(['x'], 'capa.jpg', { type: 'image/jpeg' })], configurable: true });
+    await act(async () => galeria.dispatchEvent(new Event('change', { bubbles: true })));
+    await act(async () => el.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(ficheiros.carregarImagem.mock.calls[0][0]).toBe('comunidade/sala/chave-eu');
+    expect(leitores.sendMessage).toHaveBeenCalledWith('sala', '', null, { caminho: 'comunidade/sala/chave-eu/foto-1-1.jpg', largura: 800, altura: 600 });
+  });
+
+  it('a fotografia de cada pessoa ao lado da mensagem na sala; sem ela, as iniciais', async () => {
+    leitores.loadChats.mockResolvedValue([SALA]);
+    leitores.readChat.mockResolvedValue([{ ...DA_SALA[0], autor_foto: 'https://exemplo.invalid/eva.jpg' }, { ...DA_SALA[0], id: 13, autor_nome: 'Rui Cândido', autor_chave: 'chave-rui', autor_foto: '' }]);
+    const el = await mount(<ConversasColportagem modo="comunidade" aberta="sala" onAbrir={vi.fn()} />);
+    const retratos = [...el.querySelectorAll('[id^="mensagem-"] [data-retrato]')];
+    expect(retratos.map((r) => r.dataset.retrato)).toEqual(['foto', 'iniciais']);
+    expect(retratos[0].querySelector('img').getAttribute('src')).toBe('https://exemplo.invalid/eva.jpg');
+    expect(retratos[1].textContent).toBe('RC');
+  });
+
+  it('pôr a minha fotografia, e retirá-la', async () => {
+    leitores.loadChats.mockResolvedValue([SALA]);
+    const el = await mount(<ConversasColportagem modo="comunidade" aberta={null} onAbrir={vi.fn()} />);
+    await act(async () => el.querySelector('[data-minha-foto]').click());
+    const galeria = document.querySelector('[data-retrato-galeria]');
+    Object.defineProperty(galeria, 'files', { value: [new File(['x'], 'eu.jpg', { type: 'image/jpeg' })], configurable: true });
+    await act(async () => galeria.dispatchEvent(new Event('change', { bubbles: true })));
+    await act(async () => {});
+    expect(ficheiros.carregarRetrato.mock.calls[0][0]).toBe('perfil/chave-eu');
+    expect(eu.setMyChatPhoto).toHaveBeenCalledWith('u1', 'perfil/chave-eu/foto-2-2.jpg');
+    expect(el.querySelector('[data-minha-foto]').textContent).toContain('Mudar a minha fotografia');
+    await act(async () => el.querySelector('[data-minha-foto]').click());
+    await act(async () => botao(document, 'Retirar a fotografia').click());
+    await act(async () => {});
+    expect(eu.setMyChatPhoto).toHaveBeenLastCalledWith('u1', '');
+    expect(ficheiros.apagarImagem).toHaveBeenLastCalledWith('perfil/chave-eu/foto-2-2.jpg');
+  });
+
+  it('a imagem de um grupo: muda-a quem pode, os outros só a vêem', async () => {
+    const grupo = { ...CONVERSAS[0], grupo_id: 'gr-9', foto: '', pode_foto: true };
+    api.carregarConversas.mockResolvedValue([grupo]);
+    api.lerMensagens.mockResolvedValue(MENSAGENS);
+    let el = await mount(<ConversasColportagem aberta="g1" onAbrir={vi.fn()} />);
+    await act(async () => botao(el, 'Mudar a imagem de Grupo Esperança').click());
+    const galeria = document.querySelector('[data-retrato-galeria]');
+    Object.defineProperty(galeria, 'files', { value: [new File(['x'], 'grupo.jpg', { type: 'image/jpeg' })], configurable: true });
+    await act(async () => galeria.dispatchEvent(new Event('change', { bubbles: true })));
+    await act(async () => {});
+    expect(api.mudarFotoDoGrupo).toHaveBeenCalledWith('gr-9', 'grupos/gr-9/foto-2-2.jpg');
+    act(() => root.unmount());
+    host.remove();
+    api.carregarConversas.mockResolvedValue([{ ...grupo, pode_foto: false }]);
+    el = await mount(<ConversasColportagem aberta="g1" onAbrir={vi.fn()} />);
+    expect(botao(el, 'Mudar a imagem de Grupo Esperança')).toBeUndefined();
   });
 
   it('o que se escreveu para uma pessoa não passa para a sala', async () => {
