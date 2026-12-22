@@ -29,14 +29,14 @@ export const DEFAULT_SECTION = 'inicio';
 /** Grupos, pela ordem em que aparecem. O Início fica sozinho, antes dos grupos. */
 export const ADMIN_GROUPS = [
   { id: 'inicio', label: '', sections: ['inicio'] },
-  { id: 'catalogo', label: 'Catálogo', sections: ['books', 'disponibilidade', 'collections', 'slides', 'publicidade', 'downloads'] },
-  { id: 'producao', label: 'Editora', sections: ['producao'] },
-  { id: 'vendas', label: 'Vendas', sections: ['orders', 'acompanhamento', 'equipas', 'payments', 'stores'] },
-  { id: 'relatorios', label: 'Relatórios', sections: ['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas'] },
-  { id: 'clientes', label: 'Clientes', sections: ['users', 'contacts', 'support', 'community', 'fichas-kangest'] },
-  { id: 'funcionarios', label: 'Pessoal', sections: ['funcionarios'] },
-  { id: 'igreja', label: 'Igreja', sections: ['colportagem', 'igreja'] },
-  { id: 'sistema', label: 'Sistema', sections: ['settings', 'notices', 'versoes', 'saude', 'kangest', 'apps', 'seguranca'] },
+  { id: 'catalogo', label: 'Catálogo', icon: BookOpen, sections: ['books', 'disponibilidade', 'collections', 'slides', 'publicidade', 'downloads'] },
+  { id: 'producao', label: 'Editora', icon: Factory, sections: ['producao'] },
+  { id: 'vendas', label: 'Vendas', icon: ShoppingBag, sections: ['orders', 'acompanhamento', 'equipas', 'payments', 'stores'] },
+  { id: 'relatorios', label: 'Relatórios', icon: BarChart3, sections: ['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas'] },
+  { id: 'clientes', label: 'Clientes', icon: Users, sections: ['users', 'contacts', 'support', 'community', 'fichas-kangest'] },
+  { id: 'funcionarios', label: 'Pessoal', icon: IdCard, sections: ['funcionarios'] },
+  { id: 'igreja', label: 'Igreja', icon: Church, sections: ['colportagem', 'igreja'] },
+  { id: 'sistema', label: 'Sistema', icon: Settings, sections: ['settings', 'notices', 'versoes', 'saude', 'kangest', 'apps', 'seguranca'] },
 ];
 
 /**
@@ -48,7 +48,7 @@ export const ADMIN_GROUPS = [
  * `views`: as vistas da secção, pela ordem da navegação; a primeira é a de omissão. Cada uma com
  * `id` (vai no endereço, em `vista`), `label`, `icon`, `description`, `keywords` e, se não for para
  * todos os que vêem a secção, `allowed(p)`. `group` arruma vistas seguidas sob um título
- * (Configurações: Identidade, Loja…). Vistas são partes diferentes da secção; os filtros de uma
+ * (Configurações: Identidade, Loja…; Colportagem: Pessoas, Trabalho…). Vistas são partes diferentes da secção; os filtros de uma
  * mesma lista (estado das encomendas, tipo de produto) continuam a ser filtros.
  */
 export const ADMIN_SECTIONS = {
@@ -281,23 +281,23 @@ export const ADMIN_SECTIONS = {
     allowed: (p) => p.colporteurs || p.colporteursMission,
     views: [
       { id: 'resumo', label: 'Resumo', icon: BarChart3, keywords: 'totais horas vendas', description: 'Quanto se trabalhou, vendeu e ganhou, por colportor, igreja, distrito, província ou campo.' },
-      { id: 'candidaturas', label: 'Candidaturas', icon: Inbox, keywords: 'pedidos novos aprovar recusar', description: 'Quem se candidatou: aprovar, recusar ou pedir mais dados.', allowed: (p) => p.colporteurs },
-      { id: 'colportores', label: 'Colportores', icon: Users, keywords: 'fichas codigo cpt', description: 'As fichas dos colportores: código, categoria, igreja, zona e estado.' },
-      { id: 'relatorios', label: 'Relatórios', icon: ClipboardList, keywords: 'semanais validar devolver', description: 'Relatórios semanais: validar ou devolver, ver quem falta e lançar por um colportor.' },
-      { id: 'interessados', label: 'Interessados', icon: UsersRound, keywords: 'pastores contactos estudos biblicos visita oracao encaminhar whatsapp distrito', description: 'As pessoas interessadas que os colportores escrevem nos relatórios, por distrito, para enviar ao pastor por WhatsApp ou em papel.' },
-      { id: 'campanhas', label: 'Campanhas e grupos', icon: Flag, keywords: 'campanha ferias estudantes grupo lider equipa metas', description: 'As campanhas e os grupos de colportores, com o líder e o que cada grupo fez. A livraria e a missão criam; o líder gere os membros na aplicação.' },
-      { id: 'conversas', label: 'Conversas', icon: MessagesSquare, keywords: 'mensagens chat colportor equipa grupo', description: 'O que os colportores escrevem à equipa, e as conversas dos grupos.' },
-      { id: 'entregas', label: 'Entregas', icon: Bike, keywords: 'domicilio ofertas preparar levantar loja', description: 'As entregas ao domicílio com colportores: o que preparar na loja, as ofertas à espera e quanto cada um fez e ganhou.', allowed: (p) => p.colporteurs },
-      { id: 'guias', label: 'Guias e stock', icon: Truck, keywords: 'consignacao entrega devolucao compra', description: 'Guias de entrega, devolução e compra, com o stock da loja e o do colportor.', allowed: (p) => p.colporteurs },
-      { id: 'levantamentos', label: 'Levantamentos', icon: PackageOpen, keywords: 'levantamento livros levantados vendidos devolvidos em mao dinheiro entregue encomendas loja relatorio colportor', description: 'Por colportor: os livros que levantou, vendeu, devolveu e tem em mão, o dinheiro que entregou e as encomendas levantadas na loja, para imprimir ou Excel.', allowed: (p) => p.colporteurs },
-      { id: 'contas', label: 'Contas', icon: Scale, keywords: 'conta corrente saldo extracto acertos pagamentos', description: 'O saldo de cada colportor, o extracto, os pagamentos e as correcções.', allowed: (p) => p.colporteurs },
-      { id: 'reclassificacao', label: 'Reclassificação', icon: TrendingUp, keywords: 'categoria anual subir', description: 'A sugestão anual de categoria de cada colportor; a equipa aplica uma a uma.', allowed: (p) => p.colporteurs },
-      { id: 'avaliacoes', label: 'Avaliações', icon: Star, keywords: 'estrelas clientes comentarios moderar ocultar livros colportor cartao', description: 'Os colportores pela média das avaliações dos clientes, as avaliações recentes (ocultar com motivo) e as avaliações dos livros.', allowed: (p) => p.colporteurs },
-      { id: 'pontuacao', label: 'Pontuação', icon: Trophy, keywords: 'pontos estrelas insignias classificacao ranking melhores colportores mes ano regras', description: 'Os pontos de cada colportor no mês ou no ano (vendas, horas, trabalho missionário, disciplina e avaliações), as estrelas, as insígnias e as regras.' },
-      { id: 'percentagens', label: 'Percentagens', icon: Percent, keywords: 'comissoes regras simular', description: 'As percentagens por categoria e modo de venda, as regras por tipo de produto e uma simulação.', allowed: (p) => p.colporteurs },
-      { id: 'links', label: 'Links', icon: Link2, keywords: 'candidatura convite igreja', description: 'O link de candidatura geral e um por igreja, com a igreja já escolhida.', allowed: (p) => p.colporteurs },
-      { id: 'missoes', label: 'Missões', icon: Landmark, keywords: 'missao director publicacoes confirmar equipa centro litoral sul', description: 'Quem responde por cada missão: vê os colportores dela e confirma ou devolve os relatórios antes de a livraria validar.', allowed: (p) => p.colporteurs },
-      { id: 'definicoes', label: 'Definições', icon: Settings2, keywords: 'candidaturas abertas nota formulario entregas percentagem base requisitos categoria', description: 'Candidaturas abertas ou fechadas, a nota do formulário, as entregas por colportor, a percentagem base e os requisitos de cada categoria.', allowed: (p) => p.colporteurs },
+      { id: 'candidaturas', label: 'Candidaturas', group: 'Pessoas', icon: Inbox, keywords: 'pedidos novos aprovar recusar', description: 'Quem se candidatou: aprovar, recusar ou pedir mais dados.', allowed: (p) => p.colporteurs },
+      { id: 'colportores', label: 'Colportores', group: 'Pessoas', icon: Users, keywords: 'fichas codigo cpt', description: 'As fichas dos colportores: código, categoria, igreja, zona e estado.' },
+      { id: 'reclassificacao', label: 'Reclassificação', group: 'Pessoas', icon: TrendingUp, keywords: 'categoria anual subir', description: 'A sugestão anual de categoria de cada colportor; a equipa aplica uma a uma.', allowed: (p) => p.colporteurs },
+      { id: 'campanhas', label: 'Campanhas e grupos', group: 'Pessoas', icon: Flag, keywords: 'campanha ferias estudantes grupo lider equipa metas', description: 'As campanhas e os grupos de colportores, com o líder e o que cada grupo fez. A livraria e a missão criam; o líder gere os membros na aplicação.' },
+      { id: 'conversas', label: 'Conversas', group: 'Pessoas', icon: MessagesSquare, keywords: 'mensagens chat colportor equipa grupo', description: 'O que os colportores escrevem à equipa, e as conversas dos grupos.' },
+      { id: 'missoes', label: 'Missões', group: 'Pessoas', icon: Landmark, keywords: 'missao director publicacoes confirmar equipa centro litoral sul', description: 'Quem responde por cada missão: vê os colportores dela e confirma ou devolve os relatórios antes de a livraria validar.', allowed: (p) => p.colporteurs },
+      { id: 'relatorios', label: 'Relatórios', group: 'Trabalho', icon: ClipboardList, keywords: 'semanais validar devolver', description: 'Relatórios semanais: validar ou devolver, ver quem falta e lançar por um colportor.' },
+      { id: 'interessados', label: 'Interessados', group: 'Trabalho', icon: UsersRound, keywords: 'pastores contactos estudos biblicos visita oracao encaminhar whatsapp distrito', description: 'As pessoas interessadas que os colportores escrevem nos relatórios, por distrito, para enviar ao pastor por WhatsApp ou em papel.' },
+      { id: 'entregas', label: 'Entregas', group: 'Trabalho', icon: Bike, keywords: 'domicilio ofertas preparar levantar loja', description: 'As entregas ao domicílio com colportores: o que preparar na loja, as ofertas à espera e quanto cada um fez e ganhou.', allowed: (p) => p.colporteurs },
+      { id: 'pontuacao', label: 'Pontuação', group: 'Trabalho', icon: Trophy, keywords: 'pontos estrelas insignias classificacao ranking melhores colportores mes ano regras', description: 'Os pontos de cada colportor no mês ou no ano (vendas, horas, trabalho missionário, disciplina e avaliações), as estrelas, as insígnias e as regras.' },
+      { id: 'avaliacoes', label: 'Avaliações', group: 'Trabalho', icon: Star, keywords: 'estrelas clientes comentarios moderar ocultar livros colportor cartao', description: 'Os colportores pela média das avaliações dos clientes, as avaliações recentes (ocultar com motivo) e as avaliações dos livros.', allowed: (p) => p.colporteurs },
+      { id: 'guias', label: 'Guias e stock', group: 'Livros e dinheiro', icon: Truck, keywords: 'consignacao entrega devolucao compra pedidos de livros', description: 'Os pedidos de livros dos colportores e as guias de entrega, devolução e compra, com o stock da loja e o do colportor.', allowed: (p) => p.colporteurs },
+      { id: 'levantamentos', label: 'Levantamentos', group: 'Livros e dinheiro', icon: PackageOpen, keywords: 'levantamento livros levantados vendidos devolvidos em mao dinheiro entregue encomendas loja relatorio colportor', description: 'Por colportor: os livros que levantou, vendeu, devolveu e tem em mão, o dinheiro que entregou e as encomendas levantadas na loja, para imprimir ou Excel.', allowed: (p) => p.colporteurs },
+      { id: 'contas', label: 'Contas', group: 'Livros e dinheiro', icon: Scale, keywords: 'conta corrente saldo extracto acertos pagamentos', description: 'O saldo de cada colportor, o extracto, os pagamentos e as correcções.', allowed: (p) => p.colporteurs },
+      { id: 'percentagens', label: 'Percentagens', group: 'Livros e dinheiro', icon: Percent, keywords: 'comissoes regras simular', description: 'As percentagens por categoria e modo de venda, as regras por tipo de produto e uma simulação.', allowed: (p) => p.colporteurs },
+      { id: 'links', label: 'Links', group: 'Configuração', icon: Link2, keywords: 'candidatura convite igreja', description: 'O link de candidatura geral e um por igreja, com a igreja já escolhida.', allowed: (p) => p.colporteurs },
+      { id: 'definicoes', label: 'Definições', group: 'Configuração', icon: Settings2, keywords: 'candidaturas abertas nota formulario entregas percentagem base requisitos categoria', description: 'Candidaturas abertas ou fechadas, a nota do formulário, as entregas por colportor, a percentagem base e os requisitos de cada categoria.', allowed: (p) => p.colporteurs },
     ],
   },
   igreja: {
@@ -438,6 +438,7 @@ export function buildAdminNav(perms, badges = {}) {
   return ADMIN_GROUPS.map((group) => ({
     id: group.id,
     label: group.label,
+    icon: group.icon || null,
     items: group.sections
       .filter((id) => ADMIN_SECTIONS[id]?.allowed(perms))
       .map((id) => {
@@ -487,6 +488,24 @@ export function withViewBadges(nav, viewBadges = {}, { counts = false } = {}) {
       return { ...item, views: item.views.map((v) => ({ ...v, badge: normBadge(own[v.id], { counts }) })) };
     }),
   }));
+}
+
+/** Vistas seguidas com o mesmo `group`, juntas: [{ label, items }]. As sem grupo ficam com `label` vazio. */
+export function agruparVistas(views) {
+  const out = [];
+  for (const v of views || []) {
+    const ultimo = out[out.length - 1];
+    if (ultimo && ultimo.label === (v.group || '')) ultimo.items.push(v);
+    else out.push({ label: v.group || '', items: [v] });
+  }
+  return out;
+}
+
+/** O que pede acção em vários itens, num número só (para um grupo fechado): warning ganha a info; os totais não contam. */
+export function somarNumeros(badges) {
+  const pedem = (badges || []).filter((b) => b && b.tone !== 'count' && Number(b.count) > 0);
+  if (!pedem.length) return null;
+  return { count: pedem.reduce((t, b) => t + Number(b.count), 0), tone: pedem.some((b) => b.tone === 'warning') ? 'warning' : 'info' };
 }
 
 export const flattenNav = (nav) => nav.flatMap((g) => g.items);
