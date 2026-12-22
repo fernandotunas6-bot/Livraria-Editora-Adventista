@@ -137,6 +137,28 @@ await as(catalogo, 'update public.downloads set published = false where id = $1'
 check('despublicado: sai da lista', (await as(null, `select 1 from public.downloads_list(null, 'caminho-a-cristo')`)).length === 0);
 await raises('e não abre', () => abre(null, cc.id), /já não está disponível/);
 
+// --- As capas (20261222190000) ---------------------------------------------------------------------
+const capa = async (onde, p = []) => (await q(`select title, cover from public.downloads where ${onde} order by sort_order`, p));
+const classicos = await capa(`external_url ~ '^https://archive\\.org/download/([A-Za-z0-9._-]+)/\\1\\.pdf$'`);
+check('os clássicos do Internet Archive levam a página de rosto', classicos.length > 3900 && classicos.every((r) => /^https:\/\/archive\.org\/download\/[\w.-]+\/page\/title_w200\.jpg$/.test(r.cover)), classicos.find((r) => !r.cover));
+check('as outras editoras não: ficam com o ícone de PDF', (await capa(`external_url like '%aplib.org%' and cover <> ''`)).length === 0);
+await q(`insert into public.stock_books (id, title, author, price, stock, active, cover) values
+  ('capa00000000001', 'Testemunhos para a Igreja Vol. 1', 'Ellen G. White', 1000, 1, true, 'https://loja.ao/t1.webp'),
+  ('capa00000000002', 'Santificação', 'Outro Autor', 1000, 1, true, 'https://loja.ao/outro.webp'),
+  ('capa00000000003', 'Parábolas de Jesus', 'Ellen G. White', 1000, 1, false, 'https://loja.ao/escondido.webp')`);
+await q(`update public.downloads set cover = '' where title = 'Testemunhos para a Igreja 1'`);
+await q(`update public.downloads set cover = 'https://loja.ao/posta-a-mao.webp' where slug = 'maranata-o-senhor-vem'`);
+await q('select private.library_covers()');
+check('um livro que a loja vende leva a capa dela, mesmo escrito de outra maneira', (await capa(`title = 'Testemunhos para a Igreja 1'`))[0]?.cover === 'https://loja.ao/t1.webp');
+check('outro autor com o mesmo título, ou um produto escondido, não', (await capa(`title in ('Santificação', 'Parábolas de Jesus') and language = 'pt'`)).every((r) => !r.cover.includes('loja.ao')));
+check('a capa posta à mão fica', (await capa(`slug = 'maranata-o-senhor-vem'`))[0]?.cover === 'https://loja.ao/posta-a-mao.webp');
+
+// Os títulos compridos repetidos têm endereços como «…-2»: gravar um deles (uma estrela, uma capa) não lho pode cortar.
+const compridos = await q(`select id, slug from public.downloads where char_length(slug) > 80`);
+await q(`update public.downloads set description = description where char_length(slug) > 80`);
+const depois = new Map((await q('select id, slug from public.downloads')).map((r) => [r.id, r.slug]));
+check('gravar um livro não lhe muda o endereço', compridos.length > 0 && compridos.every((r) => depois.get(r.id) === r.slug), compridos.length);
+
 // --- 4. Correr a migração outra vez não repete nem desfaz ------------------------------------------
 const antes = (await q('select count(*)::int as n from public.downloads'))[0].n;
 const ficheiro = readdirSync(dir).find((f) => f.endsWith('_biblioteca_livre.sql'));

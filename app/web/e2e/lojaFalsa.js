@@ -59,8 +59,6 @@ const CATALOGO = () => [
 ];
 
 const DEFINICOES = {
-  // fora da época de Natal, em qualquer dia do ano: quem a quer ver liga-a (funcoes/natal.spec.js)
-  natal: { activo: false },
   site_name: 'Livraria Adventista', tagline: 'Literatura que edifica e transforma', primary_color: '#0ea5c9',
   contact_email: 'loja@exemplo.invalid', contact_phone: '', whatsapp: '',
   shipping_free_threshold: 20000, shipping_cost: 1500, shipping_express_cost: 0,

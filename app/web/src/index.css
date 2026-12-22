@@ -1,7 +1,6 @@
 @import 'tailwindcss';
 /* os tokens partilhados com o KanGest (KANGEST ONE, fase G): os estados, os raios, o movimento */
 @import '../../../packages/marca/tokens.css';
-@import '../../../packages/marca/natal.css';
 
 @plugin 'tailwindcss-animate';
 

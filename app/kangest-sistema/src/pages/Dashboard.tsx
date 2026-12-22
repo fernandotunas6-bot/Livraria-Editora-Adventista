@@ -12,7 +12,6 @@ import { datasDe, iso, linkPronto, periodoComparado, PERIODOS, type Periodo } fr
 import { useTabelas } from "@/lib/hooks";
 import { modoPorId } from "@/lib/modos";
 import { useSession } from "@/store/session";
-import { saudacaoDeNatal, useNatal } from "@/lib/natal";
 import { Badge, BlocoCarregando, Button, Card, PageHeader, Popover, Segmentado, Table, Td, Th, cn } from "@/components/ui";
 import { InputData } from "@/components/InputData";
 import { BarraParte, ColunasAgrupadas, GraficoEvolucao, Rosca, type PontoEvolucao } from "@/components/Graficos";
@@ -134,8 +133,6 @@ function PainelLoja() {
   const qc = useQueryClient();
   // com a permissão de relatórios, cada indicador abre o relatório pronto que o explica (construtor de relatórios)
   const analisa = useSession((s) => s.tem)("relatorios.ver");
-  const nomeDaPessoa = useSession((s) => s.sessao?.nome ?? "");
-  const natal = useNatal();
   const [doc, setDoc] = useState<number | null>(null);
   const [vista, setVista] = useState<VistaPainel>("geral");
   const [escolha, setEscolhaEstado] = useState<EscolhaPeriodo>(lerPeriodo);
@@ -306,7 +303,7 @@ function PainelLoja() {
     <>
       <PageHeader
         title="Painel"
-        subtitle={natal ? saudacaoDeNatal(natal, nomeDaPessoa) : "Visão geral do seu negócio"}
+        subtitle="Visão geral do seu negócio"
         actions={
           <>
             <Button variant="secondary" size="sm" onClick={() => setOcultar(!ocultar)} title={ocultar ? "Mostrar os valores do painel" : "Ocultar os valores do painel"} aria-label={ocultar ? "Mostrar valores" : "Ocultar valores"}>

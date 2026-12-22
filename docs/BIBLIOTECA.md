@@ -35,6 +35,19 @@ sempre «Abrir na fonte oficial».
 | Universidade Andrews | teses | na página deles (não deixam abrir de fora) |
 | Adventech | a lição da Escola Sabatina, todas as semanas | no leitor |
 
+### As capas
+
+`private.library_covers()` corre na migração `20261222190000` e depois de cada procura de novidades, e só mexe em livros sem
+capa. A que a equipa puser no Acervo fica.
+
+1. Um livro em português que a loja vende leva **a capa da loja** (o mesmo título e o mesmo apelido do autor).
+2. Um clássico do Internet Archive leva **a página de rosto do próprio livro**, pedida ao Internet Archive.
+3. Os outros mostram a capa desenhada, com o título e o **ícone oficial de PDF**. É também o que se vê se a imagem falhar. As
+   capas das outras editoras não se copiam.
+
+O ícone é o da Adobe (`public/images/icones/pdf.svg`, `IconePdf.jsx`). As condições da Adobe: só no próprio site, a assinalar
+um PDF, sem mudar cores nem forma, e com espaço à volta. Não vai nos emails.
+
 ### Copiar ou ligar
 
 Só se guarda no bucket `downloads` o que está em domínio público ou tem licença Creative Commons (`downloads.license`), até
@@ -71,7 +84,7 @@ liga e desliga, e «Procurar novidades agora» lê todas; **Da livraria** são o
 
 | Parte | Onde |
 |---|---|
-| Dados e regras | `supabase/migrations/20261222110000…130000` (cenários em `scripts/pglite/biblioteca.mjs`, `leitura.mjs`, `biblioteca-comunidade.mjs`) |
+| Dados e regras | `supabase/migrations/20261222110000…130000` e `20261222190000` (cenários em `scripts/pglite/biblioteca.mjs`, `leitura.mjs`, `biblioteca-comunidade.mjs`) |
 | Fontes, cópias e calendário | `supabase/functions/app/library.ts`, `readingPlan.ts` e as rotas `/cron/biblioteca`, `/admin/biblioteca/actualizar`, `/biblioteca/copiar`, `/leitura/calendario` |
 | Páginas | `app/web/src/pages/{BibliotecaPage,LivroPage,LerPage,LeituraPage}.jsx`, `components/biblioteca/`, `components/leitor/` |
 | Lógica | `lib/{biblioteca,leitor,leitura,planoDeLeitura,licaoSabatina,pdfjs}.js` |

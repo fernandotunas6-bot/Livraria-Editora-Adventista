@@ -13,7 +13,6 @@ import { hojeISO, numero } from "@/lib/format";
 import { useKz, useOcultarValores } from "@/lib/privacidade";
 import { useEmpresa } from "@/components/PrintCabecalho";
 import { useSession } from "@/store/session";
-import { saudacaoDeNatal, useNatal } from "@/lib/natal";
 import { Button, Card, Empty, Table, Td, Th, cn } from "@/components/ui";
 import { BarraParte, ColunasAgrupadas } from "@/components/Graficos";
 import { CartaoKpi, CartaoPainel, LigacaoCartao } from "@/components/Painel";
@@ -75,8 +74,6 @@ export default function PainelEscola() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const tem = useSession((s) => s.tem);
-  const nomeDaPessoa = useSession((s) => s.sessao?.nome ?? "");
-  const natal = useNatal();
   const financeiro = tem("escola");
   const empresa = useEmpresa();
   const kz = useKz();
@@ -104,7 +101,7 @@ export default function PainelEscola() {
     <div className="flex flex-wrap items-end justify-between gap-4 pb-5">
       <div>
         <h1 className="text-[20px] font-semibold tracking-tight text-ink sm:text-[22px]">Painel da escola</h1>
-        <p className="mt-0.5 text-ink-3">{[natal && saudacaoDeNatal(natal, nomeDaPessoa), empresa?.nome, ano && `Ano lectivo ${ano.designacao}`].filter(Boolean).join(" · ") || "Gestão escolar"}</p>
+        <p className="mt-0.5 text-ink-3">{[empresa?.nome, ano && `Ano lectivo ${ano.designacao}`].filter(Boolean).join(" · ") || "Gestão escolar"}</p>
       </div>
       <div className="flex items-center gap-2">
         {financeiro && (

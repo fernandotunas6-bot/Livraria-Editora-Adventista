@@ -1,7 +1,6 @@
 @import "tailwindcss";
 /* os tokens partilhados com o site (KANGEST ONE, fase G): os estados, os raios, o movimento */
 @import "../../../packages/marca/tokens.css";
-@import "../../../packages/marca/natal.css";
 
 /* Paleta KanGest: verde-petróleo e âmbar sobre neutros frios e limpos (desde a 1.5: o creme quente dava um ar
    envelhecido às tabelas; o fundo cinzento-claro e as superfícies brancas deixam os números e as cores dos módulos

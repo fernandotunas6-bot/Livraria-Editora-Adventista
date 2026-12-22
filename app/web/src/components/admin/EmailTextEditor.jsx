@@ -163,7 +163,7 @@ export default function EmailTextEditor({ templateKey, onDraftPreview, onSaved }
 
       <div className="space-y-1.5">
         <Label htmlFor="tpl-note">Nota da versão (opcional)</Label>
-        <Input id="tpl-note" value={note} maxLength={200} placeholder="Ex.: texto da campanha de Natal" onChange={(e) => setNote(e.target.value)} />
+        <Input id="tpl-note" value={note} maxLength={200} placeholder="Ex.: texto da campanha de Janeiro" onChange={(e) => setNote(e.target.value)} />
       </div>
 
       <div className="flex flex-wrap gap-2">

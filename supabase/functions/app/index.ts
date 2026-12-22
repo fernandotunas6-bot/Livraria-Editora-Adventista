@@ -123,7 +123,7 @@ import { fcmConfig, fcmEndpoint, fcmTokenOf, isFcmToken, sendFcm } from "./fcm.t
 import { avisoDoColportor } from "./colporteurPush.ts";
 import { cleanTelemetry } from "./telemetry.ts";
 import * as acervo from "./library.ts";
-import { GIFT_BATCH, bookGiftLetter, cleanGift } from "./bookGift.ts";
+import { GIFT_BATCH, type GiftBook, bookGiftLetter, cleanGift } from "./bookGift.ts";
 import { type Plan as ReadingPlan, calendar as readingCalendar } from "./readingPlan.ts";
 import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPrivacy.ts";
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
@@ -1762,8 +1762,6 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     push_enabled: !!rec.push_enabled,
     vapid_public_key: rec.vapid_public_key || "",
     chat_enabled: orTrue(rec.chat_enabled),
-    // O ambiente de Natal (packages/marca/natal.mjs): o site sabe os dias; o painel desliga-o ou muda as datas.
-    natal: { activo: orTrue(rec.natal_activo), de: rec.natal_de || null, ate: rec.natal_ate || null },
   });
 });
 
@@ -6071,6 +6069,14 @@ route("POST", "/ofertas/apagar", permissao("manage_marketing"), async ({ body })
   return json({ ok: true });
 });
 
+/** Quatro livros da Ellen G. White em português para o fim do email, de preferência com capa. Sem eles, o email sai na mesma. */
+async function giftExtras(except: string): Promise<GiftBook[]> {
+  const { data } = await db.from("downloads").select("id, slug, title, author, cover").eq("area", "ellen-white").eq("language", "pt")
+    .eq("kind", "livro").eq("access", "free").eq("published", true).order("sort_order").limit(40);
+  return ((data || []) as Row[]).filter((b) => (b.slug || b.id) !== except).sort((a, b) => Number(!!b.cover) - Number(!!a.cover)).slice(0, 4)
+    .map((b) => ({ title: b.title, author: b.author, slug: b.slug || b.id, cover: b.cover }));
+}
+
 const accountName = async (id: string) => String((await db.from("profiles").select("name").eq("id", id).maybeSingle()).data?.name || "");
 
 /** O email tal como sai, com o nome de quem está a ver. */
@@ -6080,7 +6086,7 @@ route("POST", "/ofertas/ver", permissao("manage_marketing"), async ({ body, auth
   const book = await giftBook(gift.download_id);
   const brand = emailBrand(await getSettings());
   const letter = bookGiftLetter(brand, await accountName(auth.id), gift,
-    { title: book.title, author: book.author, slug: book.slug || book.id }, unsubscribeUrlFor(brand, "0".repeat(64)));
+    { title: book.title, author: book.author, slug: book.slug || book.id }, unsubscribeUrlFor(brand, "0".repeat(64)), await giftExtras(book.slug || book.id));
   await decorateLetter(brand, letter, "campaign", "");
   return json({ subject: letter.subject, html: emailDocument(brand, letter.doc).html });
 });
@@ -6098,7 +6104,7 @@ route("POST", "/ofertas/teste", permissao("manage_marketing"), async ({ body, au
   const book = await giftBook(gift.download_id);
   const nome = await accountName(auth.id);
   const enviado = await sendLetter(settings, to, bookGiftLetter(emailBrand(settings), nome, gift,
-    { title: book.title, author: book.author, slug: book.slug || book.id }), { context: "test", customer_name: nome });
+    { title: book.title, author: book.author, slug: book.slug || book.id }, "", await giftExtras(book.slug || book.id)), { context: "test", customer_name: nome });
   if (!enviado) throw bad("O teste não saiu. O motivo está em Integrações → Registo de comunicações.");
   return json({ para: to });
 });
@@ -6129,11 +6135,13 @@ async function sendBookGifts(limit = GIFT_BATCH) {
   if (r.blocked) return r;
   const { data, error } = await db.rpc("book_gift_claim", { p_limit: limit });
   if (error) throw error;
+  if (!data?.length) return r;
   const brand = emailBrand(settings);
-  await mapLimit(data || [], 5, async (p: Row) => {
+  const extras = await giftExtras(data[0].book_slug); // cada lote é de uma só oferta
+  await mapLimit(data, 5, async (p: Row) => {
     const dedupe = `oferta:${p.gift_id}:${p.contact_id}`;
     const letter = bookGiftLetter(brand, p.name, { subject: p.subject, message: p.message },
-      { title: p.book_title, author: p.book_author, slug: p.book_slug }, unsubscribeUrlFor(brand, p.unsubscribe_token || ""));
+      { title: p.book_title, author: p.book_author, slug: p.book_slug }, unsubscribeUrlFor(brand, p.unsubscribe_token || ""), extras);
     let status = "falhou";
     if (await sendLetter(settings, p.email, letter, { context: "campaign", category: "campaign", customer_name: p.name, dedupe })) status = "enviado";
     // Uma falha passageira fica na fila de emails, que repete; a oferta sabe-o por `book_gift_sync`.

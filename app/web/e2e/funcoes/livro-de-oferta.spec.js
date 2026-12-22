@@ -8,7 +8,7 @@ import { livrosDaBiblioteca, porBiblioteca } from './biblioteca.js';
 
 const livro = livrosDaBiblioteca()[0];
 const oferta = (campos = {}) => ({
-  id: '11111111-1111-4111-8111-111111111111', download_id: livro.id, subject: 'Um livro para si, neste Natal', message: 'Queremos oferecer-lhe um livro.',
+  id: '11111111-1111-4111-8111-111111111111', download_id: livro.id, subject: 'Um livro para si, para ler hoje', message: 'Queremos oferecer-lhe um livro.',
   audience: 'clientes', per_day: 250, status: 'rascunho', created: '2026-12-22T09:00:00Z', started_at: null, finished_at: null,
   livro: { id: livro.id, slug: livro.slug, title: livro.title, author: livro.author }, total: 0, enviados: 0, falhados: 0, saltados: 0, por_enviar: 0, ...campos,
 });
@@ -16,7 +16,7 @@ function porOfertas(servidor, ofertas, falta = '') {
   const estado = { ofertas, publico: { clientes: 128, todos: 340, nao_contactar: 3 }, falta };
   servidor.rotas['GET /ofertas'] = () => estado;
   servidor.rotas['POST /ofertas'] = () => ({ id: ofertas[0]?.id });
-  servidor.rotas['POST /ofertas/ver'] = (corpo) => ({ subject: corpo.subject, html: `<!doctype html><h1>Feliz Natal, Marta</h1><p>${corpo.message}</p>` });
+  servidor.rotas['POST /ofertas/ver'] = (corpo) => ({ subject: corpo.subject, html: `<!doctype html><h1>Um livro para si, Marta</h1><p>${corpo.message}</p>` });
   servidor.rotas['POST /ofertas/teste'] = () => ({ para: ADMIN.email });
   servidor.rotas['POST /ofertas/enviar'] = () => { Object.assign(estado.ofertas[0], { status: 'a_enviar', total: 128, por_enviar: 128 }); return { por_enviar: 128 }; };
   servidor.rotas['POST /ofertas/parar'] = () => { estado.ofertas[0].status = 'parada'; return { ok: true }; };
@@ -37,7 +37,7 @@ test('Livro de oferta: ver o email, testar, confirmar quantas pessoas, enviar e 
   await semTransbordar(page);
   await caixa.getByRole('button', { name: 'Ver e editar' }).click();
   const janela = page.getByRole('dialog');
-  await expect(janela.frameLocator('iframe[title="O email"]').getByText('Feliz Natal, Marta')).toBeVisible();
+  await expect(janela.frameLocator('iframe[title="O email"]').getByText('Um livro para si, Marta')).toBeVisible();
   await janela.getByLabel('Mensagem').fill('Outra mensagem para os clientes.');
   await expect(janela.frameLocator('iframe[title="O email"]').getByText('Outra mensagem')).toBeVisible();
   await janela.getByRole('button', { name: 'Enviar um teste para mim' }).click();

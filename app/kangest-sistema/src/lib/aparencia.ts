@@ -13,7 +13,6 @@ export type Toque = "auto" | "sim" | "nao";
 const CHAVE_TEMA = "kangest.tema";
 const CHAVE_DENSIDADE = "kangest.densidade";
 const CHAVE_TOQUE = "kangest.toque";
-const CHAVE_NATAL = "kangest.natal";
 
 const ecraTactil = () => !!window.matchMedia?.("(pointer: coarse)").matches;
 export const toqueEfectivo = (t: Toque) => t === "sim" || (t === "auto" && ecraTactil());
@@ -59,9 +58,6 @@ interface Aparencia {
   tactil: boolean;
   /** Jogo de cores da empresa (vem do servidor; `null` = o do KanGest). */
   cores: Cores | null;
-  /** O ambiente de Natal (lib/natal.ts), que só se vê na época: cada pessoa desliga-o no menu do utilizador. */
-  natal: boolean;
-  setNatal: (v: boolean) => void;
   setTema: (t: Tema) => void;
   setDensidade: (d: Densidade) => void;
   setToque: (t: Toque) => void;
@@ -81,11 +77,6 @@ export const useAparencia = create<Aparencia>((set, get) => ({
   toque: toqueInicial,
   tactil: toqueEfectivo(toqueInicial),
   cores: coresActuais,
-  natal: ler(CHAVE_NATAL, ["sim", "nao"], "sim") === "sim",
-  setNatal: (natal) => {
-    gravar(CHAVE_NATAL, natal ? "sim" : "nao");
-    set({ natal });
-  },
   setCores: (cores) => {
     coresActuais = cores;
     guardarCores(cores);

@@ -4,7 +4,7 @@ Pedido do dono a 22/12: quem descarrega o KanGest no site da livraria «não pre
 organização, entra com a sua conta do site e o KanGest fica ligado, com a empresa, a loja e os dados. Cada conta recebe
 sozinha a **autorização** da versão, com o seu nome e uma saudação.
 
-Só chega a quem instala o KanGest Livraria **a partir da versão que levar este primeiro arranque** (a seguinte à 1.4.16).
+Só chega a quem instala o KanGest Livraria **a partir da 1.4.17**.
 O KanGest Escolas continua a começar pelos dados da escola.
 
 ## O caminho de quem instala

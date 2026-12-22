@@ -326,8 +326,9 @@ end
 $$;
 
 -- O primeiro, pronto a ver e a testar. Só sai quando alguém carregar em enviar.
-insert into public.book_gifts (download_id, subject, message)
-select d.id, 'Um livro para si, neste Natal',
-  E'Queremos oferecer-lhe um livro: «Caminho a Cristo», de Ellen G. White. São páginas simples sobre quem é Jesus e como andar com Ele todos os dias.\n\nAbre logo no site, no telemóvel ou no computador. Também o pode descarregar em PDF, para ler sem internet ou partilhar com a família.'
+insert into public.book_gifts (download_id, subject, message, audience)
+select d.id, 'Um livro para si, e mais de 5 mil para ler grátis',
+  E'Queremos oferecer-lhe um livro: «Caminho a Cristo», de Ellen G. White. São páginas simples sobre quem é Jesus e como andar com Ele todos os dias.\n\nAbre logo no site, no telemóvel ou no computador. Também o pode descarregar em PDF, para ler sem internet ou partilhar com a família.\n\nE há mais: a Biblioteca da livraria tem mais de 5 mil livros grátis em PDF, de Ellen G. White, dos pioneiros adventistas e de outros autores, organizados por temas.',
+  'todos'
 from public.downloads d
 where d.slug = 'caminho-a-cristo' and not exists (select 1 from public.book_gifts);

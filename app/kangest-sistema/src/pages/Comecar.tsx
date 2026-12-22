@@ -15,7 +15,6 @@ import { Logo } from "@/components/Logo";
 import { Orbita, type NoDaOrbita } from "@/components/Orbita";
 import { inicioDe } from "@/components/Sessao";
 import { ouvirRetornoDoNavegador, recusaDoNavegador, type ViaNavegador } from "@/lib/entradaNavegador";
-import { useNatal } from "@/lib/natal";
 import { LogoGoogle } from "@/pages/Login";
 import Setup from "@/pages/Setup";
 
@@ -69,7 +68,6 @@ export default function Comecar({ onDone, onDentro }: { onDone: () => void; onDe
   }, [espera, loja]);
   const setSessao = useSession((s) => s.setSessao);
   const nav = useNavigate();
-  const natal = useNatal();
 
   const inicio = useQuery({
     queryKey: ["primeiro-organizacoes"],
@@ -202,11 +200,9 @@ export default function Comecar({ onDone, onDentro }: { onDone: () => void; onDe
   ];
 
   return (
-    <div className="relative grid h-full min-h-0 bg-bg md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      {natal && <div className="natal-luzes inset-x-0 top-0 z-10" aria-hidden />}
+    <div className="grid h-full min-h-0 bg-bg md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <aside className="relative hidden min-h-0 flex-col overflow-hidden bg-nav text-white md:flex">
         <div className="kg-aurora pointer-events-none absolute -inset-1/4" />
-        {natal && <div className="natal-ceu" />}
         <div className="relative flex items-center gap-3 px-10 pt-9">
           <Logo className="size-10 rounded-[22%] ring-1 ring-white/15" />
           <span className="text-[20px] font-semibold tracking-tight">KanGest</span>
@@ -214,7 +210,7 @@ export default function Comecar({ onDone, onDentro }: { onDone: () => void; onDe
         <div className="relative grid min-h-0 flex-1 place-items-center px-8 py-6">
           <Orbita ligados={ligados} progresso={ligados.length / 6} aTrabalhar={busy || !!espera || (!!instalado && !progresso.data?.pronto)} />
         </div>
-        <p className="relative px-10 pb-8 text-center text-[17px] font-medium text-white/90">{natal ? natal.saudacao : "O site e a loja, no mesmo KanGest."}</p>
+        <p className="relative px-10 pb-8 text-center text-[17px] font-medium text-white/90">O site e a loja, no mesmo KanGest.</p>
         <div className="relative px-10 pb-6">
           <SeloProteccao />
         </div>

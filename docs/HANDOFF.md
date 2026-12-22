@@ -73,7 +73,7 @@ desde o #292.**
 O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do colportor», e em
 [PAINEL_ADMIN.md](PAINEL_ADMIN.md).
 
-### Biblioteca, KanGest pela conta, Natal e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
+### Biblioteca, KanGest pela conta e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
 **No ramo, à espera de o dono autorizar o PR.** Nada disto está em produção.
 
@@ -86,9 +86,11 @@ O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do 
   não deixam cobrar nem pôr condições.
 - **KanGest pela conta do site:** organização, entrada, sincronização e a autorização em nome de cada pessoa.
   [KANGEST-AUTORIZACAO.md](KANGEST-AUTORIZACAO.md). **Só chega às pessoas com uma versão nova do KanGest.**
-- **Natal:** a saudação e a grinalda no site, na app e no KanGest, entre as datas do painel (*Avisos → Ambiente de Natal*).
-  Sai sozinho no fim. As regras estão em `packages/marca/natal.mjs`.
-- **Livro de oferta por email:** o rascunho com «Caminho a Cristo» está pronto no painel. Não foi enviado nada.
+- **Sem Natal:** o ambiente de Natal foi feito e retirado no mesmo dia, a pedido do dono, antes de chegar à produção.
+- **Capas:** a da loja, a página de rosto do Internet Archive ou o ícone oficial de PDF ([BIBLIOTECA.md](BIBLIOTECA.md), «As
+  capas»).
+- **Livro de oferta por email:** o rascunho para todos, com «Caminho a Cristo» e a Biblioteca, está pronto no painel. O dono já
+  mandou enviar; **não saiu nada** porque o email da loja está desligado (ponto 1, em baixo).
   [LIVRO-DE-OFERTA.md](LIVRO-DE-OFERTA.md).
 - **Segurança:** dependências sem falhas conhecidas nas ferramentas do site, `nodemailer` 10 no servidor, e quem apaga a conta
   sai das campanhas (`20261222180000`).

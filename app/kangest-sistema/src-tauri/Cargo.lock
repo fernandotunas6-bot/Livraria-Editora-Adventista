@@ -2335,7 +2335,7 @@ dependencies = [
 
 [[package]]
 name = "kigest"
-version = "1.4.16"
+version = "1.4.17"
 dependencies = [
  "argon2",
  "base64 0.22.1",

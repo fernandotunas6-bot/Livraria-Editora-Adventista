@@ -51,7 +51,7 @@ function Hoje({ planos, hoje, licao, onMarcar, aMarcar }) {
           const ler = p.livro ? `${caminhoDoLeitor(p.livro)}${parte?.de ? `?p=${parte.de}` : ''}` : p.kind === 'licao' ? licao : '';
           return (
             <li key={p.id} className="flex items-center gap-3 py-3 sm:gap-4">
-              {p.livro ? <CapaTipografica livro={p.livro} mini={!p.livro.cover} className="w-10 shrink-0" /> : <span className="grid h-12 w-10 shrink-0 place-items-center rounded-md bg-editorial-tela"><BookOpen className="h-5 w-5 text-editorial-ouro" aria-hidden="true" /></span>}
+              {p.livro ? <CapaTipografica livro={p.livro} mini className="w-10 shrink-0" /> : <span className="grid h-12 w-10 shrink-0 place-items-center rounded-md bg-editorial-tela"><BookOpen className="h-5 w-5 text-editorial-ouro" aria-hidden="true" /></span>}
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-sm font-semibold leading-snug text-editorial-tinta">{p.title}</p>
                 <p className="text-sm text-editorial-tinta-suave">{feito ? `Lido: ${feito.amount} ${p.unit === 'minutos' ? 'minutos' : feito.amount === 1 ? 'página' : 'páginas'}` : textoDaParte(parte)}</p>
@@ -78,7 +78,7 @@ function CartaoDoPlano({ p, hoje, onEstado, onApagar }) {
   const estado = p.status === 'concluido' ? 'Concluído' : p.status === 'pausado' ? 'Em pausa' : textoDoRitmo(p, hoje);
   return (
     <li className={`${CARTAO} flex gap-4 p-4`}>
-      {p.livro && <CapaTipografica livro={p.livro} mini={!p.livro.cover} className="w-12 shrink-0 self-start" />}
+      {p.livro && <CapaTipografica livro={p.livro} mini className="w-12 shrink-0 self-start" />}
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <h3 className="line-clamp-2 min-w-0 flex-1 font-sans text-base font-semibold leading-snug text-editorial-tinta">{p.title}</h3>

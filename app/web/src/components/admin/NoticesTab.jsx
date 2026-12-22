@@ -15,7 +15,6 @@ import { deleteNotice, loadAllNotices, saveNotice } from '@/lib/siteNoticesApi';
 import {
   LABEL_MAX, MESSAGE_MAX, NOTICE_TONES, fromLocalInput, noticeFormError, noticeStatus, noticeTone, pickNotice, toLocalInput,
 } from '@/lib/siteNotices';
-import AmbienteDeNatal from '@/components/admin/AmbienteDeNatal';
 import { AreaCarregando } from '@/components/ui/carregando';
 import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
@@ -179,8 +178,6 @@ export default function NoticesTab() {
           })}
         </ul>
       )}
-
-      <AmbienteDeNatal />
 
       <Dialog open={!!form} onOpenChange={(open) => { if (!open) setForm(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">

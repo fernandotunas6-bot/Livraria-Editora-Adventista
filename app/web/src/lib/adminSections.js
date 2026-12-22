@@ -243,7 +243,7 @@ export const ADMIN_SECTIONS = {
       { id: 'contacts', label: 'Contactos', icon: Users, keywords: 'lista importar newsletter clientes', description: 'Os contactos que podem receber as campanhas, incluindo os das encomendas e da newsletter.' },
       { id: 'groups', label: 'Grupos', icon: UserPlus, keywords: 'listas segmentos', description: 'Contactos arrumados em grupos, para escolher a quem vai cada campanha.' },
       { id: 'campaigns', label: 'Campanhas', icon: Megaphone, keywords: 'envio newsletter agendar agendador', description: 'Mensagens por email e WhatsApp: escrever, agendar e enviar.' },
-      { id: 'ofertas', label: 'Livro de oferta', icon: Gift, keywords: 'presente natal pdf ellen white caminho a cristo email clientes', description: 'Oferecer por email um livro da Biblioteca aos clientes, para ler no site ou descarregar.' },
+      { id: 'ofertas', label: 'Livro de oferta', icon: Gift, keywords: 'presente pdf ellen white caminho a cristo email clientes', description: 'Oferecer por email um livro da Biblioteca aos clientes, para ler no site ou descarregar.' },
       { id: 'history', label: 'Histórico', icon: Bell, keywords: 'enviadas registo', description: 'O que foi enviado, a quem e quando.' },
     ],
   },

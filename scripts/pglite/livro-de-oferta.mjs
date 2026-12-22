@@ -66,6 +66,7 @@ const lista = async () => (await svc('select public.book_gift_list() l'))[0].l;
 const [g] = await lista();
 check('já há um rascunho, com «Caminho a Cristo»', g.status === 'rascunho' && g.livro.slug === 'caminho-a-cristo' && g.total === 0, g);
 const publico = (await svc('select public.book_gift_audience() a'))[0].a;
+check('o rascunho é para todos, e não fala de nenhuma época do ano', g.audience === 'todos' && !/natal|festas/i.test(`${g.subject} ${g.message}`), g);
 check('quantos receberiam: quem comprou; e todos, com contas e newsletter', publico.clientes === 3 && publico.nao_contactar === 1, publico);
 check('nada sai de um rascunho', (await svc('select * from public.book_gift_claim(50)')).length === 0);
 
@@ -79,7 +80,7 @@ for (const role of ['anon', 'authenticated']) {
 }
 
 // --- enviar ---------------------------------------------------------------------------------------------------------
-await svc('update public.book_gifts set per_day = 2 where id = $1', [g.id]);
+await svc('update public.book_gifts set per_day = 2, audience = $2 where id = $1', [g.id, 'clientes']);
 const r = (await svc('select public.book_gift_start($1, $2) r', [g.id, caixa]))[0].r;
 check('a lista: Ana (uma vez), a visita e o Beto', r.por_enviar === 3, r);
 const nomes = (await q('select s.email from public.book_gift_sends s order by 1')).map((x) => x.email);

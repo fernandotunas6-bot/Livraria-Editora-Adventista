@@ -158,9 +158,12 @@ begin
   end if;
 
   -- O endereço de leitura: do título, uma vez. Mudar o título não parte as ligações já partilhadas.
-  new.slug := private.slug_de(new.slug);
-  if new.slug is null and tg_op = 'UPDATE' then
+  -- Um que não mudou fica tal e qual: voltar a cortá-lo tirava o «-2» aos títulos compridos repetidos, e chocava com o outro.
+  if tg_op = 'UPDATE' and new.slug is not distinct from old.slug then
     new.slug := old.slug;
+  else
+    new.slug := private.slug_de(new.slug);
+    if new.slug is null and tg_op = 'UPDATE' then new.slug := old.slug; end if;
   end if;
   if new.slug is null then
     v_base := coalesce(private.slug_de(btrim(new.title || ' ' || new.edition)), 'material');

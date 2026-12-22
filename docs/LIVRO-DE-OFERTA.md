@@ -11,14 +11,16 @@ Clientes → Contactos e campanhas → **Livro de oferta** (`/admin?tab=contacts
 3. **Enviar aos clientes**: diz a quantas pessoas e pede confirmação. Nada sai antes disto.
 4. **Parar** e **Continuar**: segue de onde ficou. O que já saiu não volta atrás.
 
-A migração deixa um rascunho pronto com «Caminho a Cristo».
+A migração deixa um rascunho pronto, para **todos**: «Caminho a Cristo» e o convite para a Biblioteca. Por baixo da mensagem
+vão mais quatro livros de Ellen G. White, com a capa, e a ligação para os ver todos. Não fala de nenhuma época do ano: a
+pedido do dono (22/12), o Natal saiu do email, do site, da app e do KanGest.
 
 ## Quem recebe
 
 | Escolha | Quem é |
 |---|---|
 | Quem já comprou | contactos com compras e o email de cada encomenda paga |
-| Também contas e newsletter | os de cima, as contas de cliente e a newsletter **confirmada** |
+| Também contas e newsletter (a do rascunho) | os de cima, as contas de cliente e a newsletter **confirmada** |
 
 Um email por pessoa, mesmo que apareça em várias fichas. Ficam de fora quem pediu para não ser contactado (em qualquer
 ficha com aquele endereço), as contas suspensas, os contactos da agenda do Google e os endereços inválidos. Quem pedir

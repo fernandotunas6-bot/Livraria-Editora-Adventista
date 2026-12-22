@@ -8,7 +8,6 @@ import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
 import HeroSlider from '@/components/HeroSlider.jsx';
-import SaudacaoDeNatal from '@/components/SaudacaoDeNatal.jsx';
 import DestaquesSemana from '@/components/DestaquesSemana.jsx';
 import CatalogShowcase from '@/components/home/CatalogShowcase.jsx';
 import DiscoveryFeed from '@/components/DiscoveryFeed.jsx';
@@ -36,7 +35,6 @@ const HomePage = () => {
 
       <main>
         <HeroSlider />
-        <SaudacaoDeNatal />
         {/* a publicidade da livraria (docs/PUBLICIDADE.md): só ocupa espaço quando há um anúncio para ele */}
         <EspacoAnuncio posicao="inicio-topo" />
         <DestaquesSemana onCartOpen={openCart} />

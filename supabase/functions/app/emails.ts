@@ -222,9 +222,7 @@ function coverBlock(doc: EmailDoc): string {
   const href = safeUrl(doc.cover.url);
   const texto = (cor: string, conteudo: string) =>
     href ? `<a href="${esc(href)}" style="color:${cor};text-decoration:none">${conteudo}</a>` : conteudo;
-  // Sobre o azul do cabeçalho, como numa montra à noite, com a estrela por cima.
-  return `<tr><td align="center" style="background:${NAVY_DEEP};padding:22px 28px 34px;border-bottom:3px solid ${GOLD}">
-    <p style="margin:0 0 14px;font:400 22px/1 ${FONT};color:#ffd88a" aria-hidden="true">✦</p>
+  return `<tr><td align="center" style="background:${NAVY_DEEP};padding:32px 28px 34px;border-bottom:3px solid ${GOLD}">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="168" style="width:168px;background:#0d5a6d;border-radius:3px 9px 9px 3px;border-left:6px solid #094555"><tr>
       <td height="236" align="center" valign="middle" style="height:236px;padding:10px">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border:1px solid #d9b25f"><tr>

@@ -30,7 +30,7 @@ function EscolherLivro({ estante, onEscolher }) {
           {lista.map((l) => (
             <li key={l.id}>
               <button type="button" onClick={() => onEscolher(l)} className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-editorial-tela">
-                <CapaTipografica livro={l} mini={!l.cover} className="w-6 shrink-0" />
+                <CapaTipografica livro={l} mini className="w-6 shrink-0" />
                 <span className="min-w-0"><span className="block truncate font-medium text-editorial-tinta">{l.title}</span>{l.author && <span className="block truncate text-xs text-editorial-tinta-suave">{l.author}</span>}</span>
               </button>
             </li>
@@ -119,7 +119,7 @@ export default function PlanoDialog({ aberto, onFechar, inicial, estante, onCria
 
           {tipo === 'livro' && (livro ? (
             <div className="flex items-center gap-3 rounded-lg border border-editorial-filete p-3">
-              <CapaTipografica livro={livro} mini={!livro.cover} className="w-9 shrink-0" />
+              <CapaTipografica livro={livro} mini className="w-9 shrink-0" />
               <p className="min-w-0 flex-1 text-sm"><span className="line-clamp-2 block font-semibold text-editorial-tinta">{livro.title}</span>{lidas > 0 && <span className="text-xs text-editorial-tinta-suave">Continua a partir da página {lidas + 1}</span>}</p>
               <Button type="button" variant="ghost" size="icon" aria-label="Escolher outro livro" onClick={() => setLivro(null)}><X className="h-4 w-4" aria-hidden="true" /></Button>
             </div>

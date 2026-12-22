@@ -3,7 +3,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Download, ExternalLink, FileText, Loader2, MessageCircle, Wallet } from '@/icones';
+import { BookOpen, Download, ExternalLink, Loader2, MessageCircle, Wallet } from '@/icones';
+import IconePdf from '@/components/biblioteca/IconePdf';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { getDownloadUrl } from '@/lib/downloadsApi';
@@ -60,8 +61,8 @@ function LibraryItem({ item, onOpened }) {
       {item.cover ? (
         <img src={item.cover} alt="" loading="lazy" className="h-28 w-20 shrink-0 rounded-md border object-cover" />
       ) : (
-        <div className="flex h-28 w-20 shrink-0 items-center justify-center rounded-md border bg-muted/40" aria-hidden="true">
-          <FileText className="h-8 w-8 text-muted-foreground" />
+        <div className="flex h-28 w-20 shrink-0 items-center justify-center rounded-md border bg-white" aria-hidden="true">
+          <IconePdf className="h-9" />
         </div>
       )}
       <div className="min-w-0 flex-1">
