@@ -15,6 +15,12 @@ export const chatPath = (id = '') => `/comunidade/mensagens${id ? `/${encodeURIC
 /** É uma conversa da comunidade? Os ids são «sala» e «leitor-…» (os da colportagem são uuid). */
 export const isReaderChat = (id) => id === ROOM_ID || /^leitor-/.test(String(id || ''));
 
+/**
+ * Um texto como se procura: sem acentos nem maiúsculas, e com cada letra na mesma posição (para se realçar no original). A
+ * base de dados faz o mesmo em private.sem_acentos.
+ */
+export const semAcentos = (texto) => Array.from(String(texto || ''), (c) => (c.length > 1 ? c : c.normalize('NFD')[0].toLowerCase())).join('');
+
 /** Porque é que não se pode escrever (`barreira` da conversa), em palavras. */
 export const BARRIERS = {
   bloqueou: 'Bloqueou esta pessoa. Enquanto não a desbloquear, não trocam mensagens.',

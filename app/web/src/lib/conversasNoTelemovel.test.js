@@ -3,7 +3,8 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  conversasGuardadas, esquecerConversas, fotografiaDaConversa, guardarConversas, guardarMensagens, mensagensGuardadas, nomeParaGuardar,
+  conversasGuardadas, esquecerConversas, fontesFrescas, fotografiaDaConversa, guardarConversas, guardarMensagens, guardarRascunhos,
+  mensagensGuardadas, nomeParaGuardar, rascunhosGuardados,
 } from './conversasNoTelemovel';
 
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); });
@@ -28,6 +29,21 @@ describe('as conversas guardadas no telemóvel', () => {
     guardarConversas('u1', [{ id: 'c2' }]);
     expect(mensagensGuardadas('u1', 'c1')).toBeNull();
     expect(mensagensGuardadas('u1', 'c2')).toEqual([{ id: 2 }]);
+  });
+  it('os rascunhos guardam-se por conta, sem os vazios, e saem com a conta', async () => {
+    guardarRascunhos('u1', { c1: 'Bom dia', c2: '   ' });
+    expect(rascunhosGuardados('u1')).toEqual({ c1: 'Bom dia' });
+    expect(rascunhosGuardados('u2')).toEqual({});
+    guardarConversas('u1', [{ id: 'c9' }]);
+    expect(rascunhosGuardados('u1')).toEqual({ c1: 'Bom dia' });
+    await esquecerConversas('u1');
+    expect(rascunhosGuardados('u1')).toEqual({});
+  });
+  it('a lista de uma fonte só serve sem perguntar durante uns segundos', () => {
+    expect(fontesFrescas('u1')).toEqual([]);
+    guardarConversas('u1', [{ id: 'c1' }], { colportagem: Date.now(), livraria: Date.now() - 60000 });
+    expect(fontesFrescas('u1')).toEqual(['colportagem']);
+    expect(fontesFrescas('u2')).toEqual([]);
   });
   it('ao sair da conta esquece-se tudo dela', async () => {
     guardarConversas('u1', [{ id: 'c1' }]);

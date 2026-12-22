@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Fotografias e imagens nas conversas (migrações 20261222200000 e 20261222210000): a de cada pessoa, a da sala, a dos grupos
+// Fotografias e imagens nas conversas (migrações 20261222200000, 20261222210000 e 20261222220000): a de cada pessoa, a da sala, a dos grupos
 // da colportagem, e as que vão nas mensagens da comunidade e da livraria. Quem carrega, quem vê e quem apaga cada ficheiro.
 //   PGLITE_MODULE=… node scripts/pglite/imagens-nas-conversas.mjs supabase/migrations
 // Instruções em base.mjs.
@@ -69,10 +69,17 @@ await as(ana.id, `update public.profiles set community_photo = $2 where id = $1`
 for (const mau of [`perfil/${rui.key}/foto-a1-b2.jpg`, 'https://mau.example/x.jpg', `perfil/${ana.key}/../x.jpg`]) {
   await raises(`a fotografia só pode ser um ficheiro meu (${mau.slice(0, 20)}…)`, () => as(ana.id, `update public.profiles set community_photo = $2 where id = $1`, [ana.id, mau]), /check/);
 }
+check('quem ainda não participa na comunidade: só o próprio e a equipa da comunidade lhe vêem a fotografia', await ve(ana, retrato) && await ve(moderador, retrato)
+  && !(await ve(rui, retrato)) && !(await ve(caixa, retrato)));
 await enviar(ana, 'sala', 'Bom dia!');
 const [naSala] = await ler(rui, 'sala');
 check('a fotografia vai com a mensagem', naSala.autor_foto === retrato, naSala);
-check('quem tem conta vê o ficheiro; quem não tem, não', await ve(rui, retrato)
+const antiga = `perfil/${ana.key}/foto-a0-b0.jpg`;
+await carregar(ana, antiga);
+check('uma que já não está em uso só a vê quem a carregou', await ve(ana, antiga) && !(await ve(rui, antiga)));
+check('ninguém lista a pasta das fotografias', (await as(rui.id, `select name from storage.objects where bucket_id = 'conversas' and name like 'perfil/%'`)).length === 1);
+await apaga(ana, antiga);
+check('depois de participar, quem tem conta vê o ficheiro; quem não tem, não', await ve(rui, retrato)
   && (await as(null, `select 1 from storage.objects where bucket_id = 'conversas'`)).length === 0);
 check('a lista de leitores a quem escrever traz a fotografia', (await um(rui.id, 'select public.community_chat_people()')).find((p) => p.key === ana.key)?.photo === retrato);
 await raises('só a equipa da comunidade retira a fotografia de outra pessoa', () => as(caixa.id, 'select public.community_photo_remove($1)', [ana.key]), /Só para quem gere/);
@@ -90,6 +97,8 @@ await as(moderador.id, `select public.community_room_photo('sala/foto-s-1.jpg')`
 const salaDeRui = (await minhas(rui))[0];
 check('todos a vêem no ícone, e só a equipa pode mudá-la', salaDeRui.foto === 'sala/foto-s-1.jpg' && salaDeRui.pode_foto === false
   && (await minhas(moderador))[0].pode_foto === true && await ve(rui, 'sala/foto-s-1.jpg'), salaDeRui);
+await carregar(moderador, 'sala/foto-s-2.jpg');
+check('uma imagem da sala que não está em uso só a vê a equipa', await ve(moderador, 'sala/foto-s-2.jpg') && !(await ve(rui, 'sala/foto-s-2.jpg')));
 await raises('não aceita um endereço de fora', () => as(moderador.id, `select public.community_room_photo('https://mau.example/x.jpg')`), /check/);
 
 // ---------------------------------------------------------------------------
@@ -174,6 +183,8 @@ await carregar(Bento, `perfil/${Bento.key}/foto-b-1.jpg`);
 await as(Bento.id, `update public.profiles set community_photo = $2 where id = $1`, [Bento.id, `perfil/${Bento.key}/foto-b-1.jpg`]);
 const colega = await um(Lina.id, 'select public.colportagem_conversa_directa($1)', [Bento.colp]);
 check('com um colega, a fotografia dele no ícone', (await um(Lina.id, 'select public.colportagem_conversas_minhas()')).find((c) => c.id === colega).foto === `perfil/${Bento.key}/foto-b-1.jpg`);
+check('e vêem o ficheiro os que conversam com ele: os do grupo e a livraria; outro leitor ou colportor não', await ve(Lina, `perfil/${Bento.key}/foto-b-1.jpg`)
+  && await ve(livraria, `perfil/${Bento.key}/foto-b-1.jpg`) && !(await ve(rui, `perfil/${Bento.key}/foto-b-1.jpg`)) && !(await ve(Clara, `perfil/${Bento.key}/foto-b-1.jpg`)));
 check('um colportor activo manda imagens na sala, mesmo com a conta nova', (await minhas(Bento))[0].imagens === true);
 await as(Lina.id, `select public.colportagem_grupo_foto($1, '')`, [grupo]);
 check('a imagem do grupo também se retira', (await doGrupo(Bento)).foto === '' && await apaga(Lina, capa));

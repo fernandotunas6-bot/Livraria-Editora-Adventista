@@ -31,7 +31,7 @@ vi.mock('@/lib/readerChatApi', () => leitores);
 const pedidos = vi.hoisted(() => ({
   listSupportThreads: vi.fn(async () => []), getSupportThread: vi.fn(async () => null), listSupportMessages: vi.fn(async () => []),
   sendSupportMessage: vi.fn(async () => {}), createSupportThread: vi.fn(async () => 'p9'), markSupportThreadRead: vi.fn(async () => {}),
-  markThreadNotificationsRead: vi.fn(async () => {}),
+  markThreadNotificationsRead: vi.fn(async () => {}), rateSupportThread: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/supportApi', () => pedidos);
 const eu = vi.hoisted(() => ({
@@ -383,6 +383,7 @@ describe('ConversasColportagem: um só módulo para todas as conversas', () => {
     expect(api.mudarFotoDoGrupo).toHaveBeenCalledWith('gr-9', 'grupos/gr-9/foto-2-2.jpg');
     act(() => root.unmount());
     host.remove();
+    localStorage.clear(); // um membro, noutro telemóvel
     api.carregarConversas.mockResolvedValue([{ ...grupo, pode_foto: false }]);
     el = await mount(<ConversasColportagem aberta="g1" onAbrir={vi.fn()} />);
     expect(botao(el, 'Mudar a imagem de Grupo Esperança')).toBeUndefined();
@@ -413,6 +414,106 @@ describe('ConversasColportagem: um só módulo para todas as conversas', () => {
     const el = await mount(<ConversasColportagem modo="comunidade" aberta="leitor-r1" onAbrir={vi.fn()} />);
     expect(el.querySelector('[data-barreira="espera"]').textContent).toContain('Espere pela resposta');
     expect(el.querySelector('textarea[aria-label="Mensagem"]')).toBeNull();
+  });
+
+  it('o que ficou por enviar guarda-se no telemóvel: volta com a conversa e vê-se na lista', async () => {
+    api.carregarConversas.mockResolvedValue(CONVERSAS);
+    api.lerMensagens.mockResolvedValue(MENSAGENS);
+    let el = await mount(<ConversasColportagem aberta="g1" onAbrir={vi.fn()} />);
+    await escrever(el.querySelector('textarea[aria-label="Mensagem"]'), 'Ainda a pensar');
+    act(() => root.unmount());
+    host.remove();
+    el = await mount(<ConversasColportagem aberta={null} onAbrir={vi.fn()} />);
+    expect(el.querySelector('[data-conversa="g1"]').textContent).toContain('Rascunho: Ainda a pensar');
+    act(() => root.unmount());
+    host.remove();
+    el = await mount(<ConversasColportagem aberta="g1" onAbrir={vi.fn()} />);
+    expect(el.querySelector('textarea[aria-label="Mensagem"]').value).toBe('Ainda a pensar');
+    await act(async () => botao(el, 'Enviar').click());
+    act(() => root.unmount());
+    host.remove();
+    el = await mount(<ConversasColportagem aberta={null} onAbrir={vi.fn()} />);
+    expect(el.querySelector('[data-rascunho]')).toBeNull();
+  });
+
+  it('da lista para uma conversa não se pedem as listas outra vez, e o número das por ler sai logo', async () => {
+    api.carregarConversas.mockResolvedValue(CONVERSAS);
+    api.lerMensagens.mockResolvedValue([{ ...MENSAGENS[0], nova: true }]);
+    leitores.loadChats.mockResolvedValue([]);
+    pedidos.listSupportThreads.mockResolvedValue([]);
+    let el = await mount(<ConversasColportagem aberta={null} onAbrir={vi.fn()} />);
+    expect(el.querySelector('[aria-label="2 por ler"]')).toBeTruthy();
+    const pedidas = [api.carregarConversas.mock.calls.length, leitores.loadChats.mock.calls.length, pedidos.listSupportThreads.mock.calls.length];
+    act(() => root.unmount());
+    host.remove();
+    const onNaoLidas = vi.fn();
+    el = await mount(<ConversasColportagem aberta="g1" onAbrir={vi.fn()} onNaoLidas={onNaoLidas} />);
+    expect([api.carregarConversas.mock.calls.length, leitores.loadChats.mock.calls.length, pedidos.listSupportThreads.mock.calls.length]).toEqual(pedidas);
+    expect(api.lerMensagens).toHaveBeenCalledWith('g1');
+    expect(el.querySelector('[aria-label="2 por ler"]')).toBeNull();
+    expect(onNaoLidas).toHaveBeenLastCalledWith(0);
+  });
+
+  it('tocar numa citação antiga carrega as anteriores até a encontrar', async () => {
+    api.carregarConversas.mockResolvedValue(CONVERSAS);
+    const m = (id, extra = {}) => ({ id, autor_nome: 'Ana', autor_lado: 'colportor', minha: false, corpo: `m${id}`, created: '2026-12-02T09:00:00Z', ...extra });
+    const ultimas = Array.from({ length: 60 }, (_, i) => m(i + 41, i === 59 ? { responde: { id: 5, autor_nome: 'Ana', corpo: 'm5' } } : {}));
+    api.lerMensagens.mockImplementation(async (id, antes) => (antes ? Array.from({ length: 40 }, (_, i) => m(i + 1)) : ultimas));
+    const el = await mount(<ConversasColportagem aberta="g1" onAbrir={vi.fn()} />);
+    expect(el.querySelector('[data-mensagem="5"]')).toBeNull();
+    await act(async () => el.querySelector('[data-citacao]').click());
+    await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+    expect(api.lerMensagens).toHaveBeenLastCalledWith('g1', 41);
+    expect(el.querySelector('[data-mensagem="5"]').className).toContain('ring-2');
+  });
+
+  it('se a mensagem falhar depois de a fotografia seguir, tentar outra vez não a volta a enviar', async () => {
+    api.carregarConversas.mockResolvedValue(CONVERSAS);
+    api.lerMensagens.mockResolvedValue(MENSAGENS);
+    api.enviarMensagem.mockRejectedValueOnce(new Error('Sem rede.'));
+    const el = await mount(<ConversasColportagem aberta="g1" onAbrir={vi.fn()} />);
+    const galeria = el.querySelector('[data-galeria]');
+    Object.defineProperty(galeria, 'files', { value: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })], configurable: true });
+    await act(async () => galeria.dispatchEvent(new Event('change', { bubbles: true })));
+    await act(async () => botao(el, 'Enviar').click());
+    expect(el.querySelector('[data-previa]')).toBeTruthy();
+    await act(async () => botao(el, 'Enviar').click());
+    expect(api.carregarFotografiaDaConversa).toHaveBeenCalledTimes(1);
+    expect(api.enviarMensagem).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('[data-previa]')).toBeNull();
+  });
+
+  it('no telemóvel, Enter muda de linha e envia-se no botão', async () => {
+    const antes = window.matchMedia;
+    window.matchMedia = (consulta) => ({ matches: consulta.includes('coarse'), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+    try {
+      api.carregarConversas.mockResolvedValue(CONVERSAS);
+      api.lerMensagens.mockResolvedValue(MENSAGENS);
+      const el = await mount(<ConversasColportagem aberta="g1" onAbrir={vi.fn()} />);
+      const caixa = el.querySelector('textarea[aria-label="Mensagem"]');
+      expect(caixa.getAttribute('enterkeyhint')).toBe('enter');
+      await escrever(caixa, 'Primeira linha');
+      await act(async () => { caixa.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
+      expect(api.enviarMensagem).not.toHaveBeenCalled();
+      await act(async () => botao(el, 'Enviar').click());
+      expect(api.enviarMensagem).toHaveBeenCalledWith('g1', 'Primeira linha', { respondeA: null, anexo: null });
+    } finally { window.matchMedia = antes; }
+  });
+
+  it('um pedido resolvido avalia-se na conversa, uma vez', async () => {
+    const pedido = { id: 'p7', subject: 'Entrega', status: 'closed', ticket_number: 1007, csat_score: null, last_sender_id: 'equipa', created_at: '2026-01-01T09:00:00Z', last_message_at: '2026-01-02T09:00:00Z' };
+    pedidos.listSupportThreads.mockResolvedValue([pedido]);
+    pedidos.getSupportThread.mockResolvedValue(pedido);
+    const el = await mount(<ConversasColportagem modo="comunidade" aberta="livraria-p7" onAbrir={vi.fn()} />);
+    expect(el.querySelector('header').textContent).toContain('Entrega'); // aberto pelo aviso, mesmo resolvido há muito
+    await act(async () => el.querySelector('[data-barreira="resolvido"] [role="radio"][aria-label^="5"]').click());
+    pedidos.listSupportThreads.mockResolvedValue([{ ...pedido, csat_score: 5 }]);
+    await act(async () => botao(el, 'Enviar avaliação').click());
+    await act(async () => {});
+    expect(pedidos.rateSupportThread).toHaveBeenCalledWith('p7', 5, '');
+    expect(el.querySelector('[data-barreira="resolvido"]').textContent).not.toContain('Como correu');
+    pedidos.listSupportThreads.mockResolvedValue([]);
+    pedidos.getSupportThread.mockResolvedValue(null);
   });
 
   it('denunciar pede o motivo; apagar pede confirmação', async () => {

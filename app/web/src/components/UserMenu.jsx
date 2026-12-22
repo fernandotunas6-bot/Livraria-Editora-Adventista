@@ -1,10 +1,10 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, BadgeCheck, Church,
+  User, ShoppingBag, LayoutDashboard, LogOut, ChevronDown, Settings, Shield, Sparkles, BadgeCheck, Church, MessagesSquare,
 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,12 +22,16 @@ import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
 import { adminPermissions } from '@/lib/adminSections';
+import { moduloOuNada } from '@/lib/carregarOpcional';
+import { chatPath } from '@/lib/readerChat';
 import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
 import { useReaderStatus } from '@/hooks/useReader';
 import ReaderBadge from '@/components/community/ReaderBadge';
 import { getUserDisplayName, getUserFirstName } from '@/lib/userUtils';
 import { cn } from '@/lib/utils';
 import { ROLES } from '@/lib/permissions';
+
+const UnreadCount = lazy(() => moduloOuNada(() => import('@/components/community/chat/UnreadCount')));
 
 const groupLabel = 'rotulo px-2 pt-1.5 pb-1 text-muted-foreground';
 
@@ -147,6 +151,11 @@ export function UserMenu({ compact = false, className }) {
           <DropdownMenuItem asChild>
             <Link to={accountHref('orders')} className="cursor-pointer">
               <ShoppingBag className="mr-2" /> As Minhas Encomendas
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to={chatPath()} className="cursor-pointer">
+              <MessagesSquare className="mr-2" /> Mensagens <Suspense fallback={null}><UnreadCount /></Suspense>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>

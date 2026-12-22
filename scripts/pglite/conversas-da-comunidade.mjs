@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Conversar na comunidade (migração 20261222200000_conversas_da_comunidade): a sala dos leitores e as mensagens privadas.
+// Conversar na comunidade (migrações 20261222200000_conversas_da_comunidade e 20261222220000_melhorias_das_conversas): a sala dos leitores e as mensagens privadas.
 //   PGLITE_MODULE=… node scripts/pglite/conversas-da-comunidade.mjs supabase/migrations
 // Instruções em base.mjs. Quem lê o quê, quem começa, as três primeiras mensagens, bloquear, desligar, denunciar, apagar,
 // os links, os avisos e a conta apagada.
@@ -88,6 +88,10 @@ check('a sala manda um sinal público, sem dados', sinal.length === 1 && sinal[0
   && sinal[0].privado === false && JSON.stringify(sinal[0].payload) === '{}', sinal);
 const s2 = await enviar(novo, 'sala', 'Estou a ler «O Grande Conflito».', s1);
 check('uma conta nova também fala na sala, e a resposta traz a citação', (await ler(ana, 'sala')).at(-1).responde?.id === s1);
+let aviso = await avisos(ana);
+check('quem recebe uma resposta na sala é avisado, sem o texto; os outros não', aviso.length === 1 && aviso[0].title === 'Resposta de Nando Novo'
+  && aviso[0].href === '/comunidade/mensagens/sala' && !aviso[0].body.includes('Conflito') && (await avisos(rui)).length === 0 && (await avisos(novo)).length === 0, aviso);
+check('ao voltar à sala, o aviso fica lido', aviso[0].read_at !== null);
 const daSala = (await minhas(rui))[0];
 check('na lista, a sala vem primeiro, com a última mensagem e as que faltam ler', daSala.id === 'sala' && daSala.tipo === 'sala' && daSala.nao_lidas === 1
   && daSala.ultima.corpo === 'Estou a ler «O Grande Conflito».' && daSala.ultima.autor === 'Nando Novo', daSala);
@@ -207,6 +211,9 @@ for (let i = 0; i < 4; i++) await enviar(ana, chat, `Que bom ${i}`);
 check('depois da resposta já não há espera', await barreira(ana, chat) === '');
 check('procurar encontra o que é meu, e só a mim', (await procurar(ana, 'ACABEI')).length === 1 && (await procurar(ana, 'acabei'))[0].conversa_id === chat
   && (await procurar(rui, 'acabei')).length === 0 && (await procurar(ana, 'acabei', 'sala')).length === 0);
+const comAcento = await enviar(novo, chat, 'O CAPÍTULO da Criação é o melhor.');
+check('os acentos não contam, nem os que se escrevem nem os que faltam', (await procurar(ana, 'capitulo'))[0]?.id === comAcento && (await procurar(ana, 'criação é'))[0]?.id === comAcento
+  && (await procurar(ana, 'criacao'))[0]?.id === comAcento && (await procurar(ana, 'nândo'))[0]?.id === comAcento);
 check('% e _ procuram-se à letra', (await procurar(ana, '%%')).length === 0);
 await raises('com uma letra só não se procura', () => procurar(ana, 'a'), /2 letras/);
 
@@ -262,7 +269,29 @@ check('apagada antes de ser lida, o aviso sai também', (await avisos(novo)).fil
 await raises('apagar duas vezes', () => apagar(ana, engano), /já não existe/);
 
 // ---------------------------------------------------------------------------
-// 6. Conta apagada
+// 6. As respostas na sala
+// ---------------------------------------------------------------------------
+await semLimites();
+const porLerNaSala = async (quem) => (await avisos(quem)).filter((a) => !a.read_at && a.href === '/comunidade/mensagens/sala').length;
+const pergunta = await enviar(caixa, 'sala', 'Quem já leu «Caminho a Cristo»?');
+const eu = await enviar(novo, 'sala', 'Eu já.', pergunta);
+const tambem = await enviar(rui, 'sala', 'Eu também.', pergunta);
+check('várias respostas dão um aviso só, até lá voltar', (await porLerNaSala(caixa)) === 1);
+await apagar(novo, eu);
+check('apagada uma, o aviso fica pela outra', (await porLerNaSala(caixa)) === 1);
+await apagar(rui, tambem);
+check('apagadas todas, sai', (await porLerNaSala(caixa)) === 0);
+await enviar(caixa, 'sala', 'Respondo a mim.', pergunta);
+check('responder a si próprio não avisa', (await porLerNaSala(caixa)) === 0);
+await as(caixa.id, `insert into public.community_blocks (user_id, blocked_key, blocked_name) values ($1, $2, 'Rui')`, [caixa.id, rui.key]);
+await enviar(rui, 'sala', 'E agora?', pergunta);
+check('quem foi bloqueado não manda avisos', (await porLerNaSala(caixa)) === 0);
+await as(caixa.id, `update public.profiles set community_notify = false where id = $1`, [caixa.id]);
+await enviar(novo, 'sala', 'Outra vez eu.', pergunta);
+check('quem desligou os avisos da comunidade não os recebe', (await porLerNaSala(caixa)) === 0);
+
+// ---------------------------------------------------------------------------
+// 7. Conta apagada
 // ---------------------------------------------------------------------------
 await enviar(ana, chat, 'Até logo.');
 await q('delete from auth.users where id = $1', [ana.id]);

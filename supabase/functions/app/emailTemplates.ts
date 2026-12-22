@@ -761,12 +761,27 @@ export function dailySummaryLetter(
 }
 
 /**
+ * Onde o cliente lê e responde a um pedido: a conversa com a livraria, no módulo de chat (docs/CONVERSAS.md). Sem o pedido,
+ * o painel do assistente, que continua a abrir com este endereço.
+ */
+export const supportChatPath = (threadId?: unknown): string =>
+  /^[0-9a-f-]{36}$/i.test(String(threadId || "")) ? `/comunidade/mensagens/livraria-${threadId}` : "/?atendimento=1";
+
+/** O texto de uma resposta da equipa para o email e o push. Uma imagem vê-se só na conversa: aqui diz-se que lá está. */
+export function supportReplyText(message?: { body?: unknown; anexo?: unknown } | null): string {
+  const body = String(message?.body || "").trim();
+  if (!message?.anexo) return body;
+  // Uma mensagem só com a imagem tem «Fotografia» no texto (app/web/src/lib/fontesDasConversas.js).
+  return body && body !== "Fotografia" ? `${body}\n\nCom uma imagem: abra a conversa para a ver.` : "Enviámos-lhe uma imagem. Abra a conversa para a ver.";
+}
+
+/**
  * A equipa respondeu a um pedido de ajuda. Leva o texto da resposta (o cliente lê-a no email,
  * sem ter de entrar) e o botão para continuar a conversa no site.
  */
 export function supportReplyLetter(
   brand: Brand,
-  reply: { name: string; ticketNumber: number | string; subject: string; text: string; staffName?: string },
+  reply: { name: string; ticketNumber: number | string; subject: string; text: string; staffName?: string; threadId?: unknown },
 ): Letter {
   const site = String(brand.siteUrl || "").replace(/\/$/, "");
   const first = String(reply.name || "").trim().split(/\s+/)[0] || "";
@@ -784,7 +799,7 @@ export function supportReplyLetter(
         `${first ? `Olá ${first}, a` : "A"} nossa equipa${reply.staffName ? ` (${reply.staffName})` : ""} respondeu:`,
         ...shown.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean),
       ],
-      cta: site ? { label: "Responder no site", url: `${site}/?atendimento=1` } : undefined,
+      cta: site ? { label: "Responder no site", url: `${site}${supportChatPath(reply.threadId)}` } : undefined,
       notes: ["Para responder, use o botão acima: as respostas a este email não chegam à equipa."],
       reason: "Recebe esta mensagem porque pediu ajuda à nossa equipa.",
     },
@@ -824,8 +839,8 @@ export function weeklyReportLetter(brand: Brand, r: OpsReport): Letter {
   };
 }
 
-/** Aviso sobre um pedido de ajuda (vai ser fechado, foi fechado), com o botão para o chat. */
-export function supportNoticeLetter(brand: Brand, notice: { title: string; body: string }): Letter {
+/** Aviso sobre um pedido de ajuda (vai ser fechado, foi fechado), com o botão para a conversa. */
+export function supportNoticeLetter(brand: Brand, notice: { title: string; body: string; threadId?: unknown }): Letter {
   const site = String(brand.siteUrl || "").replace(/\/$/, "");
   return {
     subject: `${notice.title} — ${brand.siteName}`,
@@ -835,7 +850,7 @@ export function supportNoticeLetter(brand: Brand, notice: { title: string; body:
       tone: "neutral",
       title: notice.title,
       lead: [notice.body],
-      cta: site ? { label: "Abrir o chat", url: `${site}/?atendimento=1` } : undefined,
+      cta: site ? { label: "Abrir a conversa", url: `${site}${supportChatPath(notice.threadId)}` } : undefined,
       reason: "Recebe esta mensagem porque pediu ajuda à nossa equipa.",
     },
   };

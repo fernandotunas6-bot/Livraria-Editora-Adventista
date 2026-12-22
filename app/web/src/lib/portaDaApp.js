@@ -83,10 +83,12 @@ export const abreNoModoColportor = (pathname = '/') => abreSemSessao(pathname) |
 
 /**
  * Para onde vai quem está no modo colportor e abriu outra página: o Início da sua área; ou, se era uma conversa da
- * comunidade (o aviso de uma mensagem), as Conversas da área, que são o mesmo módulo de chat. `null` se pode ficar.
+ * comunidade ou da livraria (o aviso de uma mensagem), as Conversas da área, que são o mesmo módulo de chat. `null` se pode
+ * ficar. Os avisos antigos da livraria abriam `/?atendimento=1`.
  */
-export function destinoNoModoColportor(pathname = '/') {
+export function destinoNoModoColportor(pathname = '/', search = '') {
   if (abreNoModoColportor(pathname)) return null;
+  if (new URLSearchParams(search).has('atendimento')) return '/colportor?tab=conversas';
   const conversa = /^\/comunidade\/mensagens(?:\/([\w-]+))?\/?$/.exec(pathname || '/');
   if (!conversa) return '/colportor';
   return `/colportor?tab=conversas${conversa[1] ? `&conversa=${conversa[1]}` : ''}`;

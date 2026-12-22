@@ -3,11 +3,13 @@
 
 import React from 'react';
 import { Copy, EyeOff, Flag, MessageCircle, MoreHorizontal, Trash2, UserMinus, UserX } from '@/icones';
+import SupportRating from '@/components/assistant/SupportRating';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { BARRIERS } from '@/lib/readerChat';
+import { cn } from '@/lib/utils';
 
 // O que só as conversas da comunidade têm: apagar, denunciar, bloquear, e porque é que não se pode escrever.
 
@@ -15,13 +17,16 @@ import { BARRIERS } from '@/lib/readerChat';
 const MOTIVOS = ['Spam ou publicidade', 'Link suspeito', 'Ofensivo ou desrespeitoso', 'Outro motivo'];
 export const primeiroNome = (nome) => String(nome || '').trim().split(/\s+/)[0] || 'esta pessoa';
 
+/** Responder e «⋯», ao lado de uma mensagem: no telemóvel ocupam 36 px e recebem o toque em 44 (`tap-target`, index.css). */
+export const BOTAO_DA_MENSAGEM = 'tap-target h-9 w-9 shrink-0 text-muted-foreground opacity-70 md:h-7 md:w-7';
+
 /** O «⋯» de uma mensagem da comunidade. `sala`: é a sala dos leitores. */
 export function OpcoesDaMensagem({ m, sala, equipa, em }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-muted-foreground opacity-70 data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-          aria-label={m.minha ? 'Opções da minha mensagem' : `Opções da mensagem de ${m.autor_nome}`}><MoreHorizontal className="h-3.5 w-3.5" /></Button>
+        <Button type="button" size="icon" variant="ghost" className={cn(BOTAO_DA_MENSAGEM, 'data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100')}
+          aria-label={m.minha ? 'Opções da minha mensagem' : `Opções da mensagem de ${m.autor_nome}`}><MoreHorizontal className="h-4 w-4 md:h-3.5 md:w-3.5" /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={m.minha ? 'end' : 'start'}>
         {sala && !m.minha && <DropdownMenuItem onSelect={() => em.privado(m)}><MessageCircle className="mr-1 h-4 w-4" aria-hidden="true" /> Conversar em privado</DropdownMenuItem>}
@@ -60,14 +65,20 @@ export function Pergunta({ tipo, nome, sala, ocupado, onFazer, onFechar }) {
   );
 }
 
-/** Em vez da caixa de escrita, quando não se pode escrever: a razão e, se depender de quem lê, o botão que a resolve. */
-export function Barreira({ barreira, onDesbloquear, onLigar, onNovoPedido }) {
+/**
+ * Em vez da caixa de escrita, quando não se pode escrever: a razão e, se depender de quem lê, o botão que a resolve. `avaliar`:
+ * o id de um pedido resolvido ainda por avaliar.
+ */
+export function Barreira({ barreira, avaliar = '', onDesbloquear, onLigar, onNovoPedido, onAvaliado }) {
   const texto = barreira === 'resolvido' ? 'Este pedido está resolvido. Para outro assunto, comece uma conversa nova.' : BARRIERS[barreira] || BARRIERS['sem-acesso'];
   const [rotulo, fazer] = { bloqueou: ['Desbloquear', onDesbloquear], desligadas: ['Ligar as mensagens', onLigar], resolvido: ['Nova conversa', onNovoPedido] }[barreira] || [];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 py-3" data-barreira={barreira}>
-      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{texto}</p>
-      {rotulo && <Button type="button" size="sm" variant="outline" onClick={fazer}>{rotulo}</Button>}
+    <div className="space-y-3 border-t border-border px-3 py-3" data-barreira={barreira}>
+      {avaliar && <SupportRating compact threadId={avaliar} onRated={onAvaliado} />}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground">{texto}</p>
+        {rotulo && <Button type="button" size="sm" variant="outline" onClick={fazer}>{rotulo}</Button>}
+      </div>
     </div>
   );
 }

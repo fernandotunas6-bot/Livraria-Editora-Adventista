@@ -28,9 +28,15 @@ function escrever(chave, valor) {
 
 /** A lista das conversas guardada (ou null). */
 export const conversasGuardadas = (conta) => ler(chaveDaLista(conta))?.lista || null;
+/** As fontes cuja lista acabou de vir da Internet: ao passar da lista para uma conversa, não se pedem outra vez (poupa dados). */
+export const fontesFrescas = (conta, ms = 30000) => Object.entries(ler(chaveDaLista(conta))?.fontes || {})
+  .filter(([, em]) => Date.now() >= em && Date.now() - em < ms).map(([id]) => id);
 
-/** Guarda a lista das conversas; esquece as conversas que já não estão nela (para o telemóvel não encher). */
-export function guardarConversas(conta, lista) {
+/**
+ * Guarda a lista das conversas; esquece as conversas que já não estão nela (para o telemóvel não encher). `fontes`: quando
+ * se pediu a lista de cada fonte, { id: ms }, também das que não têm conversas.
+ */
+export function guardarConversas(conta, lista, fontes = {}) {
   if (!Array.isArray(lista)) return;
   const manter = new Set(lista.slice(0, MAX_CONVERSAS).map((c) => String(c.id)));
   const a = armazem();
@@ -41,7 +47,7 @@ export function guardarConversas(conta, lista) {
       if (k?.startsWith(prefixo) && !manter.has(k.slice(prefixo.length))) a.removeItem(k);
     }
   }
-  escrever(chaveDaLista(conta), { em: Date.now(), lista: lista.slice(0, MAX_CONVERSAS) });
+  escrever(chaveDaLista(conta), { em: Date.now(), lista: lista.slice(0, MAX_CONVERSAS), fontes });
 }
 
 /** As últimas mensagens de uma conversa guardadas (ou null). */
@@ -55,6 +61,15 @@ export function guardarMensagens(conta, id, lista) {
     // cheio: guarda só as 20 últimas
     escrever(chaveDaConversa(conta, id), { em: Date.now(), lista: ultimas.slice(-20) });
   }
+}
+
+const chaveDosRascunhos = (conta) => `${PREFIXO}:${conta || 'anonimo'}:rascunhos`;
+/** O que ficou escrito e por enviar, por conversa: { id: texto }. */
+export const rascunhosGuardados = (conta) => ler(chaveDosRascunhos(conta)) || {};
+export function guardarRascunhos(conta, textos) {
+  const cheios = Object.fromEntries(Object.entries(textos || {}).filter(([, t]) => String(t || '').trim()));
+  if (Object.keys(cheios).length) escrever(chaveDosRascunhos(conta), cheios);
+  else try { armazem()?.removeItem(chaveDosRascunhos(conta)); } catch { /* sem armazenamento */ }
 }
 
 /** Esquece tudo o que esta conta guardou (ao sair da conta). */
