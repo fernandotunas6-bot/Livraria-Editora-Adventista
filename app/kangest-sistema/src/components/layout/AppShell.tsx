@@ -10,6 +10,7 @@ import { call, NA_APP } from "@/lib/api";
 import { menuDoModo, type GrupoMenu, type ItemMenu } from "@/lib/menu";
 import { IconeModulo } from "@/components/IconeModulo";
 import { destinoActual, destinoPorEndereco, useNavegacao, type Destino } from "@/lib/navegacao";
+import { naEpocaDeNatal } from "@/lib/natal";
 import { useAparencia, type Densidade, type Tema, type Toque } from "@/lib/aparencia";
 import { useSession } from "@/store/session";
 import { Button, Field, Input, MenuItem, Modal, Popover, Segmentado, cn } from "@/components/ui";
@@ -619,7 +620,7 @@ function MenuUtilizador({
   onSair: () => void;
 }) {
   const nav = useNavigate();
-  const { tema, setTema, densidade, setDensidade, toque, setToque } = useAparencia();
+  const { tema, setTema, densidade, setDensidade, toque, setToque, natal, setNatal } = useAparencia();
   const foto = useMeuPerfil().data?.foto;
   return (
     <Popover
@@ -707,6 +708,11 @@ function MenuUtilizador({
             <Hand className="size-3.5" /> Ecrã táctil
           </div>
           <Segmentado className="mx-2 mb-2" valor={toque} opcoes={TOQUES} onChange={setToque} />
+          {naEpocaDeNatal() && (
+            <MenuItem icon={Star} onClick={() => setNatal(!natal)}>
+              {natal ? "Desligar o ambiente de Natal" : "Ligar o ambiente de Natal"}
+            </MenuItem>
+          )}
           <div className="my-1 h-px bg-line" />
           <MenuItem icon={LogOut} perigo onClick={onSair}>
             Terminar sessão

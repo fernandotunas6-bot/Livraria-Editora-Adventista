@@ -6,6 +6,7 @@ import { ArrowLeft, Building2, Check, Eye, EyeOff, ShieldCheck } from "@/icones"
 import { abrirExterno } from "@/lib/api";
 import { cn } from "@/components/ui";
 import { Logo } from "@/components/Logo";
+import { useNatal } from "@/lib/natal";
 import entradaImg from "@/assets/acesso/entrada.jpg";
 import posImg from "@/assets/acesso/pos.jpg";
 import documentosImg from "@/assets/acesso/documentos.jpg";
@@ -112,9 +113,11 @@ export function Moldura({
   topo?: ReactNode;
   onAjuda?: (s?: SeccaoAjuda) => void;
 }) {
+  const natal = useNatal();
   const canto = topo ?? (empresa ? <EmpresaNoCanto nome={empresa} /> : null);
   return (
-    <div className="flex h-full min-h-0 flex-col bg-bg">
+    <div className="relative flex h-full min-h-0 flex-col bg-bg">
+      {natal && <div className="natal-luzes inset-x-0 top-0 z-10" aria-hidden />}
       <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <Vitrine />
         <section className="relative flex min-h-0 flex-col overflow-y-auto">

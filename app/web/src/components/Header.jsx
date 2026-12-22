@@ -18,6 +18,7 @@ import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
 import { adminPermissions } from '@/lib/adminSections';
 import { accountHref, colporteurHref, staffShortcuts } from '@/lib/siteAreas';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { useNatal } from '@/hooks/useNatal';
 import BrandLogo from '@/components/BrandLogo';
 import MegaMenu from '@/components/header/MegaMenu';
 import { BotaoInstalarApp } from '@/components/InstalarApp';
@@ -58,6 +59,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
   const { user, isAuthed, isAdmin, canAccessAdmin, hasPermission, logout } = useAuth();
   const { openAuth } = useAuthDialog();
   const { settings } = useSiteSettings();
+  const natal = useNatal();
   const { notice, dismiss: dismissNotice } = useSiteNotice();
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -312,6 +314,8 @@ const Header = ({ onCartOpen, pinned = false }) => {
         !pinned && (revealed ? 'translate-y-0' : '-translate-y-full')
       )}
     >
+      {/* As luzes de Natal, por baixo do cabeçalho (só na época; packages/marca/natal.mjs) */}
+      {natal && !mobileOpen && <div className="natal-luzes inset-x-0 top-full" aria-hidden="true" data-natal="luzes" />}
       {/* Barra superior — mensagem de boas-vindas */}
       <div className="hidden sm:block text-white/90 text-center text-xs py-1.5 px-4 border-b border-white/5 bg-white/5">
         {isAuthed ? (

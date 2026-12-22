@@ -1,0 +1,72 @@
+/* KanGest e Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
+ * © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
+ *
+ * O ambiente de Natal (natal.mjs diz quando). Um cordão de luzes debaixo do cabeçalho (.natal-luzes) e um céu de
+ * estrelas (.natal-ceu) para os sítios com fundo escuro. Só desenho: nunca apanha toques nem ocupa espaço. */
+.natal-luzes {
+  position: absolute;
+  height: 18px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.natal-luzes::before,
+.natal-luzes::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-size: 120px 18px;
+  background-position: center top;
+}
+/* o fio e as luzes douradas */
+.natal-luzes::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18' viewBox='0 0 120 18'%3E%3Cdefs%3E%3CradialGradient id='a'%3E%3Cstop offset='0' stop-color='%23ffd88a' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23ffd88a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M0 .5Q30 11 60 .5T120 .5' fill='none' stroke='%23365c4c' stroke-opacity='.75'/%3E%3Cpath d='M60 .5Q90 11 120 .5' fill='none' stroke='%23365c4c' stroke-opacity='.75'/%3E%3Cg%3E%3Ccircle cx='30' cy='9' r='7' fill='url(%23a)'/%3E%3Ccircle cx='30' cy='9' r='2.3' fill='%23f6b94a'/%3E%3Ccircle cx='90' cy='9' r='7' fill='url(%23a)'/%3E%3Ccircle cx='90' cy='9' r='2.3' fill='%23f6b94a'/%3E%3C/g%3E%3C/svg%3E");
+  animation: natal-piscar 3.6s ease-in-out infinite;
+}
+/* as luzes do meio, noutro compasso */
+.natal-luzes::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18' viewBox='0 0 120 18'%3E%3Ccircle cx='12' cy='5.4' r='2' fill='%23d5483b'/%3E%3Ccircle cx='48' cy='5.4' r='2' fill='%23fff3d6'/%3E%3Ccircle cx='72' cy='5.4' r='2' fill='%23d5483b'/%3E%3Ccircle cx='108' cy='5.4' r='2' fill='%23fff3d6'/%3E%3C/svg%3E");
+  animation: natal-piscar 3.6s ease-in-out -1.8s infinite;
+}
+@keyframes natal-piscar {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.natal-ceu,
+.natal-ceu::after {
+  background-repeat: repeat;
+  background-image:
+    radial-gradient(1.2px 1.2px at 24px 32px, #fff, transparent),
+    radial-gradient(1px 1px at 88px 96px, #ffe9b8, transparent),
+    radial-gradient(1.4px 1.4px at 152px 48px, #fff, transparent),
+    radial-gradient(1px 1px at 208px 136px, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 264px 24px, #ffe9b8, transparent);
+  background-size: 300px 170px;
+}
+.natal-ceu {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.8;
+}
+.natal-ceu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-position: 137px 71px;
+  animation: natal-piscar 5s ease-in-out infinite;
+}
+
+/* a estrela de Belém: os raios respiram devagar */
+.natal-estrela { transform-origin: center; animation: natal-estrela 5s ease-in-out infinite; }
+@keyframes natal-estrela {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .natal-luzes::before, .natal-luzes::after, .natal-ceu::after, .natal-estrela { animation: none; }
+}
+@media print {
+  .natal-luzes, .natal-ceu { display: none; }
+}

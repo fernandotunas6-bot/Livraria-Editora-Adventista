@@ -1756,6 +1756,8 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     push_enabled: !!rec.push_enabled,
     vapid_public_key: rec.vapid_public_key || "",
     chat_enabled: orTrue(rec.chat_enabled),
+    // O ambiente de Natal (packages/marca/natal.mjs): o site sabe os dias; o painel desliga-o ou muda as datas.
+    natal: { activo: orTrue(rec.natal_activo), de: rec.natal_de || null, ate: rec.natal_ate || null },
   });
 });
 
