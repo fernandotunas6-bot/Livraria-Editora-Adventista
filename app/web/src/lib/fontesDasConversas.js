@@ -14,7 +14,7 @@ import {
   carregarConversas, carregarFotografiaDaConversa, enviarMensagem, lerMensagens, procurarMensagens, totalNaoLidas,
 } from '@/lib/colportagemComunidade';
 import { carregarImagem } from '@/lib/fotografiasDasConversas';
-import { ROOM_ID, isReaderChat } from '@/lib/readerChat';
+import { ROOM_ID, isReaderChat, semAcentos } from '@/lib/readerChat';
 import { loadChatUnread, loadChats, readChat, searchChats, sendMessage } from '@/lib/readerChatApi';
 import {
   createSupportThread, getSupportThread, listSupportMessages, listSupportThreads, markSupportThreadRead, markThreadNotificationsRead,
@@ -24,7 +24,8 @@ import {
 const PREFIXO_LIVRARIA = 'livraria-';
 /** Uma conversa com a livraria ainda por começar: o pedido só se cria com a primeira mensagem. */
 export const LIVRARIA_NOVA = `${PREFIXO_LIVRARIA}nova`;
-const pedidoDe = (id) => String(id).slice(PREFIXO_LIVRARIA.length);
+/** O pedido do Atendimento de uma conversa com a livraria. */
+export const pedidoDe = (id) => String(id || '').slice(PREFIXO_LIVRARIA.length);
 /** Um pedido resolvido fica na lista durante um mês. */
 const RESOLVIDO_MS = 30 * 86400000;
 const ESTADO_DO_PEDIDO = { open: 'à espera da equipa', pending: 'a equipa respondeu', closed: 'resolvido' };
@@ -36,6 +37,8 @@ export function conversaDoPedido(t, conta) {
     id: `${PREFIXO_LIVRARIA}${t.id}`, tipo: 'livraria', titulo: t.subject, created: t.created_at, ultima_em: t.last_message_at, ultima: null,
     resumo: `${t.ticket_number ? `Pedido n.º ${t.ticket_number} · ` : ''}${ESTADO_DO_PEDIDO[t.status] || ''}`,
     nao_lidas: porLer ? 1 : 0, barreira: t.status === 'closed' ? 'resolvido' : '', imagens: true,
+    // Um pedido resolvido avalia-se uma vez.
+    avaliar: t.status === 'closed' && !!t.ticket_number && t.csat_score === null,
   };
 }
 
@@ -62,12 +65,12 @@ export function assuntoDoPedido(corpo) {
   return `${linha.slice(0, 70).replace(/\s+\S*$/, '')}…`;
 }
 
-async function listarPedidos({ conta }) {
+async function listarPedidos({ conta, aberta = null }) {
   if (!conta) return [];
   const pedidos = await listSupportThreads({ staff: false, customerId: conta });
   return pedidos
     // As conversas só com o assistente ficam no chat dele.
-    .filter((t) => t.status !== 'bot' && (t.status !== 'closed' || Date.now() - Date.parse(t.last_message_at) < RESOLVIDO_MS))
+    .filter((t) => t.status !== 'bot' && (t.status !== 'closed' || Date.now() - Date.parse(t.last_message_at) < RESOLVIDO_MS || pedidoDe(aberta) === t.id))
     .map((t) => conversaDoPedido(t, conta));
 }
 
@@ -76,12 +79,13 @@ async function lerPedido(id, conta) {
   const pedido = pedidoDe(id);
   const [t, mensagens] = await Promise.all([getSupportThread(pedido, { staff: false }), listSupportMessages(pedido)]);
   if (!t) throw Object.assign(new Error('Este pedido já não está disponível.'), { status: 'missing' });
-  const lista = mensagens.map((m) => mensagemDoPedido(m, t, conta));
-  if (lista.some((m) => m.nova)) {
-    markSupportThreadRead(pedido).catch(() => {});
-    markThreadNotificationsRead(pedido).catch(() => {});
-  }
-  return lista;
+  return mensagens.map((m) => mensagemDoPedido(m, t, conta));
+}
+
+/** Viram-se as mensagens novas de um pedido: ele e os seus avisos ficam lidos. */
+async function marcarPedido(id) {
+  const pedido = pedidoDe(id);
+  await Promise.allSettled([markSupportThreadRead(pedido), markThreadNotificationsRead(pedido)]);
 }
 
 async function enviarPedido(id, corpo, { anexo = null } = {}) {
@@ -93,13 +97,14 @@ async function enviarPedido(id, corpo, { anexo = null } = {}) {
 /** Só dentro de um pedido: a lista dos pedidos é curta e lê-se pelo assunto. */
 async function procurarNoPedido(texto, id) {
   if (!id || id === LIVRARIA_NOVA) return [];
-  const t = texto.toLocaleLowerCase('pt');
-  return (await lerPedido(id)).filter((m) => m.corpo.toLocaleLowerCase('pt').includes(t)).map((m) => ({ ...m, conversa_id: id })).reverse();
+  const t = semAcentos(texto);
+  return (await lerPedido(id)).filter((m) => semAcentos(m.corpo).includes(t)).map((m) => ({ ...m, conversa_id: id })).reverse();
 }
 
 /**
  * As fontes. `pagina`: quantas mensagens vêm de cada vez (0: vêm todas); `anexos`, `rapidas` e `respostas`: o que se pode
- * juntar a uma mensagem; `carregarFoto`: carrega uma imagem para a conversa (`eu`: { conta, chave }); `sinal`: o evento em tempo real que diz que há novidades; `contar`: as por ler, sem pedir a lista.
+ * juntar a uma mensagem; `carregarFoto`: carrega uma imagem para a conversa (`eu`: { conta, chave }); `sinal`: o evento em tempo real que diz que há novidades; `contar`: as por ler, sem pedir a lista;
+ * `marcar`: marca como lidas as que se acabaram de ver (nas outras fontes, ler já as marca).
  */
 export const FONTES = {
   colportagem: {
@@ -122,7 +127,7 @@ export const FONTES = {
   },
   livraria: {
     id: 'livraria', nome: 'Livraria', sinal: 'atendimento', pagina: 0, anexos: true,
-    listar: listarPedidos, ler: lerPedido, enviar: enviarPedido, procurar: procurarNoPedido,
+    listar: listarPedidos, ler: lerPedido, marcar: marcarPedido, enviar: enviarPedido, procurar: procurarNoPedido,
     carregarFoto: (id, { conta }, ficheiro) => carregarImagem(`livraria/${pedidoDe(id)}/${conta}`, ficheiro),
   },
 };

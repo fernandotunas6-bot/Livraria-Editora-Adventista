@@ -55,6 +55,23 @@ describe('fontes das conversas', () => {
     ]);
     expect((await FONTES.livraria.listar({ conta: 'eu' })).map((c) => c.id)).toEqual(['livraria-c', 'livraria-d']);
     expect(await FONTES.livraria.listar({ conta: null })).toEqual([]);
+    // O que está aberto vem sempre, para se saber que está resolvido.
+    api.pedidos.mockResolvedValueOnce([{ ...PEDIDO, id: 'b', status: 'closed', last_message_at: '2026-01-01T00:00:00Z' }]);
+    expect((await FONTES.livraria.listar({ conta: 'eu', aberta: 'livraria-b' })).map((c) => c.id)).toEqual(['livraria-b']);
+  });
+
+  it('só um pedido resolvido, com número e por avaliar, pede a avaliação', () => {
+    const avaliar = (x) => conversaDoPedido({ ...PEDIDO, csat_score: null, ...x }, 'eu').avaliar;
+    expect(avaliar({ status: 'closed' })).toBe(true);
+    expect([avaliar({}), avaliar({ status: 'closed', csat_score: 4 }), avaliar({ status: 'closed', ticket_number: null }), avaliar({ status: 'closed', csat_score: undefined })]).toEqual([false, false, false, false]);
+  });
+
+  it('procurar num pedido não faz caso dos acentos', async () => {
+    api.pedido.mockResolvedValue(PEDIDO);
+    api.mensagens.mockResolvedValue([{ id: 1, author_kind: 'staff', body: 'O capítulo chegou.', created_at: '2026-12-01T09:00:00Z' }, { id: 2, author_kind: 'staff', body: 'Bom dia.', created_at: '2026-12-01T09:01:00Z' }]);
+    expect((await FONTES.livraria.procurar('CAPITULO', 'livraria-p1')).map((m) => m.id)).toEqual([1]);
+    api.pedido.mockResolvedValue(null);
+    api.mensagens.mockResolvedValue([]);
   });
 
   it('as mensagens do Atendimento: de quem são, se foram vistas e quais são novas', () => {
@@ -77,13 +94,13 @@ describe('fontes das conversas', () => {
     expect((await FONTES.livraria.carregarFoto('livraria-p1', quem, {})).caminho).toBe('livraria/p1/conta-1/f.jpg');
   });
 
-  it('ler um pedido com novidades marca-o como lido; sem novidades, não escreve nada', async () => {
+  it('ler um pedido (ou procurar nele) não escreve nada; marcar deixa-o lido, com os avisos', async () => {
     api.pedido.mockResolvedValue(PEDIDO);
-    api.mensagens.mockResolvedValueOnce([{ id: 1, author_kind: 'customer', body: 'Olá', created_at: '2026-12-01T09:00:00Z' }]);
-    await FONTES.livraria.ler('livraria-p1', 'eu');
-    expect(api.lido).not.toHaveBeenCalled();
     api.mensagens.mockResolvedValueOnce([{ id: 2, author_kind: 'staff', body: 'Bom dia', created_at: '2026-12-02T09:00:00Z' }]);
-    await FONTES.livraria.ler('livraria-p1', 'eu');
+    expect((await FONTES.livraria.ler('livraria-p1', 'eu'))[0].nova).toBe(true);
+    expect(api.lido).not.toHaveBeenCalled();
+    api.avisos.mockRejectedValueOnce(new Error('sem rede')); // não estraga a leitura
+    await FONTES.livraria.marcar('livraria-p1');
     expect(api.lido).toHaveBeenCalledWith('p1');
     expect(api.avisos).toHaveBeenCalledWith('p1');
   });

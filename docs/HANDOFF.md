@@ -86,6 +86,10 @@ app Android, para todas as comunicações. O detalhe está em [CONVERSAS.md](CON
   (balde privado `conversas`).
 - **Painel:** Clientes → Comunidade → Mensagens, com as denunciadas.
 - **Privacidade e termos** actualizados; a cópia dos dados da conta leva as mensagens que a própria pessoa escreveu.
+- **Melhorias a seguir** (`20261222220000_melhorias_das_conversas`): a fotografia de uma pessoa só a vê quem já a encontra nas
+  conversas; o aviso de uma resposta da livraria abre a conversa; quem recebe uma resposta na sala é avisado; a caixa de escrever
+  cresce; a procura não faz caso dos acentos; «Mensagens» no menu da conta. A equipa responde com imagens no Atendimento, os
+  rascunhos ficam no aparelho, e abrir uma conversa pede menos dados.
 
 ### Biblioteca, KanGest pela conta e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
 

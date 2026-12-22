@@ -1,9 +1,9 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Bot, Check, ChevronLeft, Loader2, Lock, MessageCircle, RefreshCw, Send, Sparkles, Star, UserRound } from '@/icones';
+import { Bell, Bot, Check, ChevronLeft, ImageIcon, Loader2, Lock, MessageCircle, RefreshCw, Send, Sparkles, Star, UserRound, X } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ import { normalizeForSearch } from '@/lib/searchUtils';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { getDeliveryStatusLabel, getOrderStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils';
 import SupportRating from '@/components/assistant/SupportRating';
-import { FotografiaDaMensagem } from '@/components/colportagem/conversas/Fotografia';
+import { FotografiaDaMensagem, VerFotografia } from '@/components/colportagem/conversas/Fotografia';
 import SupportReport from '@/components/admin/SupportReport';
 import { suggestSupportReply } from '@/lib/opsApi';
 import { adminHref } from '@/lib/adminSections';
@@ -42,6 +42,9 @@ import {
   sendSupportMessage,
   updateSupportThread,
 } from '@/lib/supportApi';
+import { guardarFotografiaEnviada } from '@/lib/conversasNoTelemovel';
+import { problemaDoFicheiro } from '@/lib/fotografia';
+import { carregarImagem } from '@/lib/fotografiasDasConversas';
 import { seccaoDoAvisoDoSistema } from '@/lib/avisosDoSistema';
 import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
@@ -151,6 +154,10 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
   const [messages, setMessages] = useState([]);
   const [messageDraft, setMessageDraft] = useState('');
   const [composeMode, setComposeMode] = useState('reply');
+  const [photo, setPhoto] = useState(null); // a imagem a enviar: { file, preview, uploaded }
+  const [viewing, setViewing] = useState(null); // a imagem aberta em grande
+  const photoInput = useRef(null);
+  const clearPhoto = useCallback(() => setPhoto((p) => { if (p?.preview) URL.revokeObjectURL(p.preview); return null; }), []);
   const [newSubject, setNewSubject] = useState('');
   const [newBody, setNewBody] = useState('');
   const [newOrderId, setNewOrderId] = useState('');
@@ -209,7 +216,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     return () => window.clearInterval(timer);
   }, [refresh, live]);
 
-  useEffect(() => { selectedIdRef.current = selectedId; }, [selectedId]);
+  useEffect(() => { selectedIdRef.current = selectedId; clearPhoto(); }, [selectedId, clearPhoto]);
 
   const selectedThread = useMemo(
     () => threads.find((thread) => thread.id === selectedId) || null,
@@ -268,6 +275,22 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     }, live ? 60_000 : 10_000);
     return () => window.clearInterval(timer);
   }, [loadMessages, selectedId, live]);
+
+  // Abre na última mensagem; as que chegam depois acompanham-se, menos a quem está a ler mais acima.
+  const messagesBox = useRef(null);
+  const shown = useRef({ thread: '', last: null, atEnd: true });
+  useLayoutEffect(() => {
+    const box = messagesBox.current;
+    const last = messages.at(-1);
+    if (!box || !last) return;
+    const opened = shown.current.thread !== last.thread_id;
+    if (opened || (last.id !== shown.current.last && (shown.current.atEnd || last.sender_id === user?.id))) {
+      box.scrollTop = box.scrollHeight;
+      shown.current.atEnd = true;
+    }
+    shown.current.thread = last.thread_id;
+    shown.current.last = last.id;
+  }, [messages, section, user?.id]);
 
   const unreadNotifications = notifications.filter((notification) => !notification.read_at).length;
   const unreadMessages = threads.filter((thread) => unreadThread(thread, staff, user?.id)).length;
@@ -336,14 +359,33 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     }
   };
 
+  // Uma nota interna não leva imagem: a escolhida espera pela resposta ao cliente.
+  const writingNote = staff && composeMode === 'note';
+  const canSend = !sending && (!!messageDraft.trim() || (!!photo && !writingNote));
+  const choosePhoto = (file) => {
+    if (!file) return;
+    const problem = problemaDoFicheiro(file);
+    if (problem) { setError(problem); return; }
+    setError('');
+    clearPhoto();
+    setPhoto({ file, preview: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '' });
+  };
   const submitMessage = async (event) => {
     event.preventDefault();
-    if (!selectedId || !messageDraft.trim() || sending) return;
+    if (!selectedId || !canSend) return;
     setSending(true);
     setError('');
     try {
-      if (staff && composeMode === 'note') await addSupportNote(selectedId, messageDraft);
-      else await sendSupportMessage(selectedId, messageDraft);
+      if (writingNote) await addSupportNote(selectedId, messageDraft);
+      else if (photo) {
+        // Se a mensagem falhar depois de a imagem seguir, tentar outra vez não a volta a enviar.
+        const uploaded = photo.uploaded || await carregarImagem(`livraria/${selectedId}/${user.id}`, photo.file);
+        setPhoto((p) => (p && p.file === photo.file ? { ...p, uploaded } : p));
+        guardarFotografiaEnviada(uploaded.caminho, uploaded.blob);
+        // A tabela não aceita texto vazio: uma mensagem só com a imagem leva «Fotografia» (lib/fontesDasConversas.js).
+        await sendSupportMessage(selectedId, messageDraft.trim() || 'Fotografia', { caminho: uploaded.caminho, largura: uploaded.largura, altura: uploaded.altura });
+        clearPhoto();
+      } else await sendSupportMessage(selectedId, messageDraft);
       setMessageDraft('');
       await Promise.all([loadMessages(selectedId), refresh()]);
     } catch (err) {
@@ -659,7 +701,8 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           </div>
         )}
       </header>
-      <div className={`flex-1 space-y-3 overflow-y-auto p-3 ${compact ? 'max-h-64' : 'max-h-[480px]'}`}>
+      <div ref={messagesBox} className={`flex-1 space-y-3 overflow-y-auto p-3 ${compact ? 'max-h-64' : 'max-h-[480px]'}`} data-support-messages
+        onScroll={(event) => { const el = event.currentTarget; shown.current.atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }}>
         {messages.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Ainda não há mensagens nesta conversa.</p>
         ) : messages.map((message) => {
@@ -699,7 +742,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
                 <p className={`mb-0.5 flex items-center gap-1 text-[10px] font-semibold ${mine ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
                   {author === 'assistant' && <Sparkles className="h-3 w-3" />} {label}
                 </p>
-                {message.anexo?.caminho && <FotografiaDaMensagem anexo={message.anexo} minha={mine} onAbrir={(foto) => window.open(foto.url, '_blank', 'noopener')} />}
+                {message.anexo?.caminho && <FotografiaDaMensagem anexo={message.anexo} minha={mine} onAbrir={(foto) => setViewing({ ...foto, created: message.created_at })} />}
                 {!(message.anexo && message.body === 'Fotografia') && <p className="whitespace-pre-wrap wrap-break-word">{message.body}</p>}
                 <time className={`mt-1 block text-[10px] ${mine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`} dateTime={message.created_at}>
                   {when}
@@ -820,19 +863,33 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
               </button>
             </div>
           )}
+          {photo && !writingNote && (
+            <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-2" data-support-photo>
+              {photo.preview ? <img src={photo.preview} alt="A imagem a enviar" className="h-14 w-14 rounded-md object-cover" /> : <ImageIcon className="h-6 w-6 text-muted-foreground" />}
+              <p className="min-w-0 max-w-none flex-1 text-xs text-muted-foreground">A imagem vai reduzida. Pode escrever uma legenda.</p>
+              <Button type="button" size="icon" variant="ghost" aria-label="Tirar a imagem" onClick={clearPhoto}><X className="h-4 w-4" /></Button>
+            </div>
+          )}
           <div className="flex items-end gap-2">
+            {!writingNote && (
+              <>
+                <Button type="button" size="icon" variant="ghost" className="shrink-0" aria-label="Juntar uma imagem" onClick={() => photoInput.current?.click()}><ImageIcon className="h-4 w-4" /></Button>
+                <input ref={photoInput} type="file" accept="image/*" className="hidden" aria-hidden="true" tabIndex={-1} data-support-photo-input
+                  onChange={(event) => { choosePhoto(event.target.files?.[0]); event.target.value = ''; }} />
+              </>
+            )}
             <Textarea
               value={messageDraft}
               onChange={(event) => setMessageDraft(event.target.value)}
               maxLength={4000}
               rows={2}
               placeholder={staff
-                ? (composeMode === 'note' ? 'Nota só para a equipa (o cliente não a vê)…' : 'Responder ao cliente…')
+                ? (writingNote ? 'Nota só para a equipa (o cliente não a vê)…' : 'Responder ao cliente…')
                 : 'Escreva à equipa…'}
               aria-label="Mensagem de atendimento"
-              className={`min-h-10 resize-y text-sm ${staff && composeMode === 'note' ? 'border-amber-500/50 bg-amber-50/50' : ''}`}
+              className={`min-h-10 resize-y text-sm ${writingNote ? 'border-amber-500/50 bg-amber-50/50' : ''}`}
             />
-            <Button type="submit" size="icon" aria-label={composeMode === 'note' && staff ? 'Guardar nota' : 'Enviar mensagem'} disabled={sending || !messageDraft.trim()}>
+            <Button type="submit" size="icon" aria-label={writingNote ? 'Guardar nota' : 'Enviar mensagem'} disabled={!canSend}>
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </Button>
           </div>
@@ -847,6 +904,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           </p>
         </div>
       )}
+      <VerFotografia foto={viewing} rotulo="Guardar a imagem" onFechar={() => setViewing(null)} />
     </section>
   );
 

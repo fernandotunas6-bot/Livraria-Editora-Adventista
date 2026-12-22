@@ -10,9 +10,11 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let auth = {};
 let colportor = null;
+let porLer = 0;
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
 vi.mock('@/hooks/useAuthDialog', () => ({ useAuthDialog: () => ({ openAuth: () => {} }) }));
 vi.mock('@/hooks/useColporteurMe', () => ({ useColporteurMe: () => colportor }));
+vi.mock('@/hooks/useMensagensPorLer', () => ({ useMensagensPorLer: () => porLer }));
 vi.mock('@/components/UserAvatar', () => ({ default: () => <span /> }));
 
 const { UserMenu } = await import('./UserMenu');
@@ -41,8 +43,17 @@ describe('menu da conta, por contexto', () => {
     const menu = await openMenu();
     expect(menu.textContent).toContain('A minha conta');
     expect(links(menu)).toContain('As Minhas Encomendas → /profile?tab=orders');
+    expect(links(menu)).toContain('Mensagens → /comunidade/mensagens');
     expect(menu.textContent).not.toContain('Equipa');
     expect(menu.textContent).not.toContain('Colportagem');
+  });
+
+  it('«Mensagens» com o número das que estão por ler', async () => {
+    auth = { user, isAdmin: false, canAccessAdmin: false, hasPermission: () => false, logout: () => {} };
+    porLer = 3;
+    const menu = await openMenu();
+    await vi.waitFor(() => expect(menu.querySelector('[data-mensagens-por-ler]')?.textContent).toBe('3 por ler'));
+    porLer = 0;
   });
 
   it('colportor: a área do colportor, com o código', async () => {

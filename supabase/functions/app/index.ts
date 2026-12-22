@@ -51,7 +51,9 @@ import {
   thankYouLetter,
   dailySummaryLetter,
   staffAlertLetter,
+  supportChatPath,
   supportReplyLetter,
+  supportReplyText,
   supportNoticeLetter,
   restockLetter,
   weeklyReportLetter,
@@ -5620,7 +5622,7 @@ async function dispatchCustomerSupportNotifications(limit = 50) {
         n.thread_id
           // A resposta que gerou ESTE aviso (o gatilho escreve os dois na mesma transacção, com o
           // mesmo instante): com duas respostas seguidas, cada email leva a sua.
-          ? db.from("support_messages").select("body, sender_id").eq("thread_id", n.thread_id).eq("author_kind", "staff")
+          ? db.from("support_messages").select("body, sender_id, anexo").eq("thread_id", n.thread_id).eq("author_kind", "staff")
             .lte("created_at", n.created_at).order("id", { ascending: false }).limit(1).maybeSingle()
           : Promise.resolve({ data: null }),
       ]);
@@ -5629,18 +5631,19 @@ async function dispatchCustomerSupportNotifications(limit = 50) {
         : { data: null };
       // Avisos do sistema (o pedido vai fechar, foi fechado): o texto do próprio aviso.
       const isReply = String(n.title || "") === "Resposta da equipa";
+      const replyText = supportReplyText(lastReply);
       if (person?.email && !isReply) {
-        ok = await sendLetter(settings, person.email, supportNoticeLetter(brand, { title: n.title, body: n.body }),
+        ok = await sendLetter(settings, person.email, supportNoticeLetter(brand, { title: n.title, body: n.body, threadId: n.thread_id }),
           { context: "support_notice", customer_name: person.name || "", dedupe: `cust:${n.id}:email` });
-      } else if (person?.email && thread?.ticket_number && lastReply?.body) {
+      } else if (person?.email && thread?.ticket_number && replyText) {
         ok = await sendLetter(settings, person.email, supportReplyLetter(brand, {
           name: person.name || "", ticketNumber: thread.ticket_number, subject: thread.subject || "",
-          text: lastReply.body, staffName: chatFirstName(staff?.name),
+          text: replyText, staffName: chatFirstName(staff?.name), threadId: n.thread_id,
         }), { context: "support_reply", customer_name: person.name || "", dedupe: `cust:${n.id}:email` });
       }
       const pushed = await sendUserPush(String(n.customer_id), settings, {
         title: n.title || "Resposta da equipa",
-        body: clipText((isReply ? lastReply?.body : n.body) || n.body || "", 160), url: "/?atendimento=1",
+        body: clipText((isReply ? replyText : n.body) || n.body || "", 160), url: supportChatPath(n.thread_id),
       });
       ok = ok || pushed > 0;
     } catch (err) {

@@ -360,7 +360,8 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
         )}
 
         {tab === 'conversas' && (
-          <Cartao className="p-3 sm:p-4">
+          // No telemóvel, uma conversa aberta vai de um lado ao outro do ecrã.
+          <Cartao className={cn('p-3 sm:p-4', conversa && 'max-md:-mx-4 max-md:rounded-none max-md:border-x-0 max-md:p-0')}>
             <ConversasColportagem modo="colportor" aberta={conversa} onAbrir={abrirConversa} onNaoLidas={setNaoLidas} />
           </Cartao>
         )}

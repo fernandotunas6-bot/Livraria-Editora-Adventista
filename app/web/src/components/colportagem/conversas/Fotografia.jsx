@@ -2,12 +2,13 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, ImageIcon, Loader2, Trash2 } from '@/icones';
+import { Camera, Download, ImageIcon, Loader2, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { monogramColor } from '@/lib/communityStyle';
 import { initials } from '@/lib/communityText';
-import { fotografiaDaConversa } from '@/lib/conversasNoTelemovel';
+import { useToast } from '@/hooks/use-toast';
+import { fotografiaDaConversa, guardarNoTelemovel, nomeParaGuardar } from '@/lib/conversasNoTelemovel';
 import { problemaDoFicheiro } from '@/lib/fotografia';
 import { assinar } from '@/lib/fotografiasDasConversas';
 import { cn } from '@/lib/utils';
@@ -40,6 +41,28 @@ export function FotografiaDaMensagem({ anexo, minha = false, onAbrir }) {
         : erro ? <span className="px-3 text-xs opacity-80">Fotografia indisponível sem Internet</span>
           : <Loader2 className="h-5 w-5 animate-spin opacity-70" />}
     </button>
+  );
+}
+
+/** Uma fotografia em grande, com o botão para a guardar. `foto`: { url, blob, doTelemovel, created, retrato } ou null. */
+export function VerFotografia({ foto, titulo = '', rotulo = 'Guardar no telemóvel', onFechar }) {
+  const { toast } = useToast();
+  const guardar = async () => {
+    const r = await guardarNoTelemovel(foto, nomeParaGuardar(foto.created));
+    if (r === 'descarregada') toast({ title: 'Fotografia guardada', description: 'Está nas transferências.' });
+  };
+  return (
+    <Dialog open={!!foto} onOpenChange={(o) => { if (!o) onFechar(); }}>
+      <DialogContent className="max-w-3xl">
+        <DialogTitle>Fotografia</DialogTitle>
+        <DialogDescription>{foto?.retrato ? titulo : foto?.doTelemovel ? 'Guardada neste aparelho: abre mesmo sem Internet.' : 'Enviada na conversa.'}</DialogDescription>
+        {foto && <img src={foto.url} alt="Fotografia enviada na conversa" className="max-h-[70vh] w-full rounded-lg object-contain" />}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={onFechar}>Fechar</Button>
+          {!foto?.retrato && <Button onClick={guardar}><Download className="h-4 w-4" />{rotulo}</Button>}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -69,11 +69,18 @@ function sync() {
   }
 }
 
-/** Pede os avisos (um só pedido de cada vez; o maior pedido serve todos os que esperam). */
-export function refreshNotifications({ maxAge = 0 } = {}) {
+/**
+ * Pede os avisos (um só pedido de cada vez; o maior pedido serve todos os que esperam). `force`: alguns acabaram de ficar
+ * lidos na base de dados (abriu-se uma conversa); o que já vinha a caminho não serve e, sem ninguém a mostrá-los, pedem-se
+ * outra vez logo que alguém os mostre.
+ */
+export function refreshNotifications({ maxAge = 0, force = false } = {}) {
   const { owner, limit } = wanted();
-  if (!owner) return Promise.resolve();
-  if (inflight && inflight.owner === owner && inflight.limit >= limit) return inflight.promise;
+  if (!owner) {
+    if (force) state = { ...state, at: 0 };
+    return Promise.resolve();
+  }
+  if (!force && inflight && inflight.owner === owner && inflight.limit >= limit) return inflight.promise;
   if (maxAge && state.owner === owner && state.limit >= limit && Date.now() - state.at < maxAge) return Promise.resolve();
   const run = { owner, limit, id: ++seq };
   set({ loading: true });
