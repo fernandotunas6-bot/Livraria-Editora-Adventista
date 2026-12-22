@@ -13,6 +13,7 @@ const ACCOES = { ne: 'Nota de encomenda', fr: 'Factura/Recibo', anular: 'Anulaç
 const KanGestConfigurador = lazy(() => import('./KanGestConfigurador'));
 const KanGestPostos = lazy(() => import('./KanGestPostos'));
 const KanGestDescarregar = lazy(() => import('./KanGestDescarregar'));
+const KanGestAutorizacoes = lazy(() => import('./KanGestAutorizacoes'));
 const KanGestFechos = lazy(() => import('./KanGestFechos'));
 const KanGestFinanceiro = lazy(() => import('./KanGestFinanceiro'));
 const KanGestLivroDeStock = lazy(() => import('./KanGestLivroDeStock'));
@@ -125,6 +126,7 @@ export default function KanGestTab() {
       {/* O KanGest Livraria: o instalador e os postos (docs/KANGEST.md, «A edição da livraria»). */}
       <Suspense fallback={null}>
         <KanGestDescarregar />
+        <KanGestAutorizacoes />
         <KanGestPostos lojas={lojas} />
         <KanGestFechos lojas={lojas} />
         <KanGestFinanceiro />

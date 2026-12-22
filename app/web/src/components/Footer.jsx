@@ -504,6 +504,7 @@ const Footer = () => {
           {/* Fora das colunas, que o painel pode mudar: as páginas legais ficam sempre ligadas. */}
           <Link to="/privacidade" className="text-sm text-background/70 underline underline-offset-2 hover:text-[#22d3ee]">Política de privacidade</Link>
           <Link to="/termos" className="text-sm text-background/70 underline underline-offset-2 hover:text-[#22d3ee]">Termos e condições</Link>
+          <Link to="/kangest" className="text-sm text-background/70 underline underline-offset-2 hover:text-[#22d3ee]">KanGest</Link>
         </div>
       </div>
     </footer>

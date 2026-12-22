@@ -110,6 +110,7 @@ const NOTIFICATION_KINDS = {
   colporteur_pedido: 'Pedido de livros de colportor',
   production_receipt: 'Tiragem da Editora para receber',
   order_cancelled: 'Cancelada pelo cliente',
+  kangest_autorizacao: 'KanGest',
 };
 
 // Avisos da vigilância: levam ao Acompanhamento, onde se assume e trata.
@@ -308,6 +309,11 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
       // Aviso do vigia do sistema: à secção onde se resolve (lib/avisosDoSistema.js).
       if (staff && notification.kind === 'sistema') {
         navigate(`/admin?tab=${seccaoDoAvisoDoSistema(notification.title)}`);
+        return;
+      }
+      // A autorização do KanGest em nome da pessoa → a página dele; um pedido de acesso → as autorizações do painel.
+      if (staff && notification.kind === 'kangest_autorizacao') {
+        navigate(/^Pedido/.test(notification.title || '') ? '/admin?tab=kangest' : '/kangest');
         return;
       }
       // Preparar os livros, ou entrega que ficou com a equipa: o quadro das entregas mostra as duas.

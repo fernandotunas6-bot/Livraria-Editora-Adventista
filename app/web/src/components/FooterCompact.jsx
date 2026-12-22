@@ -128,6 +128,9 @@ export default function FooterCompact() {
           <Link to="/termos" className={pe}>
             Termos e condições
           </Link>
+          <Link to="/kangest" className={pe}>
+            KanGest
+          </Link>
           <Link to="/faq" className={pe}>
             Perguntas frequentes
           </Link>

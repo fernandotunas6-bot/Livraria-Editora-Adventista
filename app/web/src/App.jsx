@@ -75,6 +75,7 @@ const ColporteurAreaPage = lazy(() => import('@/pages/ColporteurAreaPage.jsx'));
 const ChurchSpacePage = lazy(() => import('@/pages/ChurchSpacePage.jsx'));
 const NovidadesPage = lazy(() => import('@/pages/NovidadesPage.jsx'));
 const AppDownloadPage = lazy(() => import('@/pages/AppDownloadPage.jsx'));
+const KanGestPage = lazy(() => import('@/pages/KanGestPage.jsx'));
 const KanGestAbrirPage = lazy(() => import('@/pages/KanGestAbrirPage.jsx'));
 const KanGestEntrarComOSitePage = lazy(() => import('@/pages/KanGestEntrarComOSitePage.jsx'));
 
@@ -388,6 +389,7 @@ function App() {
               <Route path="/colportores" element={<Navigate to="/colportor/candidatura" replace />} />
 
               {/* a entrada nos dois sentidos com o KanGest (pedido do dono a 27/11) */}
+              <Route path="/kangest" element={<KanGestPage />} />
               <Route path="/kangest/abrir" element={<KanGestAbrirPage />} />
               <Route path="/kangest/entrar-com-o-site" element={<KanGestEntrarComOSitePage />} />
 

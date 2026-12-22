@@ -1036,3 +1036,15 @@
 [data-tema='escuro'] .folha-pdf {
   filter: invert(0.9) hue-rotate(180deg);
 }
+
+/* A luz que passa devagar no topo da página do KanGest (pages/KanGestPage.jsx), a mesma do primeiro ecrã do programa. */
+@keyframes kangest-aurora {
+  from { transform: translate3d(-4%, -2%, 0); }
+  to { transform: translate3d(5%, 4%, 0); }
+}
+.kangest-aurora {
+  background:
+    radial-gradient(38% 34% at 72% 24%, rgb(224 154 43 / 0.2), transparent 70%),
+    radial-gradient(44% 40% at 26% 72%, rgb(255 255 255 / 0.1), transparent 70%);
+  animation: kangest-aurora 16s ease-in-out infinite alternate;
+}
