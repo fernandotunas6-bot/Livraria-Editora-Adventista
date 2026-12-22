@@ -293,6 +293,8 @@ Pedido do dono a 2/12; migração `20261202233000_colportagem_campanhas_grupos_c
   - As mensagens chegam na hora (o sinal pelo canal de cada conta) e, sem ele, de 12 em 12 segundos.
   - Quem tem a conversa por ler recebe um aviso no sino e no telemóvel, um por conversa até a ler.
   - Há no máximo 20 mensagens por minuto por pessoa, com até 2000 caracteres cada.
+  - Desde 22/12 o mesmo ecrã traz também a sala dos leitores, as mensagens privadas da comunidade e os pedidos à livraria da
+    mesma conta: [CONVERSAS.md](CONVERSAS.md).
 
 ### Interessados para os pastores (vista "Interessados")
 

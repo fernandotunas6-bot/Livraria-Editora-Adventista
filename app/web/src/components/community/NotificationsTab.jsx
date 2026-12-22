@@ -7,7 +7,7 @@ import { CheckCheck } from '@/icones';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { NotificationList, useNotifications } from '@/components/NotificationBell.jsx';
-import { loadCommunityNotify, setCommunityNotify } from '@/lib/communityApi';
+import { loadCommunityMessages, loadCommunityNotify, setCommunityMessages, setCommunityNotify } from '@/lib/communityApi';
 import { filterCounts } from '@/lib/notificationKinds';
 import { cn } from '@/lib/utils';
 
@@ -48,12 +48,14 @@ export default function NotificationsTab({ userId }) {
   const { items, loading, unread, markAll, markMany } = useNotifications({ enabled: !!userId, limit });
   const [filter, setFilter] = useState('todos');
   const [notify, setNotify] = useState(true);
+  const [messages, setMessages] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!userId) return;
     loadCommunityNotify(userId).then(setNotify).catch(() => {});
+    loadCommunityMessages(userId).then(setMessages).catch(() => {});
   }, [userId]);
 
   // «#preferencias» (o atalho do sino) desce logo às preferências
@@ -67,9 +69,9 @@ export default function NotificationsTab({ userId }) {
   // um filtro que ficou sem avisos (ex.: marcou tudo como lido em «Por ler» de um tipo) volta a «Todos»
   const current = counts.some((f) => f.id === filter) ? filter : 'todos';
 
-  const toggle = async (on) => {
-    setSaving(true); setError(''); setNotify(on);
-    try { await setCommunityNotify(userId, on); } catch { setNotify(!on); setError('Não foi possível guardar. Tente de novo.'); } finally { setSaving(false); }
+  const save = async (on, show, store) => {
+    setSaving(true); setError(''); show(on);
+    try { await store(userId, on); } catch { show(!on); setError('Não foi possível guardar. Tente de novo.'); } finally { setSaving(false); }
   };
 
   return (
@@ -106,10 +108,17 @@ export default function NotificationsTab({ userId }) {
         <div className="divide-y border-t">
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
             <div>
-              <p id="notify-community-label" className="text-sm font-medium">Respostas e gostos na comunidade</p>
-              <p className="text-xs text-muted-foreground">Quando alguém responde ou gosta das suas publicações. Os gostos chegam agrupados.</p>
+              <p id="notify-community-label" className="text-sm font-medium">Respostas, gostos e mensagens na comunidade</p>
+              <p className="text-xs text-muted-foreground">Quando alguém responde, gosta das suas publicações ou lhe escreve em privado. Os gostos chegam agrupados.</p>
             </div>
-            <Switch checked={notify} disabled={saving} onCheckedChange={toggle} aria-labelledby="notify-community-label" />
+            <Switch checked={notify} disabled={saving} onCheckedChange={(on) => save(on, setNotify, setCommunityNotify)} aria-labelledby="notify-community-label" />
+          </div>
+          <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
+            <div>
+              <p id="community-messages-label" className="text-sm font-medium">Receber mensagens privadas de leitores</p>
+              <p className="text-xs text-muted-foreground">Desligado, os leitores da comunidade não lhe podem escrever em privado, nem você a eles. As conversas ficam guardadas.</p>
+            </div>
+            <Switch checked={messages} disabled={saving} onCheckedChange={(on) => save(on, setMessages, setCommunityMessages)} aria-labelledby="community-messages-label" />
           </div>
           <Link to="/profile?tab=settings" className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-muted/50 sm:px-5">
             <div>

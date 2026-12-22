@@ -65,7 +65,7 @@ function chaveDoAssunto(n) {
   const href = String(n.href || '');
   const encomenda = /[?&]encomenda=([\w-]+)/.exec(href);
   if (encomenda) return `encomenda:${encomenda[1]}`;
-  return /[?&](conversa|semana)=[\w-]+/.test(href) || /^\/comunidade\/p\/[\w-]+/.test(href) ? href : `aviso:${n.id}`;
+  return /[?&](conversa|semana)=[\w-]+/.test(href) || /^\/comunidade\/(p|mensagens)\/[\w-]+/.test(href) ? href : `aviso:${n.id}`;
 }
 
 // Os avisos que esperam que a pessoa faça alguma coisa, pelo título que a base de dados lhes dá.
@@ -146,7 +146,7 @@ export function emptyText(filter) {
     case 'encomendas': return { title: 'Sem avisos de encomendas', body: 'O pagamento, a preparação e a expedição de cada encomenda aparecem aqui.' };
     case 'entregas': return { title: 'Sem avisos de entregas', body: 'Quando uma encomenda sair para entrega, acompanha-a aqui.' };
     case 'colportagem': return { title: 'Sem avisos da colportagem', body: 'Ofertas de entrega, guias, relatórios e conversas aparecem aqui.' };
-    case 'comunidade': return { title: 'Sem avisos da comunidade', body: 'Respostas e gostos nas suas publicações aparecem aqui.' };
+    case 'comunidade': return { title: 'Sem avisos da comunidade', body: 'Respostas e gostos nas suas publicações, e as mensagens dos leitores, aparecem aqui.' };
     case 'atendimento': return { title: 'Sem avisos do atendimento', body: 'As respostas da Livraria às suas mensagens aparecem aqui.' };
     default: return { title: 'Sem avisos por agora', body: 'Encomendas, entregas e respostas da Livraria aparecem aqui, na hora.' };
   }

@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen, Feather, X } from '@/icones';
@@ -9,6 +9,7 @@ import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
 import CommunityFeed from '@/components/community/CommunityFeed';
+import MessagesLink from '@/components/community/chat/MessagesLink';
 import UnreadNotices from '@/components/community/UnreadNotices';
 import { ClubBanner, CommunityHero, CommunitySidebar, FeedToolbar, MobileHighlights, TopicNav } from '@/components/community/CommunityParts';
 import { loadCurrentClub, loadSidebar, loadTopics } from '@/lib/communityApi';
@@ -33,8 +34,8 @@ export default function CommunityPage() {
   const { isAuthed } = useAuth();
   const { openAuth } = useAuthDialog();
   const isMobile = useIsMobile();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const feedRef = useRef(null);
+  // O botão "Escrever": '' (fechado), 'escolha' (conversar ou publicar) ou 'publicar' (a folha do compositor, no telemóvel).
+  const [writing, setWriting] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -58,15 +59,10 @@ export default function CommunityPage() {
     ? (sidebar?.books || []).find((b) => b.id === filters.book)?.title || (club?.book_id === filters.book ? club.book_title : '')
     : '';
 
+  // Pergunta o que se quer escrever; o resto (a sala, a folha ou o editor do feed) é do CommunityFeed.
   const write = () => {
     if (!isAuthed) { openAuth({ mode: 'login' }); return; }
-    // No telemóvel, a folha de baixo: abre por cima do feed, sem o empurrar nem saltar.
-    if (isMobile) { setSheetOpen(true); return; }
-    // No computador, vai ao editor fechado do feed e abre-o (o foco passa para o texto).
-    const bar = feedRef.current?.querySelector('[data-composer-open]');
-    if (!bar) { feedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setTimeout(() => bar.click(), 350);
+    setWriting('escolha');
   };
 
   const title = activeTopic ? `${activeTopic.name} — Comunidade` : 'Comunidade de Leitores';
@@ -80,7 +76,7 @@ export default function CommunityPage() {
       <Header onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
       <main className="bg-editorial-tela">
-        <CommunityHero stats={sidebar} onWrite={write} />
+        <CommunityHero stats={sidebar} onWrite={write}>{isAuthed && <MessagesLink />}</CommunityHero>
         <div className="container-custom py-8">
           {/* No telemóvel uma coluna flexível (a grelha só no computador): numa célula de grelha a
               fila de temas não tinha espaço para ficar colada ao topo enquanto se desce o feed. */}
@@ -89,7 +85,7 @@ export default function CommunityPage() {
               <TopicNav topics={topics} active={filters.topic} counts={counts} onChange={(topic) => change({ topic })} />
             </div>
 
-            <div className="min-w-0 space-y-4" ref={feedRef}>
+            <div className="min-w-0 space-y-4">
               <UnreadNotices />
               <ClubBanner club={!filters.book && !filters.topic ? club : null} />
               {!filters.book && !filters.topic && !filters.query && <MobileHighlights sidebar={sidebar} />}
@@ -112,7 +108,7 @@ export default function CommunityPage() {
               <CommunityFeed
                 filters={filters} topics={topics}
                 onWrite={write} composerInSheet={isMobile}
-                sheetOpen={sheetOpen} onSheetOpenChange={setSheetOpen}
+                writing={writing} onWritingChange={setWriting}
                 onClearFilters={() => setParams(new URLSearchParams(), { replace: false })}
               />
             </div>
@@ -124,7 +120,7 @@ export default function CommunityPage() {
         </div>
       </main>
       {/* Escrever a qualquer altura do feed (no telemóvel), por cima da barra de navegação. */}
-      {isMobile && !sheetOpen && (
+      {isMobile && !writing && (
         <button
           type="button" onClick={write}
           className="fixed right-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-editorial-marinho px-5 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(12,30,58,0.55)] transition-[bottom] duration-300 active:scale-95 md:hidden"

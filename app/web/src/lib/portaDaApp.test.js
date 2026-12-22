@@ -96,6 +96,10 @@ describe('o modo colportor', () => {
       expect(abreNoModoColportor(c), c).toBe(false);
       expect(destinoNoModoColportor(c), c).toBe('/colportor');
     }
+    // O aviso de uma mensagem da comunidade abre a conversa na área: o módulo de chat é o mesmo.
+    expect(destinoNoModoColportor('/comunidade/mensagens/leitor-abc')).toBe('/colportor?tab=conversas&conversa=leitor-abc');
+    expect(destinoNoModoColportor('/comunidade/mensagens')).toBe('/colportor?tab=conversas');
+    expect(destinoNoModoColportor('/comunidade/mensagens/a/b')).toBe('/colportor');
     expect(CONTA_DO_COLPORTOR[0]).toBe('notifications');
   });
 });

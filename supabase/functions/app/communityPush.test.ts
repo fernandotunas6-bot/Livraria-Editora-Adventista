@@ -24,6 +24,7 @@ it("lido no site ou avisos desligados: sem push", () => {
 
 it("o link do push fica no site", () => {
   expect(communityPushUrl("/comunidade/p/abc123")).toBe("/comunidade/p/abc123");
+  expect(communityPushUrl("/comunidade/mensagens/leitor-abc123")).toBe("/comunidade/mensagens/leitor-abc123");
   expect(communityPushUrl("https://mau.example/x")).toBe("/comunidade");
   expect(communityPushUrl("//mau.example")).toBe("/comunidade");
   expect(communityPushUrl(null)).toBe("/comunidade");

@@ -21,6 +21,9 @@ cliente precisa de uma pessoa **a mesma conversa** passa à equipa, com tudo o q
 - Os pedidos **não fecham sozinhos**: fecha-os quem atende. Depois de resolvido, o cliente pode
   avaliar o atendimento (1 a 5 estrelas, uma vez).
 
+O cliente também lê e responde aos seus pedidos, e começa outros, em `/comunidade/mensagens` («Com a livraria»): é o mesmo
+pedido, no módulo de chat da app ([CONVERSAS.md](CONVERSAS.md)).
+
 ## Quando o assistente oferece a equipa
 
 Oferece sempre que:

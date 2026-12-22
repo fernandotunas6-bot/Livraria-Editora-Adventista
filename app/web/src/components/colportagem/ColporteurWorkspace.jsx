@@ -40,7 +40,7 @@ import RelatorioEmPapel from './RelatorioEmPapel';
 import GruposDoColportor from './GruposDoColportor';
 import ConversasColportagem from './ConversasColportagem';
 import Levantamentos from './Levantamentos';
-import { carregarConversas, totalNaoLidas } from '@/lib/colportagemComunidade';
+import { contarPorLer } from '@/lib/fontesDasConversas';
 import { carregarLivrosProprios, disponiveisNoRelatorio } from '@/lib/livrosProprios';
 import { ResumoDosProprios } from './LivrosProprios';
 import RelatoriosPorMes from './RelatoriosPorMes';
@@ -115,20 +115,21 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
   });
   // A conversa aberta fica no endereço (/colportor?tab=conversas&conversa=…): os avisos das mensagens abrem-na.
   const conversa = params.get('conversa') || null;
-  const abrirConversa = (id) => setParams((prev) => {
+  const abrirConversa = (id, opcoes) => setParams((prev) => {
     const next = new URLSearchParams(prev);
     next.set('tab', 'conversas');
     if (id) next.set('conversa', id);
     else next.delete('conversa');
     return next;
-  });
-  // As mensagens por ler, para o número no separador «Conversas».
+  }, opcoes);
+  // As mensagens por ler, para o número no separador «Conversas»: as da colportagem, as privadas da comunidade e as da livraria.
   const [naoLidas, setNaoLidas] = useState(0);
+  const contaId = useAuth()?.user?.id;
   useEffect(() => {
     let vivo = true;
-    carregarConversas().then((l) => { if (vivo) setNaoLidas(totalNaoLidas(l)); }).catch(() => {});
+    contarPorLer(['colportagem', 'comunidade', 'livraria'], contaId).then((n) => { if (vivo) setNaoLidas(n); });
     return () => { vivo = false; };
-  }, []);
+  }, [contaId]);
   const { toast } = useToast();
   const [ops, setOps] = useState(null);
   const [books, setBooks] = useState([]);
@@ -181,7 +182,6 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
 
   // Uma guia nova ou um relatório validado chegam como aviso no canal da conta: os livros em mão, a conta e os relatórios
   // actualizam-se na hora, sem recarregar a página.
-  const contaId = useAuth()?.user?.id;
   const balcao = useBalcao(me.id, contaId);
   const { recarregar: recarregarBalcao } = balcao;
   // A venda e o pedido a meio ficam aqui: mudar de vista não os perde.

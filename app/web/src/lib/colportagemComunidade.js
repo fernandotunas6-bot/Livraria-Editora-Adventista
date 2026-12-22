@@ -20,6 +20,8 @@ export const gravarCampanha = (c) => rpc('colportagem_campanha_gravar', { p: c }
 export const gravarGrupo = (g) => rpc('colportagem_grupo_gravar', { p: g });
 export const membroDoGrupo = (grupoId, colporteurId, juntar = true) =>
   rpc('colportagem_grupo_membro', { p_grupo: grupoId, p_colporteur: colporteurId, p_juntar: !!juntar });
+/** A imagem de um grupo nas conversas ('' retira-a): o líder, a missão ou a livraria. */
+export const mudarFotoDoGrupo = (grupoId, caminho) => rpc('colportagem_grupo_foto', { p_grupo: grupoId, p_caminho: caminho || '' });
 export const carregarColegas = () => rpc('colportagem_colegas');
 export const carregarConversas = () => rpc('colportagem_conversas_minhas');
 export const lerMensagens = (conversaId, antes = null) => rpc('colportagem_mensagens_ler', { p_conversa: conversaId, p_antes: antes, p_limite: 60 });
@@ -167,6 +169,18 @@ export function mensagensPorDia(mensagens, agora = Date.now()) {
 /** A hora de uma mensagem em Angola: «14:05». */
 export const horaDaMensagem = (t) => new Date(Date.parse(t) + 3600000).toISOString().slice(11, 16);
 
+/** Quando foi a última mensagem, na lista: a hora se foi hoje, «Ontem», ou o dia («02/12», com o ano se for de outro). */
+export function quandoFoi(t, agora = Date.now()) {
+  if (!t) return '';
+  const [{ dia }] = mensagensPorDia([{ created: t }], agora);
+  if (dia === 'Hoje') return horaDaMensagem(t);
+  return dia === 'Ontem' ? dia : dia.slice(6) === new Date(agora + 3600000).toISOString().slice(0, 4) ? dia.slice(0, 5) : dia;
+}
+
 export const totalNaoLidas = (conversas) => (conversas || []).reduce((s, c) => s + (Number(c.nao_lidas) || 0), 0);
 
-export const TIPOS_DE_CONVERSA = { grupo: 'Grupo', equipa: 'Equipa', directa: 'Colega' };
+export const TIPOS_DE_CONVERSA = {
+  grupo: 'Grupo', equipa: 'Equipa', directa: 'Colega',
+  // as da comunidade e as da livraria (lib/fontesDasConversas.js)
+  sala: 'Aberta', leitor: 'Privada', livraria: 'Atendimento',
+};

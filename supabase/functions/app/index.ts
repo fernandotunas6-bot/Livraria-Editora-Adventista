@@ -6759,7 +6759,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
   const orders = [...new Map([...byAccount, ...byEmail].map((o: Row) => [o.id, o])).values()]
     .sort((a: Row, b: Row) => String(b.created).localeCompare(String(a.created)));
   const orderIds = orders.map((o: Row) => o.id);
-  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings, kangest, gifts] = await Promise.all([
+  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings, kangest, gifts, chats] = await Promise.all([
     orderIds.length
       ? listOr(db.from("order_payments").select("order_id, kind, status, amount, method_name, reference, created, decided_at, decision_reason").in("order_id", orderIds).limit(2000))
       : [],
@@ -6780,6 +6780,8 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     listOr(db.from("library_ratings").select("stars, updated, downloads (title)").eq("user_id", auth.id).limit(5000)),
     listOr(db.from("kangest_autorizacoes").select("numero, nome, ambito, perfil, versao, estado, computadores, emitida_em, renovada_em, pedido_em, pedido_nota").eq("profile_id", auth.id).limit(1)),
     email ? listOr(db.from("book_gift_sends").select("status, sent_at, book_gifts (subject)").eq("email", email).limit(200)) : [],
+    // Só o que a própria pessoa escreveu: as mensagens dos outros são deles.
+    listOr(db.from("community_chat_messages").select("body, anexo, created, community_chats (kind)").eq("user_id", auth.id).order("id").limit(10000)),
   ]);
   const threadIds = threads.map((t: Row) => t.id);
   // As notas internas da equipa ("note") não são do cliente: ficam de fora, como no site.
@@ -6808,7 +6810,10 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     encomendas: ordersOut,
     lista_de_desejos: wishlist,
     avaliacoes: reviews,
-    comunidade: { publicacoes: posts, gostos: likes },
+    comunidade: {
+      publicacoes: posts, gostos: likes,
+      mensagens: chats.map((m: Row) => ({ onde: (m.community_chats as Row | null)?.kind === "sala" ? "sala dos leitores" : "conversa privada", texto: m.body, com_imagem: !!m.anexo, escrita_em: m.created })),
+    },
     biblioteca: { estante: shelf, notas: notes, planos_de_leitura: plans, gostos: bookLikes, avaliacoes: bookRatings },
     avisos: notices,
     atendimento: threads.map((t: Row) => ({ ...t, mensagens: messages.filter((m: Row) => m.thread_id === t.id).map(({ thread_id: _t, ...m }: Row) => m) })),
@@ -6820,6 +6825,20 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     autorizacao_do_kangest: kangest[0] || null,
   });
 });
+
+// As imagens que a conta carregou nas conversas (balde «conversas»: a sua fotografia e as das mensagens). A lista tira-se
+// antes de apagar a conta, enquanto ainda se sabe de quem são, e os ficheiros saem depois. Uma falha aqui não impede apagar.
+async function imagensDasConversas(conta: string): Promise<string[]> {
+  const { data, error } = await db.rpc("conversas_ficheiros_da_conta", { p_conta: conta });
+  if (error) console.error("imagens das conversas:", error.message);
+  return ((data as unknown as string[] | null) || []).filter((n) => typeof n === "string");
+}
+async function apagarImagens(nomes: string[]) {
+  for (let i = 0; i < nomes.length; i += 100) {
+    const { error } = await db.storage.from("conversas").remove(nomes.slice(i, i + 100));
+    if (error) console.error("imagens das conversas:", error.message);
+  }
+}
 
 /**
  * O cliente apaga a sua conta (direito ao apagamento, Lei n.º 22/11). Pede o email da conta
@@ -6843,8 +6862,10 @@ route("POST", "/account/delete", sessao(), async ({ auth, body }) => {
   if (normalizeEmail(String(body.confirmEmail || "")) !== normalizeEmail(auth.email || "")) {
     throw bad("Escreva o email da sua conta para confirmar.");
   }
+  const imagens = await imagensDasConversas(auth.id);
   const { error } = await db.auth.admin.deleteUser(auth.id);
   if (error) throw bad(`Não foi possível apagar a conta: ${error.message}`);
+  await apagarImagens(imagens);
   await recordSecurity(auth, { rowId: auth.id, action: "delete", summary: `Conta apagada pelo próprio cliente: ${auth.email || auth.id}` });
   // Depois de apagada, como no painel: um aviso de encerramento de uma conta que ficou seria pior.
   const emailSent = await notifyAccount(auth.email || "", profile?.name || "", (b) => accountClosedLetter(b, profile?.name || ""));
@@ -7075,8 +7096,10 @@ route("POST", "/admin/users/delete", permissao("manage_users"), async ({ auth, b
     throw bad("Tem de existir pelo menos um administrador activo.");
   }
   // As encomendas ficam (estão ligadas ao email, não à conta).
+  const imagens = await imagensDasConversas(target.id);
   const { error } = await db.auth.admin.deleteUser(target.id);
   if (error) throw bad(error.message);
+  await apagarImagens(imagens);
   // Para a equipa, o gatilho dos perfis já avisou (sem saber quem foi); isto diz quem.
   await recordSecurity(auth, { rowId: target.id, action: "delete", summary: `Conta apagada: ${target.email || target.id}` });
   // Depois de apagada, e não antes: um aviso de encerramento de uma conta que afinal ficou

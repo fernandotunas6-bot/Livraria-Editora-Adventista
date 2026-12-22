@@ -9,6 +9,9 @@ import { supabase } from '@/lib/supabaseClient';
 const THREAD_FIELDS = 'id, customer_id, order_id, subject, status, assigned_to, customer_last_read_at, staff_last_read_at, last_sender_id, last_message_at, created_at, updated_at, channel, ticket_number, category, priority, ai_summary, escalated_at, first_response_at, closed_at, csat_score, csat_comment, team_id, first_response_due_at, resolution_due_at';
 const LEGACY_THREAD_FIELDS = 'id, customer_id, order_id, subject, status, assigned_to, customer_last_read_at, staff_last_read_at, last_sender_id, last_message_at, created_at, updated_at';
 const MESSAGE_FIELDS = 'id, thread_id, sender_id, body, created_at, author_kind';
+// A imagem de uma mensagem (migração 20261222210000). Até ela chegar a produção, lê-se sem este campo.
+const MESSAGE_FIELDS_WITH_IMAGE = `${MESSAGE_FIELDS}, anexo`;
+let withImages = true;
 const LEGACY_MESSAGE_FIELDS = 'id, thread_id, sender_id, body, created_at';
 
 let legacySchema = false;
@@ -102,11 +105,20 @@ async function hydrateThreads(threads, staff) {
 }
 
 export async function listSupportMessages(threadId) {
-  const { data, error } = await withSchemaFallback((legacy) => messagesQuery(legacy)
+  const ofThread = (query) => query
     .eq('thread_id', threadId)
     .order('created_at', { ascending: true })
     .order('id', { ascending: true })
-    .limit(200));
+    .limit(200);
+  if (withImages) {
+    const result = await ofThread(supabase.from('support_messages').select(MESSAGE_FIELDS_WITH_IMAGE));
+    if (!isMissingColumn(result.error)) {
+      throwOnError(result.error);
+      return result.data || [];
+    }
+    withImages = false;
+  }
+  const { data, error } = await withSchemaFallback((legacy) => ofThread(messagesQuery(legacy)));
   throwOnError(error);
   return data || [];
 }
@@ -131,7 +143,8 @@ export async function rateSupportThread(threadId, score, comment = '') {
   throwOnError(error);
 }
 
-export async function sendSupportMessage(threadId, body) {
+/** `image`: `{ caminho, largura, altura }` de uma imagem já carregada (lib/fotografiasDasConversas.js). */
+export async function sendSupportMessage(threadId, body, image = null) {
   const trimmed = String(body || '').trim();
   if (!threadId || !trimmed || trimmed.length > 4000) {
     throw new Error('A mensagem deve ter entre 1 e 4000 caracteres.');
@@ -140,7 +153,7 @@ export async function sendSupportMessage(threadId, body) {
   // campos novos; quem envia volta a carregar a conversa a seguir.
   const { error } = await supabase
     .from('support_messages')
-    .insert({ thread_id: threadId, body: trimmed });
+    .insert({ thread_id: threadId, body: trimmed, ...(image ? { anexo: image } : {}) });
   throwOnError(error);
 }
 
