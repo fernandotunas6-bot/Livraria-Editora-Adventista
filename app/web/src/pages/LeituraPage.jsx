@@ -26,11 +26,16 @@ import { abrirLivro, caminhoDoLeitor } from '@/lib/biblioteca';
 import { apagarPlano, carregarPlanos, criarPlano, enderecoDoCalendario, marcarLeitura, mudarPlano } from '@/lib/leitura';
 import { chaveDaLicao, lerEdicao, licaoDaSemana, paraIso } from '@/lib/licaoSabatina';
 import { copyText } from '@/lib/nativeShare';
-import { dataCurta, diasSeguidos, hojeEmLuanda, ligacaoGoogle, parteDoDia, ritmo, textoDaParte } from '@/lib/planoDeLeitura';
+import { calendarioDoPlano, dataCurta, diasSeguidos, hojeEmLuanda, ligacaoGoogle, parteDoDia, ritmo, textoDaParte } from '@/lib/planoDeLeitura';
 import { pageTitle } from '@/lib/brand';
 
 const CARTAO = 'rounded-2xl border border-editorial-filete bg-editorial-papel';
-const RITMOS = { adiantado: 'Adiantado', 'em-dia': 'Em dia', atrasado: 'Refeito: faltam mais páginas por dia' };
+function textoDoRitmo(p, hoje) {
+  const r = ritmo(p, hoje, p.dias.some((d) => d.day === hoje));
+  if (r !== 'atrasado') return r === 'adiantado' ? 'Adiantado' : 'Em dia';
+  const parte = calendarioDoPlano(p, hoje, 1)[0];
+  return parte?.paginas ? `Refeito: ${parte.paginas} páginas por dia` : 'Em dia';
+}
 
 function Hoje({ planos, hoje, licao, onMarcar, aMarcar }) {
   const partes = planos.filter((p) => p.status !== 'pausado').map((p) => {
@@ -70,7 +75,7 @@ function Hoje({ planos, hoje, licao, onMarcar, aMarcar }) {
 function CartaoDoPlano({ p, hoje, onEstado, onApagar }) {
   const percento = p.unit === 'paginas' ? Math.min(100, Math.round((p.progress / p.total) * 100)) : null;
   const seguidos = diasSeguidos(p.dias.map((d) => d.day), p.weekdays, hoje);
-  const estado = p.status === 'concluido' ? 'Concluído' : p.status === 'pausado' ? 'Em pausa' : RITMOS[ritmo(p, hoje, p.dias.some((d) => d.day === hoje))];
+  const estado = p.status === 'concluido' ? 'Concluído' : p.status === 'pausado' ? 'Em pausa' : textoDoRitmo(p, hoje);
   return (
     <li className={`${CARTAO} flex gap-4 p-4`}>
       {p.livro && <CapaTipografica livro={p.livro} mini={!p.livro.cover} className="w-12 shrink-0 self-start" />}

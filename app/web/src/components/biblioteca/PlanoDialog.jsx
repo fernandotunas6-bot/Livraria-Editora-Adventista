@@ -125,7 +125,7 @@ export default function PlanoDialog({ aberto, onFechar, inicial, estante, onCria
             </div>
           ) : <EscolherLivro estante={estante} onEscolher={escolher} />)}
           {tipo === 'livro' && livro && !livro.pages && (
-            <div className="space-y-2"><Label htmlFor="plano-paginas">Quantas páginas tem</Label><Input id="plano-paginas" type="number" inputMode="numeric" min={1} max={20000} value={paginas} onChange={(e) => setPaginas(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="plano-paginas">Quantas páginas tem</Label><Input id="plano-paginas" type="number" inputMode="numeric" min={1} max={20000} value={paginas} onChange={(e) => setPaginas(e.target.value)} /><p className="text-xs text-editorial-tinta-suave">Vê-se no fundo do leitor, ao abrir o livro.</p></div>
           )}
           {tipo === 'licao' && <p className="flex items-start gap-3 rounded-lg border border-editorial-filete p-3 text-sm text-editorial-tinta"><BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-editorial-ouro" aria-hidden="true" /> {trimestre ? `${trimestre.title}, até ao fim do trimestre.` : 'Um pouco da lição em cada dia, até ao fim do trimestre.'}</p>}
           {tipo === 'proprio' && <div className="space-y-2"><Label htmlFor="plano-titulo">O que vai ler</Label><Input id="plano-titulo" value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} placeholder="Bíblia, livro em papel, devocional…" /></div>}

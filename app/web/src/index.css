@@ -442,6 +442,14 @@
     margin-inline: auto;
   }
 
+  /* O cabeçalho de uma janela é centrado no telemóvel e à esquerda a partir de 640 px: a descrição curta ficava a meio,
+     desalinhada do título. */
+  @media (min-width: 640px) {
+    .sm\:text-left > p {
+      margin-inline: 0;
+    }
+  }
+
   /* Um parágrafo que é uma caixa (um aviso, um estado vazio) tem a largura da caixa onde está, e não a do texto: com
      65 caracteres, «Ainda não há avisos» ficava num cartão estreito ao lado de cartões inteiros. */
   p[class*='rounded'] {

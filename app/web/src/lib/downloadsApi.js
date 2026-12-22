@@ -7,6 +7,7 @@
  * um link temporário do bucket privado `downloads`. A equipa do catálogo escreve na tabela.
  * Migrações: 20261106200000_materiais_para_descarregar e 20261106230000_leituras_publicas_por_funcoes.
  */
+import pb from '@/lib/dataClient';
 import { supabase } from '@/lib/supabaseClient';
 import { isMissingTable } from '@/lib/communityApi';
 import { downloadFileName, newPdfPath } from '@/lib/downloads';
@@ -70,6 +71,13 @@ export async function searchLibrary({ query = '', area = '', pending = false, fr
   raise(error);
   return { rows: data || [], total: count || 0 };
 }
+/** Quantos livros trazidos pelas fontes esperam aprovação. */
+export async function countPending() {
+  const { count, error } = await supabase.from('downloads').select('id', { count: 'exact', head: true }).neq('external_url', '').eq('published', false);
+  raise(error);
+  return count || 0;
+}
+
 export async function setPublished(ids, published) {
   const { error } = await supabase.from('downloads').update({ published }).in('id', ids);
   raise(error);
@@ -81,6 +89,29 @@ export async function loadLibrarySources() {
 }
 export async function setLibrarySource(id, change) {
   const { error } = await supabase.from('library_sources').update(change).eq('id', id);
+  raise(error);
+}
+
+/** Lê já as fontes todas: `{ sources, added, copied }`. */
+export const updateLibraryNow = () => pb.send('/admin/biblioteca/actualizar', { method: 'POST', body: {} });
+
+/** A regra da descarga e o espaço das cópias (site_settings; só quem gere as configurações). */
+export async function loadLibraryRules() {
+  const [{ data, error }, copias] = await Promise.all([
+    supabase.from('site_settings').select('id, library_download_rule, library_download_books, library_copy_mb').limit(1).maybeSingle(),
+    supabase.from('downloads').select('file_size').not('copied_at', 'is', null).limit(5000),
+  ]);
+  raise(error);
+  if (!data) throw new Error('As configurações da loja ainda não existem. Grave-as primeiro em Configurações.');
+  const c = copias.data || [];
+  return {
+    id: data.id, rule: data.library_download_rule, books: data.library_download_books || [], copyMb: data.library_copy_mb,
+    copies: c.length, usedMb: Math.round(c.reduce((t, x) => t + (Number(x.file_size) || 0), 0) / 1048576),
+  };
+}
+export async function saveLibraryRules({ id, rule, books, copyMb }) {
+  const { error } = await supabase.from('site_settings')
+    .update({ library_download_rule: rule, library_download_books: books, library_copy_mb: Math.min(Math.max(Math.round(Number(copyMb) || 0), 0), 100000) }).eq('id', id);
   raise(error);
 }
 

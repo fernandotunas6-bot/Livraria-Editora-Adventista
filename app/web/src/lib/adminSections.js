@@ -17,8 +17,8 @@
 import {
   Activity, ArrowLeftRight, Award, Ban, Banknote, BarChart3, Bell, Bike, BookHeart, BookOpen, Brush, Building2, CalendarClock,
   Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, Flag, HandCoins, Hash, IdCard, Image, Inbox, KeyRound, Landmark,
-  LayoutDashboard, LayoutTemplate, Layers, Link2, Mail, Map as MapIcon, Megaphone,
-  MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageCheck, PackageSearch, Palette, PanelTop, Percent, Phone, Plug, ReceiptText,
+  LayoutDashboard, LayoutTemplate, Layers, Library, Link2, Mail, Map as MapIcon, Megaphone,
+  MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageCheck, PackageSearch, Palette, PanelTop, Percent, Phone, Plug, ReceiptText, RefreshCw,
   Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Star, Store, TrendingUp, Trophy, Truck, UserCheck,
   UserCog, UserPlus, UserRound, Users, UsersRound, Wallet,
   PackageOpen,
@@ -93,11 +93,14 @@ export const ADMIN_SECTIONS = {
   },
   downloads: {
     label: 'Biblioteca', title: 'Biblioteca e livros digitais', icon: FileDown,
-    keywords: 'pdf ficheiros materiais descarregar gratis livros digitais ebook edicao digital',
-    description: 'PDFs gratuitos para todos, ou livros digitais que abrem a quem comprou e pagou. Aparecem em /biblioteca, na ficha do produto e na biblioteca de cada cliente.',
+    keywords: 'pdf ficheiros materiais descarregar gratis livros digitais ebook edicao digital ellen white estudos',
+    description: 'Os livros grátis de outras casas, os PDFs da livraria e os livros digitais que abrem a quem os comprou.',
     allowed: (p) => p.catalog,
     views: [
-      { id: 'materiais', label: 'Materiais', icon: FileDown, keywords: 'carregar publicar ficheiro capa', description: 'Os PDFs: carregar, publicar, gratuitos ou ligados a um produto ou à sua edição digital.' },
+      { id: 'acervo', label: 'Acervo', icon: Library, keywords: 'procurar aprovar por aprovar ellen white livros gratis areas', description: 'Os milhares de livros de outras casas: procurar, corrigir, aprovar os novos.' },
+      { id: 'materiais', label: 'Da livraria', icon: FileDown, keywords: 'carregar publicar ficheiro capa materiais', description: 'Os PDFs que a loja carregou: gratuitos ou ligados a um produto ou à sua edição digital.' },
+      { id: 'fontes', label: 'Fontes', icon: RefreshCw, keywords: 'novidades actualizar automatico revistas unasp internet archive', description: 'Os catálogos que se lêem sozinhos todos os dias, e o que trouxeram.' },
+      { id: 'descarga', label: 'Quem descarrega', icon: Users, keywords: 'regra clientes destaque comprar copias espaco', description: 'A regra para descarregar os livros grátis e os livros à venda que dão esse direito.', allowed: (p) => p.settings },
       { id: 'acessos', label: 'Acessos e pagamentos', icon: KeyRound, keywords: 'compradores biblioteca bloquear desbloquear confirmar pagamento abrir', description: 'Quem comprou cada livro digital, o pagamento e o acesso: abre com o pagamento confirmado; bloquear e desbloquear.' },
     ],
   },

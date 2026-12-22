@@ -5,7 +5,7 @@ painel de abrir ligado ao pagamento; tudo bem organizado, como os outros sistema
 
 ## A regra
 
-Um livro digital (um material **pago** em Catálogo → Materiais (PDF)) abre a quem o comprou **só
+Um livro digital (um material **pago** em Catálogo → Biblioteca) abre a quem o comprou **só
 quando a encomenda está paga**:
 
 - **paga** = os pagamentos confirmados cobrem o total. Um pagamento só fica confirmado pelo gateway
@@ -26,7 +26,7 @@ Storage usam.
    edição digital e ligue **«Edição digital»** — fica sem stock e sem envio. O livro impresso continua
    a ser outra edição. Um produto que é só PDF (uma revista, uma lição), sem edições: ligue
    **«Produto digital (PDF)»** no separador principal.
-2. **Ficheiro:** em Catálogo → Materiais (PDF) → Materiais, carregue o PDF, escolha "Para quem
+2. **Ficheiro:** em Catálogo → Biblioteca → Da livraria, carregue o PDF, escolha "Para quem
    comprou", o produto e a variante "Edição digital", e publique. Sem o PDF publicado, a loja não
    deixa comprar a edição digital ("ainda não está disponível").
 3. **Compra:** o cliente escolhe a edição digital — uma por conta, sem quantidade — e compra **com a
@@ -76,10 +76,10 @@ Storage usam.
 | Reembolsado | "o acesso fechou com o reembolso" | Falar connosco |
 | Bloqueado | "bloqueado pela loja" | Falar connosco |
 
-`/profile?tab=pdfs` (as ligações antigas) abre a Biblioteca. Os materiais gratuitos continuam em
-`/materiais`, para qualquer visitante.
+`/profile?tab=pdfs` (as ligações antigas) abre a Biblioteca. Os livros gratuitos estão em
+`/biblioteca` (o endereço antigo, `/materiais`, leva para lá): ver [BIBLIOTECA.md](BIBLIOTECA.md).
 
-## O que a equipa vê (Catálogo → Materiais (PDF) → Acessos e pagamentos)
+## O que a equipa vê (Catálogo → Biblioteca → Acessos e pagamentos)
 
 Quem comprou cada livro digital, com o cliente (nome, email, código `CLI-`), a encomenda, o
 pagamento e o estado do acesso; filtros com os números de cada estado e procura. Os pagamentos por

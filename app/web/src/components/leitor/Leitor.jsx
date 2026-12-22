@@ -116,12 +116,18 @@ export default function Leitor({ livro, doc, paginaInicial = 1, voltar }) {
   }, [prefs.zoom, modo]);
 
   // ── A página em que se vai ──
-  const ir = useCallback((n, { suave = false } = {}) => {
+  // O ponto da leitura: a página do topo (`n`), quanto dela já passou (`delta`) e onde a folha estava (`top`). As páginas de
+  // cima mudam de altura quando o texto chega; repõe-se sempre este ponto, para o que se está a ler não fugir. `fixa`: a
+  // página foi pedida (índice, setas, `?p=`) e é a que se mostra até a pessoa descer a folha.
+  const ancora = useRef({ n: 1, delta: 0, top: 0, altura: 0, fixa: false });
+  const ir = useCallback((n) => {
     const alvo = alvos.current.get(Math.min(Math.max(n, 1), total));
     const c = caixa.current;
     if (!alvo || !c) return;
-    c.scrollTo({ top: alvo.offsetTop - 4, behavior: suave && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
-    setPagina(Math.min(Math.max(n, 1), total));
+    const p = Math.min(Math.max(n, 1), total);
+    c.scrollTop = alvo.offsetTop - 4;
+    ancora.current = { n: p, delta: -4, top: c.scrollTop, altura: c.scrollHeight, fixa: true };
+    setPagina(p);
   }, [alvos, total]);
 
   // Ao abrir e ao mudar de modo, volta à página em que se estava (as alturas são outras).
@@ -136,19 +142,39 @@ export default function Leitor({ livro, doc, paginaInicial = 1, voltar }) {
     const c = caixa.current;
     if (!c) return undefined;
     let pedido = 0;
+    const repor = () => {
+      const a = ancora.current;
+      const alvo = alvos.current.get(a.n);
+      if (!alvo || c.scrollHeight === a.altura) return;
+      // O que a pessoa desceu entretanto conta; o que o navegador encurtou por a folha ficar mais baixa, não.
+      const noFim = c.scrollTop + c.clientHeight >= c.scrollHeight - 1;
+      const andou = c.scrollTop - a.top;
+      const top = alvo.offsetTop + a.delta + (noFim && andou < 0 ? 0 : andou);
+      if (Math.abs(top - c.scrollTop) > 1) c.scrollTop = top;
+      a.delta = top - alvo.offsetTop;
+      a.top = c.scrollTop;
+      a.altura = c.scrollHeight;
+    };
     const ver = () => {
       pedido = 0;
+      repor();
+      if (ancora.current.fixa && Math.abs(c.scrollTop - ancora.current.top) <= 2) return;
       const meio = c.scrollTop + c.clientHeight * 0.35;
       let a = 1;
       let b = total;
       while (a < b) { const m = Math.ceil((a + b) / 2); const el = alvos.current.get(m); if (el && el.offsetTop <= meio) a = m; else b = m - 1; }
+      let topo = a;
+      while (topo > 1 && (alvos.current.get(topo)?.offsetTop ?? 0) > c.scrollTop) topo -= 1;
+      ancora.current = { n: topo, delta: c.scrollTop - (alvos.current.get(topo)?.offsetTop ?? 0), top: c.scrollTop, altura: c.scrollHeight, fixa: false };
       // No fim da folha vale a última página, mesmo que seja curta.
       if (c.scrollTop + c.clientHeight >= c.scrollHeight - 4) a = total;
       setPagina(a);
     };
     const aoDescer = () => { pedido ||= requestAnimationFrame(ver); };
     c.addEventListener('scroll', aoDescer, { passive: true });
-    return () => { c.removeEventListener('scroll', aoDescer); cancelAnimationFrame(pedido); };
+    const o = typeof ResizeObserver === 'function' ? new ResizeObserver(repor) : null;
+    if (c.firstElementChild) o?.observe(c.firstElementChild);
+    return () => { c.removeEventListener('scroll', aoDescer); cancelAnimationFrame(pedido); o?.disconnect(); };
   }, [alvos, total]);
 
   // Guarda onde vai, um segundo e meio depois de parar (e ao sair).
@@ -264,7 +290,7 @@ export default function Leitor({ livro, doc, paginaInicial = 1, voltar }) {
     <MolduraDoLeitor livro={livro} voltar={voltar} tema={prefs.tema} accoes={accoes}>
       <main
         ref={caixa} tabIndex={-1} aria-label={`${livro.title}, página ${pagina} de ${total}`} lang={livro.language}
-        className={`relative min-h-0 flex-1 overflow-auto overscroll-contain outline-none ${modo === 'pagina' ? 'bg-(--leitor-mesa) py-3' : ''}`}
+        className={`relative min-h-0 flex-1 overflow-auto overscroll-contain outline-none [overflow-anchor:none] ${modo === 'pagina' ? 'bg-(--leitor-mesa) py-3' : ''}`}
       >
         <div
           className={modo === 'texto' ? 'mx-auto max-w-[43rem] px-5 pb-10 pt-6 font-serif leading-[1.68] wrap-break-word hyphens-auto sm:px-10' : 'w-max min-w-full space-y-3'}
@@ -322,7 +348,7 @@ export default function Leitor({ livro, doc, paginaInicial = 1, voltar }) {
       />
       {comentario && (
         <ComposerSheet
-          open onOpenChange={(v) => { if (!v) setComentario(null); }} book={{ id: livro.id, title: livro.title, biblioteca: true }} allowBook={false}
+          open onOpenChange={(v) => { if (!v) setComentario(null); }} descricao={`Sobre «${livro.title}»${livro.author ? `, de ${livro.author}` : ''}.`} book={{ id: livro.id, title: livro.title, biblioteca: true }} allowBook={false}
           author={{ name: user?.name || user?.email || 'Leitor', key: user?.reader_key || user?.id }} initial={comentario} onSubmit={publicar} placeholder={`O que achou de "${livro.title}"?`}
         />
       )}

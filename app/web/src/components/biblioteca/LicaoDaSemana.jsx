@@ -33,7 +33,7 @@ export default function LicaoDaSemana({ comPlano = true }) {
   return (
     <section aria-labelledby="licao-da-semana" className="overflow-hidden rounded-2xl border border-editorial-filete bg-editorial-papel">
       <div className="flex gap-4 p-4 sm:gap-6 sm:p-5">
-        {trimestre.cover && <img src={trimestre.cover} alt="" loading="lazy" className="h-32 w-22 shrink-0 self-start rounded-md object-cover shadow-md sm:h-44 sm:w-30" />}
+        {trimestre.cover && <img src={trimestre.cover} alt="" loading="lazy" onError={(e) => { e.currentTarget.hidden = true; }} className="h-32 w-22 shrink-0 self-start rounded-md object-cover shadow-md sm:h-44 sm:w-30" />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 id="licao-da-semana" className="text-sm font-semibold text-editorial-ouro-texto">Lição da Escola Sabatina</h2>

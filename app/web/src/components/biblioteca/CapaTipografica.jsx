@@ -11,8 +11,15 @@ const CORES = {
   verde: ['#36704e', '#1d422c'], ardosia: ['#4a576a', '#2b3442'],
 };
 const TODAS = Object.keys(CORES);
+// Numa prateleira da mesma área as capas não saem todas iguais: a cor da área e mais duas que combinam com ela.
+const PARENTES = { petroleo: ['noite', 'floresta'], noite: ['indigo', 'ardosia'], indigo: ['azul', 'noite'], ameixa: ['violeta', 'carmim'], carmim: ['ameixa', 'castanho'], ocre: ['castanho', 'azeitona'], castanho: ['ocre', 'carmim'], azeitona: ['floresta', 'ocre'], floresta: ['verde', 'petroleo'], rosa: ['ameixa', 'carmim'], violeta: ['indigo', 'ameixa'], azul: ['petroleo', 'indigo'], verde: ['floresta', 'petroleo'], ardosia: ['noite', 'azul'] };
 const soma = (t) => [...String(t || '')].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7);
-const corDaCapa = (livro) => areaDe(livro.area)?.cor || TODAS[soma(livro.id || livro.title) % TODAS.length];
+function corDaCapa(livro) {
+  const cor = areaDe(livro.area)?.cor;
+  if (!cor) return TODAS[soma(livro.title) % TODAS.length];
+  // Sem livro (o ícone de uma área), a cor da área.
+  return livro.id ? [cor, ...PARENTES[cor]][soma(livro.title) % 3] : cor;
+}
 
 /**
  * A capa de um livro da Biblioteca: a imagem, se a loja a tiver, ou uma capa desenhada com o título, o autor e a cor da área.

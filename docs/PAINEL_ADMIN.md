@@ -195,7 +195,7 @@ ligações para eles nos alertas, nos emails e noutras páginas.
 | Grupo | Secção (`id`) | Quem vê |
 |---|---|---|
 | — | Início (`inicio`) | toda a equipa com acesso ao painel |
-| Catálogo | Produtos (`books`), Coleções (`collections`), Slider (`slides`), Materiais (`downloads`: vistas Materiais e Acessos e pagamentos — [LIVROS_DIGITAIS.md](LIVROS_DIGITAIS.md)) | `manage_catalog` |
+| Catálogo | Produtos (`books`), Coleções (`collections`), Slider (`slides`), Biblioteca (`downloads`: vistas Acervo, Da livraria, Fontes, Quem descarrega e Acessos e pagamentos — [BIBLIOTECA.md](BIBLIOTECA.md), [LIVROS_DIGITAIS.md](LIVROS_DIGITAIS.md)) | `manage_catalog` |
 | | Disponibilidade nas lojas (`disponibilidade`): «temos / não temos» por loja ([LOJAS.md](LOJAS.md)) | `manage_catalog` (qualquer loja) ou `manage_store_stock` (só a loja da ficha de funcionário) |
 | Vendas | Encomendas (`orders`), Acompanhamento (`acompanhamento`) | `manage_orders` |
 | | Equipas e alertas (`equipas`) | `manage_users` ou `manage_orders` |

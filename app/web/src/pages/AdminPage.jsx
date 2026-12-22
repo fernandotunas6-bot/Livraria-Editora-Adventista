@@ -760,7 +760,7 @@ const AdminPage = () => {
             {canManageCatalog && (
               <AdminSection active={activeTab} value="downloads">
                 <Suspense fallback={spinner}>
-                  <DownloadsTab books={books} />
+                  <DownloadsTab books={books} perms={perms} />
                 </Suspense>
               </AdminSection>
             )}

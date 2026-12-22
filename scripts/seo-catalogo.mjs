@@ -199,8 +199,8 @@ try {
 }
 for (const [name, html] of pages) write(name, html);
 
-// 4. Partilha das publicações da comunidade: a Pages Function (functions/comunidade/p/[id].js)
-// lê a configuração deste ficheiro gerado (fora do git) e só corre em /comunidade/p/*. As
+// 4. Partilha das publicações da comunidade e dos livros da Biblioteca: as Pages Functions
+// (functions/) lêem a configuração deste ficheiro gerado (fora do git) e só correm em ROUTES. As
 // respostas das Functions não recebem o `_headers`, por isso os cabeçalhos de segurança vão
 // com a configuração.
 const security = headersFor(read('_headers'));

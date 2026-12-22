@@ -168,7 +168,7 @@ export default function LivroPage() {
                         <Link to={caminhoDoLeitor(livro)}>{leSeAqui(livro) ? <BookOpen className="h-4 w-4" aria-hidden="true" /> : <ExternalLink className="h-4 w-4" aria-hidden="true" />} {paginaDeVolta ? `Continuar na página ${paginaDeVolta}` : 'Ler'}</Link>
                       </Button>
                     ) : livro.book_id && <Button asChild size="lg"><Link to={`/product/${livro.book_id}`}><Lock className="h-4 w-4" aria-hidden="true" /> Abre com a compra: ver o livro</Link></Button>}
-                    {livro.access !== 'paid' && <BotaoWhatsApp livro={livro} size="lg" className="border-editorial-filete bg-editorial-papel">Enviar</BotaoWhatsApp>}
+                    {livro.access !== 'paid' && <BotaoWhatsApp livro={livro} size="lg" className="border-editorial-filete bg-editorial-papel" />}
                     {livro.can_download && <Button type="button" size="lg" variant="outline" className="border-editorial-filete bg-editorial-papel" disabled={aBaixar} onClick={() => descarregar(livro)}>{aBaixar ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />} Descarregar</Button>}
                   </div>
 

@@ -210,10 +210,10 @@ export default function BibliotecaPage() {
     <>
       <Helmet>
         <title>{pageTitle(area && !filtros.q ? `${area.nome} — Biblioteca` : 'Biblioteca')}</title>
-        <meta name="description" content="Milhares de livros adventistas em PDF, grátis para ler: Ellen G. White, Bíblia, doutrina, história e a lição da Escola Sabatina." />
+        <meta name="description" content="Milhares de livros em PDF, grátis para ler: Ellen G. White, Bíblia, doutrina, história adventista e a lição da Escola Sabatina." />
       </Helmet>
       <PaginaDaBiblioteca>
-        <FaixaDaComunidade titulo="Biblioteca" texto={total > 100 ? `${milhares(total)} livros e estudos adventistas, grátis para ler e comentar.` : 'Livros e estudos adventistas, grátis para ler e comentar.'}>
+        <FaixaDaComunidade titulo="Biblioteca" texto={total > 100 ? `${milhares(total)} livros e estudos em PDF, grátis para ler e comentar.` : 'Livros e estudos em PDF, grátis para ler e comentar.'}>
           <form role="search" onSubmit={procurar} className="mt-5 flex max-w-2xl gap-2">
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">Procurar na Biblioteca</span>
@@ -223,7 +223,7 @@ export default function BibliotecaPage() {
                 className="h-12 w-full rounded-lg bg-white pl-12 pr-4 text-base text-editorial-tinta placeholder:text-editorial-tinta-suave focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e2c27d]"
               />
             </label>
-            <Button type="submit" className="h-12 bg-[#e2c27d] px-5 font-semibold text-editorial-marinho hover:bg-[#ecd39b]">Procurar</Button>
+            <Button type="submit" className="h-12 bg-[#e2c27d] px-5 sm:h-12 font-semibold text-editorial-marinho hover:bg-[#ecd39b]">Procurar</Button>
           </form>
         </FaixaDaComunidade>
 

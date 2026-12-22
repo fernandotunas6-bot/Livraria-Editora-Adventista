@@ -65,6 +65,6 @@ describe('headersFor', () => {
   });
 });
 
-it('a Function só corre nas publicações', () => {
-  expect(ROUTES.include).toEqual(['/comunidade/p/*']);
+it('as Functions só correm nas publicações e nos livros da Biblioteca', () => {
+  expect(ROUTES.include).toEqual(['/comunidade/p/*', '/biblioteca/*']);
 });

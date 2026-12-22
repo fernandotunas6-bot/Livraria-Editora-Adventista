@@ -109,7 +109,7 @@ export const FIXED_PAGES = [
   { path: '/about', title: 'Sobre Nós', description: `Conheça a ${SITE_NAME} — a nossa missão de difundir literatura cristã e educacional.` },
   { path: '/contact', title: 'Contacto', description: `Entre em contacto com a ${SITE_NAME}. Estamos aqui para ajudar.` },
   { path: '/faq', title: 'FAQ', description: 'Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos.' },
-  { path: '/biblioteca', title: 'Biblioteca', description: 'Milhares de livros adventistas em PDF, grátis para ler: Ellen G. White, Bíblia, doutrina, história e a lição da Escola Sabatina.' },
+  { path: '/biblioteca', title: 'Biblioteca', description: 'Milhares de livros em PDF, grátis para ler: Ellen G. White, Bíblia, doutrina, história adventista e a lição da Escola Sabatina.' },
   { path: '/leitura', title: 'Planos de leitura', description: 'Organize a leitura dos livros e da lição: a parte de cada dia, lembretes e ligação ao calendário do telemóvel.' },
   { path: '/app', title: 'Descarregar a app', description: 'A app da Livraria Adventista para Android e para iPhone: avisos das encomendas, a sua conta e a loja toda no telemóvel.' },
   { path: '/comunidade', title: 'Comunidade de Leitores', description: 'Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.' },
