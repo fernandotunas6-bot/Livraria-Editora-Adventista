@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { AreaCarregando } from '@/components/ui/carregando';
 import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 import FichaDoMaterial from '@/components/admin/biblioteca/FichaDoMaterial';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useToast } from '@/hooks/use-toast';
 import { countPending, searchLibrary, setPublished } from '@/lib/downloadsApi';
 import { AREAS, areaDe, caminhoDoLivro, linguaDe, milhares } from '@/lib/biblioteca';
@@ -28,10 +29,13 @@ export default function AcervoPanel({ books = [], onPendentes }) {
   const [busy, setBusy] = useState('');
   const [aEditar, setAEditar] = useState(null);
 
+  const perguntar = usePerguntaActual(JSON.stringify(filtro));
   const load = useCallback(async () => {
+    const vale = perguntar();
     setLoading(true);
     try {
       const [l, n] = await Promise.all([searchLibrary({ ...filtro, size: POR_PAGINA }), countPending()]);
+      if (!vale()) return;
       setLista(l);
       setPendentes(n);
       onPendentes?.(n);
@@ -40,9 +44,9 @@ export default function AcervoPanel({ books = [], onPendentes }) {
     } catch (e) {
       toast({ variant: 'destructive', title: 'Não foi possível carregar', description: e.message });
     } finally {
-      setLoading(false);
+      if (vale()) setLoading(false);
     }
-  }, [filtro, toast, onPendentes]);
+  }, [filtro, toast, onPendentes, perguntar]);
   useEffect(() => { load(); }, [load]);
 
   // A procura vai ao servidor meio segundo depois de parar de escrever.

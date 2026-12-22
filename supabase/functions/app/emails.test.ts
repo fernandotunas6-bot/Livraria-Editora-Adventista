@@ -23,6 +23,10 @@ import {
   PREVIEW_TEMPLATES,
   unsubscribeUrlFor,
   listUnsubscribeHeaders,
+  supportChatPath,
+  supportNoticeLetter,
+  supportReplyLetter,
+  supportReplyText,
 } from "./emailTemplates.ts";
 
 const SETTINGS = {
@@ -53,6 +57,29 @@ const ORDER = {
   delivery_address_full: "Rua 1, Maianga, Luanda",
   created: "2026-11-02T09:00:00.000Z",
 };
+
+describe("cartas do atendimento", () => {
+  const threadId = "0b8e1c4e-0000-4000-8000-000000000001";
+  const conversa = `https://loja.exemplo.ao/comunidade/mensagens/livraria-${threadId}`;
+
+  it("o botão abre a conversa com a livraria", () => {
+    expect(supportReplyLetter(brand, { name: "Ana", ticketNumber: 1001, subject: "Entrega", text: "Chega amanhã.", threadId }).doc.cta?.url).toBe(conversa);
+    expect(supportNoticeLetter(brand, { title: "Pedido fechado", body: "#1001", threadId }).doc.cta?.url).toBe(conversa);
+  });
+
+  it("uma resposta com imagem diz que ela está na conversa", () => {
+    const anexo = { caminho: "livraria/x/y/foto-1.jpg" };
+    expect(supportReplyText({ body: "Bom dia.", anexo: null })).toBe("Bom dia.");
+    expect(supportReplyText({ body: "Fotografia", anexo })).toBe("Enviámos-lhe uma imagem. Abra a conversa para a ver.");
+    expect(supportReplyText({ body: "Este é o talão.", anexo })).toContain("Este é o talão.\n\nCom uma imagem");
+    expect(supportReplyText(null)).toBe("");
+  });
+
+  it("sem o pedido, ou com um que não é um id, abre o chat do site", () => {
+    expect(supportNoticeLetter(brand, { title: "Pedido fechado", body: "#1001" }).doc.cta?.url).toBe("https://loja.exemplo.ao/?atendimento=1");
+    expect(supportChatPath("../admin")).toBe("/?atendimento=1");
+  });
+});
 
 describe("formatKz", () => {
   it("escreve os kwanzas à maneira angolana", () => {

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { adminPermissions } from '@/lib/adminSections';
 import { useToast } from '@/hooks/use-toast';
+import { useUmaDeCadaVez } from '@/hooks/useUmaDeCadaVez';
 import { useAuth } from '@/hooks/useAuth';
 import { indexRegistry, loadRegistry } from '@/lib/churchRegistryApi';
 import { registrySummary } from '@/lib/churchRegistrySummary';
@@ -47,15 +48,16 @@ export default function ChurchRegistryTab() {
   useEffect(() => { reload(); }, [reload]);
 
   /** Corre uma operação, avisa do resultado e volta a ler o registo. */
+  const umaDeCadaVez = useUmaDeCadaVez();
   const run = useCallback(async (fn, success) => {
     try {
-      const out = await fn();
+      const out = await umaDeCadaVez(fn);
       toast({ title: typeof out === 'string' ? out : (success || 'Feito.') });
       await reload();
     } catch (err) {
       toast({ title: 'Não foi possível', description: err.message, variant: 'destructive' });
     }
-  }, [toast, reload]);
+  }, [toast, reload, umaDeCadaVez]);
 
   const idx = useMemo(() => indexRegistry(reg), [reg]);
   const summary = useMemo(() => registrySummary(reg, idx), [reg, idx]);

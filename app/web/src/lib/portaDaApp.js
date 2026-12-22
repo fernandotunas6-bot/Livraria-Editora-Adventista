@@ -81,8 +81,18 @@ export function esquecerPorta(armazem = globalThis.localStorage) {
 const DO_COLPORTOR = [/^\/colportor(\/|$)/, /^\/profile(\/|$)/, /^\/perfil(\/|$)/, /^\/(biblioteca|ler|leitura)(\/|$)/];
 export const abreNoModoColportor = (pathname = '/') => abreSemSessao(pathname) || DO_COLPORTOR.some((re) => re.test(pathname || '/'));
 
-/** Para onde vai quem está no modo colportor e abriu outra página: o Início da sua área. `null` se pode ficar. */
-export const destinoNoModoColportor = (pathname = '/') => (abreNoModoColportor(pathname) ? null : '/colportor');
+/**
+ * Para onde vai quem está no modo colportor e abriu outra página: o Início da sua área; ou, se era uma conversa da
+ * comunidade ou da livraria (o aviso de uma mensagem), as Conversas da área, que são o mesmo módulo de chat. `null` se pode
+ * ficar. Os avisos antigos da livraria abriam `/?atendimento=1`.
+ */
+export function destinoNoModoColportor(pathname = '/', search = '') {
+  if (abreNoModoColportor(pathname)) return null;
+  if (new URLSearchParams(search).has('atendimento')) return '/colportor?tab=conversas';
+  const conversa = /^\/comunidade\/mensagens(?:\/([\w-]+))?\/?$/.exec(pathname || '/');
+  if (!conversa) return '/colportor';
+  return `/colportor?tab=conversas${conversa[1] ? `&conversa=${conversa[1]}` : ''}`;
+}
 
 /** As vistas da conta no modo colportor; abre nos avisos. */
 export const CONTA_DO_COLPORTOR = ['notifications', 'settings', 'security'];

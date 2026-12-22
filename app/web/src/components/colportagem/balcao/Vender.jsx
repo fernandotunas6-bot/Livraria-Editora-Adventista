@@ -2,25 +2,25 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, CloudOff, Copy, Loader2, MessageCircle, PackagePlus, ShoppingBasket, X } from '@/icones';
+import { CheckCircle2, CloudOff, Loader2, PackagePlus, ShoppingBasket, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
 import {
-  METODOS, chaveDaLinha, ligacaoDoRecibo, livrosDasLinhas, mudarQuantidade, novoId, numeroDaVenda, semanaDaVenda, textoDoRecibo, totalDasLinhas, whatsapp,
+  METODOS, chaveDaLinha, livrosDasLinhas, mudarQuantidade, novoId, numeroDaVenda, semanaDaVenda, totalDasLinhas,
 } from '@/lib/balcaoColportor';
 import { kz } from '@/lib/colporteurCommission';
 import { weekLabel } from '@/lib/colporteurReports';
 import { cn } from '@/lib/utils';
+import { lerKz } from '@/lib/valorKz';
+import EnviarRecibo from './EnviarRecibo';
 import { Campo, Capa, EscolherCliente, Folha, Lista, Opcoes, Procura, Quantidade, Vazio, clienteDoCorpo, contem } from './pecas';
 
 export const VENDA_VAZIA = { linhas: [], cliente: null, encomenda: null, falta: 0 };
 
-const numero = (v) => { const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; };
+const numero = (v) => { const n = lerKz(v); return n > 0 ? n : 0; };
 
 /** «Concluir a venda»: o cliente, quanto pagou e como. Depois de gravada, o recibo. */
 function Concluir({ venda, setVenda, balcao, me, reports, onFechar }) {
-  const { toast } = useToast();
   const [modo, setModo] = useState('tudo');
   const [parte, setParte] = useState('');
   const [metodo, setMetodo] = useState('numerario');
@@ -50,7 +50,7 @@ function Concluir({ venda, setVenda, balcao, me, reports, onFechar }) {
     };
     try {
       const r = await balcao.gravar('venda', corpo);
-      setFeita({ ...corpo, numero: r.numero || null, recibo: r.recibo || '', total, enviado: r.enviado, telefone: venda.cliente?.telefone || '' });
+      setFeita({ ...corpo, numero: r.numero || null, recibo: r.recibo || '', total, enviado: r.enviado, telefone: venda.cliente?.telefone || '', cliente: venda.cliente?.nome || '' });
     } catch (err) {
       setErro(err.message);
     } finally {
@@ -63,7 +63,6 @@ function Concluir({ venda, setVenda, balcao, me, reports, onFechar }) {
   };
 
   if (feita) {
-    const link = ligacaoDoRecibo(feita.recibo);
     return (
       <Folha aberta onFechar={fechar} titulo="Venda registada" dados="venda-feita" rodape={<Button className="h-11 w-full" variant="outline" onClick={fechar}>Nova venda</Button>}>
         <div className="flex flex-col items-center py-4 text-center" data-venda-feita={feita.enviado ? 'enviada' : 'por-enviar'}>
@@ -73,23 +72,7 @@ function Concluir({ venda, setVenda, balcao, me, reports, onFechar }) {
           {feita.pago < feita.total && <p className="mt-2 text-sm font-medium text-amber-700 dark:text-amber-300">Fica a dever {kz(feita.total - feita.pago)}</p>}
           {!feita.enviado && <p className="mt-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm"><CloudOff className="h-4 w-4 shrink-0" aria-hidden="true" />Guardada neste telemóvel. Segue quando houver Internet, e o recibo fica nas «Vendas».</p>}
         </div>
-        {feita.enviado && (
-          <div className="grid gap-2">
-            <a
-              href={whatsapp(feita.telefone, textoDoRecibo(feita, me))} target="_blank" rel="noreferrer"
-              className="control-press inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#25D366] px-4 text-sm font-semibold text-[#0b3d2c]"
-            >
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />Enviar o recibo por WhatsApp
-            </a>
-            <Button
-              variant="ghost" className="h-11"
-              onClick={async () => { try { await navigator.clipboard.writeText(link); toast({ title: 'Ligação do recibo copiada.' }); } catch { /* sem área de transferência */ } }}
-            >
-              <Copy className="h-4 w-4" />Copiar a ligação do recibo
-            </Button>
-            <p className="text-center text-xs text-muted-foreground">No recibo, o cliente pode avaliar o seu atendimento.</p>
-          </div>
-        )}
+        {feita.enviado && <EnviarRecibo venda={feita} me={me} />}
       </Folha>
     );
   }

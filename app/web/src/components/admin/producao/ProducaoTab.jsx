@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { AdminViewNav, useReportViewBadges, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { Spinner } from '@/components/admin/igreja/registryUi';
 import { useAuth } from '@/hooks/useAuth';
+import { useUmaDeCadaVez } from '@/hooks/useUmaDeCadaVez';
 import { useToast } from '@/hooks/use-toast';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { useSignal } from '@/hooks/useSignal';
@@ -61,9 +62,11 @@ export default function ProducaoTab() {
   useAutoRefresh(reloadQuietly, { intervalMs: live ? 5 * 60_000 : 60_000 });
 
   /** Corre uma operação, avisa do resultado e volta a ler. `quiet`: sem aviso quando corre bem. */
+  // As mudanças pequenas e seguidas (`quiet`: a ordem e o estado das etapas) não esperam umas pelas outras.
+  const umaDeCadaVez = useUmaDeCadaVez();
   const run = useCallback(async (fn, success, { quiet = false } = {}) => {
     try {
-      const out = await fn();
+      const out = await (quiet ? fn() : umaDeCadaVez(fn));
       if (!quiet) toast({ title: typeof out === 'string' ? out : (success || 'Feito.') });
       await reload();
       return true;
@@ -71,7 +74,7 @@ export default function ProducaoTab() {
       toast({ title: 'Não foi possível', description: err.message, variant: 'destructive' });
       return false;
     }
-  }, [toast, reload]);
+  }, [toast, reload, umaDeCadaVez]);
 
   const today = todayLuanda();
   const summary = useMemo(() => {

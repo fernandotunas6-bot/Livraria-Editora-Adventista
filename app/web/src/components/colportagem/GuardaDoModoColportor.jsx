@@ -9,12 +9,12 @@ import { destinoNoModoColportor } from '@/lib/portaDaApp';
  * partilhada, o «voltar» do Android) vai para o Início da sua área. A conta e as páginas sem sessão abrem como sempre.
  */
 export default function GuardaDoModoColportor({ activo }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
     if (!activo) return;
-    const destino = destinoNoModoColportor(pathname);
+    const destino = destinoNoModoColportor(pathname, search);
     if (destino) navigate(destino, { replace: true });
-  }, [activo, pathname, navigate]);
+  }, [activo, pathname, search, navigate]);
   return null;
 }

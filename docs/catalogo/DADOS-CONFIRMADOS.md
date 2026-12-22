@@ -1,6 +1,6 @@
 # Dados do catálogo confirmados (2026-12-22)
 
-O que a migração `20261222200000_catalogo_completo.sql` escreveu em cada produto, e de onde veio. A regra: **só entra o que
+O que a migração `20261222230000_catalogo_completo.sql` escreveu em cada produto, e de onde veio. A regra: **só entra o que
 se confirmou**. O que não se confirmou está no fim, para completar com o livro na mão.
 
 A migração vai pelo `id` do produto e só mexe no que ainda estava como em 2026-12-22: o que a loja corrigir no painel fica.

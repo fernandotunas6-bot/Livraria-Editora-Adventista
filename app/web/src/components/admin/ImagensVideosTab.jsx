@@ -4,10 +4,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, ImagePlus, Images, Loader2, Plus, RefreshCw, Search, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
@@ -287,14 +289,17 @@ function MaisVendidosPanel() {
     listStores().then((l) => { setLojas(l); if (l.length) setLoja((x) => x || l[0].id); });
   }, []);
 
+  const perguntar = usePerguntaActual([loja, ano, mes].join('|'));
   const carregar = useCallback(async () => {
     if (!loja || !ano) return;
+    const vale = perguntar();
     setACarregar(true);
     try {
       const [l, s] = await Promise.all([listarMaisVendidos(loja, ano), maisVendidosDoSistema(loja, ano, mes)]);
+      if (!vale()) return;
       setLinhas(l); setSistema(s); setErro('');
-    } catch (e) { setErro(e.message); } finally { setACarregar(false); }
-  }, [loja, ano, mes]);
+    } catch (e) { if (vale()) setErro(e.message); } finally { if (vale()) setACarregar(false); }
+  }, [loja, ano, mes, perguntar]);
   useEffect(() => { carregar(); }, [carregar]);
 
   const doPeriodo = linhas.filter((r) => (mes ? Number(r.mes) === Number(mes) : r.mes == null));
@@ -369,7 +374,7 @@ function MaisVendidosPanel() {
                   <span className="min-w-[10rem] flex-1 text-sm font-medium">{r.titulo}{r.book_id ? '' : <span className="ml-1 text-xs text-muted-foreground">(fora do catálogo: sem capa)</span>}</span>
                   <Input aria-label="Unidades" type="number" min={0} step="1" defaultValue={r.unidades} disabled={!podeLancar} className="h-8 w-24"
                     onBlur={(e) => { if (Number(e.target.value) !== Number(r.unidades)) alterar(r, { unidades: e.target.value }); }} />
-                  <Input aria-label="Valor em Kz" type="number" min={0} step="0.01" defaultValue={r.valor ?? ''} placeholder="Kz" disabled={!podeLancar} className="h-8 w-32"
+                  <CampoKz aria-label="Valor em Kz" defaultValue={r.valor ?? ''} placeholder="Kz" disabled={!podeLancar} className="h-8 w-32"
                     onBlur={(e) => { if (String(e.target.value) !== String(r.valor ?? '')) alterar(r, { valor: e.target.value }); }} />
                   {podeLancar && <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => apagar(r)} aria-label={`Apagar ${r.titulo}`}><Trash2 className="h-4 w-4" /></Button>}
                 </li>
@@ -403,7 +408,7 @@ function MaisVendidosPanel() {
               </div>
               <div className="flex flex-wrap items-end gap-2">
                 <div className="space-y-1"><Label htmlFor="mv-unid">Unidades</Label><Input id="mv-unid" type="number" min={0} step="1" value={novo.unidades} onChange={(e) => setNovo((n) => ({ ...n, unidades: e.target.value }))} className="h-9 w-24" /></div>
-                <div className="space-y-1"><Label htmlFor="mv-valor">Valor (Kz) <span className="font-normal text-muted-foreground">opcional</span></Label><Input id="mv-valor" type="number" min={0} step="0.01" value={novo.valor} onChange={(e) => setNovo((n) => ({ ...n, valor: e.target.value }))} className="h-9 w-36" /></div>
+                <div className="space-y-1"><Label htmlFor="mv-valor">Valor (Kz) <span className="font-normal text-muted-foreground">opcional</span></Label><CampoKz id="mv-valor" value={novo.valor} onChange={(e) => setNovo((n) => ({ ...n, valor: e.target.value }))} className="h-9 w-36" /></div>
                 <div className="min-w-[10rem] flex-1 space-y-1"><Label htmlFor="mv-nota">Nota <span className="font-normal text-muted-foreground">opcional</span></Label><Input id="mv-nota" value={novo.nota} maxLength={300} onChange={(e) => setNovo((n) => ({ ...n, nota: e.target.value }))} placeholder="Ex.: do KiGest" className="h-9" /></div>
                 <Button onClick={() => juntar(novo)} disabled={!novo.titulo.trim() || !(Number(novo.unidades) > 0)}><Plus className="h-4 w-4" /> Juntar</Button>
               </div>

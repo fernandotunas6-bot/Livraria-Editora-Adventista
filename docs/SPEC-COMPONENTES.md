@@ -196,7 +196,9 @@ O botão do chat recolhe-se enquanto a página desce (§7b). O assistente (chat)
 **Páginas e ficheiros:**
 - `/comunidade` (`pages/CommunityPage.jsx`): topo editorial, clube do livro do mês, temas à esquerda, feed ao centro e coluna lateral. No telemóvel é uma coluna, com os temas em chips que deslizam.
 - `/comunidade/p/:id` (`CommunityPostPage.jsx`): a publicação com todas as respostas.
-- `/comunidade/leitor/:key` (`ReaderProfilePage.jsx`): o perfil público do leitor.
+- `/comunidade/leitor/:key` (`ReaderProfilePage.jsx`): o perfil público do leitor, com «Enviar mensagem».
+- `/comunidade/mensagens/:id?` (`ReaderMessagesPage.jsx`): o módulo de chat, o mesmo da app ([CONVERSAS.md](CONVERSAS.md)).
+- **«Escrever»** pergunta se é para conversar ou para publicar (`components/community/WriteChoice.jsx`): na folha de baixo no telemóvel, numa janela no computador.
 - O separador **Discussão** da ficha usa o mesmo `CommunityFeed`, já filtrado pelo livro.
 - Componentes em `components/community/`. Lógica em `hooks/useCommunity.jsx` (feed) e `hooks/useCommunityThread.jsx` (uma publicação). Funções puras em `lib/communityStyle.js`.
 
@@ -227,7 +229,7 @@ O botão do chat recolhe-se enquanto a página desce (§7b). O assistente (chat)
 
 **Avisos:** o sino (`components/NotificationBell.jsx`) junta os da comunidade e os do atendimento e recarrega a cada minuto enquanto a página está à vista. O perfil tem o separador **Notificações**, com o interruptor dos da comunidade. O push sai pela Edge Function.
 
-**Moderação:** "Denunciar" com motivo; à 3.ª denúncia a publicação fica oculta. O painel → Clientes → Comunidade tem os separadores Denúncias, Publicações, Temas, Clube do livro e Sites bloqueados.
+**Moderação:** "Denunciar" com motivo; à 3.ª denúncia a publicação fica oculta. O painel → Clientes → Comunidade tem os separadores Denúncias, Mensagens, Publicações, Temas, Clube do livro e Sites bloqueados.
 
 **Partilha:** a Pages Function `functions/comunidade/p/[id].js` escreve o título, o texto e a capa nas etiquetas `og:`.
 
@@ -274,3 +276,18 @@ Os ficheiros em `src/icones/` são gerados (menos `icone.jsx` e `icone.tsx`): n�
 Os botões de uma secção do painel («Novo slide», «Actualizar») escrevem-se dentro de `<AccoesDaSeccao>` (`components/admin/shell/FerramentasDoTopo.jsx`) e aparecem no cabeçalho, ao lado do título; com a secção expandida, passam para a barra do «Voltar». Não se abre uma linha só para eles por cima da lista. «Actualizar» é sempre o `BotaoActualizar`, só com o ícone.
 
 Dentro de um `<Button>`, o ícone não leva margem: o botão já separa o ícone do texto (`gap-2`).
+
+## 13. Dados e formulários de cada pessoa
+
+Cinco regras, da revisão de 22/12. Em produção, o que se escrevia para um cliente ou para um colportor ficava no ecrã do seguinte.
+
+- **O que se escreve pertence a um registo.** Um formulário dentro de uma lista ou janela que muda de pessoa, encomenda ou conta limpa-se
+  ao abrir a seguinte (`key={id}`, ou repor os campos ao abrir), ou guarda um rascunho por id, como no Atendimento.
+- **Uma resposta atrasada não substitui a actual.** Quem pede dados que dependem de um filtro (período, loja, pesquisa) usa
+  `usePerguntaActual` (`hooks/usePerguntaActual.js`); num `useEffect` simples, `let vivo = true` e a limpeza.
+- **Uma recarga não apaga o que se está a mudar.** Se a ficha se recarrega depois de uma acção, entram só os campos por mexer
+  (`ColporteurSheet.jsx`).
+- **Um valor em Kz escreve-se em `CampoKz`** (`components/ui/campo-kz.jsx`), e lê-se com `lerKz` (`lib/valorKz.js`). Nunca `Number(texto)`
+  nem `type="number"`: «25.000» dava 25.
+- **Uma gravação de cada vez.** Um botão que grava dinheiro fica desligado enquanto grava, ou passa por `useUmaDeCadaVez`
+  (`hooks/useUmaDeCadaVez.js`), como o `run` das secções do painel. Tocar duas vezes gravava dois pagamentos.

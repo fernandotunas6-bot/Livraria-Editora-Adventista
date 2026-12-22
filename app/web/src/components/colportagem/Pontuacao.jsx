@@ -8,6 +8,7 @@ import {
 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useToast } from '@/hooks/use-toast';
 import {
   CATEGORIAS, REGRAS, carregarClassificacao, insigniasGanhas, insigniasNovas, lugar, nomeDoNivel, nomeDoPeriodo,
@@ -270,17 +271,21 @@ export function useClassificacao() {
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState('');
   const [aCarregar, setACarregar] = useState(true);
+  const perguntar = usePerguntaActual(`${periodo}|${ref}`);
   const carregar = useCallback(async () => {
+    const vale = perguntar();
     setACarregar(true);
     try {
-      setDados(await carregarClassificacao(periodo, ref));
+      const r = await carregarClassificacao(periodo, ref);
+      if (!vale()) return;
+      setDados(r);
       setErro('');
     } catch (e) {
-      setErro(e.message);
+      if (vale()) setErro(e.message);
     } finally {
-      setACarregar(false);
+      if (vale()) setACarregar(false);
     }
-  }, [periodo, ref]);
+  }, [periodo, ref, perguntar]);
   useEffect(() => { carregar(); }, [carregar]);
   return {
     periodo, dados, erro, aCarregar, carregar,

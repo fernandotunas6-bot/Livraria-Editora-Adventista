@@ -1490,7 +1490,7 @@ async fn rede_multiposto() {
     let info: Value = serde_json::from_slice(&corpo).unwrap();
     assert!(cab.contains("application/json") && info["web"] == true && info["sal"].as_str().is_some_and(|s| !s.is_empty()), "{info}");
     // o que mexe na máquina onde corre não se faz a partir de outro posto ou do browser
-    for m in ["rede.estado", "atualizacao.verificar", "sistema.exportar", "internet.estado", "partilha.abrir"] {
+    for m in ["rede.estado", "atualizacao.verificar", "sistema.exportar", "internet.estado", "partilha.abrir", "partilha.guardarPdf"] {
         let e = pedir_v2("t1", m, json!({})).unwrap_err();
         assert!(e.contains("só se usa no próprio computador"), "{m}: {e}");
     }
@@ -3890,8 +3890,27 @@ async fn recibo_digital_por_email_e_whatsapp() {
     assert!(cmds.iter().any(|c| c == "RCPT TO:<reservas@baia.ao>") && cmds.iter().any(|c| c == "RCPT TO:<arquivo@kianda.ao>"), "{cmds:?}");
     let html = html_da_mensagem(&dados);
     assert!(html.contains(&numero) && html.contains("Pão &amp; Bolos &lt;especial&gt;") && html.contains("1.140,00") && html.contains("Processado por programa"), "{html}");
+    assert!(!dados.contains("multipart/mixed"), "sem PDF, a mensagem é a de sempre");
     let auditoria: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM auditoria WHERE acao = 'EMAIL' AND detalhe LIKE ?").bind(format!("{numero}%")).fetch_one(&st.pool).await.unwrap();
     assert_eq!(auditoria, 1);
+
+    // com o documento em PDF, vai em anexo; o que não é um PDF não sai
+    let pdf = |t: &str| {
+        use base64::Engine;
+        json!({ "nome": "Factura-Recibo FR 2026-1 — Baía.pdf", "dados": base64::engine::general_purpose::STANDARD.encode(t) })
+    };
+    let e = rpc_err(&st, "documentos.enviarEmail", json!({ "id": id, "para": "reservas@baia.ao", "pdf": pdf("<html>") })).await;
+    assert!(e.contains("não é um PDF"), "{e}");
+    rpc(&st, "documentos.enviarEmail", json!({ "id": id, "para": "reservas@baia.ao", "pdf": pdf("%PDF-1.4 teste") })).await;
+    let (_, dados) = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+    assert!(dados.contains("multipart/mixed") && dados.contains("Content-Type: application/pdf") && dados.contains("filename*=UTF-8''Factura-Recibo%20FR%202026-1"), "{dados}");
+    assert!(html_da_mensagem(&dados).contains(&numero), "o texto continua a ir na mensagem");
+    // para o WhatsApp, o PDF grava-se neste computador, sem apagar o anterior
+    let a = rpc(&st, "partilha.guardarPdf", pdf("%PDF-1.4 um")).await["ficheiro"].as_str().unwrap().to_string();
+    let b = rpc(&st, "partilha.guardarPdf", pdf("%PDF-1.4 dois")).await["ficheiro"].as_str().unwrap().to_string();
+    assert!(a.contains("Documentos emitidos") && a.ends_with("Baía.pdf") && b.ends_with("Baía (2).pdf"), "{a} {b}");
+    assert_eq!(std::fs::read(&a).unwrap(), b"%PDF-1.4 um");
+    assert!(rpc_err(&st, "partilha.guardarPdf", pdf("MZ")).await.contains("não é um PDF"));
 
     // WhatsApp: telefone da ficha com o indicativo de Angola, texto com o documento e o total
     let m = rpc(&st, "documentos.mensagem", json!({ "id": id })).await;

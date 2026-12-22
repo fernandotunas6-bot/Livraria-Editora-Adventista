@@ -17,7 +17,7 @@ A regra é a de sempre: **tudo automático por omissão, e sempre com a opção 
   omissão. No de 58 mm escolhe-se, porque o talão fica comprido.
 - **As vendas online**, numa secção à parte (ver abaixo).
 
-## A janela do fecho (1.4.18)
+## A janela do fecho (1.4.19)
 
 - **Conta-se de seguida:** cada nota mostra o seu subtotal e Enter passa ao campo seguinte. As contas (contado, esperado,
   diferença) ficam sempre à vista, ao lado.

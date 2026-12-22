@@ -9,6 +9,7 @@ import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -472,7 +473,7 @@ export default function SlidesTab({ onChange }) {
                     </div>
                     <div className="space-y-2">
                       <Label>Preço mostrado no slide (Kz)</Label>
-                      <Input type="number" min={0} value={form.promo_price} onChange={(e) => set('promo_price', e.target.value)} />
+                      <CampoKz value={form.promo_price} onChange={(e) => set('promo_price', e.target.value)} />
                     </div>
                   </div>
                   {linkedBook && !isBookVisible(linkedBook) && (

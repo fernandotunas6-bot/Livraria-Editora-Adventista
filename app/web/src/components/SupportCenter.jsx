@@ -1,9 +1,9 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Bot, Check, ChevronLeft, Loader2, Lock, MessageCircle, RefreshCw, Send, Sparkles, Star, UserRound } from '@/icones';
+import { Bell, Bot, Check, ChevronDown, ChevronLeft, ImageIcon, Loader2, Lock, MessageCircle, RefreshCw, Send, Sparkles, Star, UserRound, X } from '@/icones';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { normalizeForSearch } from '@/lib/searchUtils';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { getDeliveryStatusLabel, getOrderStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils';
 import SupportRating from '@/components/assistant/SupportRating';
+import { FotografiaDaMensagem, VerFotografia } from '@/components/colportagem/conversas/Fotografia';
 import SupportReport from '@/components/admin/SupportReport';
 import { suggestSupportReply } from '@/lib/opsApi';
 import { adminHref } from '@/lib/adminSections';
@@ -41,6 +42,9 @@ import {
   sendSupportMessage,
   updateSupportThread,
 } from '@/lib/supportApi';
+import { guardarFotografiaEnviada } from '@/lib/conversasNoTelemovel';
+import { problemaDoFicheiro } from '@/lib/fotografia';
+import { carregarImagem } from '@/lib/fotografiasDasConversas';
 import { seccaoDoAvisoDoSistema } from '@/lib/avisosDoSistema';
 import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
 
@@ -124,9 +128,10 @@ function formatDate(value) {
 }
 
 function unreadThread(thread, staff, userId) {
-  const lastRead = staff ? thread.staff_last_read_at : thread.customer_last_read_at;
-  return thread.last_sender_id !== userId
-    && new Date(thread.last_message_at).getTime() > new Date(lastRead).getTime();
+  if (thread.last_sender_id === userId) return false;
+  const last = new Date(thread.last_message_at).getTime();
+  // Um pedido novo nasce com a leitura da equipa à mesma hora da primeira mensagem: ainda ninguém o abriu.
+  return staff ? last >= new Date(thread.staff_last_read_at).getTime() : last > new Date(thread.customer_last_read_at).getTime();
 }
 
 export default function SupportCenter({ compact = false, onOpenAssistant }) {
@@ -148,8 +153,17 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
   const [threadStatusFilter, setThreadStatusFilter] = useState('active');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [messages, setMessages] = useState([]);
-  const [messageDraft, setMessageDraft] = useState('');
+  const [messagesOf, setMessagesOf] = useState(''); // o pedido a que pertencem
+  // Um rascunho por pedido: o que se escreve para um cliente nunca aparece na conversa de outro.
+  const [drafts, setDrafts] = useState({});
+  const messageDraft = drafts[selectedId] || '';
+  const setMessageDraft = (value) => setDrafts((all) => ({ ...all, [selectedId]: typeof value === 'function' ? value(all[selectedId] || '') : value }));
+  const [showControls, setShowControls] = useState(false); // no telemóvel, o estado e o responsável abrem-se a pedido
   const [composeMode, setComposeMode] = useState('reply');
+  const [photo, setPhoto] = useState(null); // a imagem a enviar: { file, preview, uploaded }
+  const [viewing, setViewing] = useState(null); // a imagem aberta em grande
+  const photoInput = useRef(null);
+  const clearPhoto = useCallback(() => setPhoto((p) => { if (p?.preview) URL.revokeObjectURL(p.preview); return null; }), []);
   const [newSubject, setNewSubject] = useState('');
   const [newBody, setNewBody] = useState('');
   const [newOrderId, setNewOrderId] = useState('');
@@ -208,7 +222,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     return () => window.clearInterval(timer);
   }, [refresh, live]);
 
-  useEffect(() => { selectedIdRef.current = selectedId; }, [selectedId]);
+  useEffect(() => { selectedIdRef.current = selectedId; clearPhoto(); }, [selectedId, clearPhoto]);
 
   const selectedThread = useMemo(
     () => threads.find((thread) => thread.id === selectedId) || null,
@@ -240,13 +254,16 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
   const loadMessages = useCallback(async (threadId) => {
     if (!threadId) {
       setMessages([]);
+      setMessagesOf('');
       return;
     }
     try {
       const rows = await listSupportMessages(threadId);
+      if (selectedIdRef.current !== threadId) return; // entretanto abriu-se outro pedido
       setMessages(rows);
+      setMessagesOf(threadId);
     } catch (err) {
-      setError(err.message || 'Não foi possível carregar as mensagens.');
+      if (selectedIdRef.current === threadId) setError(err.message || 'Não foi possível carregar as mensagens.');
     }
   }, []);
 
@@ -268,6 +285,23 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     return () => window.clearInterval(timer);
   }, [loadMessages, selectedId, live]);
 
+  // Abre na última mensagem; as que chegam depois acompanham-se, menos a quem está a ler mais acima.
+  const messagesBox = useRef(null);
+  const threadBox = useRef(null);
+  const shown = useRef({ thread: '', last: null, atEnd: true });
+  useLayoutEffect(() => {
+    const box = messagesBox.current;
+    const last = messagesOf === selectedId ? messages.at(-1) : null;
+    if (!box || !last) return;
+    const opened = shown.current.thread !== last.thread_id;
+    if (opened || (last.id !== shown.current.last && (shown.current.atEnd || last.sender_id === user?.id))) {
+      box.scrollTop = box.scrollHeight;
+      shown.current.atEnd = true;
+    }
+    shown.current.thread = last.thread_id;
+    shown.current.last = last.id;
+  }, [messages, messagesOf, selectedId, section, user?.id]);
+
   const unreadNotifications = notifications.filter((notification) => !notification.read_at).length;
   const unreadMessages = threads.filter((thread) => unreadThread(thread, staff, user?.id)).length;
 
@@ -275,10 +309,14 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     selectedIdRef.current = thread.id;
     setSelectedId(thread.id);
     setShowNewThread(false);
+    setShowControls(false);
     setSection('threads');
+    // No telemóvel, a conversa toma o lugar da lista: a página volta ao cimo dela.
+    if (!compact && window.innerWidth < 1024) setTimeout(() => threadBox.current?.scrollIntoView?.({ block: 'start' }), 0);
     try {
       await markSupportThreadRead(thread.id);
-      await Promise.all([loadMessages(thread.id), refresh()]);
+      // Um pedido que não estava aberto carrega as mensagens sozinho, ao mudar `selectedId`.
+      await Promise.all([thread.id === selectedId ? loadMessages(thread.id) : null, refresh()]);
     } catch (err) {
       setError(err.message || 'Não foi possível abrir esta conversa.');
     }
@@ -335,16 +373,35 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
     }
   };
 
+  // Uma nota interna não leva imagem: a escolhida espera pela resposta ao cliente.
+  const writingNote = staff && composeMode === 'note';
+  const canSend = !sending && (!!messageDraft.trim() || (!!photo && !writingNote));
+  const choosePhoto = (file) => {
+    if (!file) return;
+    const problem = problemaDoFicheiro(file);
+    if (problem) { setError(problem); return; }
+    setError('');
+    clearPhoto();
+    setPhoto({ file, preview: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '' });
+  };
   const submitMessage = async (event) => {
     event.preventDefault();
-    if (!selectedId || !messageDraft.trim() || sending) return;
+    if (!selectedId || !canSend) return;
     setSending(true);
     setError('');
     try {
-      if (staff && composeMode === 'note') await addSupportNote(selectedId, messageDraft);
-      else await sendSupportMessage(selectedId, messageDraft);
+      if (writingNote) await addSupportNote(selectedId, messageDraft);
+      else if (photo) {
+        // Se a mensagem falhar depois de a imagem seguir, tentar outra vez não a volta a enviar.
+        const uploaded = photo.uploaded || await carregarImagem(`livraria/${selectedId}/${user.id}`, photo.file);
+        setPhoto((p) => (p && p.file === photo.file ? { ...p, uploaded } : p));
+        guardarFotografiaEnviada(uploaded.caminho, uploaded.blob);
+        // A tabela não aceita texto vazio: uma mensagem só com a imagem leva «Fotografia» (lib/fontesDasConversas.js).
+        await sendSupportMessage(selectedId, messageDraft.trim() || 'Fotografia', { caminho: uploaded.caminho, largura: uploaded.largura, altura: uploaded.altura });
+        if (selectedIdRef.current === selectedId) clearPhoto();
+      } else await sendSupportMessage(selectedId, messageDraft);
       setMessageDraft('');
-      await Promise.all([loadMessages(selectedId), refresh()]);
+      await Promise.all([selectedIdRef.current === selectedId ? loadMessages(selectedId) : null, refresh()]);
     } catch (err) {
       setError(err.message || 'A mensagem não foi enviada.');
     } finally {
@@ -510,7 +567,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
                 {staff && ['high', 'urgent'].includes(thread.priority) && thread.status !== 'closed' && (
                   <span className="rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">{PRIORITY_LABELS[thread.priority]}</span>
                 )}
-                {unread && <span className="mt-1 h-2.5 w-2.5 rounded-full bg-primary" />}
+                {unread && <span className="mt-1 h-2.5 w-2.5 rounded-full bg-primary"><span className="sr-only">Por ler</span></span>}
               </span>
             </span>
             <span className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
@@ -527,15 +584,13 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
   );
 
   const threadView = selectedThread && (
-    <section className="flex min-h-[360px] flex-col overflow-hidden rounded-xl border bg-card">
+    <section ref={threadBox} className="flex min-h-[360px] scroll-mt-20 flex-col overflow-hidden rounded-xl border bg-card">
       <header className="space-y-3 border-b p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            {compact && (
-              <Button type="button" size="sm" variant="ghost" className="-ml-2 mb-1 h-7" onClick={() => setSelectedId('')}>
-                <ChevronLeft className="h-4 w-4" /> Conversas
-              </Button>
-            )}
+            <Button type="button" size="sm" variant="ghost" className={`-ml-2 mb-1 ${compact ? 'h-7' : 'h-10 lg:hidden'}`} onClick={() => setSelectedId('')}>
+              <ChevronLeft className="h-4 w-4" /> Conversas
+            </Button>
             <h3 className="text-base font-semibold leading-snug">{threadTitle(selectedThread)}</h3>
             {staff && (
               <p className="mt-1 text-xs text-muted-foreground">
@@ -586,7 +641,12 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           </p>
         )}
         {staff && (
-          <div className="grid gap-2 sm:grid-cols-2">
+          <Button type="button" size="sm" variant="outline" className="h-10 w-full justify-between lg:hidden" aria-expanded={showControls} onClick={() => setShowControls((v) => !v)}>
+            Estado, responsável e prioridade <ChevronDown className={`h-4 w-4 transition-transform ${showControls ? 'rotate-180' : ''}`} />
+          </Button>
+        )}
+        {staff && (
+          <div className={`grid gap-2 sm:grid-cols-2 ${showControls ? '' : 'max-lg:hidden'}`} data-support-controls>
             <Select value={selectedThread.status === 'bot' ? '' : selectedThread.status} onValueChange={(value) => changeThread('status', value)}>
               <SelectTrigger aria-label="Estado da conversa" className="h-9"><SelectValue placeholder="Com o assistente" /></SelectTrigger>
               <SelectContent>
@@ -658,8 +718,11 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           </div>
         )}
       </header>
-      <div className={`flex-1 space-y-3 overflow-y-auto p-3 ${compact ? 'max-h-64' : 'max-h-[480px]'}`}>
-        {messages.length === 0 ? (
+      <div ref={messagesBox} className={`flex-1 space-y-3 overflow-y-auto p-3 ${compact ? 'max-h-64' : 'max-h-[480px] max-lg:max-h-[55dvh]'}`} data-support-messages
+        onScroll={(event) => { const el = event.currentTarget; shown.current.atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }}>
+        {messagesOf !== selectedId ? (
+          <p className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> A carregar…</p>
+        ) : messages.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">Ainda não há mensagens nesta conversa.</p>
         ) : messages.map((message) => {
           const author = authorOf(message, selectedThread);
@@ -698,7 +761,8 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
                 <p className={`mb-0.5 flex items-center gap-1 text-[10px] font-semibold ${mine ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
                   {author === 'assistant' && <Sparkles className="h-3 w-3" />} {label}
                 </p>
-                <p className="whitespace-pre-wrap wrap-break-word">{message.body}</p>
+                {message.anexo?.caminho && <FotografiaDaMensagem anexo={message.anexo} minha={mine} onAbrir={(foto) => setViewing({ ...foto, created: message.created_at })} />}
+                {!(message.anexo && message.body === 'Fotografia') && <p className="whitespace-pre-wrap wrap-break-word">{message.body}</p>}
                 <time className={`mt-1 block text-[10px] ${mine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`} dateTime={message.created_at}>
                   {when}
                 </time>
@@ -818,19 +882,33 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
               </button>
             </div>
           )}
+          {photo && !writingNote && (
+            <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-2" data-support-photo>
+              {photo.preview ? <img src={photo.preview} alt="A imagem a enviar" className="h-14 w-14 rounded-md object-cover" /> : <ImageIcon className="h-6 w-6 text-muted-foreground" />}
+              <p className="min-w-0 max-w-none flex-1 text-xs text-muted-foreground">A imagem vai reduzida. Pode escrever uma legenda.</p>
+              <Button type="button" size="icon" variant="ghost" aria-label="Tirar a imagem" onClick={clearPhoto}><X className="h-4 w-4" /></Button>
+            </div>
+          )}
           <div className="flex items-end gap-2">
+            {!writingNote && (
+              <>
+                <Button type="button" size="icon" variant="ghost" className="shrink-0" aria-label="Juntar uma imagem" onClick={() => photoInput.current?.click()}><ImageIcon className="h-4 w-4" /></Button>
+                <input ref={photoInput} type="file" accept="image/*" className="hidden" aria-hidden="true" tabIndex={-1} data-support-photo-input
+                  onChange={(event) => { choosePhoto(event.target.files?.[0]); event.target.value = ''; }} />
+              </>
+            )}
             <Textarea
               value={messageDraft}
               onChange={(event) => setMessageDraft(event.target.value)}
               maxLength={4000}
               rows={2}
               placeholder={staff
-                ? (composeMode === 'note' ? 'Nota só para a equipa (o cliente não a vê)…' : 'Responder ao cliente…')
+                ? (writingNote ? 'Nota só para a equipa (o cliente não a vê)…' : 'Responder ao cliente…')
                 : 'Escreva à equipa…'}
               aria-label="Mensagem de atendimento"
-              className={`min-h-10 resize-y text-sm ${staff && composeMode === 'note' ? 'border-amber-500/50 bg-amber-50/50' : ''}`}
+              className={`min-h-10 resize-y text-sm ${writingNote ? 'border-amber-500/50 bg-amber-50/50' : ''}`}
             />
-            <Button type="submit" size="icon" aria-label={composeMode === 'note' && staff ? 'Guardar nota' : 'Enviar mensagem'} disabled={sending || !messageDraft.trim()}>
+            <Button type="submit" size="icon" aria-label={writingNote ? 'Guardar nota' : 'Enviar mensagem'} disabled={!canSend}>
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </Button>
           </div>
@@ -845,6 +923,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           </p>
         </div>
       )}
+      <VerFotografia foto={viewing} rotulo="Guardar a imagem" onFechar={() => setViewing(null)} />
     </section>
   );
 
@@ -929,8 +1008,9 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
           <Loader2 className="h-4 w-4 animate-spin" /> A carregar…
         </div>
       ) : section === 'notifications' ? viewNotifications : (
-        <div className={compact ? 'space-y-3' : 'grid gap-4 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]'}>
-          {!(compact && (selectedThread || showNewThread)) && viewThreadList}
+        <div className={compact ? 'space-y-3' : 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)]'}>
+          {/* No telemóvel e no tablet, um pedido aberto ocupa o lugar da lista; «Conversas» volta a ela. */}
+          {!(compact && (selectedThread || showNewThread)) && <div className={`min-w-0 ${!compact && selectedThread ? 'max-lg:hidden' : ''}`}>{viewThreadList}</div>}
           <div className="min-w-0">
             {showNewThread ? newThreadForm : threadView || (
               <div className="hidden min-h-[360px] items-center justify-center rounded-xl border border-dashed text-center text-sm text-muted-foreground lg:flex">

@@ -8,12 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let resolver;
+let fichas = () => Promise.resolve(null);
 vi.mock('@/api/EcommerceApi', () => ({
   getProducts: () => new Promise((r) => { resolver = r; }),
-  getProduct: () => Promise.resolve(null),
+  getProduct: (id) => fichas(id),
 }));
-vi.mock('@/components/home/ProductRail', () => ({ default: ({ title }) => <section data-prateleira={title} /> }));
-vi.mock('@/components/QuickViewModal', () => ({ default: () => null }));
+vi.mock('@/components/home/ProductRail', () => ({ default: ({ title, onQuickView }) => <section data-prateleira={title}><button type="button" onClick={() => onQuickView?.({ id: title, title })}>ver</button></section> }));
+vi.mock('@/components/QuickViewModal', () => ({ default: ({ product, open }) => (open ? <div data-vista>{product?.title}</div> : null) }));
 vi.mock('@/lib/catalogCategories', () => ({
   buildShowcaseCategories: () => [
     { id: 'biblias', title: 'Bíblias', books: [{ id: 'b' }] },
@@ -67,5 +68,22 @@ describe('a montra da página inicial não salta quando os livros chegam', () =>
     expect(prateleirasEsperadas(guardado('40'))).toBe(6);
     expect(prateleirasEsperadas(guardado('abc'))).toBe(6);
     expect(prateleirasEsperadas({ getItem: () => { throw new Error('bloqueado'); } })).toBe(6);
+  });
+});
+
+describe('a vista rápida', () => {
+  it('com a rede lenta, abrir outro livro nunca mostra (nem põe no carrinho) o anterior', async () => {
+    const largar = {};
+    fichas = (id) => new Promise((r) => { largar[id] = () => r({ id, title: `Ficha de ${id}` }); });
+    await act(async () => root.render(<CatalogShowcase />));
+    await act(async () => resolver({ products: [{ id: 'x', title: 'X', created: '2026-11-01' }] }));
+    await act(async () => {});
+    const ver = async (t) => { await act(async () => host.querySelector(`[data-prateleira="${t}"] button`).click()); };
+    await ver('Bíblias');
+    await ver('Saúde');
+    await act(async () => largar['Saúde']());
+    await act(async () => largar['Bíblias']());
+    expect(document.querySelector('[data-vista]').textContent).toBe('Ficha de Saúde');
+    fichas = () => Promise.resolve(null);
   });
 });

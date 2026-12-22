@@ -198,11 +198,13 @@ export default function BibliotecaPage() {
   useEffect(() => { contarAreas().then(setNumeros).catch(() => {}); }, []);
   useEffect(() => { setTexto(filtros.q); }, [filtros.q]);
 
+  // Os filtros de agora lêem-se no endereço e não no último desenho da página: num telemóvel lento, procurar logo a seguir a
+  // «Voltar à Biblioteca» ainda levava a área de onde se tinha saído, e dizia que não havia livros.
   const mudar = useCallback((m) => {
-    const p = escreverFiltros({ ...filtros, ...m });
+    const p = escreverFiltros({ ...lerFiltros(new URLSearchParams(window.location.search)), ...m });
     if (!p.size) p.set('ver', 'todos');
     setParams(p, { replace: false });
-  }, [filtros, setParams]);
+  }, [setParams]);
   const limpar = () => setParams(new URLSearchParams());
   const procurar = (e) => { e.preventDefault(); if (texto.trim() || filtros.q) mudar({ q: texto.trim(), ordem: '' }); };
 

@@ -6,7 +6,8 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
 
 ## Estado em 2026-12-22
 
-- **`main`:** o último trabalho entrou com o #293 (Biblioteca, KanGest pela conta, ícones, segurança). Cada sessão trabalha no seu ramo
+- **`main`:** o último trabalho entrou com o #298 (o recibo em PDF); antes dele, as conversas da comunidade (#294 a #296) e os valores em
+  Kz (#297). Cada sessão trabalha no seu ramo
   `claude/…` e abre um PR para o `main`.
 - **Publicar é automático no merge para o `main`** (o Actions funciona desde a migração do repositório):
   - `deploy-cloudflare.yml` publica o site no Cloudflare Pages (`livrariaadventista.ao`);
@@ -15,9 +16,9 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   - `vigia-de-fora.yml` confere o site, a cópia semanal e o ensaio do restauro, e avisa quando algo pára.
 - **À mão, à ordem do dono:** o APK (Actions → «App Android»), a app iOS (`ios.yml`) e cada versão do
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
-- **Último deploy (22/12):** o #293 está em produção (site, 11 migrações e Edge Function), e o **KanGest Livraria** e o
-  **KanGest Escolas** estão na **1.4.17**, com os três instaladores de cada um a descarregar (Releases
-  `kangest-livraria-v1.4.17-b329` e `kangest-escolas-v1.4.17-b330`, em ensaio por falta dos segredos da AGT).
+- **Último deploy (22/12):** o #298 está em produção (site, migrações e Edge Function), e o **KanGest Livraria** e o
+  **KanGest Escolas** estão na **1.4.18** (Releases `kangest-livraria-v1.4.18-b335` e `kangest-escolas-v1.4.18-b336`, em ensaio
+  por falta dos segredos da AGT).
 
 ### O que entrou de 15/11 a 20/12
 
@@ -72,6 +73,42 @@ desde o #292.**
 O detalhe está em [COLPORTAGEM.md](COLPORTAGEM.md), na secção «O balcão do colportor», e em
 [PAINEL_ADMIN.md](PAINEL_ADMIN.md).
 
+### Conversar na comunidade, com o módulo de chat da app (22/12)
+
+Pedido do dono: «Escrever» passa a perguntar se é para **conversar** ou para **escrever uma publicação**, e o chat é o mesmo da
+app Android, para todas as comunicações. O detalhe está em [CONVERSAS.md](CONVERSAS.md).
+
+- **Site:** `/comunidade/mensagens`, com a sala dos leitores, as mensagens privadas entre dois leitores e os pedidos à livraria.
+  Os colportores vêem lá também as conversas da colportagem.
+- **App:** as Conversas do colportor passam a ter também a sala e as privadas. **Não precisa de APK novo.**
+- **Imagens:** fotografia de cada pessoa, da sala e dos grupos no ícone, e imagens nas mensagens da comunidade e da livraria.
+- **Base de dados:** `20261222200000_conversas_da_comunidade` (tabelas só pelas funções) e `20261222210000_imagens_nas_conversas`
+  (balde privado `conversas`).
+- **Painel:** Clientes → Comunidade → Mensagens, com as denunciadas.
+- **Privacidade e termos** actualizados; a cópia dos dados da conta leva as mensagens que a própria pessoa escreveu.
+- **Melhorias a seguir** (`20261222220000_melhorias_das_conversas`): a fotografia de uma pessoa só a vê quem já a encontra nas
+  conversas; o aviso de uma resposta da livraria abre a conversa; quem recebe uma resposta na sala é avisado; a caixa de escrever
+  cresce; a procura não faz caso dos acentos; «Mensagens» no menu da conta. A equipa responde com imagens no Atendimento, os
+  rascunhos ficam no aparelho, e abrir uma conversa pede menos dados.
+
+### O recibo segue em PDF (`claude/recibo-em-pdf`, 22/12)
+
+Pedido do dono: «quero que ao enviar o recibo por WhatsApp ou e-mail se envie em PDF».
+
+- **Um só gerador**, em `packages/pdf` (sem pacotes de fora): `pdf.js` escreve o ficheiro, `recibo.js` desenha o recibo (A5, para
+  se ler no telemóvel). O site e o KanGest importam-no; a Edge Function tem uma cópia em `supabase/functions/app/pdf`, e o
+  `pdf.test.mjs` falha se ficarem diferentes (`cp packages/pdf/*.js supabase/functions/app/pdf/`).
+- **Antes de estar paga, é uma «Nota de encomenda»**, como já era. O recibo em HTML saiu.
+- **Quem envia:** a loja, se tiver o WhatsApp Business ou o email configurados (`POST /whatsapp/receipt` e `/email/receipt`, só para
+  o contacto da própria encomenda); senão, o aparelho de quem carregou no botão (`lib/enviarFicheiro.js`): a folha de partilha no
+  telemóvel; no computador, o PDF fica nas transferências e abre-se a conversa ou o email para o anexar. Uma ligação `wa.me` ou
+  `mailto:` nunca leva ficheiros.
+- **Sozinho:** o email e o WhatsApp de «Pagamento confirmado» levam o recibo em anexo. O anexo sai da chave da mensagem
+  (`order:paid:<id>`), por isso as repetições da fila e os reenvios à mão também o levam.
+- **Colportor:** «Enviar o recibo em PDF» na venda, também sem conta do lado do cliente; na página do recibo há «Guardar em PDF».
+- **App Android:** precisa da **1.2.0** (`AparelhoPlugin.partilharFicheiro`). A anterior manda só o texto, e di-lo.
+- **KanGest:** precisa da **1.4.18** (`lib/documentoPdf.ts`; `partilha.rs` e `smtp.rs` com anexos).
+
 ### Biblioteca, KanGest pela conta e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
 Entrou com o **#293**, autorizado pelo dono a 22/12 («sim, publica tudo»). O KanGest Livraria **1.4.17** publicou-se a
@@ -122,9 +159,9 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
 
-### KanGest 1.4.18: balcão, caixa, stock e relatórios (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
+### KanGest 1.4.19: balcão, caixa, stock e relatórios (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
 
-O que mudou para quem usa está nas notas: [v1.4.18.md](../app/kangest-sistema/docs/versoes/v1.4.18.md). Sem migração.
+O que mudou para quem usa está nas notas: [v1.4.19.md](../app/kangest-sistema/docs/versoes/v1.4.19.md). Sem migração.
 
 - **Pesquisa (`src-tauri/src/services/pesquisa.rs`):** sem acentos, por qualquer ordem e com os números sem traços; devolve os
   ids por relevância, e `artigos.listar`, `stock.listar` e `entidades.listar` juntam-se a essa lista. A API pública (`api.rs`)
@@ -153,7 +190,7 @@ O que mudou para quem usa está nas notas: [v1.4.18.md](../app/kangest-sistema/d
 
 ### Catálogo completo e pesquisa da loja (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
 
-- **Dados (migração `20261222200000_catalogo_completo`):** 174 prateleiras, 22 nomes, 25 autores, 57 ISBN, 159 números de
+- **Dados (migração `20261222230000_catalogo_completo`):** 174 prateleiras, 22 nomes, 25 autores, 57 ISBN, 159 números de
   páginas e a editora de 159 livros. Só o que se confirmou na capa, no ISBN ou no código da editora; a origem de cada um e o
   que falta estão em [DADOS-CONFIRMADOS.md](catalogo/DADOS-CONFIRMADOS.md). Prova: `scripts/pglite/catalogo-completo.mjs`.
 - **Géneros:** entram «Vida Cristã & Crescimento», «Histórias de Vida» e «Infantil & Juvenil» (`lib/bookConstants.js`).

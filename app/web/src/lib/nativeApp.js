@@ -87,6 +87,19 @@ export async function pluginDoApp(nome, plataformas = ['ios']) {
   }
 }
 
+/**
+ * O app instalado tem este método? O site muda todos os dias e o app só quando a pessoa o actualiza: um método novo do lado
+ * do telemóvel falta em quem tem a versão antiga. O Capacitor diz quais existem antes de o site arrancar.
+ */
+export function temMetodoNoApp(nome, metodo, win = globalThis.window) {
+  if (!eAppNativa(win)) return false;
+  try {
+    return !!win.Capacitor.PluginHeaders?.find((p) => p.name === nome)?.methods?.some((m) => m.name === metodo);
+  } catch {
+    return false;
+  }
+}
+
 /** O número no ícone do app (AparelhoPlugin.swift). */
 export const pluginAparelho = () => pluginDoApp('Aparelho', ['ios', 'android']);
 /** «Iniciar sessão com a Apple» (AppleSignInPlugin.swift). */

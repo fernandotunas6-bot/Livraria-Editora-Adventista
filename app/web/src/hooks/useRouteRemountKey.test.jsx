@@ -57,6 +57,7 @@ beforeEach(async () => {
       <Fronteira>
         <Routes>
           <Route path="/shop" element={<Pagina />} />
+          <Route path="/comunidade/mensagens/:id?" element={<Pagina />} />
           <Route path="/outra" element={<Pagina />} />
           <Route path="/colportor" element={<Pagina />} />
         </Routes>
@@ -134,6 +135,19 @@ describe('useRouteRemountKey', () => {
     expect(montagens).toBe(antes);
     expect(painelAberto()).toBe(true);
     // sair da área e voltar, sim
+    await act(async () => navegar('/outra'));
+    expect(montagens).toBe(antes + 1);
+  });
+
+  it('nas mensagens da comunidade, abrir e trocar de conversa não remonta a página', async () => {
+    await act(async () => navegar('/comunidade/mensagens'));
+    await abrirPainel();
+    const antes = montagens;
+    await act(async () => navegar('/comunidade/mensagens/sala'));
+    await act(async () => navegar('/comunidade/mensagens/leitor-abc'));
+    await act(async () => navegar(-1));
+    expect(montagens).toBe(antes);
+    expect(painelAberto()).toBe(true);
     await act(async () => navegar('/outra'));
     expect(montagens).toBe(antes + 1);
   });

@@ -26,6 +26,14 @@ describe('bottomNavVisible', () => {
   });
 });
 
+describe('bottomNavVisible nas mensagens da comunidade', () => {
+  it('a lista tem a barra; uma conversa aberta tem a caixa de escrita no lugar dela', () => {
+    expect(bottomNavVisible('/comunidade/mensagens')).toBe(true);
+    expect(bottomNavVisible('/comunidade/mensagens/sala')).toBe(false);
+    expect(bottomNavVisible('/comunidade/mensagens/leitor-abc')).toBe(false);
+  });
+});
+
 describe('activeTab', () => {
   it('marca o separador da página', () => {
     expect(activeTab('/')).toBe('inicio');

@@ -21,8 +21,8 @@ export function GoldRule({ className = '' }) {
   );
 }
 
-/** Topo editorial: marinho, serifa dos títulos, filete dourado e os números da comunidade. */
-export function CommunityHero({ stats, onWrite }) {
+/** Topo editorial: marinho, serifa dos títulos, filete dourado e os números da comunidade. `children`: ao lado de «Escrever». */
+export function CommunityHero({ stats, onWrite, children }) {
   return (
     <section className="relative overflow-hidden bg-editorial-marinho pt-20 text-white sm:pt-28 md:pt-36">
       <div className="pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden="true"
@@ -42,9 +42,12 @@ export function CommunityHero({ stats, onWrite }) {
               <div><dt className="text-white/70">Esta semana</dt><dd className="text-2xl font-semibold tabular-nums font-serif">{stats.posts_week || 0}</dd></div>
             </dl>
           )}
-          <Button type="button" onClick={onWrite} className="h-11 rounded-full bg-[#e2c27d] px-6 font-semibold text-editorial-marinho hover:bg-[#ecd39b]">
-            <Feather className="h-4 w-4" aria-hidden="true" /> Escrever
-          </Button>
+          <div className="flex flex-wrap gap-2.5">
+            <Button type="button" onClick={onWrite} className="h-11 rounded-full bg-[#e2c27d] px-6 font-semibold text-editorial-marinho hover:bg-[#ecd39b]">
+              <Feather className="h-4 w-4" aria-hidden="true" /> Escrever
+            </Button>
+            {children}
+          </div>
         </div>
         <AbasDaComunidade className="mt-5 sm:mt-7" />
       </div>

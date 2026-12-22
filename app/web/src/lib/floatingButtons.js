@@ -66,8 +66,9 @@ export function hiddenPages(settings, kind) {
 
 /** O botão (`chat` ou `top`) fica escondido nesta página? */
 export function isFloatingHidden(kind, pathname, settings) {
-  // O leitor da Biblioteca ocupa o ecrã todo: um botão por cima tapava o texto.
-  if (/^\/ler\//.test(String(pathname || ''))) return true;
+  // O leitor da Biblioteca e uma conversa aberta da comunidade ocupam o ecrã todo: um botão por cima tapava o texto ou a
+  // caixa de escrita.
+  if (/^\/(ler|comunidade\/mensagens)\/./.test(String(pathname || ''))) return true;
   const page = floatingPageOf(pathname);
   return !!page && hiddenPages(settings, kind).includes(page);
 }

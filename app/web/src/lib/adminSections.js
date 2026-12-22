@@ -260,6 +260,7 @@ export const ADMIN_SECTIONS = {
     allowed: (p) => p.catalog,
     views: [
       { id: 'denuncias', label: 'Denúncias', icon: Flag, keywords: 'moderacao ocultas reportadas', description: 'Publicações denunciadas ou ocultas: voltar a mostrar, deixar oculta ou apagar.' },
+      { id: 'mensagens', label: 'Mensagens', icon: MessageCircle, keywords: 'conversas sala leitores privadas chat moderacao', description: 'Mensagens denunciadas na sala dos leitores e nas conversas privadas. De uma conversa privada vê-se só a mensagem denunciada.' },
       { id: 'publicacoes', label: 'Publicações', icon: Newspaper, keywords: 'posts fixar ocultar procurar', description: 'Todas as publicações: procurar, fixar no topo e ocultar.' },
       { id: 'temas', label: 'Temas', icon: Hash, keywords: 'categorias assuntos', description: 'Os temas da comunidade: nome, endereço, descrição, ordem e se estão visíveis.' },
       { id: 'clube', label: 'Clube do livro', icon: BookOpen, keywords: 'leitura livro do mes', description: 'Um livro por mês, em destaque no topo da comunidade, com a discussão desse livro.' },

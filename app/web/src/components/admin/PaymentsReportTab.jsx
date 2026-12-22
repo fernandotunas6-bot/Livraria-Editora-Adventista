@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getPaymentsReport } from '@/api/PlatformApi';
+import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { useSignal } from '@/hooks/useSignal';
 import { supabase } from '@/lib/supabaseClient';
@@ -92,7 +93,9 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
 
   // `quiet`: sem a espera nem a mensagem de erro (a leitura dos sinais em tempo real e a de
   // reserva); um erro de rede aí deixa à vista o que já estava.
+  const perguntar = usePerguntaActual(`${from}|${to}`);
   const load = useCallback(async ({ quiet = false } = {}) => {
+    const vale = perguntar();
     if (!quiet) {
       setLoading(true);
       setError('');
@@ -104,15 +107,16 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
           .select('id, received_at, provider, transaction_id, order_ref, amount, gateway_status, outcome, detail')
           .order('received_at', { ascending: false }).limit(20),
       ]);
+      if (!vale()) return;
       setReport(r);
       setEvents(ev?.data || []);
       setError('');
     } catch (err) {
-      if (!quiet) setError(err.message || 'Não foi possível ler o relatório.');
+      if (!quiet && vale()) setError(err.message || 'Não foi possível ler o relatório.');
     } finally {
-      if (!quiet) setLoading(false);
+      if (!quiet && vale()) setLoading(false);
     }
-  }, [from, to]);
+  }, [from, to, perguntar]);
 
   useEffect(() => { load(); }, [load]);
   // Em tempo real: um pagamento indicado pelo cliente, confirmado pelo gateway ou por um colega

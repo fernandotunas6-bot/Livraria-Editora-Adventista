@@ -8,6 +8,7 @@ import {
 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import JanelaNoTopo from '@/components/admin/JanelaNoTopo';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -265,7 +266,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                   <div className="grid sm:grid-cols-3 gap-4">
                     <div className="space-y-2">
                       <Label>Preço (Kz) *</Label>
-                      <Input type="number" min="0" step="0.01" value={form.price} onChange={(e) => set('price', e.target.value)} required />
+                      <CampoKz value={form.price} onChange={(e) => set('price', e.target.value)} required />
                     </div>
                     <div className="space-y-2">
                       <Label>Stock {form.digital && !(form.versions || []).length ? <span className="font-normal text-muted-foreground">(sem stock: digital)</span> : '*'}</Label>
@@ -323,7 +324,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                     <div className="grid sm:grid-cols-3 gap-3">
                       <div className="space-y-1.5">
                         <Label className="text-xs">Preço promocional (Kz)</Label>
-                        <Input type="number" min="0" step="0.01" value={form.sale_price} onChange={(e) => set('sale_price', e.target.value)} placeholder="Ex.: 4000" />
+                        <CampoKz value={form.sale_price} onChange={(e) => set('sale_price', e.target.value)} placeholder="Ex.: 4000" />
                       </div>
                       <div className="space-y-1.5">
                         <Label className="text-xs">Começa em</Label>
@@ -490,7 +491,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                         }} />
                       </div>
                       <div className="grid sm:grid-cols-3 gap-2">
-                        <Input type="number" placeholder="Preço Kz" value={v.price ?? ''} onChange={(e) => {
+                        <CampoKz placeholder="Preço Kz" value={v.price ?? ''} onChange={(e) => {
                           const versions = [...(form.versions || [])];
                           versions[i] = { ...versions[i], price: e.target.value };
                           set('versions', versions);

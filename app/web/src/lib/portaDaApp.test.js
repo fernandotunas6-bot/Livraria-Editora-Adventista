@@ -96,6 +96,13 @@ describe('o modo colportor', () => {
       expect(abreNoModoColportor(c), c).toBe(false);
       expect(destinoNoModoColportor(c), c).toBe('/colportor');
     }
+    // O aviso de uma mensagem da comunidade abre a conversa na área: o módulo de chat é o mesmo.
+    expect(destinoNoModoColportor('/comunidade/mensagens/leitor-abc')).toBe('/colportor?tab=conversas&conversa=leitor-abc');
+    expect(destinoNoModoColportor('/comunidade/mensagens')).toBe('/colportor?tab=conversas');
+    expect(destinoNoModoColportor('/comunidade/mensagens/a/b')).toBe('/colportor');
+    // O de uma resposta da livraria também; os avisos antigos abriam o painel do assistente, que na app não há.
+    expect(destinoNoModoColportor('/comunidade/mensagens/livraria-0b8e1c4e-0000-4000-8000-000000000001')).toBe('/colportor?tab=conversas&conversa=livraria-0b8e1c4e-0000-4000-8000-000000000001');
+    expect(destinoNoModoColportor('/', '?atendimento=1')).toBe('/colportor?tab=conversas');
     expect(CONTA_DO_COLPORTOR[0]).toBe('notifications');
   });
 });

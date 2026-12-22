@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// O catálogo mais completo (migração 20261222200000_catalogo_completo), com as migrações reais:
+// O catálogo mais completo (migração 20261222230000_catalogo_completo), com as migrações reais:
 //   PGLITE_MODULE=… node scripts/pglite/catalogo-completo.mjs supabase/migrations
 // A migração vai pelo id de cada produto, e na base de ensaio esses ids não existem: aqui criam-se
 // produtos com os ids e os dados que a produção tinha e volta a correr-se o ficheiro dela.
@@ -21,7 +21,7 @@ const check = (nome, cond, extra) => {
 
 const db = await freshDb(dir);
 const q = async (s, p = []) => (await db.query(s, p)).rows;
-const ficheiro = migrationSql(readFileSync(join(dir, '20261222200000_catalogo_completo.sql'), 'utf8'));
+const ficheiro = migrationSql(readFileSync(join(dir, '20261222230000_catalogo_completo.sql'), 'utf8'));
 
 // Os ids que a migração conhece, lidos do próprio ficheiro.
 const blocos = [...ficheiro.matchAll(/with dados\([^)]*\) as \(values\n([\s\S]*?)\n\)\nupdate/g)].map((m) => m[1]);

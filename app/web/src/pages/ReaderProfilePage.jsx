@@ -3,8 +3,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
-import { Link, useParams } from 'react-router-dom';
-import { Award, BadgeCheck, ChevronRight, Loader2, RefreshCw } from '@/icones';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Award, BadgeCheck, ChevronRight, Loader2, MessageCircle, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import PostSkeleton from '@/components/community/PostSkeleton';
 import Header from '@/components/Header.jsx';
@@ -16,8 +16,41 @@ import { PAGE_SIZE, isMissingTable, loadReader, loadReaderPosts } from '@/lib/co
 import { plural, postKind, postPath, readerSince } from '@/lib/communityStyle';
 import { relativeTime } from '@/lib/communityText';
 import { pageTitle } from '@/lib/brand';
+import { useAuth } from '@/hooks/useAuth';
+import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useReaderLevel } from '@/hooks/useReader';
+import { chatPath } from '@/lib/readerChat';
+import { openChat } from '@/lib/readerChatApi';
 import ReaderBadge from '@/components/community/ReaderBadge';
+
+/** «Enviar mensagem»: abre a conversa privada com este leitor. Não aparece no próprio perfil. */
+function SendMessage({ readerKey }) {
+  const { user, isAuthed } = useAuth();
+  const { openAuth } = useAuthDialog();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (isAuthed && user?.reader_key === readerKey) return null;
+  const start = async () => {
+    if (!isAuthed) { openAuth({ mode: 'login' }); return; }
+    setBusy(true);
+    setError('');
+    try {
+      navigate(chatPath(await openChat(readerKey)));
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-4">
+      <Button type="button" onClick={start} disabled={busy} className="h-11 rounded-full bg-editorial-petroleo px-5 hover:bg-editorial-petroleo/90 sm:h-10">
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MessageCircle className="h-4 w-4" aria-hidden="true" />} Enviar mensagem
+      </Button>
+      {error && <p className="mt-2 text-sm text-editorial-tinta" role="alert">{error}</p>}
+    </div>
+  );
+}
 
 /** Perfil público de um leitor: nome, desde quando, actividade e publicações. Sem email nem foto. */
 export default function ReaderProfilePage() {
@@ -112,6 +145,7 @@ export default function ReaderProfilePage() {
                     {reader.is_founder && <span className="inline-flex items-center gap-1 rounded-full bg-editorial-tela px-2.5 py-1 text-xs font-semibold text-editorial-ouro-texto"><Award className="h-3.5 w-3.5" aria-hidden="true" /> Membro fundador</span>}
                     {!reader.is_staff && <ReaderBadge level={readerLevel} size="md" className="px-2.5 py-1" />}
                   </div>
+                  <SendMessage readerKey={reader.author_key} />
                   <GoldRule className="my-4" />
                   <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {stats.map(([label, value]) => (

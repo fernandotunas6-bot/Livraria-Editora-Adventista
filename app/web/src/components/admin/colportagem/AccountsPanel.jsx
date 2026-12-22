@@ -4,6 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Printer } from '@/icones';
 import { Button } from '@/components/ui/button';
+import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CodeChip } from '@/components/admin/users/userFormat';
@@ -15,13 +16,21 @@ import { openPrint, statementHtml } from '@/lib/colporteurPrint';
 import { DataTable, NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
 
 const METHODS = ['Numerário', 'Multicaixa Express', 'Transferência', 'Outro'];
+const semPagamento = () => ({ direction: 'recebido', amount: '', method: METHODS[0], reference: '', date: today(), notes: '' });
 
 /** Contas correntes: saldo de cada colportor, extracto, pagamentos e correcções. */
 export function AccountsPanel({ data, ops, run }) {
   const [open, setOpen] = useState(null);
-  const [pay, setPay] = useState({ direction: 'recebido', amount: '', method: METHODS[0], reference: '', date: today(), notes: '' });
+  const [pay, setPay] = useState(semPagamento);
   const [adj, setAdj] = useState({ amount: '', description: '' });
   const [orderNumber, setOrderNumber] = useState('');
+  // Cada conta abre com os campos vazios: o valor escrito para um colportor não pode ficar à espera na conta de outro.
+  const abrir = (id) => {
+    setPay(semPagamento());
+    setAdj({ amount: '', description: '' });
+    setOrderNumber('');
+    setOpen(id);
+  };
   const ov = useMemo(() => new Map(ops.overview.map((o) => [o.colporteur_id, o])), [ops.overview]);
   const rows = data.colporteurs.filter((c) => c.code)
     .sort((a, b) => Math.abs(Number(ov.get(b.id)?.balance || 0)) - Math.abs(Number(ov.get(a.id)?.balance || 0)));
@@ -45,7 +54,7 @@ export function AccountsPanel({ data, ops, run }) {
           const o = ov.get(x.id) || {};
           const bal = Number(o.balance || 0);
           return (
-            <tr key={x.id} className="cursor-pointer hover:bg-muted/40" onClick={() => setOpen(x.id)}>
+            <tr key={x.id} className="cursor-pointer hover:bg-muted/40" onClick={() => abrir(x.id)}>
               <td className="px-3 py-2"><CodeChip code={x.code} /> {x.full_name}</td>
               <td className="px-3 py-2"><Pill tone={STATUSES[x.status]?.tone}>{STATUSES[x.status]?.label}</Pill></td>
               <td className="px-3 py-2 tabular-nums">{kz(o.in_hand_value)}</td>
@@ -72,7 +81,7 @@ export function AccountsPanel({ data, ops, run }) {
                     <option value="recebido">Recebido do colportor</option>
                     <option value="pago">Pago ao colportor</option>
                   </NativeSelect>
-                  <Input type="number" min={0} step="0.01" placeholder="Valor (Kz)" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
+                  <CampoKz placeholder="Valor (Kz)" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} />
                   <Input type="date" max={today()} value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} />
                   <NativeSelect value={pay.method} onChange={(v) => setPay({ ...pay, method: v })}>{METHODS.map((m) => <option key={m} value={m}>{m}</option>)}</NativeSelect>
                   <Input placeholder="Referência" value={pay.reference} onChange={(e) => setPay({ ...pay, reference: e.target.value })} maxLength={80} />
@@ -87,7 +96,7 @@ export function AccountsPanel({ data, ops, run }) {
                 <summary className="cursor-pointer font-semibold">Correcção à mão</summary>
                 <p className="my-2 text-xs text-muted-foreground">Positivo: o colportor passa a dever mais. Negativo: a dever menos. Fica no extracto com a explicação.</p>
                 <div className="grid gap-2 sm:grid-cols-[8rem_1fr_auto]">
-                  <Input type="number" step="0.01" placeholder="± Kz" value={adj.amount} onChange={(e) => setAdj({ ...adj, amount: e.target.value })} />
+                  <CampoKz negativo placeholder="± Kz" value={adj.amount} onChange={(e) => setAdj({ ...adj, amount: e.target.value })} />
                   <Input placeholder="Explicação" value={adj.description} onChange={(e) => setAdj({ ...adj, description: e.target.value })} maxLength={300} />
                   <Button size="sm" variant="outline" onClick={() => run(async () => { await ledgerAdjust({ colporteurId: c.id, ...adj }); setAdj({ amount: '', description: '' }); }, 'Correcção registada.')}>Aplicar</Button>
                 </div>

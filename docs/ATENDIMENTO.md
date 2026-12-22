@@ -21,6 +21,9 @@ cliente precisa de uma pessoa **a mesma conversa** passa à equipa, com tudo o q
 - Os pedidos **não fecham sozinhos**: fecha-os quem atende. Depois de resolvido, o cliente pode
   avaliar o atendimento (1 a 5 estrelas, uma vez).
 
+O cliente também lê e responde aos seus pedidos, e começa outros, em `/comunidade/mensagens` («Com a livraria»): é o mesmo
+pedido, no módulo de chat da app ([CONVERSAS.md](CONVERSAS.md)).
+
 ## Quando o assistente oferece a equipa
 
 Oferece sempre que:
@@ -46,6 +49,10 @@ No painel → Atendimento, cada pedido traz:
   escreveu;
 - a conversa inteira, incluindo as respostas do assistente;
 - **notas internas** (separador "Nota interna"), que o cliente nunca vê;
+- **imagens** nas respostas ao cliente (uma nota interna não leva);
+- **um rascunho por pedido**: o que se escreve para um cliente não passa para a conversa de outro;
+- no telemóvel, o pedido aberto ocupa o lugar da lista («Conversas» volta a ela), e o estado, o responsável e a prioridade
+  abrem-se a pedido;
 - **respostas rápidas**: textos guardados pela equipa, com `{nome}`, `{pedido}` e `{encomenda}`
   preenchidos automaticamente (há quatro para começar: pagamento confirmado, a tratar, pedir
   comprovativo, devolução aceite).

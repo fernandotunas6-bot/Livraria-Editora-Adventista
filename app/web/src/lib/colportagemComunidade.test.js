@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MENSAGENS_RAPIDAS, diasParaAcabar, estadoDaCampanha, estadoDaMensagem, horaDaMensagem, mensagensPorDia, primeiraNova, progressoDoGrupo, ranking,
-  resumoDaMensagem, totalNaoLidas,
+  quandoFoi, resumoDaMensagem, totalNaoLidas,
 } from './colportagemComunidade';
 
 describe('as campanhas', () => {
@@ -56,6 +56,13 @@ describe('as mensagens', () => {
       { id: 4, created: '2026-12-02T10:00:00Z' },
     ], agora);
     expect(g.map((x) => [x.dia, x.mensagens.map((m) => m.id)])).toEqual([['30/11/2026', [1]], ['Ontem', [2]], ['Hoje', [3, 4]]]);
+  });
+  it('na lista: a hora se foi hoje, «Ontem», ou o dia', () => {
+    expect(quandoFoi('2026-12-02T13:05:00Z', agora)).toBe('14:05');
+    expect(quandoFoi('2026-12-01T09:00:00Z', agora)).toBe('Ontem');
+    expect(quandoFoi('2026-11-30T10:00:00Z', agora)).toBe('30/11');
+    expect(quandoFoi('2025-11-30T10:00:00Z', agora)).toBe('30/11/2025');
+    expect(quandoFoi(null, agora)).toBe('');
   });
   it('a hora e o total por ler', () => {
     expect(horaDaMensagem('2026-12-02T13:05:00Z')).toBe('14:05');

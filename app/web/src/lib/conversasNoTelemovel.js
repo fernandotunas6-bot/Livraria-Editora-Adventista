@@ -8,6 +8,9 @@
  * no armazenamento do telemóvel. Onde não há uma ou outra (navegador antigo, modo privado), funciona como antes.
  */
 
+import { enviarFicheiro } from '@/lib/enviarFicheiro';
+import { eAppNativa } from '@/lib/nativeApp';
+
 const PREFIXO = 'colportagem:conversas';
 const MAX_MENSAGENS = 80;
 const MAX_CONVERSAS = 40;
@@ -28,9 +31,15 @@ function escrever(chave, valor) {
 
 /** A lista das conversas guardada (ou null). */
 export const conversasGuardadas = (conta) => ler(chaveDaLista(conta))?.lista || null;
+/** As fontes cuja lista acabou de vir da Internet: ao passar da lista para uma conversa, não se pedem outra vez (poupa dados). */
+export const fontesFrescas = (conta, ms = 30000) => Object.entries(ler(chaveDaLista(conta))?.fontes || {})
+  .filter(([, em]) => Date.now() >= em && Date.now() - em < ms).map(([id]) => id);
 
-/** Guarda a lista das conversas; esquece as conversas que já não estão nela (para o telemóvel não encher). */
-export function guardarConversas(conta, lista) {
+/**
+ * Guarda a lista das conversas; esquece as conversas que já não estão nela (para o telemóvel não encher). `fontes`: quando
+ * se pediu a lista de cada fonte, { id: ms }, também das que não têm conversas.
+ */
+export function guardarConversas(conta, lista, fontes = {}) {
   if (!Array.isArray(lista)) return;
   const manter = new Set(lista.slice(0, MAX_CONVERSAS).map((c) => String(c.id)));
   const a = armazem();
@@ -41,7 +50,7 @@ export function guardarConversas(conta, lista) {
       if (k?.startsWith(prefixo) && !manter.has(k.slice(prefixo.length))) a.removeItem(k);
     }
   }
-  escrever(chaveDaLista(conta), { em: Date.now(), lista: lista.slice(0, MAX_CONVERSAS) });
+  escrever(chaveDaLista(conta), { em: Date.now(), lista: lista.slice(0, MAX_CONVERSAS), fontes });
 }
 
 /** As últimas mensagens de uma conversa guardadas (ou null). */
@@ -55,6 +64,15 @@ export function guardarMensagens(conta, id, lista) {
     // cheio: guarda só as 20 últimas
     escrever(chaveDaConversa(conta, id), { em: Date.now(), lista: ultimas.slice(-20) });
   }
+}
+
+const chaveDosRascunhos = (conta) => `${PREFIXO}:${conta || 'anonimo'}:rascunhos`;
+/** O que ficou escrito e por enviar, por conversa: { id: texto }. */
+export const rascunhosGuardados = (conta) => ler(chaveDosRascunhos(conta)) || {};
+export function guardarRascunhos(conta, textos) {
+  const cheios = Object.fromEntries(Object.entries(textos || {}).filter(([, t]) => String(t || '').trim()));
+  if (Object.keys(cheios).length) escrever(chaveDosRascunhos(conta), cheios);
+  else try { armazem()?.removeItem(chaveDosRascunhos(conta)); } catch { /* sem armazenamento */ }
 }
 
 /** Esquece tudo o que esta conta guardou (ao sair da conta). */
@@ -132,9 +150,14 @@ export function nomeParaGuardar(criada = new Date().toISOString()) {
 
 /**
  * Guarda a fotografia no telemóvel: pela folha de partilha com o ficheiro (Android: «Guardar na galeria», WhatsApp…)
- * ou, onde não há, descarregando-a. Devolve 'partilhada', 'descarregada', 'cancelada' ou 'aberta'.
+ * ou, onde não há, descarregando-a. Devolve 'partilhada', 'descarregada', 'cancelada' ou 'aberta'; ou 'sem-ficheiro', na
+ * aplicação Android antiga, que ignora os ficheiros descarregados.
  */
 export async function guardarNoTelemovel({ url, blob }, nome) {
+  if (blob && eAppNativa()) {
+    const estado = await enviarFicheiro({ bytes: new Uint8Array(await blob.arrayBuffer()), nome, tipo: blob.type || 'image/jpeg' });
+    return { enviado: 'partilhada', cancelado: 'cancelada', guardado: 'descarregada' }[estado] || estado;
+  }
   try {
     if (blob && typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && typeof File === 'function') {
       const ficheiro = new File([blob], nome, { type: blob.type || 'image/jpeg' });

@@ -1,10 +1,10 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import SafeLink from '@/components/SafeLink.jsx';
-import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, BadgeCheck, FileText, Church } from '@/icones';
+import { Search, ShoppingCart, Menu, X, User, ShoppingBag, LogOut, LayoutDashboard, Bell, Library, ShieldCheck, BadgeCheck, FileText, Church, MessagesSquare } from '@/icones';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useHeaderReveal } from '@/hooks/useHeaderReveal';
@@ -18,6 +18,8 @@ import { useMinhasIgrejas } from '@/hooks/useMinhasIgrejas';
 import { accountHref, colporteurHref } from '@/lib/enderecosDaConta';
 import { useAtalhosDaEquipa } from '@/hooks/useAtalhosDaEquipa';
 import { veioDoHtml } from '@/lib/arranque';
+import { moduloOuNada } from '@/lib/carregarOpcional';
+import { chatPath } from '@/lib/readerChat';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import BrandLogo from '@/components/BrandLogo';
 import MegaMenu from '@/components/header/MegaMenu';
@@ -34,6 +36,8 @@ import SkipToContent from '@/components/SkipToContent';
 import { useSiteNotice } from '@/hooks/useSiteNotice';
 
 // Menu do telemóvel: as mesmas secções do mega menu, em lista.
+const UnreadCount = lazy(() => moduloOuNada(() => import('@/components/community/chat/UnreadCount')));
+
 const NAV_LINKS = [
   { to: '/', label: 'Início' },
   { to: '/shop', label: 'Livros' },
@@ -586,6 +590,15 @@ const Header = ({ onCartOpen, pinned = false }) => {
                   tabIndex={mobileOpen ? 0 : -1}
                 >
                   <ShoppingBag className="h-4 w-4 text-[#22d3ee]" /> Encomendas
+                </Link>
+                <Link
+                  to={chatPath()}
+                  onClick={closeMobile}
+                  className="flex min-h-11 items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-lg text-white/80 hover:bg-white/5 hover:text-white"
+                  tabIndex={mobileOpen ? 0 : -1}
+                >
+                  <MessagesSquare className="h-4 w-4 text-[#22d3ee]" /> Mensagens
+                  {mobileOpen && <Suspense fallback={null}><UnreadCount className="bg-[#22d3ee] text-[#0b1f3a]" /></Suspense>}
                 </Link>
                 <Link
                   to="/profile?tab=notifications"

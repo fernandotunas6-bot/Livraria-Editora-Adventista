@@ -1,7 +1,9 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
+import { readFile } from 'node:fs/promises';
 import { test, expect, COLPORTORA, RECIBO, SEM_REDE, balcao } from './servidor.js';
+import { textoDoPdf } from '../texto-do-pdf.js';
 
 // O balcão do colportor (/colportor?tab=vender, vendas, encomendas, clientes, pedir): vender em mão com ou sem Internet, as
 // encomendas dos clientes, os pedidos à livraria, e o recibo público com a avaliação.
@@ -35,9 +37,22 @@ test('Vender: juntar livros, cliente novo, uma parte paga, e o recibo pronto par
   expect(p.id).toMatch(/^[0-9a-f-]{36}$/);
   const feita = page.locator('[data-folha="venda-feita"]');
   await expect(feita.locator('[data-venda-feita="enviada"]')).toContainText('Fica a dever');
-  const zap = decodeURIComponent(await feita.getByRole('link', { name: 'Enviar o recibo por WhatsApp' }).getAttribute('href'));
+  const zap = decodeURIComponent(await feita.getByRole('link', { name: 'Abrir a conversa' }).getAttribute('href'));
   expect(zap).toContain('wa.me/244924000111');
   expect(zap).toContain(`/recibo/${RECIBO}`);
+  // O recibo segue em PDF: num telemóvel, pela folha de partilha, para o WhatsApp ou o email.
+  await page.evaluate(() => {
+    const coarse = window.matchMedia;
+    window.matchMedia = (q) => (q === '(pointer: coarse)' ? { matches: true } : coarse.call(window, q));
+    navigator.canShare = () => true;
+    navigator.share = async (d) => { window.partilhado = { campos: Object.keys(d), nome: d.files[0].name, tipo: d.files[0].type, texto: await d.files[0].text() }; };
+  });
+  await feita.getByRole('button', { name: 'Enviar o recibo em PDF' }).click();
+  await expect.poll(() => page.evaluate(() => window.partilhado?.nome)).toMatch(/^Recibo V-\d{4}\.pdf$/);
+  const pdf = await page.evaluate(() => window.partilhado);
+  expect(pdf).toMatchObject({ campos: ['files'], tipo: 'application/pdf' });
+  expect(pdf.texto).toContain('%PDF-1.4');
+  expect(textoDoPdf(pdf.texto)).toContain('Marta Kiala');
   await feita.getByRole('button', { name: 'Nova venda' }).click();
   await expect(page.locator('[data-barra-da-venda]')).toHaveCount(0);
 });
@@ -124,6 +139,11 @@ test('Recibo: o cliente abre a ligação sem conta, vê os livros e avalia o ate
   await page.goto(`/recibo/${RECIBO}`);
   await expect(page.locator('[data-recibo="3"]')).toContainText('O Caminho a Cristo');
   await expect(page.locator('[data-recibo="3"]')).toContainText('falta');
+  // o cliente guarda-o em PDF, com o que pagou e o que falta
+  const [ficheiro] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Guardar o recibo em PDF' }).click()]);
+  expect(ficheiro.suggestedFilename()).toBe('Recibo V-0003.pdf');
+  const recibo = textoDoPdf(await readFile(await ficheiro.path()));
+  for (const x of ['O Caminho a Cristo', '4 500,00 Kz', 'Falta 2 500,00 Kz', 'Ana Domingos']) expect(recibo).toContain(x);
   await page.getByRole('radio', { name: '5 estrelas' }).click();
   await page.getByLabel('Comentário').fill('Muito atenciosa');
   await page.getByRole('button', { name: 'Enviar avaliação' }).click();
