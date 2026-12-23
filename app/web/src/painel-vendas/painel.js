@@ -15,7 +15,9 @@ import * as d3 from 'd3';
 // funcionava, porque aí o código corre sem tree-shaking. O teste e2e/painel-vendas.spec.js monta o
 // painel a partir do build para isto não voltar.
 import 'd3-transition';
-import { toCsv, buildXlsx, renderSummaryPng, printReport } from './exportar.js';
+import { toCsv, buildXlsx, renderSummaryPng } from './exportar.js';
+import { fraseDoPdf, papelDaLivraria } from './relatorio-pdf.js';
+import { abrirPapel } from '../hooks/usePapel.js';
 import { planoVideo, duracaoPlano, fmtDuracao } from './video.js';
 import { abrirEstudio } from './estudio-video.js';
 import { MESES, CRIT, buildYearModel, periodoAte, previsaoDoAno, toC, fromC } from './modelo.js';
@@ -1439,8 +1441,8 @@ export function mountPainel(root, api) {
         await S.downloads.save({ filename: base + '.png', data: await renderSummaryPng(d) });
         say('Imagem pronta.', 'okk');
       } else if (fmt === 'pdf') {
-        await printReport(d);
-        say('Relatório aberto noutra janela: escolha “Guardar como PDF” na impressão.', 'okk');
+        const estado = await abrirPapel(papelDaLivraria(d));
+        say(fraseDoPdf(estado), estado === 'sem-ficheiro' ? 'err' : 'okk');
       } else if (fmt === 'video') {
         // O Estúdio de vídeo (estudio-video.js): pré-visualizar com som, a narração e as legendas, e gravar.
         say('A abrir o Estúdio de vídeo…');

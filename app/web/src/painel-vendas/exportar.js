@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 /**
- * Exportações do Painel de Vendas: Excel (.xlsx), CSV, JSON, PDF (impressão) e imagem PNG.
+ * Exportações do Painel de Vendas: Excel (.xlsx), CSV, JSON e imagem PNG. O PDF está em relatorio-pdf.js.
  * Sem bibliotecas externas: o .xlsx é um ZIP sem compressão escrito aqui; a imagem é desenhada
  * num <canvas> a partir dos números do painel. Os vídeos estão em video.js.
  *
@@ -10,7 +10,7 @@
  *   { loja, ano, comp, critTxt, meta, fonte, geradoEm, logo,
  *     rows: [{ mes, v1, v2, est, estado, dif, cresc, obs, acum1, acum2 }], R: { ...totais do build() } }
  */
-import { carregarFontes, estiloBaseImpressao, fonteCanvas } from '../lib/fontes.js';
+import { carregarFontes, fonteCanvas } from '../lib/fontes.js';
 
 const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
@@ -278,66 +278,4 @@ export async function renderSummaryPng(d) {
   ctx.fillStyle = COL.mut; ctx.font = FONT(500, 15);
   ctx.fillText(`Critério da projecção: ${d.critTxt}${d.fonte ? ' · Fonte: ' + d.fonte : ''} · Gerado em ${d.geradoEm}`, 48, H - 36);
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-}
-
-// ---------- PDF (relatório para imprimir / guardar como PDF) ----------
-const htmlEsc = (s) => String(s ?? '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-
-export async function printReport(d) {
-  const win = window.open('', '_blank');
-  if (!win) throw new Error('O navegador bloqueou a janela do relatório. Permita janelas pop-up para este site e tente de novo.');
-  const png = await renderSummaryPng(d);
-  const img = await new Promise((resolve) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.readAsDataURL(png); });
-  const R = d.R;
-  const rows = d.rows.map((r) => `<tr>
-    <td>${htmlEsc(r.mes)}</td>
-    <td class="n">${d.comp ? kz2(r.v1) : ''}</td>
-    <td class="n">${r.v2 != null ? kz2(r.v2) : r.est != null ? '≈ ' + kz2(r.est) : '—'}</td>
-    <td class="n">${r.dif != null ? kz2(r.dif) : '—'}</td>
-    <td class="n">${pct1(r.cresc)}</td>
-    <td>${htmlEsc(r.estado)}</td>
-    <td>${htmlEsc(r.obs || '')}</td></tr>`).join('');
-  win.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8">
-<title>Painel de Vendas — ${htmlEsc(d.loja)} ${d.ano}</title>
-<style>
-  ${estiloBaseImpressao()}
-  body{color:#111;margin:24px}
-  h1{font-size:22px;margin:0 0 4px} p{margin:2px 0;color:#555;font-size:12px}
-  img{width:100%;margin:14px 0;border-radius:8px}
-  table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
-  th,td{border-bottom:1px solid #ddd;padding:5px 6px;text-align:left;vertical-align:top}
-  th{background:#f3f4f6} td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  tfoot td{font-weight:700;border-top:2px solid #999}
-  @page{size:A4;margin:14mm}
-</style></head><body>
-<h1>Painel de Vendas — ${htmlEsc(d.loja)} · ${d.ano}${d.comp ? ' vs ' + d.comp : ''}</h1>
-<p>Critério da projecção: ${htmlEsc(d.critTxt)}${d.fonte ? ' · Fonte: ' + htmlEsc(d.fonte) : ''} · Gerado em ${htmlEsc(d.geradoEm)}</p>
-<img alt="Resumo" src="${img}">
-<table><thead><tr><th>Mês</th><th class="n">${d.comp || ''}</th><th class="n">${d.ano}</th><th class="n">Diferença</th><th class="n">Crescimento</th><th>Estado</th><th>Observação</th></tr></thead>
-<tbody>${rows}</tbody>
-<tfoot>
-<tr><td>Período comparável${R.ultimo ? ' (até ' + htmlEsc(R.ultimo.mes) + ')' : ''}</td><td class="n">${kz2(R.ytd1)}</td><td class="n">${kz2(R.ytd2c)}</td><td class="n">${kz2(R.dif_ytd)}</td><td class="n">${pct1(R.cresc_ytd)}</td><td></td><td></td></tr>
-<tr><td>Total registado ${d.ano}</td><td class="n">${kz2(R.total1)}</td><td class="n">${kz2(R.ytd2)}</td><td></td><td></td><td></td><td></td></tr>
-<tr><td>Projecção anual</td><td></td><td class="n">${kz2(R.projeccao)}</td><td></td><td class="n">${pct1(R.cresc_proj)}</td><td></td><td>${d.meta ? 'Previsão: ' + kz2(d.meta) : ''}</td></tr>
-</tfoot></table>
-</body></html>`);
-  win.document.close();
-  await imprimirJanela(win);
-}
-
-/**
- * Abre a impressão da janela do relatório (window.open + document.write), depois de ela acabar de
- * carregar as imagens. Pede-se daqui e não com um <script> escrito na janela: o CSP do site
- * (`script-src` sem 'unsafe-inline') também vale para ela, e esse script nunca corria — a janela
- * abria com o relatório, mas a impressão não aparecia.
- */
-export async function imprimirJanela(win) {
-  await new Promise((resolve) => {
-    if (win.document.readyState === 'complete') { resolve(); return; }
-    win.addEventListener('load', resolve, { once: true });
-    setTimeout(resolve, 2000);
-  });
-  if (win.closed) return;
-  win.focus();
-  win.print();
 }
