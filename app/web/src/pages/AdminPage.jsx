@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
-import { PRODUCT_TYPES, normalizeProductCode, productType, productTypeLabel } from '@/lib/productTypes';
+import { PRODUCT_TYPES, looksLikeProductCode, normalizeProductCode, productType, productTypeLabel } from '@/lib/productTypes';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Pencil, Trash2, PackageSearch, Image, ShoppingBag, ChevronDown, AlertTriangle, Search, Star, Copy } from '@/icones';
