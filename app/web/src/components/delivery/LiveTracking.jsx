@@ -25,7 +25,7 @@ const GOOD_ENOUGH_M = 20;
  * Até ser entregue, o cliente afina o ponto: com a localização do telemóvel (espera pela leitura
  * mais precisa) ou arrastando-o no mapa até à porta.
  */
-export default function LiveTracking({ order, orderNumber, email, onSaved }) {
+export default function LiveTracking({ order, orderNumber, email = '', phone = '', onSaved }) {
   const { toast } = useToast();
   const [view, setView] = useState(null);
   const [editing, setEditing] = useState(false);
@@ -41,11 +41,11 @@ export default function LiveTracking({ order, orderNumber, email, onSaved }) {
 
   const refresh = useCallback(async () => {
     try {
-      setView(await loadLiveTracking(orderNumber, email));
+      setView(await loadLiveTracking(orderNumber, { email, phone }));
     } catch {
       // Fica o que estava: na próxima volta tenta outra vez.
     }
-  }, [orderNumber, email]);
+  }, [orderNumber, email, phone]);
 
   // Uma vez ao abrir; de 15 em 15 s enquanto vai a caminho e a página está à vista.
   useEffect(() => {
@@ -97,7 +97,7 @@ export default function LiveTracking({ order, orderNumber, email, onSaved }) {
     if (!draft) return;
     setSaving(true);
     try {
-      const saved = await saveDestination(orderNumber, email, draft);
+      const saved = await saveDestination(orderNumber, { email, phone }, draft);
       toast({ title: 'Ponto de entrega guardado', description: 'Quem entrega vê-o no mapa.' });
       setEditing(false);
       stopLocating();

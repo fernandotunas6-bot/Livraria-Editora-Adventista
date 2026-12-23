@@ -16,5 +16,5 @@ export function onRequestGet(context) {
     if (!isPostId(id)) return null;
     const post = (await lerFuncao(config, 'community_thread', { p_id: id })).find((r) => r && !r.parent_id && r.id === id);
     return post ? postShareMeta(post, origem) : null;
-  });
+  }, 'CommunityPostPage');
 }

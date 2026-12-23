@@ -7,7 +7,7 @@ import { applyStoreScriptPolicy } from '@/lib/storeCsp';
 import { EM_GESTAO } from '@/lib/gestaoHost';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from '@/App';
+import App, { trazerPagina } from '@/App';
 // Os tipos de letra da loja, servidos daqui (antes vinham da Google; ver index.html): a Source
 // Serif 4 nos títulos e a Inter no texto, as duas só com o eixo do peso. O tamanho óptico da
 // Source Serif 4 mais do que duplicava o ficheiro (122 KB contra 51 KB no alfabeto latino) por uma
@@ -19,9 +19,12 @@ import '@fontsource-variable/inter/wght.css';
 import '@/index.css';
 import { initFeatureFlags } from '@/lib/featureFlags';
 import { installStaleChunkReload } from '@/lib/staleChunkReload';
-import { prefetchProduct } from '@/api/EcommerceApi';
+import { esperarProduto, prefetchProduct } from '@/api/EcommerceApi';
+import { guardarMedidas, iniciarArranque, terminarArranque } from '@/lib/arranque';
 import { installTelemetry } from '@/lib/telemetry';
 import { capturarPedidoDeInstalacao } from '@/lib/pwaInstall';
+import { anunciosPublicos } from '@/lib/anunciosPublicos';
+import { temPublicidadeNoTopo } from '@/lib/paginasRapidas';
 import { eAppNativa, esconderArranque } from '@/lib/nativeApp';
 
 // Na loja, uma política de scripts mais apertada do que a do `_headers` (sem os domínios da Google,
@@ -50,10 +53,31 @@ installTelemetry();
 const fichaAberta = /^\/product\/([^/?#]+)/.exec(window.location.pathname);
 if (fichaAberta && !REDIRECTING_TO_CANONICAL) prefetchProduct(decodeURIComponent(fichaAberta[1]));
 
-if (!REDIRECTING_TO_CANONICAL) {
+// O HTML já mostra o topo da página (arranque/topos.js). Montar antes de o código dela chegar punha «A carregar» no lugar do que
+// a pessoa já estava a ler; espera-se por ele (e, na ficha de um livro, pelos dados) enquanto não passar do razoável.
+const ESPERA_MAXIMA_MS = 4000;
+
+function montar() {
+	guardarMedidas();
 	ReactDOM.createRoot(document.getElementById('root')).render(
 		<App />
 	);
+	// Só a primeira página entra sem animações. O tempo dá para ela se desenhar num telemóvel lento.
+	setTimeout(terminarArranque, 1500);
 	// No app iOS, o logotipo do arranque sai quando o site já pintou (lib/nativeApp.js).
 	if (eAppNativa()) requestAnimationFrame(() => requestAnimationFrame(() => { esconderArranque(); }));
+}
+
+if (!REDIRECTING_TO_CANONICAL) {
+	const pagina = iniciarArranque({ emGestao: EM_GESTAO });
+	if (!pagina) montar();
+	else {
+		const esperar = (ms) => new Promise((r) => { setTimeout(r, ms); });
+		// A publicidade do cimo, lida ao mesmo tempo que o código: chegada depois da página, empurrava-a para baixo.
+		const anuncios = temPublicidadeNoTopo(pagina) ? anunciosPublicos() : Promise.resolve([]);
+		const pronta = Promise.all([trazerPagina(pagina), fichaAberta && esperarProduto(decodeURIComponent(fichaAberta[1]))])
+			.then(([trazerEspaco]) => Promise.race([anuncios.then((lista) => lista.length && trazerEspaco?.()), esperar(700)]));
+		// Uma falha (sem rede, uma publicação nova) monta na mesma: é a página que mostra o erro, ou o recarrega.
+		Promise.race([pronta, esperar(ESPERA_MAXIMA_MS)]).catch(() => {}).then(montar);
+	}
 }

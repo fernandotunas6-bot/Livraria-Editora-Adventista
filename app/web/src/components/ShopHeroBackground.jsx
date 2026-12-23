@@ -5,9 +5,9 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { getShopSlides } from '@/api/EcommerceApi';
 import { sortSlides, getTransition, getSlideDuration } from '@/lib/slideTransitions';
-import { resolveShopBgMode } from '@/lib/shopTheme';
+import { resolveShopBgMode, veuDoLadoDoTexto } from '@/lib/shopTheme';
 import ShopHeroMotion from '@/components/ShopHeroMotion';
-import PageBannerSlider, { SHOP_BANNER_IMAGES, veuDoLadoDoTexto } from '@/components/PageBannerSlider';
+import PageBannerSlider, { SHOP_BANNER_IMAGES } from '@/components/PageBannerSlider';
 import { playableVideoUrl } from '@/lib/videoUrl';
 
 function ShopSlideMedia({ slide }) {

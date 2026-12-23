@@ -1,12 +1,13 @@
 # Passagem de trabalho — Livraria Adventista
 
-Estado em 2026-12-22. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
+Estado em 2026-12-23. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
 estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o projecto como estava nessa altura
 (ramos, bloqueios e passos que entretanto foram resolvidos).
 
-## Estado em 2026-12-22
+## Estado em 2026-12-23
 
-- **`main`:** o último trabalho entrou com o #293 (Biblioteca, KanGest pela conta, ícones, segurança). Cada sessão trabalha no seu ramo
+- **`main`:** o último trabalho entrou com o #299 (telemóvel, catálogo, compra e KanGest 1.4.19); antes dele, o recibo em PDF (#298), os
+  valores em Kz (#297) e as conversas da comunidade (#294 a #296). Cada sessão trabalha no seu ramo
   `claude/…` e abre um PR para o `main`.
 - **Publicar é automático no merge para o `main`** (o Actions funciona desde a migração do repositório):
   - `deploy-cloudflare.yml` publica o site no Cloudflare Pages (`livrariaadventista.ao`);
@@ -15,10 +16,9 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   - `vigia-de-fora.yml` confere o site, a cópia semanal e o ensaio do restauro, e avisa quando algo pára.
 - **À mão, à ordem do dono:** o APK (Actions → «App Android»), a app iOS (`ios.yml`) e cada versão do
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
-- **Último deploy (22/12):** o site passou, e o **KanGest Escolas 1.4.16** está publicado, com os três instaladores a
-  descarregar (`/kangest/escolas/actualizacoes/`, Release `kangest-escolas-v1.4.16-b325`, em ensaio por falta dos
-  segredos da AGT). O balcão do colportor (#292) também já está em produção, com a
-  migração `20261222100000` aplicada.
+- **Último deploy (22/12):** o #298 está em produção (site, migrações e Edge Function), e o **KanGest Livraria** e o
+  **KanGest Escolas** estão na **1.4.18** (Releases `kangest-livraria-v1.4.18-b335` e `kangest-escolas-v1.4.18-b336`, em ensaio
+  por falta dos segredos da AGT).
 
 ### O que entrou de 15/11 a 20/12
 
@@ -111,8 +111,8 @@ Pedido do dono: «quero que ao enviar o recibo por WhatsApp ou e-mail se envie e
 
 ### Biblioteca, KanGest pela conta e livro de oferta (`claude/dazzling-fermat-ncxa4i`, 22/12)
 
-Entrou com o **#293**, autorizado pelo dono a 22/12 («sim, publica tudo»). O KanGest Livraria **1.4.17** publica-se a seguir ao
-merge, à mão.
+Entrou com o **#293**, autorizado pelo dono a 22/12 («sim, publica tudo»). O KanGest Livraria **1.4.17** publicou-se a
+seguir ao merge, com o KanGest Escolas.
 
 - **Ícones e ecrãs:** uma só família de ícones (`@/icones`) no site, no painel, na app e no KanGest, e ecrãs mais limpos.
 - **Biblioteca** (antes «Materiais», agora dentro da Comunidade): 5354 livros e 1305 estudos em PDF, por 14 áreas, com
@@ -134,7 +134,7 @@ merge, à mão.
 
 **Falta, e depende do dono:**
 
-1. **O email não sai em produção** (`/messaging/status`: `enabled: false`, SMTP sem servidor). Sem a chave da Brevo e os
+1. **O email não sai em produção** (`/messaging/status`: `enabled: false`). Sem a chave da Brevo e os
    registos DKIM no DNS, nem o livro de oferta nem os avisos das encomendas chegam a ninguém:
    [AUTENTICACAO_E_EMAILS.md](AUTENTICACAO_E_EMAILS.md).
 2. **O DMARC está em `p=none`**, que só observa. Depois de o DKIM passar durante umas semanas, subir para `quarantine`.
@@ -159,12 +159,76 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
 
+### Email opcional na entrega e livros repetidos (`claude/dazzling-fermat-ncxa4i`, 23/12, #299)
+
+A pedido do dono («Corrigir e publicar»).
+
+- **O email é opcional na compra de livros impressos**, também na entrega ao domicílio; nas edições digitais continua obrigatório.
+  A encomenda encontra-se com o número e o **email ou telefone** (`supabase/functions/app/orderContact.ts`,
+  `app/web/src/lib/orderContact.js`): rastreio, trajeto, pagamento, recibo por WhatsApp e assistente.
+- **O telefone não substitui o email de quem o deu:** quem entrega sabe o número e o telefone, por isso confirmar a recepção e mudar
+  o ponto de entrega pedem o email quando a compra o tem (403, e `email_required` no `/track`).
+- **Sem email, não há avisos por email:** o cliente recebe-os por WhatsApp (se a API estiver ligada) ou acompanha em `/track`.
+- **Repetidos (migração `20261223090000_livros_repetidos`):** o LIV-303 e o LIV-217 deixam de aparecer na loja; ficam o LIV-220 e o
+  LIV-116. Nada se apaga, e o stock não muda. Prova: `scripts/pglite/livros-repetidos.mjs`.
+
+### KanGest 1.4.19: balcão, caixa, stock e relatórios (`claude/dazzling-fermat-ncxa4i`, 22/12, #299)
+
+O que mudou para quem usa está nas notas: [v1.4.19.md](../app/kangest-sistema/docs/versoes/v1.4.19.md). Sem migração.
+
+- **Pesquisa (`src-tauri/src/services/pesquisa.rs`):** sem acentos, por qualquer ordem e com os números sem traços; devolve os
+  ids por relevância, e `artigos.listar`, `stock.listar` e `entidades.listar` juntam-se a essa lista. A API pública (`api.rs`)
+  continua com a pesquisa antiga.
+- **`artigos.listar { mais_vendidos: true }`:** as saídas dos últimos 90 dias no armazém do posto, com as devoluções a abater.
+- **Campos de dinheiro:** usar sempre `{...tudoSeleccionado}` (`src/lib/campos.ts`). Só com `onFocus`, um toque no campo que já
+  tem o foco larga a selecção, e o que se escreve junta-se ao valor sugerido.
+- **Resumo dos relatórios (`components/ResumoVendas.tsx`):** pede sempre as vendas por dia, seja qual for o mapa; por isso não
+  aparece nos mapas de impostos, por forma de pagamento e da loja online (`SEM_RESUMO`), que partem de outra base.
+
+### Comprar com menos passos (`claude/dazzling-fermat-ncxa4i`, 22/12, #299)
+
+- **Página do livro:** no telemóvel, o preço e o stock vêem-se no primeiro ecrã (o preço estava a 974 px do topo; está a 646).
+  Guardar e partilhar são ícones ao lado da quantidade. A poupança vem em kwanzas, com a data em que a promoção acaba. O topo
+  está também em `arranque/topos.js`.
+- **Carrinho:** título inteiro, total por artigo e **«Leve também»** (`lib/sugestoesDoCarrinho.js`): três parecidos, com o que
+  completa os portes grátis à frente.
+- **Pagamento:** o formulário passou de seis para três ecrãs no telemóvel. A nota, o NIF, o código do colportor, o outro
+  contacto e a assinatura abrem só a quem os quer (`checkout/Acrescentar`). Cada falta na morada aparece por baixo do seu campo.
+- **Corrigido:** a província vinha «Luanda» por omissão sem se ver, e o ecrã dizia que não há loja a servir Luanda; tocar no
+  telefone opcional do parente travava a compra; um NIF mal escrito seguia calado e a factura saía a Consumidor Final (agora
+  pede-se a correcção); as contas do total apareciam três vezes; o botão de subir tapava o nome.
+- **Promoções:** `/shop?promocao=true`, com botão na fila dos géneros, nos filtros e no menu «Livros».
+- **Esgotados:** «Avise-me» no cartão, na página e na barra do fundo (`hooks/useAvisoDeReposicao`, uma leitura para todos), e a
+  lista «À espera de chegar» na conta, em Desejos.
+
+### Catálogo completo e pesquisa da loja (`claude/dazzling-fermat-ncxa4i`, 22/12, #299)
+
+- **Dados (migração `20261222230000_catalogo_completo`):** 174 prateleiras, 22 nomes, 25 autores, 57 ISBN, 159 números de
+  páginas e a editora de 159 livros. Só o que se confirmou na capa, no ISBN ou no código da editora; a origem de cada um e o
+  que falta estão em [DADOS-CONFIRMADOS.md](catalogo/DADOS-CONFIRMADOS.md). Prova: `scripts/pglite/catalogo-completo.mjs`.
+- **Géneros:** entram «Vida Cristã & Crescimento», «Histórias de Vida» e «Infantil & Juvenil» (`lib/bookConstants.js`).
+  «Catálogo Geral» passa a ser o catálogo inteiro: um link com ele não filtra, e não aparece como prateleira. As categorias da
+  montra vão pelo género, e não por palavras do título (`lib/catalogCategories.js`).
+- **Pesquisa (`lib/searchUtils.js`):** conta o início das palavras («fé» já não aparece em «oferta»), as duas grafias do
+  português («baptismo» e «batismo») e ignora ligações («de», «para»). Serve a loja, o cabeçalho e as páginas do site.
+- **Loja:** um só campo de pesquisa (`catalog/PesquisaDaLoja`), por cima do anúncio, que dá lugar aos livros assim que se
+  procura ou filtra. O autor e a editora estão nos filtros, com os números de cada género. Sem resultados, mostra os
+  parecidos, a Biblioteca e o pedido por WhatsApp (`catalog/SemResultados`). O filtro por ano saiu do ecrã: 289 dos 367
+  produtos não têm ano, e escondia-os; `?yearFrom=` continua a funcionar.
+
+### Telemóvel mais rápido (`claude/dazzling-fermat-ncxa4i`, 22/12, #299)
+
+O topo das páginas públicas passa a vir desenhado no HTML, e o React toma conta dele depois. Medições, como funciona e os erros
+corrigidos pelo caminho: [DESEMPENHO-BASELINE.md](DESEMPENHO-BASELINE.md), última secção.
+
+- **Ao mudar o topo do Início, da Loja, da Biblioteca, de um livro ou da ficha**, mudar também `app/web/src/arranque/topos.js`.
+- **Um diapositivo com data de fim** nunca vai no HTML (ficava lá até à publicação seguinte): o Início abre como antes.
+- **Depois de publicar:** comparar o LCP do telemóvel na Saúde do site com o de antes.
+
 ### Fica por fazer
 
-1. **Conferir o KanGest Livraria publicado:** `kangest-atualizacao.json` em `/kangest/actualizacoes/` tem de dizer 1.4.17
-   (inclui as guias do colportor da 1.4.15 e o visual da 1.4.16). O **KanGest Escolas** está na 1.4.16: os ícones e as
-   correcções da 1.4.17 chegam-lhe correndo o mesmo workflow com a edição `escolas`. As duas edições saem de ensaio
-   enquanto faltarem os segredos `KANGEST_AGT_*`.
+1. **O email da loja:** o painel já tem a Brevo escolhida, mas o envio está desligado e faltam no DNS o código da Brevo e as
+   chaves DKIM. Depois de ligado: *Contactos e campanhas → Livro de oferta*, um teste e «Enviar aos clientes».
 2. **Notificações com a app fechada:** falta o Firebase — `GOOGLE_SERVICES_JSON` no GitHub e
    `FCM_SERVICE_ACCOUNT` no Supabase ([APPS.md](APPS.md), passo 4; `scripts/firebase/ligar-notificacoes.mjs`
    confere). Até lá os avisos chegam ao sino, à janela com a app aberta e ao WhatsApp.
@@ -983,6 +1047,8 @@ valor guardado.)
 Cores, tipos de letra e forma dos cartões ficaram como estavam.
 
 ## Checkout por método de entrega (2026-11-02)
+
+> Desde 23/12/2026 (#299) o email é opcional nos dois métodos, e a conta já não é precisa em nenhum. A tabela é a de então.
 
 Até aqui os dois métodos exigiam o mesmo, e quem ia buscar à loja assinava um comprovativo
 de entrega de uma entrega que não existe.

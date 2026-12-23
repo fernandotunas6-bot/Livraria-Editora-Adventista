@@ -74,7 +74,7 @@ equipa com a permissão "gerir encomendas"). Prazos de resposta, equipas e escal
   os portes e o envio grátis das Configurações, os métodos de pagamento activos e as lojas
   activas.
 - **Cliente com sessão:** as suas últimas 5 encomendas (estado, pagamento, rastreio, previsão).
-- **Visitante:** uma encomenda só com o número **e** o email da compra, com o mesmo limite de
+- **Visitante:** uma encomenda só com o número **e** o email ou telefone da compra, com o mesmo limite de
   tentativas do rastreio.
 - **Livros:** pesquisa no catálogo por título, autor ou tema.
 - Não cancela, não altera, não reembolsa nem confirma pagamentos: explica e oferece a equipa.

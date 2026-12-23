@@ -18,6 +18,7 @@ export { ArrowUp } from './desenhos/ArrowUp';
 export { ArrowUpRight } from './desenhos/ArrowUpRight';
 export { Award } from './desenhos/Award';
 export { BadgeCheck } from './desenhos/BadgeCheck';
+export { BadgePercent } from './desenhos/BadgePercent';
 export { BadgeX } from './desenhos/BadgeX';
 export { Ban } from './desenhos/Ban';
 export { Banknote } from './desenhos/Banknote';

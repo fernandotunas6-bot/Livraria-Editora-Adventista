@@ -18,6 +18,12 @@ const MAXIMO = 8;
 const noAr = (s, agora) => (!s.starts_at || new Date(s.starts_at).getTime() <= agora) && (!s.ends_at || new Date(s.ends_at).getTime() > agora);
 const temImagem = (s) => !!s && typeof s === 'object' && (typeof s.image === 'string' && s.image !== '' || typeof s.video_url === 'string' && s.video_url !== '');
 
+/** Os diapositivos com imagem que estão no ar agora, ou null se não ficar nenhum. */
+export function soOsDoAr(slides, agora = Date.now()) {
+  const bons = slides.filter((s) => temImagem(s) && noAr(s, agora));
+  return bons.length ? bons : null;
+}
+
 /** Guarda os diapositivos (já ordenados), sem passar de 8. */
 export function guardarDiapositivos(slides, { agora = Date.now(), storage = globalThis.localStorage } = {}) {
   try {
@@ -33,8 +39,7 @@ export function lerDiapositivos({ agora = Date.now(), storage = globalThis.local
   try {
     const v = JSON.parse(storage?.getItem(CHAVE) || 'null');
     if (!v || !Array.isArray(v.slides) || !Number.isFinite(v.guardado) || agora - v.guardado > VALIDADE_MS || v.guardado > agora) return null;
-    const slides = v.slides.filter((s) => temImagem(s) && noAr(s, agora));
-    return slides.length ? slides : null;
+    return soOsDoAr(v.slides, agora);
   } catch {
     return null;
   }

@@ -12,7 +12,7 @@ import { pageTitle } from '@/lib/brand';
 // existia nem para onde ir. `noindex` para os motores de busca não guardarem o endereço errado.
 const CAMINHOS = [
   { to: '/shop', label: 'Ver o catálogo', description: 'Livros, Bíblias, materiais e mais', icon: BookOpen },
-  { to: '/track', label: 'Rastrear encomenda', description: 'Com o número e o email da compra', icon: Truck },
+  { to: '/track', label: 'Rastrear encomenda', description: 'Com o número e o email ou telefone', icon: Truck },
   { to: '/contact', label: 'Falar connosco', description: 'Telefone, email e lojas', icon: MessageCircle },
   { to: '/', label: 'Página inicial', description: 'Novidades e destaques', icon: Home },
 ];

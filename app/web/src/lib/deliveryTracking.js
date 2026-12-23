@@ -151,12 +151,12 @@ async function post(path, body) {
   return data;
 }
 
-/** Quem recebe: o trajeto ao vivo (número da encomenda e email, como no rastreio). */
-export const loadLiveTracking = (orderNumber, email) => post('/track/live', { orderNumber, email });
+/** Quem recebe: o trajeto ao vivo (número da encomenda e email ou telefone, como no rastreio). */
+export const loadLiveTracking = (orderNumber, { email = '', phone = '' }) => post('/track/live', { orderNumber, email, phone });
 
 /** Quem recebe: afinar o ponto de entrega. */
-export const saveDestination = (orderNumber, email, point) => post('/track/destination', {
-  orderNumber, email, lat: point.lat, lng: point.lng, accuracy: point.accuracy ?? null,
+export const saveDestination = (orderNumber, { email = '', phone = '' }, point) => post('/track/destination', {
+  orderNumber, email, phone, lat: point.lat, lng: point.lng, accuracy: point.accuracy ?? null,
 });
 
 const rpc = async (fn, args) => {

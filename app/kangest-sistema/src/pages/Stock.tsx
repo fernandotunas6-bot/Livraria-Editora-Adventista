@@ -1,13 +1,15 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { ArrowDownToLine, ArrowRightLeft, ArrowUpFromLine, Boxes, Search } from "@/icones";
+import { ArrowDownToLine, ArrowRightLeft, ArrowUpFromLine, Boxes, FileSpreadsheet, Search, Truck } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce, useTabelas } from "@/lib/hooks";
-import { data, dataHora, kz, qtd } from "@/lib/format";
+import { dataXL, exportarExcel, kzXL } from "@/lib/csv";
+import { data, dataHora, hojeISO, kz, qtd } from "@/lib/format";
+import { useSession } from "@/store/session";
 import { Badge, Button, Card, Empty, Input, Modal, PageHeader, Select, Table, Td, Th, cn, useOrdenacao, LinhasCarregando } from "@/components/ui";
 
 interface LinhaStock {
@@ -28,27 +30,59 @@ interface LinhaStock {
   disponivel: number;
 }
 
+/** Sem saídas há tanto tempo, está parado na prateleira. */
+const DIAS_PARADO = 90;
+
+/** O que se vem cá ver: o que acabou, o que está a acabar, o que tem encomendas e o que não sai. */
+const VISTAS = [
+  { id: "todos", label: "Todos", vale: () => true, vazio: "Sem artigos" },
+  { id: "esgotados", label: "Esgotados", vale: (l: LinhaStock) => l.quantidade <= 0, vazio: "Nada esgotado" },
+  { id: "repor", label: "A acabar", vale: (l: LinhaStock) => l.quantidade > 0 && l.quantidade <= l.qtd_minima, vazio: "Nada no mínimo nem abaixo dele" },
+  { id: "encomendas", label: "Com encomendas", vale: (l: LinhaStock) => l.reservado > 0 || l.encomendado > 0, vazio: "Sem encomendas pendentes" },
+  { id: "parados", label: "Parados", vale: (l: LinhaStock) => l.quantidade > 0 && parado(l), vazio: `Tudo teve saídas nos últimos ${DIAS_PARADO} dias` },
+] as const;
+type Vista = (typeof VISTAS)[number]["id"];
+
+const dias = (iso: string) => Math.floor((Date.parse(hojeISO()) - Date.parse(iso.slice(0, 10))) / 86_400_000);
+/** Nem saiu nem entrou de novo há mais de 90 dias (o que chegou agora ainda não teve tempo de sair). */
+const parado = (l: LinhaStock) => {
+  const ultimo = [l.ultima_saida, l.ultima_entrada].filter(Boolean).sort().pop();
+  return !ultimo || dias(ultimo) >= DIAS_PARADO;
+};
+
 export default function Stock() {
   const t = useTabelas().data;
   const nav = useNavigate();
+  const tem = useSession((s) => s.tem);
   const [armazem, setArmazem] = useState(1);
   const [q, setQ] = useState("");
-  const [baixo, setBaixo] = useState(false);
+  const [vista, setVista] = useState<Vista>("todos");
   const [hist, setHist] = useState<LinhaStock | null>(null);
   const dq = useDebounce(q);
   const lista = useQuery({
-    queryKey: ["stock", armazem, dq, baixo],
-    queryFn: () => call<LinhaStock[]>("stock.listar", { armazem_id: armazem, q: dq, abaixo_minimo: baixo }),
+    queryKey: ["stock", armazem, dq],
+    queryFn: () => call<LinhaStock[]>("stock.listar", { armazem_id: armazem, q: dq }),
     // a existência acompanha as vendas dos postos sem ter de recarregar
     refetchInterval: 20_000,
   });
-  const valor = lista.data?.reduce((s, l) => s + l.valor_custo, 0) ?? 0;
-  const { ordenados, cab } = useOrdenacao(lista.data, (l, k: "artigo" | "qtd" | "reservado" | "disponivel" | "encomendado" | "minimo" | "custo" | "valor" | "entrada" | "saida") =>
-    ({ artigo: l.descricao, qtd: l.quantidade, reservado: l.reservado, disponivel: l.disponivel, encomendado: l.encomendado, minimo: l.qtd_minima, custo: l.custo_medio, valor: l.valor_custo, entrada: l.ultima_entrada, saida: l.ultima_saida })[k],
+  const contagens = useMemo(() => new Map(VISTAS.map((v) => [v.id, (lista.data ?? []).filter(v.vale).length])), [lista.data]);
+  const aqui = VISTAS.find((v) => v.id === vista)!;
+  const visiveis = useMemo(() => lista.data?.filter(aqui.vale), [lista.data, aqui]);
+  const valor = visiveis?.reduce((s, l) => s + l.valor_custo, 0) ?? 0;
+  const { ordenados, cab } = useOrdenacao(visiveis, (l, k: "artigo" | "qtd" | "minimo" | "custo" | "valor" | "saida") =>
+    ({ artigo: l.descricao, qtd: l.quantidade, minimo: l.qtd_minima, custo: l.custo_medio, valor: l.valor_custo, saida: l.ultima_saida })[k],
   );
-  // as colunas de encomendas só aparecem quando há encomendas pendentes
-  const temReservas = !!lista.data?.some((l) => l.reservado);
-  const temEncomendas = !!lista.data?.some((l) => l.encomendado);
+
+  function exportar() {
+    exportarExcel(
+      `Stock-${vista}-${hojeISO()}.xlsx`,
+      [
+        ["Referência", "Artigo", "Existência", "Reservado", "Disponível", "Encomendado", "Mínimo", "Custo médio", "Valor", "Última entrada", "Última saída"],
+        ...(ordenados ?? []).map((l) => [l.referencia, l.descricao, l.quantidade, l.reservado, l.disponivel, l.encomendado, l.qtd_minima, kzXL(l.custo_medio), kzXL(l.valor_custo), l.ultima_entrada ? dataXL(l.ultima_entrada) : "", l.ultima_saida ? dataXL(l.ultima_saida) : ""]),
+      ],
+      { titulo: `Stock (${aqui.label.toLowerCase()}) — ${t?.armazens.find((a) => a.id === armazem)?.nome ?? ""} — ${data(hojeISO())}`, folha: "Stock" },
+    );
+  }
 
   return (
     <>
@@ -66,6 +100,9 @@ export default function Stock() {
             <Button variant="secondary" onClick={() => nav("/documentos/novo/TS")}>
               <ArrowRightLeft className="size-4" /> Transferência
             </Button>
+            <Button variant="secondary" onClick={exportar} disabled={!ordenados?.length}>
+              <FileSpreadsheet className="size-4" /> Excel
+            </Button>
           </>
         }
       />
@@ -82,35 +119,40 @@ export default function Stock() {
               </option>
             ))}
           </Select>
-          <label className="flex items-center gap-2 text-ink-2">
-            <input type="checkbox" checked={baixo} onChange={(e) => setBaixo(e.target.checked)} /> Só abaixo do mínimo
-          </label>
+          {/* o que acabou e o que está a acabar levam à encomenda ao fornecedor */}
+          {(vista === "esgotados" || vista === "repor") && !!contagens.get(vista) && tem("compras.fatura") && (
+            <Button size="sm" onClick={() => nav("/compras/sugestao")}>
+              <Truck className="size-4" /> Encomendar ao fornecedor
+            </Button>
+          )}
+          <div className="-my-1 flex w-full gap-1.5 overflow-x-auto py-1" role="group" aria-label="O que ver">
+            {VISTAS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={vista === v.id}
+                onClick={() => setVista(v.id)}
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] transition",
+                  vista === v.id ? "border-brand bg-brand text-white" : "border-line-strong bg-surface text-ink-2 hover:border-brand/50 hover:text-ink",
+                )}
+              >
+                {v.label}
+                <span className={cn("num text-[12px]", vista === v.id ? "text-white/75" : "text-ink-3")}>{lista.data ? contagens.get(v.id) : "…"}</span>
+              </button>
+            ))}
+          </div>
         </div>
-        {lista.data?.length === 0 ? (
-          <Empty icon={<Boxes className="size-6" />} title="Sem artigos" />
+        {visiveis?.length === 0 ? (
+          <Empty icon={<Boxes className="size-6" />} title={dq ? "Nenhum artigo encontrado" : aqui.vazio} />
         ) : (
-          <Table className="tabela-compacta max-h-[calc(100vh-344px)]">
+          <Table className="tabela-compacta max-h-[calc(100vh-348px)] min-h-64">
             <thead>
               <tr>
                 <Th {...cab("artigo")}>Artigo</Th>
                 <Th className="text-right" {...cab("qtd")}>
                   Existência
                 </Th>
-                {temReservas && (
-                  <Th className="text-right" {...cab("reservado")}>
-                    Reservado
-                  </Th>
-                )}
-                {temReservas && (
-                  <Th className="text-right" {...cab("disponivel")}>
-                    Disponível
-                  </Th>
-                )}
-                {temEncomendas && (
-                  <Th className="text-right" {...cab("encomendado")}>
-                    Encomendado
-                  </Th>
-                )}
                 <Th className="text-right" {...cab("minimo")}>
                   Mínimo
                 </Th>
@@ -124,7 +166,7 @@ export default function Stock() {
               </tr>
             </thead>
             <tbody>
-              {!lista.data && <LinhasCarregando colunas={8} />}
+              {!lista.data && <LinhasCarregando colunas={6} />}
               {ordenados?.map((l) => (
                 // carregar na linha abre os movimentos do artigo
                 <tr key={l.id} className="cursor-pointer hover:bg-sunken/60" onClick={() => setHist(l)} title="Ver os movimentos do artigo">
@@ -132,13 +174,19 @@ export default function Stock() {
                     <div className="min-w-[190px] font-medium">{l.descricao}</div>
                     <div className="font-mono text-[11.5px] text-ink-3">{l.referencia}</div>
                   </Td>
-                  <Td className={cn("num whitespace-nowrap text-right font-medium", l.quantidade <= l.qtd_minima && "text-danger")}>
-                    {qtd(l.quantidade)} {l.unidade}
+                  <Td className="num whitespace-nowrap text-right">
+                    <div className={cn("font-medium", l.quantidade <= 0 ? "text-danger" : l.quantidade <= l.qtd_minima && "text-accent-ink")}>
+                      {qtd(l.quantidade)} {l.unidade}
+                    </div>
+                    {/* as encomendas, só nas linhas que as têm */}
+                    {l.reservado > 0 && (
+                      <div className={cn("text-[11.5px]", l.disponivel < 0 ? "font-medium text-danger" : "text-ink-3")} title={`${qtd(l.reservado)} em encomendas de clientes por facturar`}>
+                        {l.disponivel < 0 ? `faltam ${qtd(-l.disponivel)} para as encomendas` : `${qtd(l.disponivel)} livres`}
+                      </div>
+                    )}
+                    {l.encomendado > 0 && <div className="text-[11.5px] text-ink-3">{qtd(l.encomendado)} a chegar</div>}
                   </Td>
-                  {temReservas && <Td className="num text-right text-ink-2">{l.reservado ? qtd(l.reservado) : "—"}</Td>}
-                  {temReservas && <Td className={cn("num text-right", l.disponivel < 0 && "text-danger")}>{qtd(l.disponivel)}</Td>}
-                  {temEncomendas && <Td className="num text-right text-ink-2">{l.encomendado ? qtd(l.encomendado) : "—"}</Td>}
-                  <Td className="num text-right text-ink-2">{qtd(l.qtd_minima)}</Td>
+                  <Td className="num text-right text-ink-2">{l.qtd_minima ? qtd(l.qtd_minima) : "—"}</Td>
                   <Td className="num text-right text-ink-2">{kz(l.custo_medio)}</Td>
                   <Td className="num text-right">{kz(l.valor_custo)}</Td>
                   {/* última entrada e última saída numa coluna: o dia; a hora no balão */}
@@ -152,7 +200,7 @@ export default function Stock() {
           </Table>
         )}
         <div className="flex justify-between border-t border-line px-5 py-3 text-[13px] text-ink-2">
-          <span>{lista.data ? `${lista.data.length} artigos` : "…"}</span>
+          <span>{visiveis ? `${visiveis.length} ${visiveis.length === 1 ? "artigo" : "artigos"}` : "…"}</span>
           <span>
             Valor do stock: <b className="num text-ink">{kz(valor)}</b>
           </span>

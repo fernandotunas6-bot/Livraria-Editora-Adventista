@@ -12,7 +12,7 @@ import { reportPaymentReference } from '@/api/PlatformApi';
 /**
  * Pagamento depois de encomendar (transferência, Multicaixa Express): quanto, para onde, com que
  * referência, e onde indicar o comprovativo. Usado na página de sucesso e no rastreio.
- * A encomenda identifica-se pelo número e email, ou número e telefone (levantamento sem email).
+ * A encomenda identifica-se pelo número e email, ou número e telefone (compra sem email).
  */
 export default function PayLaterBox({
   orderNumber, email = '', phone = '', total, methodName = '', accountInfo = '', instructions = '', paymentLink = '',

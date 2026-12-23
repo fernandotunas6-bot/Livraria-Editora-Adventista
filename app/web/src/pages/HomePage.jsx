@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useState } from 'react';
-import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
+import EspacoAnuncio, { trazerEspacoAnuncio } from '@/components/anuncios/EspacoAnuncioLazy';
 import { Helmet } from 'react-helmet';
 import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
@@ -51,3 +51,6 @@ const HomePage = () => {
 };
 
 export default HomePage;
+
+/** O que falta trazer antes de montar esta página, se ela for a primeira (main.jsx). */
+export const antesDeMontar = trazerEspacoAnuncio;

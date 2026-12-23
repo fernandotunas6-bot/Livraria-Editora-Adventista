@@ -2,7 +2,6 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useId, useState } from 'react';
-import { Loader2, MapPin, Phone, Users } from '@/icones';
 import { getGeoMunicipalities, getGeoProvinces, getGeoLocalities } from '@/api/PlatformApi';
 import geoFallback from '@/data/angola-geo-2024.json';
 import { Label } from '@/components/ui/label';
@@ -81,21 +80,28 @@ function fallbackLocalities(provinceSlug, municipalitySlug) {
   }));
 }
 
-export function validateAngolaAddress(value, { requireDelivery = true } = {}) {
-  if (!requireDelivery) return null;
-  if (!value.provinceName) return 'Seleccione a província de entrega.';
-  if (!value.municipalityName) return 'Seleccione o município de entrega.';
+/** Tocar no campo do telefone escreve logo «+244»: só o indicativo não é um número. */
+const semSoIndicativo = (v) => String(v || '').trim().replace(/^\+?244$/, '');
+
+/** O primeiro que falta na morada, com o campo a que pertence: { campo, mensagem }; null se está completa. */
+export function faltaNaMorada(value) {
+  if (!value.provinceName) return { campo: 'provincia', mensagem: 'Seleccione a província de entrega.' };
+  if (!value.municipalityName) return { campo: 'municipio', mensagem: 'Seleccione o município de entrega.' };
   const locality = (value.localityName || value.localityCustom || '').trim();
-  if (!locality) return 'Indique o bairro, comuna ou localidade.';
-  if (!(value.street || '').trim()) return 'Indique a rua, avenida ou morada completa.';
-  if (!(value.reference || '').trim()) return 'Indique um ponto de referência para a entrega.';
-  const phone = (value.phone || '').trim();
-  if (!phone) return 'Indique o telefone de contacto para a entrega.';
-  if (!isValidAngolaPhone(phone)) return 'Telefone inválido — use +244 9XX XXX XXX.';
-  const relName = (value.relativeName || '').trim();
-  const relPhone = (value.relativePhone || '').trim();
-  if (relName && !relPhone) return 'Indique o telefone do parente ou contacto próximo.';
-  if (relPhone && !isValidAngolaPhone(relPhone)) return 'Telefone do contacto próximo inválido.';
+  if (!locality) return { campo: 'localidade', mensagem: 'Indique o bairro, comuna ou localidade.' };
+  if (!(value.street || '').trim()) return { campo: 'rua', mensagem: 'Indique a rua, avenida ou morada completa.' };
+  if (!(value.reference || '').trim()) return { campo: 'referencia', mensagem: 'Indique um ponto de referência para a entrega.' };
+  const phone = semSoIndicativo(value.phone);
+  if (!phone) return { campo: 'telefone', mensagem: 'Indique o telefone de contacto para a entrega.' };
+  if (!isValidAngolaPhone(phone)) return { campo: 'telefone', mensagem: 'Telefone inválido — use +244 9XX XXX XXX.' };
+  return null;
+}
+
+/** O outro contacto é opcional; se vier, precisa de um telefone certo. */
+export function faltaNoOutroContacto(value) {
+  const relPhone = semSoIndicativo(value.relativePhone);
+  if ((value.relativeName || '').trim() && !relPhone) return 'Indique o telefone deste contacto.';
+  if (relPhone && !isValidAngolaPhone(relPhone)) return 'Telefone inválido — use +244 9XX XXX XXX.';
   return null;
 }
 
@@ -117,11 +123,42 @@ export function angolaAddressToPayload(value) {
     city: value.municipalityName || value.provinceName,
     phone: normalizeAngolaPhone(value.phone || ''),
     deliveryRelativeName: (value.relativeName || '').trim(),
-    deliveryRelativePhone: value.relativePhone ? normalizeAngolaPhone(value.relativePhone) : '',
+    deliveryRelativePhone: semSoIndicativo(value.relativePhone) ? normalizeAngolaPhone(value.relativePhone) : '',
   };
 }
 
-export default function AngolaAddressSelector({ value, onChange, disabled = false }) {
+/** Outra pessoa que possa receber ou indicar a morada: nome e telefone. */
+export function OutroContacto({ value, onChange, erro = '' }) {
+  const uid = useId();
+  return (
+    <div className="space-y-2">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input
+          aria-label="Nome do outro contacto"
+          autoComplete="off"
+          value={value.relativeName || ''}
+          onChange={(e) => onChange({ ...value, relativeName: e.target.value })}
+          placeholder="Nome"
+        />
+        <div>
+          <Label htmlFor={`${uid}-tel`} className="sr-only">Telefone do outro contacto</Label>
+          <PhoneInput
+            id={`${uid}-tel`}
+            value={value.relativePhone}
+            onChange={(relativePhone) => onChange({ ...value, relativePhone })}
+            placeholder="+244 9XX XXX XXX"
+          />
+        </div>
+      </div>
+      {erro
+        ? <p className="text-xs font-medium text-destructive" role="alert">{erro}</p>
+        : <p className="text-xs text-muted-foreground">Se não estiver em casa, ligamos a esta pessoa.</p>}
+    </div>
+  );
+}
+
+/** A morada de entrega. `erro` ({ campo, mensagem }, de `faltaNaMorada`) aparece por baixo do campo a que pertence. */
+export default function AngolaAddressSelector({ value, onChange, disabled = false, erro = null }) {
   const v = { ...emptyAddress, ...value };
 
   const { items: provinces, loading: loadingProvinces } = useGeoList(async () => {
@@ -188,162 +225,125 @@ export default function AngolaAddressSelector({ value, onChange, disabled = fals
     set({ localityId: id, localityName: l?.name || '', localityCustom: '' });
   };
 
+  const erroDe = (campo) => (erro?.campo === campo
+    ? <p id={fid(`${campo}-erro`)} className="text-xs font-medium text-destructive" role="alert">{erro.mensagem}</p>
+    : null);
+  const invalido = (campo) => (erro?.campo === campo ? { 'aria-invalid': true, 'aria-describedby': fid(`${campo}-erro`) } : {});
+
   const showCustomLocality = localities.length === 0 || v.localityCustom || (!v.localityId && v.localityName === '');
 
   return (
-    <div className="space-y-3 rounded-lg border border-marca/20 bg-marca/5 p-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-primary">
-        <MapPin className="h-4 w-4" />
-        Local de entrega em Angola
-        <span className="text-[10px] font-normal text-muted-foreground ml-auto">Censo 2024 · 21 províncias</span>
+    <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
+      <div className="space-y-2" data-campo="provincia">
+        <Label htmlFor={fid('provincia')}>Província *</Label>
+        <Select value={v.provinceId || ''} onValueChange={onProvince} disabled={disabled || loadingProvinces}>
+          <SelectTrigger id={fid('provincia')} {...invalido('provincia')}>
+            <SelectValue placeholder={loadingProvinces ? 'A carregar...' : 'Seleccione a província'} />
+          </SelectTrigger>
+          <SelectContent>
+            {provinces.map((p) => (
+              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {erroDe('provincia')}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="space-y-2">
-          <Label htmlFor={fid('provincia')}>Província *</Label>
-          <Select value={v.provinceId || ''} onValueChange={onProvince} disabled={disabled || loadingProvinces}>
-            <SelectTrigger id={fid('provincia')}>
-              <SelectValue placeholder={loadingProvinces ? 'A carregar...' : 'Seleccione a província'} />
-            </SelectTrigger>
-            <SelectContent>
-              {provinces.map((p) => (
-                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="space-y-2" data-campo="municipio">
+        <Label htmlFor={fid('municipio')}>Município *</Label>
+        <Select
+          value={v.municipalityId || ''}
+          onValueChange={onMunicipality}
+          disabled={disabled || !v.provinceId || loadingMunis}
+        >
+          <SelectTrigger id={fid('municipio')} {...invalido('municipio')}>
+            <SelectValue placeholder={!v.provinceId ? 'Escolha a província primeiro' : loadingMunis ? 'A carregar...' : 'Seleccione o município'} />
+          </SelectTrigger>
+          <SelectContent>
+            {municipalities.map((m) => (
+              <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {erroDe('municipio')}
+      </div>
 
-        <div className="space-y-2">
-          <Label htmlFor={fid('municipio')}>Município *</Label>
+      <div className="space-y-2 sm:col-span-2" data-campo="localidade">
+        <Label htmlFor={localities.length > 0 ? fid('localidade') : fid('localidade-outra')}>Bairro / Comuna / Localidade *</Label>
+        {localities.length > 0 && (
           <Select
-            value={v.municipalityId || ''}
-            onValueChange={onMunicipality}
-            disabled={disabled || !v.provinceId || loadingMunis}
+            value={v.localityId || (v.localityCustom ? '__custom__' : '')}
+            onValueChange={onLocality}
+            disabled={disabled || !v.municipalityId || loadingLocs}
           >
-            <SelectTrigger id={fid('municipio')}>
-              <SelectValue placeholder={!v.provinceId ? 'Escolha a província primeiro' : loadingMunis ? 'A carregar...' : 'Seleccione o município'} />
+            <SelectTrigger id={fid('localidade')}>
+              <SelectValue placeholder={loadingLocs ? 'A carregar...' : 'Seleccione ou escreva abaixo'} />
             </SelectTrigger>
             <SelectContent>
-              {municipalities.map((m) => (
-                <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
+              {localities.map((l) => (
+                <SelectItem key={l.id} value={l.id}>
+                  {l.name}
+                  {l.type ? <span className="text-muted-foreground text-xs ml-1">({l.type})</span> : null}
+                </SelectItem>
               ))}
+              <SelectItem value="__custom__">Outra localidade (especificar)</SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={localities.length > 0 ? fid('localidade') : fid('localidade-outra')}>Bairro / Comuna / Localidade *</Label>
-          {localities.length > 0 && (
-            <Select
-              value={v.localityId || (v.localityCustom ? '__custom__' : '')}
-              onValueChange={onLocality}
-              disabled={disabled || !v.municipalityId || loadingLocs}
-            >
-              <SelectTrigger id={fid('localidade')}>
-                <SelectValue placeholder={loadingLocs ? 'A carregar...' : 'Seleccione ou escreva abaixo'} />
-              </SelectTrigger>
-              <SelectContent>
-                {localities.map((l) => (
-                  <SelectItem key={l.id} value={l.id}>
-                    {l.name}
-                    {l.type ? <span className="text-muted-foreground text-xs ml-1">({l.type})</span> : null}
-                  </SelectItem>
-                ))}
-                <SelectItem value="__custom__">Outra localidade (especificar)</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-          {(showCustomLocality || localities.length === 0) && (
-            <Input
-              id={fid('localidade-outra')}
-              aria-label="Bairro, comuna ou localidade"
-              autoComplete="address-level3"
-              value={v.localityCustom || v.localityName}
-              onChange={(e) => set({ localityCustom: e.target.value, localityName: '', localityId: '' })}
-              placeholder="Ex.: Bairro Operário, Comuna X, aldeia..."
-              disabled={disabled || !v.municipalityId}
-            />
-          )}
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={fid('rua')}>Rua / Avenida / Morada *</Label>
-          <Textarea
-            id={fid('rua')}
-            autoComplete="street-address"
-            rows={2}
-            value={v.street}
-            onChange={(e) => set({ street: e.target.value })}
-            placeholder="Rua, número, edifício, andar..."
-            disabled={disabled}
-          />
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={fid('referencia')}>Ponto de referência *</Label>
+        )}
+        {(showCustomLocality || localities.length === 0) && (
           <Input
-            id={fid('referencia')}
-            autoComplete="off"
-            value={v.reference}
-            onChange={(e) => set({ reference: e.target.value })}
-            placeholder="Ex.: junto ao mercado, escola, poste, casa cor..."
-            disabled={disabled}
+            id={fid('localidade-outra')}
+            aria-label="Bairro, comuna ou localidade"
+            autoComplete="address-level3"
+            value={v.localityCustom || v.localityName}
+            onChange={(e) => set({ localityCustom: e.target.value, localityName: '', localityId: '' })}
+            placeholder="Ex.: Bairro Operário, Comuna X, aldeia..."
+            disabled={disabled || !v.municipalityId}
+            {...invalido('localidade')}
           />
-          <p className="text-xs text-muted-foreground">
-            Obrigatório para entregas ao domicílio — facilita a localização do estafeta em todo o território nacional.
-          </p>
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={fid('telefone')} className="flex items-center gap-1.5">
-            <Phone className="h-3.5 w-3.5 text-primary" />
-            Telefone de contacto *
-          </Label>
-          <PhoneInput
-            id={fid('telefone')}
-            value={v.phone}
-            onChange={(phone) => set({ phone })}
-            disabled={disabled}
-          />
-          <p className="text-xs text-muted-foreground">
-            Número para o estafeta ligar no momento da entrega.
-          </p>
-        </div>
-
-        <div className="space-y-2 sm:col-span-2 rounded-lg border border-dashed border-muted-foreground/20 p-3 bg-background/50">
-          <Label className="flex items-center gap-1.5 text-muted-foreground">
-            <Users className="h-3.5 w-3.5" />
-            Parente ou contacto próximo (opcional)
-          </Label>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <Input
-              aria-label="Nome do parente ou contacto próximo"
-              autoComplete="off"
-              value={v.relativeName}
-              onChange={(e) => set({ relativeName: e.target.value })}
-              placeholder="Nome do familiar"
-              disabled={disabled}
-            />
-            <Label htmlFor={fid('telefone-parente')} className="sr-only">Telefone do parente</Label>
-            <PhoneInput
-              id={fid('telefone-parente')}
-              value={v.relativePhone}
-              onChange={(relativePhone) => set({ relativePhone })}
-              disabled={disabled}
-              placeholder="+244 9XX XXX XXX"
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Útil caso não esteja disponível no local — alguém que possa receber ou indicar a morada.
-          </p>
-        </div>
+        )}
+        {erroDe('localidade')}
       </div>
 
-      {(loadingProvinces || loadingMunis) && (
-        <p className="text-xs text-muted-foreground flex items-center gap-1">
-          <Loader2 className="h-3 w-3 animate-spin" /> A sincronizar mapa administrativo...
-        </p>
-      )}
+      <div className="space-y-2 sm:col-span-2" data-campo="rua">
+        <Label htmlFor={fid('rua')}>Rua / Avenida / Morada *</Label>
+        <Textarea
+          id={fid('rua')}
+          autoComplete="street-address"
+          rows={2}
+          value={v.street}
+          onChange={(e) => set({ street: e.target.value })}
+          placeholder="Rua, número, edifício, andar..."
+          disabled={disabled}
+          {...invalido('rua')}
+        />
+        {erroDe('rua')}
+      </div>
+
+      <div className="space-y-2 sm:col-span-2" data-campo="referencia">
+        <Label htmlFor={fid('referencia')}>Ponto de referência *</Label>
+        <Input
+          id={fid('referencia')}
+          autoComplete="off"
+          value={v.reference}
+          onChange={(e) => set({ reference: e.target.value })}
+          placeholder="Ex.: junto ao mercado, casa azul..."
+          disabled={disabled}
+          {...invalido('referencia')}
+        />
+        {erroDe('referencia')}
+      </div>
+
+      <div className="space-y-2 sm:col-span-2" data-campo="telefone">
+        <Label htmlFor={fid('telefone')}>Telefone de contacto *</Label>
+        <PhoneInput
+          id={fid('telefone')}
+          value={v.phone}
+          onChange={(phone) => set({ phone })}
+          disabled={disabled}
+        />
+        {erroDe('telefone') || <p className="text-xs text-muted-foreground">Para lhe ligarmos no momento da entrega.</p>}
+      </div>
     </div>
   );
 }

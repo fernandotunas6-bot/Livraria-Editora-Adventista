@@ -10,7 +10,7 @@ export const FAQ_SECTIONS = [
     questions: [
       { question: 'Quanto tempo demora a entrega?', answer: 'A entrega ao domicílio demora {prazo_local} {cidades_com_loja} e {prazo_outras} nas outras províncias. A entrega expressa demora {prazo_expressa}, nas mesmas cidades. A contagem começa depois de a encomenda ser confirmada.' },
       { question: 'Oferecem envio grátis?', answer: 'Sim, a entrega ao domicílio é grátis para encomendas acima de {free_threshold}, em todo o território nacional. O levantamento na loja é sempre grátis.' },
-      { question: 'Posso acompanhar a minha encomenda?', answer: 'Sim! Use a página Rastrear Encomenda com o número e email da compra.' },
+      { question: 'Posso acompanhar a minha encomenda?', answer: 'Sim! Use a página Rastrear Encomenda com o número e o email ou telefone da compra.' },
     ],
   },
   {

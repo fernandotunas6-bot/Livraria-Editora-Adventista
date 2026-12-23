@@ -4,6 +4,7 @@
 import pb, { authHeaders } from '@/lib/dataClient';
 import { APP_API_URL, mediaUrl, supabase } from '@/lib/supabaseClient';
 import { effectivePrice, isSaleActive, variantPrices } from '@/lib/pricing';
+import { ehNomeDaLoja } from '@/lib/bookConstants';
 import { escapeFilterValue } from '@/lib/filterValue';
 import { getSearchRelevance } from '@/lib/searchUtils';
 import { toSiteRelativeUrl } from '@/lib/imageUrl';
@@ -114,7 +115,8 @@ function bookToProduct(book, collectionsMap = {}) {
     book_code: book.book_code || null,
     sku: book.sku || book.book_code || null,
     isbn: book.isbn || null,
-    publisher: book.publisher || null,
+    // O nome da loja é o valor por omissão do formulário, e não a editora do livro: não se mostra como tal.
+    publisher: ehNomeDaLoja(book.publisher) ? null : book.publisher || null,
     language: book.language || null,
     pages: book.pages || null,
     year: book.year || null,
@@ -231,7 +233,8 @@ async function fetchBooks(options = {}) {
   }
 }
 
-function mapSlideRecord(s) {
+/** Um diapositivo da base de dados como o site o usa. O HTML do arranque traz as linhas tal como estão na base de dados. */
+export function mapSlideRecord(s) {
   return {
     id: s.id,
     title: s.title,
@@ -340,10 +343,18 @@ const productPrefetch = new Map(); // id → { promise, at }
 export function prefetchProduct(id) {
   if (!id || productPrefetch.has(id)) return;
   const promise = loadProduct(id);
-  productPrefetch.set(id, { promise, at: Date.now() });
+  const pre = { promise, at: Date.now(), produto: null };
+  productPrefetch.set(id, pre);
+  promise.then((produto) => { pre.produto = produto; }, () => {});
   // Uma falha não fica guardada (e não aparece como erro por tratar na consola).
   promise.catch(() => productPrefetch.delete(id));
 }
+
+/** Resolve quando a leitura começada por `prefetchProduct` acabar, bem ou mal. */
+export const esperarProduto = (id) => (productPrefetch.get(id)?.promise || Promise.resolve()).then(() => {}, () => {});
+
+/** O livro, se a leitura antecipada já o trouxe: a ficha desenha-se logo, sem passar pelo esqueleto cinzento. */
+export const produtoJaLido = (id) => productPrefetch.get(id)?.produto || null;
 
 export async function getProduct(id) {
   const pre = productPrefetch.get(id);

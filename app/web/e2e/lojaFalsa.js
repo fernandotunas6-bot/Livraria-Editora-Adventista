@@ -7,7 +7,7 @@
 // loja (catálogo, stock, encomendas), em memória, que responde aos pedidos que o site faz ao
 // PostgREST e à Edge Function `app` com as mesmas formas e as mesmas regras que interessam à
 // compra: o total é calculado aqui e não o que o navegador mandou, o stock desce, uma chave de
-// idempotência repetida devolve a mesma encomenda, o rastreio exige o número e o email.
+// idempotência repetida devolve a mesma encomenda, o rastreio exige o número e o email ou o telefone.
 //
 // As regras a sério (o `place_order`, os gatilhos, a RLS) estão testadas contra as migrações
 // reais em scripts/pglite/. Aqui o que se prova é o caminho de quem compra: que os ecrãs se
@@ -290,7 +290,7 @@ export class LojaFalsa {
       case 'POST /checkout': return this.#checkout(corpo, json, route);
       case 'POST /track': {
         const e = this.#procurar(corpo);
-        return e ? json(this.#rastreio(e)) : json({ message: 'Encomenda não encontrada. Verifique o número e o email.', status: 404 }, 404);
+        return e ? json({ ...this.#rastreio(e), email_required: !texto(corpo.email) && !!e.customer_email }) : json({ message: 'Encomenda não encontrada. Verifique o número e o email ou telefone da compra.', status: 404 }, 404);
       }
       case 'POST /track/live': {
         const e = this.#procurar(corpo);
@@ -312,8 +312,11 @@ export class LojaFalsa {
   #procurar(corpo) {
     const numero = texto(corpo.orderNumber || corpo.order_number);
     const email = texto(corpo.email).toLowerCase();
-    if (!numero || !email) return null;
-    return this.encomendas.find((e) => e.order_number === numero && e.customer_email.toLowerCase() === email) || null;
+    // Como no servidor (orderContact.ts): sem email, vale o telefone, pelos últimos nove algarismos.
+    const nove = (t) => texto(t).replace(/\D/g, '').slice(-9);
+    if (!numero || (!email && nove(corpo.phone).length < 9)) return null;
+    return this.encomendas.find((e) => e.order_number === numero
+      && (email ? e.customer_email.toLowerCase() === email : nove(e.phone) === nove(corpo.phone))) || null;
   }
 
   #respostaCheckout(e, repetida = false) {
@@ -352,7 +355,7 @@ export class LojaFalsa {
     if (!metodo) return erro('Método de pagamento indisponível.');
     if (metodo.shipping_methods && !metodo.shipping_methods.includes(envio)) return erro('Este pagamento não serve para o envio escolhido.');
     if (!texto(corpo.customerName)) return erro('Indique o nome.');
-    if (envio !== 'pickup' && (!texto(corpo.customerEmail) || !texto(corpo.deliveryStreet))) return erro('Faltam dados de entrega.');
+    if (envio !== 'pickup' && !texto(corpo.deliveryStreet)) return erro('Faltam dados de entrega.');
 
     // O total é sempre o do servidor: o que o navegador mandou em `shippingCost` não conta.
     const subtotal = linhas.reduce((s, { livro: l, quantidade }) => s + Number(l.price) * quantidade, 0);

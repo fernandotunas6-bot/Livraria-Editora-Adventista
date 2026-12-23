@@ -9717,3 +9717,45 @@ async fn guias_do_colportor_antes_do_site() {
 
     let _ = std::fs::remove_dir_all(&pasta);
 }
+
+/// O balcão procura depressa: sem acentos, por qualquer ordem, pelo ISBN ou o telefone sem traços; e «Mais vendidos»
+/// traz só o que saiu nesta loja, do que mais sai para o que menos sai.
+#[tokio::test]
+async fn pesquisa_do_balcao_e_mais_vendidos() {
+    let (st, pasta) = base_com_admin("pesquisa-balcao").await;
+    let artigo = |d: &str, cb: &str, atributos: Value| json!({ "descricao": d, "taxa_iva_id": 1, "preco1": 100000, "custo": 40000, "codigo_barras": cb, "atributos": atributos });
+    let conflito = rpc(&st, "artigos.guardar", artigo("O Grande Conflito", "9788534517843", json!({ "autor": "Ellen G. White" }))).await["id"].as_i64().unwrap();
+    let educacao = rpc(&st, "artigos.guardar", artigo("Educação", "9788534500111", json!({ "autor": "Ellen G. White" }))).await["id"].as_i64().unwrap();
+    let guia = rpc(&st, "artigos.guardar", artigo("Guia da Educação Cristã", "", json!({ "autor": "José Conceição" }))).await["id"].as_i64().unwrap();
+    let ids = |v: Value| v.as_array().unwrap().iter().map(|a| a["id"].as_i64().unwrap()).collect::<Vec<_>>();
+    let procurar = |q: &str| rpc(&st, "artigos.listar", json!({ "q": q }));
+
+    assert_eq!(ids(procurar("conflito grande").await), [conflito]);
+    // o nome que começa pela pesquisa vem antes do que a tem a meio
+    assert_eq!(ids(procurar("EDUCACAO").await), [educacao, guia]);
+    assert_eq!(ids(procurar("conceicao guia").await), [guia]);
+    assert_eq!(ids(procurar("978-85-345-1784-3").await), [conflito]);
+    assert_eq!(ids(procurar("conflito pequeno").await), [] as [i64; 0]);
+    assert_eq!(ids(procurar("").await).len(), 3);
+    assert_eq!(ids(rpc(&st, "stock.listar", json!({ "q": "educacao" })).await), [educacao, guia]);
+
+    let ana = rpc(&st, "entidades.guardar", json!({ "nome": "Maria da Conceição", "nif": "004567812LA045", "telefone": "+244 923 456 789" })).await["id"].as_i64().unwrap();
+    assert_eq!(ids(rpc(&st, "entidades.listar", json!({ "tipo": "C", "q": "conceicao maria" })).await), [ana]);
+    assert_eq!(ids(rpc(&st, "entidades.listar", json!({ "q": "923456789" })).await), [ana]);
+
+    // sem vendas não há mais vendidos; depois, por quantidade, e a nota de crédito desconta
+    assert_eq!(ids(rpc(&st, "artigos.listar", json!({ "mais_vendidos": true })).await), [] as [i64; 0]);
+    rpc(&st, "documentos.emitir", json!({ "tipo": "ES", "linhas": [{ "artigo_id": conflito, "quantidade": 10 }, { "artigo_id": educacao, "quantidade": 10 }, { "artigo_id": guia, "quantidade": 10 }] })).await;
+    rpc(&st, "caixa.abrir", json!({ "valor_inicial": 0 })).await;
+    let vender = |a: i64, q: i64| rpc(&st, "documentos.emitir", json!({ "tipo": "FR", "linhas": [{ "artigo_id": a, "quantidade": q }], "pagamentos": [{ "modo": "NU", "valor": 114000 * q }] }));
+    vender(conflito, 2).await;
+    vender(educacao, 5).await;
+    let fr = vender(guia, 1).await["documento"]["id"].as_i64().unwrap();
+    assert_eq!(ids(rpc(&st, "artigos.listar", json!({ "mais_vendidos": true })).await), [educacao, conflito, guia]);
+    // com pesquisa, procura-se em tudo
+    assert_eq!(ids(rpc(&st, "artigos.listar", json!({ "mais_vendidos": true, "q": "conflito" })).await), [conflito]);
+    rpc(&st, "documentos.emitir", json!({ "tipo": "NC", "doc_origem_id": fr, "motivo": "Devolução", "linhas": [{ "artigo_id": guia, "quantidade": 1 }], "pagamentos": [{ "modo": "NU", "valor": 114000 }] })).await;
+    assert_eq!(ids(rpc(&st, "artigos.listar", json!({ "mais_vendidos": true })).await), [educacao, conflito]);
+
+    let _ = std::fs::remove_dir_all(&pasta);
+}

@@ -27,7 +27,7 @@ export default function LicaoDaSemana({ comPlano = true }) {
     return () => { vivo = false; };
   }, [edicao, hoje]);
   if (falhou) return null;
-  if (!dados) return <Skeleton className="h-44 w-full rounded-2xl" />;
+  if (!dados) return <Skeleton className="h-86 w-full rounded-2xl sm:h-66" />;
   const { trimestre, licao } = dados;
   const baixar = async () => { try { await descarregar(await licaoComoLivro(chaveDaLicao(trimestre.id, licao.id))); } catch { setFalhou(true); } };
   return (

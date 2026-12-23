@@ -38,7 +38,7 @@ export function termsSections(settings = {}) {
       title: 'A sua conta',
       blocks: [
         { list: [
-          'Pode criar conta com email e palavra-passe ou com a sua conta Google. Para comprar livros impressos não precisa de conta: acompanha a encomenda com o número e o email da compra. As edições digitais precisam de conta, porque é nela que ficam.',
+          'Pode criar conta com email e palavra-passe ou com a sua conta Google. Para comprar livros impressos não precisa de conta: acompanha a encomenda com o número e o email ou telefone da compra. As edições digitais precisam de conta, porque é nela que ficam.',
           'Os dados que indicar devem ser verdadeiros e estar actualizados, sobretudo o telefone, o email e a morada.',
           'A palavra-passe é pessoal. Avise-nos logo se suspeitar de um uso indevido da sua conta.',
           'Quem tem menos de 18 anos deve criar conta, comprar e publicar com a autorização dos pais ou do encarregado de educação.',

@@ -14,7 +14,7 @@ import {
 import { rankSuggestions } from "./suggestions.ts";
 import {
   type ChatContext, type EngineReply, type HandoffReason, type PastMessage, HANDOFF_REASON_LABELS, aiTurns,
-  buildSystemPrompt, categoryOf, classify, escalationSubject, escalationSummary, extractEmail, extractOrderRefs,
+  buildSystemPrompt, categoryOf, classify, escalationSubject, escalationSummary, extractEmail, extractOrderRefs, extractPhone,
   isSubstantive, normalize, orderNumber, parseAiJson, priorityOf, ruleReply, sanitizeAi, stageText,
 } from "./chatEngine.ts";
 import { buildKnowledge, knowledgeText, kz } from "./chatKnowledge.ts";
@@ -118,6 +118,7 @@ import {
   RELEASE_PUSH_BATCH, RELEASE_PUSH_CONCURRENCY, mapLimit, nextReleaseBatch, pushFailure, releasePushAlive, releasePushPayload,
 } from "./releasePush.ts";
 import { type PaidMaterial, digitalBooksFor, digitalCart } from "./digitalBooks.ts";
+import { needsOrderEmail, orderContact, samePhone, type OrderContact } from "./orderContact.ts";
 import { destinationOf, canSetDestination, inAngola, liveTrackingView, parseDestination } from "./deliveryTracking.ts";
 import { publicContactFields } from "./crmContacts.ts";
 import { isPushEndpoint } from "./pushEndpoints.ts";
@@ -1949,13 +1950,29 @@ async function findOrderByNumberAndEmail(orderNumber: string, email: string) {
   return data?.[0] || null;
 }
 
-route("POST", "/track", publica("só com o número e o email da encomenda; os dados pessoais mascarados sem a sessão dona (trackPrivacy.ts); limite de pedidos"), async ({ body, ip, auth }) => {
+/** A encomenda deste número, se o email ou o telefone for o dela (orderContact.ts). */
+async function findOrderByContact(orderNumber: string, contact: OrderContact): Promise<Row | null> {
+  if (contact.email) return await findOrderByNumberAndEmail(orderNumber, contact.email);
+  const { data } = await db.from("orders").select("*").eq("order_number", orderNumber).limit(1);
+  return data?.[0] && samePhone(data[0], contact.phone) ? data[0] : null;
+}
+
+const CONTACT_REQUIRED = "Indique o número da encomenda e o email ou o telefone da compra.";
+// A mesma resposta para número inexistente e contacto errado: não revela que números existem.
+const CONTACT_NOT_FOUND = "Encomenda não encontrada. Verifique o número e o email ou telefone da compra.";
+
+/** Para mudar a encomenda (ponto de entrega, recepção): numa feita com email, o telefone não chega. */
+function requireOrderEmail(order: Row, contact: OrderContact, what: string) {
+  if (needsOrderEmail(order, contact)) throw new HttpError(403, `Esta encomenda foi feita com um email. ${what}, procure-a com esse email.`);
+}
+
+route("POST", "/track", publica("só com o número e o email ou telefone da encomenda; os dados pessoais mascarados sem a sessão dona (trackPrivacy.ts); limite de pedidos"), async ({ body, ip, auth }) => {
   if (!await checkRateLimit("track", ip, storeRules(await getSettings()).trackRate)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
   const orderNumber = String(body.orderNumber || "").trim();
-  const email = normalizeEmail(body.email || "");
-  if (!orderNumber || !email) throw bad("Número da encomenda e email são obrigatórios.");
-  const order = await findOrderByNumberAndEmail(orderNumber, email);
-  if (!order) throw new HttpError(404, "Encomenda não encontrada. Verifique o número e o email.");
+  const contact = orderContact(body);
+  if (!orderNumber || !contact) throw bad(CONTACT_REQUIRED);
+  const order = await findOrderByContact(orderNumber, contact);
+  if (!order) throw new HttpError(404, CONTACT_NOT_FOUND);
   // Como pagar, para quem paga depois de encomendar (transferência, Multicaixa): são os dados
   // públicos que o checkout já mostra. A página usa-os para pedir a referência do pagamento.
   const { data: method } = await db.from("payment_methods")
@@ -2016,7 +2033,9 @@ route("POST", "/track", publica("só com o número e o email da encomenda; os da
     // O ponto de entrega (migração trajeto_gps): o cliente afina-o em /track/destination. Sem a
     // sessão dona, só a zona (~1 km).
     delivery_gps: trackDestination(destinationOf(order), owner),
-    can_set_destination: canSetDestination(order),
+    can_set_destination: canSetDestination(order) && !needsOrderEmail(order, contact),
+    // Procurada pelo telefone, mas feita com um email: para confirmar a recepção pede-se o email.
+    email_required: needsOrderEmail(order, contact),
   });
 });
 
@@ -2024,33 +2043,35 @@ route("POST", "/track", publica("só com o número e o email da encomenda; os da
 // Trajeto com GPS (migração trajeto_gps)
 // ---------------------------------------------------------------------------
 // Quem recebe vê quem entrega enquanto a encomenda vai a caminho, e afina o ponto de entrega.
-// Identifica-se como no rastreio: o número da encomenda e o email. A página pergunta de 15 em 15
+// Identifica-se como no rastreio: o número da encomenda e o email ou o telefone. A página pergunta de 15 em 15
 // segundos enquanto a encomenda vai a caminho; o limite por minuto dá para dois separadores.
 
-route("POST", "/track/live", publica("só com o número e o email da encomenda; o ponto de entrega só à zona sem a sessão dona; limite de pedidos"), async ({ body, ip, auth }) => {
+route("POST", "/track/live", publica("só com o número e o email ou telefone da encomenda; o ponto de entrega só à zona sem a sessão dona; limite de pedidos"), async ({ body, ip, auth }) => {
   if (!await checkRateLimit("track_live", ip, 40)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
   const orderNumber = String(body.orderNumber || "").trim();
-  const email = normalizeEmail(body.email || "");
-  if (!orderNumber || !email) throw bad("Número da encomenda e email são obrigatórios.");
-  const order = await findOrderByNumberAndEmail(orderNumber, email);
-  if (!order) throw new HttpError(404, "Encomenda não encontrada. Verifique o número e o email.");
+  const contact = orderContact(body);
+  if (!orderNumber || !contact) throw bad(CONTACT_REQUIRED);
+  const order = await findOrderByContact(orderNumber, contact);
+  if (!order) throw new HttpError(404, CONTACT_NOT_FOUND);
   // Sem a migração a tabela não existe: a leitura falha e o mapa mostra só o ponto de entrega.
   const { data: position } = await db.from("delivery_positions").select("*").eq("order_id", order.id).maybeSingle();
   const view = liveTrackingView(order, position || null) as Row;
   // A casa do cliente só à zona para quem não tem a sessão dona (trackPrivacy.ts).
   if (view.destination) view.destination = trackDestination(view.destination, sessionOwnsOrder(auth, order));
+  if (needsOrderEmail(order, contact)) view.can_set_destination = false;
   return json(view);
 });
 
-route("POST", "/track/destination", publica("só com o número e o email da encomenda; limite de pedidos"), async ({ body, ip }) => {
+route("POST", "/track/destination", publica("só com o número e o email da encomenda (o telefone, se foi feita sem email); limite de pedidos"), async ({ body, ip }) => {
   if (!await checkRateLimit("track_destination", ip, 10)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
   const orderNumber = String(body.orderNumber || "").trim();
-  const email = normalizeEmail(body.email || "");
-  if (!orderNumber || !email) throw bad("Número da encomenda e email são obrigatórios.");
+  const contact = orderContact(body);
+  if (!orderNumber || !contact) throw bad(CONTACT_REQUIRED);
   const point = parseDestination(body);
   if (typeof point === "string") throw bad(point);
-  const order = await findOrderByNumberAndEmail(orderNumber, email);
-  if (!order) throw new HttpError(404, "Encomenda não encontrada. Verifique o número e o email.");
+  const order = await findOrderByContact(orderNumber, contact);
+  if (!order) throw new HttpError(404, CONTACT_NOT_FOUND);
+  requireOrderEmail(order, contact, "Para mudar o ponto de entrega");
   const { data, error } = await db.rpc("order_set_destination", {
     p_order_id: order.id, p_lat: point.lat, p_lng: point.lng, p_accuracy: point.accuracy,
   });
@@ -2065,34 +2086,23 @@ route("POST", "/track/destination", publica("só com o número e o email da enco
   return json(data);
 });
 
-/** Últimos 9 dígitos do telefone (sem o 244 nem o 0 inicial), para comparar números escritos de formas diferentes. */
-const phoneKey = (phone: unknown) => normalizePhone(String(phone || "")).slice(-9);
-
 /**
  * O cliente indica a referência do pagamento (transferência, Multicaixa Express) depois de
  * encomendar. Antes pedia-se no checkout, o que obrigava a pagar sem número de encomenda e sem
  * saber se havia stock. Identifica-se como no rastreio: número da encomenda e email, ou número e
- * telefone (no levantamento o email é opcional). A encomenda fica "a aguardar confirmação" e a
+ * telefone. A encomenda fica "a aguardar confirmação" e a
  * equipa é avisada; quem confirma o pagamento é a equipa, no painel.
  */
 route("POST", "/order/payment-reference", publica("só com o número da encomenda e o email ou o telefone dela; limite de pedidos"), async ({ body, ip }) => {
   if (!await checkRateLimit("payment-reference", ip, 10)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
   const orderNumber = String(body.orderNumber || "").trim().slice(0, 60);
-  const email = normalizeEmail(body.email || "");
-  const phone = phoneKey(body.phone);
+  const contact = orderContact(body);
   const reference = cleanPaymentReference(body.reference);
-  if (!orderNumber || (!email && phone.length < 9)) throw bad("Indique o número da encomenda e o email ou o telefone.");
+  if (!orderNumber || !contact) throw bad(CONTACT_REQUIRED);
   if (reference.length < 4) throw bad("Indique a referência do pagamento (pelo menos 4 caracteres).");
 
-  let order: Row | null = null;
-  if (email) {
-    order = await findOrderByNumberAndEmail(orderNumber, email);
-  } else {
-    const { data } = await db.from("orders").select("*").eq("order_number", orderNumber).limit(1);
-    order = data?.[0] && phoneKey(data[0].phone) === phone ? data[0] : null;
-  }
-  // A mesma resposta para número inexistente e contacto errado: não revela que números existem.
-  if (!order) throw new HttpError(404, "Encomenda não encontrada. Verifique o número e o contacto.");
+  const order = await findOrderByContact(orderNumber, contact);
+  if (!order) throw new HttpError(404, CONTACT_NOT_FOUND);
   if (order.status === "cancelled" || order.delivery_status === "cancelled") throw bad("Esta encomenda foi cancelada.");
   if (["paid", "refunded"].includes(order.payment_status)) throw bad("O pagamento desta encomenda já foi confirmado.");
   const { data: method } = await db.from("payment_methods").select("name, type, gateway_provider").eq("code", order.payment_method_code || "").maybeSingle();
@@ -2242,23 +2252,24 @@ route("POST", "/order-feedback", publica("só com o token do email da encomenda;
   });
 });
 
-route("POST", "/confirm-delivery", publica("só com o número e o email da encomenda; limite de pedidos"), async ({ body, ip }) => {
+route("POST", "/confirm-delivery", publica("só com o número e o email da encomenda (o telefone, se foi feita sem email); limite de pedidos"), async ({ body, ip }) => {
   const confirmRate = Math.max(1, Math.floor(storeRules(await getSettings()).trackRate / 2));
   if (!await checkRateLimit("confirm-delivery", ip, confirmRate)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
   const orderNumber = String(body.orderNumber || "").trim();
-  const email = normalizeEmail(body.email || "");
-  // Com limite, como no checkout: são texto livre de quem tem o número e o email.
+  const contact = orderContact(body);
+  // Com limite, como no checkout: são texto livre de quem tem o número e o contacto.
   const recipientName = String(body.recipientName || "").trim().slice(0, 120);
   const recipientId = String(body.recipientId || "").trim().slice(0, 60);
   const signature = String(body.signature || "").trim();
-  if (!orderNumber || !email) throw bad("Número da encomenda e email são obrigatórios.");
+  if (!orderNumber || !contact) throw bad(CONTACT_REQUIRED);
   if (!recipientName) throw bad("Nome de quem recebe é obrigatório.");
   // Só a imagem PNG que o quadro de assinatura gera. Aceitava qualquer `data:image` (SVG incluído,
   // que pode levar código) até 600 KB.
   if (!isPngSignature(signature, 300_000)) throw bad("Assinatura inválida. Assine outra vez no quadro.");
 
-  const order = await findOrderByNumberAndEmail(orderNumber, email);
-  if (!order) throw new HttpError(404, "Encomenda não encontrada.");
+  const order = await findOrderByContact(orderNumber, contact);
+  if (!order) throw new HttpError(404, CONTACT_NOT_FOUND);
+  requireOrderEmail(order, contact, "Para confirmar a recepção");
   if (order.delivery_confirmed_at) throw bad("Esta encomenda já foi confirmada pelo comprador.");
   const status = order.delivery_status || "received";
   if (!["shipped", "in_transit", "out_for_delivery", "delivered"].includes(status)) {
@@ -2709,15 +2720,15 @@ route("POST", "/checkout", publica("comprar não exige conta; preços, stock e t
   const email = clip(data.customerEmail, 254) || (isDigital ? clip(auth?.email, 254) : "");
 
   // Levantamento na loja: a loja só precisa de saber quem vem buscar e como lhe ligar.
-  // Nem morada (não há entrega), nem assinatura (os livros são entregues ao balcão), nem
-  // email (o recibo é dado na hora). Entrega ao domicílio continua a exigir tudo.
+  // Nem morada (não há entrega) nem assinatura (os livros são entregues ao balcão).
+  // Entrega ao domicílio: também a morada. O email é opcional nos dois (decisão do dono, 23/12/2026):
+  // sem ele, a encomenda acompanha-se com o número e o telefone (orderContact.ts).
   // Edição digital: o nome e o email (o recibo); o telefone é opcional — não há entrega.
   const isPickup = shippingMethod === "pickup";
   if (!name) throw bad("Nome obrigatório.");
   if (!phone && !isDigital) throw bad("Telefone obrigatório.");
   if (isDigital && !email) throw bad("Email obrigatório: é para lá que vai o recibo da edição digital.");
-  if (!isPickup && !isDigital && !email) throw bad("Email obrigatório para entrega ao domicílio.");
-  // No levantamento o email é opcional, mas se vier tem de servir para enviar o recibo.
+  // Opcional, mas se vier tem de servir para enviar o recibo.
   if (email && !isDeliverableEmail(email)) throw bad("Email inválido.");
   if (!isPickup && !isDigital) {
     if (!data.deliveryProvince) throw bad("Província de entrega obrigatória.");
@@ -2993,12 +3004,12 @@ function buildReceiptText(order: Row, siteName: string, paymentLink = "", payLat
   return lines.join("\n");
 }
 
-route("POST", "/whatsapp/receipt", publica("só com o número e o email da encomenda; limite de pedidos"), async ({ body, ip }) => {
+route("POST", "/whatsapp/receipt", publica("só com o número e o email ou telefone da encomenda, e só para o telefone dela; limite de pedidos"), async ({ body, ip }) => {
   if (!await checkRateLimit("whatsapp_receipt", ip, 10)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
   const orderNumber = String(body.order_number || "").trim();
-  const email = normalizeEmail(body.email || "");
-  if (!orderNumber || !email) throw bad("Número da encomenda e email são obrigatórios.");
-  const order = await findOrderByNumberAndEmail(orderNumber, email);
+  const contact = orderContact(body);
+  if (!orderNumber || !contact) throw bad(CONTACT_REQUIRED);
+  const order = await findOrderByContact(orderNumber, contact);
   if (!order) throw bad("Encomenda não encontrada.");
   const phone = String(order.phone || "").trim();
   const reqPhone = normalizePhone(String(body.phone || ""));
@@ -7624,25 +7635,28 @@ route("POST", "/chat", publica("assistente para visitantes: a conversa é a da s
   const previous = asPast(previousRows);
   const customerTexts = [...previous.filter((m) => m.role === "customer").map((m) => m.text), message];
   const orderRefs = [...new Set(customerTexts.slice().reverse().flatMap((t) => extractOrderRefs(t, rules.orderPrefix)))].slice(0, 3);
-  const emailGiven = customerTexts.slice().reverse().map((t) => extractEmail(t)).find(Boolean) || null;
+  const lastGiven = (extract: (text: string) => string | null) => customerTexts.slice().reverse().map(extract).find(Boolean) || null;
+  const emailGiven = lastGiven(extractEmail);
+  const phoneGiven = lastGiven(extractPhone);
   const quick = classify(message, extractOrderRefs(message, rules.orderPrefix).length > 0).primary;
   const lastIntent = String([...previous].reverse().find((m) => m.role === "assistant")?.meta?.intent || "");
 
   const [payments, stores, customer] = await Promise.all([chatPaymentMethods(), chatStores(), chatCustomer(auth)]);
   const knowledge = buildKnowledge(settings, payments, stores);
 
-  // Visitante: uma encomenda só com o número E o email da compra, com o mesmo limite do rastreio.
+  // Visitante: uma encomenda só com o número E o email ou telefone da compra, com o mesmo limite do rastreio.
   let verifiedOrder: Row | null = null;
   let lookupFailed = false;
-  const orderTalk = ORDERISH.includes(quick) || lastIntent === "order_status" || !!extractEmail(message) || extractOrderRefs(message, rules.orderPrefix).length > 0;
+  const orderTalk = ORDERISH.includes(quick) || lastIntent === "order_status" || !!extractEmail(message) || !!extractPhone(message) || extractOrderRefs(message, rules.orderPrefix).length > 0;
   // Com sessão, uma encomenda que não está entre as recentes da conta (feita com outro email)
-  // só aparece com o número e o email dessa compra, como para um visitante.
+  // só aparece com o número e o contacto dessa compra, como para um visitante.
   const knownRefs = new Set(customer.orders.map((o) => orderNumber(o).toUpperCase()));
   const unknownRef = auth && orderRefs.some((r) => !knownRefs.has(r.toUpperCase()));
-  if ((!auth || unknownRef) && orderRefs.length && emailGiven && orderTalk) {
+  if ((!auth || unknownRef) && orderRefs.length && (emailGiven || phoneGiven) && orderTalk) {
     if (!await checkRateLimit("track", ip, rules.trackRate)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
+    const contacts = [orderContact({ email: emailGiven }), orderContact({ phone: phoneGiven })].filter((c) => !!c);
     for (const ref of orderRefs.slice(0, 2)) {
-      verifiedOrder = await findOrderByNumberAndEmail(ref, emailGiven);
+      for (const contact of contacts) verifiedOrder ||= await findOrderByContact(ref, contact);
       if (verifiedOrder) break;
     }
     lookupFailed = !verifiedOrder;
@@ -7654,7 +7668,7 @@ route("POST", "/chat", publica("assistente para visitantes: a conversa é a da s
   const ctx: ChatContext = {
     text: message, previous, knowledge, loggedIn: !!auth,
     customerName: customer.name, customerEmail: customer.email, orders: customer.orders,
-    verifiedOrder, lookupFailed, orderRefs, emailGiven, orderPrefix: rules.orderPrefix,
+    verifiedOrder, lookupFailed, orderRefs, emailGiven, phoneGiven, orderPrefix: rules.orderPrefix,
     books: matches.length ? matches : featured, bookMatches: matches,
   };
 

@@ -60,4 +60,12 @@ describe('installStaleChunkReload', () => {
     expect(win.reload).not.toHaveBeenCalled();
     expect(event.defaultPrevented).toBe(false);
   });
+
+  it('se só falhou o ficheiro da medição (um bloqueador de anúncios), a página fica como está', () => {
+    const ouvintes = {};
+    const win = { ...fakeWindow(), addEventListener: (tipo, fn) => { ouvintes[tipo] = fn; } };
+    installStaleChunkReload(win, () => 1_000_000);
+    ouvintes['vite:preloadError']({ payload: new Error('Failed to fetch dynamically imported module: https://loja/assets/medicaoDaPagina-a.js'), preventDefault() {} });
+    expect(win.reload).not.toHaveBeenCalled();
+  });
 });

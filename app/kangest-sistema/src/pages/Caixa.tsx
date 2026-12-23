@@ -1,14 +1,15 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, FileText, FolderOpen, History, Lock, Plus, Printer, ShoppingCart, Sigma, Trash2, Wallet } from "@/icones";
 import { call } from "@/lib/api";
-import { useTabelas, useTalao58 } from "@/lib/hooks";
+import { useFundoAnterior, useTabelas, useTalao58 } from "@/lib/hooks";
 import { dataHora, extenso, kz, kzNum, parseKz, qtd } from "@/lib/format";
+import { tudoSeleccionado } from "@/lib/campos";
 import { imprimir } from "@/lib/print";
 import type { CaixaResumo } from "@/lib/types";
 import { useSession } from "@/store/session";
@@ -47,11 +48,15 @@ export default function Caixa() {
   const [fechar, setFechar] = useState(false);
   const [relatorio, setRelatorio] = useState<CaixaResumo | null>(null);
   const [historico, setHistorico] = useState(false);
-  const [inicial, setInicial] = useState("0,00");
+  // o fundo proposto é o da última abertura deste posto; escrevendo-se outro, vale o que se escreve
+  const fundoAnterior = useFundoAnterior(isSuccess && !c);
+  const [escrito, setInicial] = useState<string | null>(null);
+  const inicial = escrito ?? (fundoAnterior === null ? "0,00" : (fundoAnterior / 100).toFixed(2).replace(".", ","));
 
   async function abrir() {
     try {
       await call("caixa.abrir", { valor_inicial: parseKz(inicial) });
+      setInicial(null);
       refetch();
     } catch (e) {
       toast.error((e as Error).message);
@@ -96,7 +101,7 @@ export default function Caixa() {
               action={
                 <div className="flex items-end gap-2">
                   <Field label="Fundo de maneio">
-                    <Input className="num w-40 text-right" value={inicial} onChange={(e) => setInicial(e.target.value)} />
+                    <Input className="num w-40 text-right" value={inicial} onChange={(e) => setInicial(e.target.value)} {...tudoSeleccionado} onKeyDown={(e) => e.key === "Enter" && abrir()} />
                   </Field>
                   <Button onClick={abrir}>Abrir caixa</Button>
                 </div>
@@ -133,12 +138,12 @@ export default function Caixa() {
               </>
             }
           />
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Stat label="Fundo de maneio" value={kz(c.sessao.valor_inicial)} />
             <Stat label="Total recebido" value={c.cego ? "—" : kz(c.total_vendido)} hint={`${c.documentos} documentos`} />
             <Stat label="Entradas / Saídas" value={kz(c.entradas - c.saidas)} hint={`+${kz(c.entradas)} · −${kz(c.saidas)}`} tone="accent" />
             <Stat
-              label="Numerário esperado na gaveta"
+              label="Esperado na gaveta"
               value={c.cego ? "Fecho cego" : kz(c.numerario_esperado)}
               hint={
                 c.cego
@@ -156,13 +161,13 @@ export default function Caixa() {
               <div className="px-5 pt-4 font-semibold">Recebimentos por modo de pagamento</div>
               <Table>
                 <tbody>
-                  {/* as formas de pagamento com dinheiro primeiro; as que estão a zero, apagadas */}
-                  {[...c.por_modo]
-                    .sort((x, y) => Number(!x.total) - Number(!y.total))
+                  {/* só as formas que receberam (no fecho cego vêm todas, sem valor; antes da primeira venda, o numerário) */}
+                  {c.por_modo
+                    .filter((m) => m.total !== 0 || (m.codigo === "NU" && !c.por_modo.some((x) => x.total)))
                     .map((m) => (
-                      <tr key={m.codigo} className={cn(!m.total && "text-ink-3")}>
+                      <tr key={m.codigo}>
                         <Td>{m.descricao}</Td>
-                        <Td className={cn("num text-right", m.total ? "font-medium" : "")}>{m.total === null ? "—" : kz(m.total)}</Td>
+                        <Td className="num text-right font-medium">{m.total === null ? "—" : kz(m.total)}</Td>
                       </tr>
                     ))}
                 </tbody>
@@ -223,6 +228,7 @@ export default function Caixa() {
             setFechar(false);
             setRelatorio(r);
             qc.setQueryData(["caixa"], null);
+            qc.invalidateQueries({ queryKey: ["caixa-fundo"] });
           }}
         />
       )}
@@ -447,7 +453,7 @@ function TalaoVale({ id, imprimirLogo, onClose }: { id: number; imprimirLogo: bo
   );
   return (
     <Modal open onClose={onClose} title="Talão do movimento de caixa" width="max-w-md" footer={<Button onClick={imprimir} disabled={!v}><Printer className="size-4" /> Imprimir</Button>}>
-      <div className="flex max-h-[60vh] justify-center overflow-y-auto rounded-xl bg-sunken p-4">{conteudo ?? <Carregando />}</div>
+      <div className="flex max-h-[60vh] items-start justify-center overflow-y-auto rounded-xl bg-sunken p-4">{conteudo ?? <Carregando />}</div>
       {conteudo && <PrintPortal>{conteudo}</PrintPortal>}
     </Modal>
   );
@@ -468,18 +474,32 @@ function Fechar({ resumo, onClose, onDone }: { resumo: CaixaResumo; onClose: () 
   const online = resumo.online;
   const [incluirOnline, setIncluirOnline] = useState(online?.incluidas ?? true);
   const [busy, setBusy] = useState(false);
+  // só se acusa a falta de explicação a quem já quis fechar
+  const [tentou, setTentou] = useState(false);
+  const corpo = useRef<HTMLDivElement>(null);
   const totalNotas = [...NOTAS, ...MOEDAS].reduce((s, d) => s + d * 100 * (Number(qtds[d]) || 0), 0);
   const valor = porNotas ? totalNotas : parseKz(contado || "0");
+  const contou = porNotas ? Object.values(qtds).some((q) => q !== "") : contado.trim() !== "";
   const esperado = resumo.numerario_esperado;
   const dif = esperado === null ? null : valor - esperado;
+  const fundo = resumo.sessao.valor_inicial;
   // a diferença tem de vir explicada acima do limite do posto (por omissão, qualquer uma); nunca no fecho cego
   const limiar = resumo.justificar_acima;
-  const explicar = dif !== null && limiar !== null && limiar !== undefined && Math.abs(dif) > limiar;
+  const explicar = contou && dif !== null && limiar !== null && limiar !== undefined && Math.abs(dif) > limiar;
   const faltaExplicar = explicar && !obs.trim();
   // outras formas de pagamento a conferir (talão do TPA, transferências…)
   const outrosModos = modos.filter((m) => m.codigo !== "NU" && m.codigo !== "CS" && (resumo.cego || (resumo.por_modo.find((p) => p.codigo === m.codigo)?.total ?? 0) !== 0));
+  const focar = (selector: string) => corpo.current?.querySelector<HTMLInputElement>(selector)?.focus();
 
   async function fechar() {
+    if (!contou && esperado !== 0) {
+      toast.error("Conte primeiro o dinheiro da gaveta.", { description: "Se a gaveta está vazia, escreva 0." });
+      return focar("[data-contar]");
+    }
+    if (faltaExplicar) {
+      setTentou(true);
+      return focar("[data-obs]");
+    }
     setBusy(true);
     try {
       const contagem = porNotas ? Object.fromEntries(Object.entries(qtds).filter(([, q]) => Number(q) > 0).map(([d, q]) => [d, Number(q)])) : undefined;
@@ -498,106 +518,157 @@ function Fechar({ resumo, onClose, onDone }: { resumo: CaixaResumo; onClose: () 
       setBusy(false);
     }
   }
-  const celula = (d: number) => (
-    <label key={d} className="flex items-center gap-2">
-      <span className="num w-14 text-right text-ink-2">{d.toLocaleString("pt-PT")}</span>
-      <span className="text-ink-3">×</span>
-      <Input className="num h-8 w-16 text-right" inputMode="numeric" value={qtds[d] ?? ""} onChange={(e) => setQtds({ ...qtds, [d]: e.target.value.replace(/\D/g, "") })} />
-    </label>
+
+  /** Enter passa ao campo seguinte: conta-se tudo sem largar o teclado numérico. */
+  function seguinte(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement) || e.target.type === "checkbox") return;
+    e.preventDefault();
+    const campos = [...(corpo.current?.querySelectorAll<HTMLInputElement>("input:not([type=checkbox])") ?? [])];
+    campos[campos.indexOf(e.target) + 1]?.focus();
+  }
+
+  const celula = (d: number) => {
+    const q = Number(qtds[d]) || 0;
+    return (
+      <label key={d} className="grid grid-cols-[44px_10px_64px_minmax(0,1fr)] items-center gap-2">
+        <span className="num text-right text-ink-2">{d.toLocaleString("pt-PT")}</span>
+        <span className="text-ink-3">×</span>
+        <Input
+          data-contar
+          aria-label={`Quantas de ${d} Kz`}
+          className="num h-8 text-right"
+          inputMode="numeric"
+          value={qtds[d] ?? ""}
+          onChange={(e) => setQtds({ ...qtds, [d]: e.target.value.replace(/\D/g, "") })}
+          {...tudoSeleccionado}
+        />
+        <span className={cn("num truncate text-right text-[12.5px]", q ? "text-ink-2" : "text-ink-3/50")}>{q ? kzNum(d * 100 * q) : "—"}</span>
+      </label>
+    );
+  };
+  const linha = (k: string, v: string, classe?: string) => (
+    <div className={cn("flex items-baseline justify-between gap-3", classe)}>
+      <span>{k}</span>
+      <span className="num">{v}</span>
+    </div>
   );
+
   return (
     <Modal
       open
       onClose={onClose}
       title="Fecho de caixa"
-      width="max-w-2xl"
+      width="max-w-4xl"
+      sujo={contou}
       footer={
-        <Button variant="danger" loading={busy} onClick={fechar} disabled={faltaExplicar} title={faltaExplicar ? "Explique a diferença nas observações" : undefined}>
-          Finalizar fecho
+        <Button variant="danger" loading={busy} onClick={fechar}>
+          <Lock className="size-4" /> Fechar o caixa
         </Button>
       }
     >
-      <p className="mb-3 text-ink-2">
-        {resumo.cego
-          ? "Fecho cego: conte o dinheiro e os talões sem ver o valor do sistema. A diferença aparece no relatório, depois de fechar."
-          : "Conte o numerário na gaveta. O sistema compara com o total esperado."}
-      </p>
-      <div className="mb-3 flex gap-2">
-        <Button size="sm" variant={porNotas ? "primary" : "secondary"} onClick={() => setPorNotas(true)}>
-          Contar notas e moedas
-        </Button>
-        <Button size="sm" variant={porNotas ? "secondary" : "primary"} onClick={() => setPorNotas(false)}>
-          Indicar o total
-        </Button>
-      </div>
-      {porNotas ? (
-        <div className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-xl border border-line p-4">
-          <div className="space-y-2">
-            <div className="text-[12px] font-medium uppercase tracking-wide text-ink-2">Notas</div>
-            {NOTAS.map(celula)}
+      <div ref={corpo} onKeyDown={seguinte} className="grid gap-5 md:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="font-medium">1. Conte o dinheiro da gaveta</p>
+            <Segmentado
+              valor={porNotas ? "notas" : "total"}
+              onChange={(v) => setPorNotas(v === "notas")}
+              opcoes={[
+                { id: "notas", label: "Notas e moedas" },
+                { id: "total", label: "Só o total" },
+              ]}
+            />
           </div>
-          <div className="space-y-2">
-            <div className="text-[12px] font-medium uppercase tracking-wide text-ink-2">Moedas</div>
-            {MOEDAS.map(celula)}
-          </div>
-        </div>
-      ) : (
-        <Field label="Numerário contado (Kz)">
-          <Input autoFocus className="num text-right text-lg" value={contado} onChange={(e) => setContado(e.target.value)} />
-        </Field>
-      )}
-      {outrosModos.length > 0 && (
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          {outrosModos.map((m) => (
-            <Field key={m.codigo} label={`${m.descricao} (talão / extracto)`} hint="Deixe vazio se não confere esta forma">
-              <Input className="num text-right" value={outros[m.codigo] ?? ""} onChange={(e) => setOutros({ ...outros, [m.codigo]: e.target.value })} />
+          {porNotas ? (
+            <div className="grid grid-cols-1 gap-x-8 gap-y-1.5 sm:grid-cols-2">
+              <div className="space-y-1.5">{NOTAS.map(celula)}</div>
+              <div className="space-y-1.5">{MOEDAS.map(celula)}</div>
+            </div>
+          ) : (
+            <Field label="Numerário contado (Kz)">
+              <Input autoFocus data-contar className="num text-right text-lg" inputMode="decimal" value={contado} onChange={(e) => setContado(e.target.value)} />
             </Field>
-          ))}
-        </div>
-      )}
-      <Field
-        label={explicar ? "Explique a diferença (obrigatório)" : "Observações"}
-        className="mt-3"
-        hint={explicar && dif !== null ? `O contado ${dif < 0 ? "fica abaixo" : "passa"} do sistema em ${kz(Math.abs(dif))}. Diga porquê: fica no relatório e na auditoria.` : undefined}
-      >
-        <Input
-          value={obs}
-          onChange={(e) => setObs(e.target.value)}
-          placeholder="Ex.: nota de 1000 Kz rasgada; reforço de trocos"
-          className={cn(faltaExplicar && "border-danger")}
-        />
-      </Field>
-      {online && (online.cego || (online.quantidade ?? 0) > 0) && (
-        <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
-          <input type="checkbox" className="mt-1" checked={incluirOnline} onChange={(e) => setIncluirOnline(e.target.checked)} />
-          <span>
-            <span className="font-medium">Incluir as vendas online da loja neste fecho</span>
-            <span className="block text-[12.5px] text-ink-2">
-              {online.cego
-                ? "As vendas da loja online e as encomendas pagas no site para esta loja."
-                : `${online.quantidade} venda(s), ${kz(online.total ?? 0)}${online.na_entrega ? `, das quais ${kz(online.na_entrega)} pagas na entrega` : ""}.`}{" "}
-              Ficam numa secção à parte do relatório e não contam para o numerário da gaveta. Cada venda fecha uma só vez.
-            </span>
-          </span>
-        </label>
-      )}
-      <div className="mt-4 space-y-1 rounded-xl bg-sunken p-4">
-        <div className="flex justify-between font-medium">
-          <span>Numerário contado</span>
-          <span className="num">{kz(valor)}</span>
-        </div>
-        {esperado !== null && dif !== null && (
-          <>
-            <div className="flex justify-between">
-              <span>Total do sistema (numerário)</span>
-              <span className="num">{kz(esperado)}</span>
+          )}
+
+          {outrosModos.length > 0 && (
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="font-medium">2. Confira os outros pagamentos</p>
+              <p className="mb-2.5 text-[12.5px] text-ink-3">Pelo talão do TPA ou pelo extracto. O que ficar vazio não se confere.</p>
+              <div className="space-y-2">
+                {outrosModos.map((m) => {
+                  const sistema = resumo.por_modo.find((p) => p.codigo === m.codigo)?.total ?? null;
+                  const texto = outros[m.codigo] ?? "";
+                  const d = sistema !== null && texto.trim() !== "" ? parseKz(texto) - sistema : null;
+                  return (
+                    <div key={m.codigo} className="grid grid-cols-[minmax(0,1fr)_130px] items-center gap-x-3 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_140px_92px]">
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13.5px]">{m.descricao}</span>
+                        {sistema !== null && <span className="num block text-[12px] text-ink-3">No sistema: {kz(sistema)}</span>}
+                      </span>
+                      <Input aria-label={`${m.descricao} conferido`} className="num h-9 text-right" inputMode="decimal" placeholder="0,00" value={texto} onChange={(e) => setOutros({ ...outros, [m.codigo]: e.target.value })} {...tudoSeleccionado} />
+                      {sistema !== null &&
+                        (d === null ? (
+                          <Button type="button" variant="secondary" size="sm" className="max-sm:col-start-2" onClick={() => setOutros({ ...outros, [m.codigo]: (sistema / 100).toFixed(2).replace(".", ",") })} title="O talão ou o extracto dá o mesmo valor do sistema">
+                            Confere
+                          </Button>
+                        ) : (
+                          <span className={cn("num text-right text-[12.5px] font-medium max-sm:col-span-2", d === 0 ? "text-ok" : d < 0 ? "text-danger" : "text-accent-ink")}>{d === 0 ? "Confere" : `${d > 0 ? "+" : "−"}${kzNum(Math.abs(d))}`}</span>
+                        ))}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <div className={cn("flex justify-between font-medium", dif < 0 ? "text-danger" : dif > 0 ? "text-accent-ink" : "text-ok")}>
-              <span>Diferença</span>
-              <span className="num">{kz(dif)}</span>
+          )}
+
+          <Field
+            label={explicar ? "Explique a diferença" : "Observações (opcional)"}
+            className="mt-5 border-t border-line pt-4"
+            erro={tentou && faltaExplicar ? "Diga porque não bate certo: fica no relatório e na auditoria." : undefined}
+          >
+            <Input data-obs value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: nota de 1000 Kz rasgada; reforço de trocos" />
+          </Field>
+          {online && (online.cego || (online.quantidade ?? 0) > 0) && (
+            <label className="mt-3 flex cursor-pointer items-start gap-3 text-[13.5px]">
+              <input type="checkbox" className="mt-1" checked={incluirOnline} onChange={(e) => setIncluirOnline(e.target.checked)} />
+              <span>
+                <span className="font-medium">Incluir as vendas online da loja</span>
+                <span className="block text-[12.5px] text-ink-2">
+                  {online.cego
+                    ? "As vendas da loja online e as encomendas pagas no site para esta loja."
+                    : `${online.quantidade} venda(s), ${kz(online.total ?? 0)}${online.na_entrega ? `, das quais ${kz(online.na_entrega)} pagas na entrega` : ""}.`}{" "}
+                  Vão à parte no relatório, fora do numerário da gaveta. Cada venda fecha uma só vez.
+                </span>
+              </span>
+            </label>
+          )}
+        </div>
+
+        {/* as contas, sempre à vista enquanto se conta */}
+        <aside className="h-fit space-y-3 rounded-2xl bg-sunken/70 p-4 md:sticky md:top-4">
+          <div>
+            <div className="text-[12.5px] text-ink-2">Contado na gaveta</div>
+            <div className="num text-[26px] font-semibold tracking-tight">{kz(valor)}</div>
+          </div>
+          {esperado !== null && dif !== null ? (
+            <div className="space-y-1.5 border-t border-line pt-3 text-[13.5px]">
+              {linha("Esperado", kz(esperado), "text-ink-2")}
+              {!contou
+                ? null
+                : dif === 0
+                  ? linha("Bate certo", kz(0), "font-semibold text-ok")
+                  : linha(dif < 0 ? "Falta" : "Sobra", kz(Math.abs(dif)), cn("font-semibold", dif < 0 ? "text-danger" : "text-accent-ink"))}
             </div>
-          </>
-        )}
+          ) : (
+            <p className="border-t border-line pt-3 text-[12.5px] text-ink-2">Fecho cego: a diferença só aparece no relatório, depois de fechar.</p>
+          )}
+          {valor > fundo && (
+            <div className="space-y-1.5 border-t border-line pt-3 text-[13.5px]">
+              {linha("Fica de fundo", kz(fundo), "text-ink-2")}
+              {linha("A entregar", kz(valor - fundo), "font-semibold")}
+            </div>
+          )}
+        </aside>
       </div>
     </Modal>
   );
@@ -902,8 +973,13 @@ function RelatorioFecho({ r, onClose }: { r: CaixaResumo; onClose: () => void })
           { id: "a4", label: "Relatório completo (A4)" },
         ]}
       />
-      <div className="flex max-h-[60vh] justify-center overflow-auto rounded-xl bg-sunken p-4">{impresso}</div>
+      <div className="flex max-h-[60vh] items-start justify-center overflow-auto rounded-xl bg-sunken p-4">{impresso}</div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
+        {r.sessao.valor_contado !== null && r.sessao.valor_contado > r.sessao.valor_inicial && (
+          <Badge tone="brand">
+            A entregar {kz(r.sessao.valor_contado - r.sessao.valor_inicial)} · fica o fundo de {kz(r.sessao.valor_inicial)}
+          </Badge>
+        )}
         {r.sessao.valor_contado !== null && dif !== 0 && <Badge tone={dif < 0 ? "danger" : "accent"}>Diferença de {kz(dif)}</Badge>}
         {r.arquivo && !r.arquivo.selo_confere && <Badge tone="danger">O selo do arquivo não confere</Badge>}
         {r.arquivo && r.arquivo.impressoes.total > 0 && <Badge tone="neutral">Impresso {r.arquivo.impressoes.total}×</Badge>}

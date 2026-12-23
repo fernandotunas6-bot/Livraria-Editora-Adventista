@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, Bookmark, BookOpen, CalendarClock, Download, ExternalLink, Heart, Loader2, Lock } from '@/icones';
@@ -26,6 +26,9 @@ import {
 import { formatFileSize } from '@/lib/downloads';
 import { guardarNaEstante, lugarNoLivro } from '@/lib/leitura';
 import { pageTitle } from '@/lib/brand';
+import { dadosDoHtml } from '@/lib/arranque';
+
+const eOLivro = (livro, chave) => !!livro && (livro.slug === chave || livro.id === chave);
 
 function DaMesmaArea({ livro }) {
   const [livros, setLivros] = useState([]);
@@ -104,15 +107,20 @@ export default function LivroPage() {
   const { openAuth } = useAuthDialog();
   const { toast } = useToast();
   const naApp = useModoColportor();
-  const [livro, setLivro] = useState(null);
-  const [estado, setEstado] = useState('a-abrir');
+  // Aberto de um link, o livro já veio com a página (functions/biblioteca/[chave].js).
+  const [livro, setLivro] = useState(() => { const l = dadosDoHtml('livro'); return eOLivro(l, chave) ? l : null; });
+  const [estado, setEstado] = useState(livro ? 'pronto' : 'a-abrir');
+  const aMostrar = useRef(livro);
+  aMostrar.current = livro;
   const [lugar, setLugar] = useState(null);
   const { descarregar, aBaixar, falta, fechar } = useDescarga();
 
   useEffect(() => {
     let vivo = true;
-    setEstado('a-abrir'); setLivro(null); setLugar(null);
-    abrirLivro(chave).then((l) => { if (vivo) { setLivro(l); setEstado(l ? 'pronto' : 'nao-existe'); } }).catch(() => { if (vivo) setEstado('erro'); });
+    setLugar(null);
+    // O mesmo livro (ao entrar na conta, ou já trazido pela página) actualiza-se sem sair do ecrã.
+    if (!eOLivro(aMostrar.current, chave)) { setEstado('a-abrir'); setLivro(null); }
+    abrirLivro(chave).then((l) => { if (vivo) { setLivro(l); setEstado(l ? 'pronto' : 'nao-existe'); } }).catch(() => { if (vivo && !eOLivro(aMostrar.current, chave)) setEstado('erro'); });
     return () => { vivo = false; };
   }, [chave, userId]);
   useEffect(() => {

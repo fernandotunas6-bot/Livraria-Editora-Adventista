@@ -1,21 +1,23 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ChevronDown, FileCode2, FileSpreadsheet, PackageSearch, Printer, X } from "@/icones";
+import { ArrowLeft, ChevronDown, FileCode2, FileSpreadsheet, Filter, PackageSearch, Printer, X } from "@/icones";
 import { call, levarFicheiro } from "@/lib/api";
 import { data, hojeISO, inicioMesISO, kz, numero, qtd } from "@/lib/format";
 import { useSession } from "@/store/session";
 import type { Entidade } from "@/lib/types";
 import { EntidadePicker } from "@/components/Pickers";
 import { useTabelas } from "@/lib/hooks";
-import { Badge, Button, Card, Input, MenuItem, PageHeader, Popover, Select, Table, Td, Th, cn, useOrdenacao } from "@/components/ui";
+import { Badge, Button, Card, Field, Input, MenuItem, PageHeader, Popover, Select, Table, Td, Th, cn, useOrdenacao } from "@/components/ui";
 import { InventarioSaft } from "@/components/InventarioSaft";
 import { dataXL, exportarExcel, kzXL, type CelulaXL } from "@/lib/csv";
 import { InputData } from "@/components/InputData";
+import { BarraParte } from "@/components/Graficos";
+import { GraficoVendas, PeriodoRapido, ResumoVendas } from "@/components/ResumoVendas";
 import { PrintPortal } from "@/components/DocumentoPrint";
 import { imprimir } from "@/components/DocumentoModal";
 
@@ -52,7 +54,12 @@ const CATEGORIAS: { id: string; label: string; vistas: Vista[] }[] = [
   { id: "impostos", label: "Impostos", vistas: ["iva", "iva_dia", "iva_familia", "irt_c"] },
 ];
 
-type Linha = { chave: string; docs?: number; quantidade?: number; liquido?: number; iva?: number; total: number; lucro?: number; irt?: number };
+type Linha = { chave: string; docs?: number; quantidade?: number; liquido?: number; iva?: number; total: number; lucro?: number; irt?: number; /** calculada aqui: a parte do lucro no líquido */ margem?: number | null };
+
+/** Os mapas que dividem o mesmo total por grupos: cada linha mostra que parte lhe cabe. */
+const COM_PESO: Vista[] = ["artigo", "familia", "cliente", "operador", "vendedor", "pagamento", "posto", "armazem"];
+/** Os mapas em que o resumo das vendas do período não diz nada (outra base, ou só impostos). */
+const SEM_RESUMO: Vista[] = ["sintese", "pagamento", "loja_online", "iva", "iva_dia", "iva_familia", "irt_c"];
 
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 /** "2026-10" → "Outubro de 2026" */
@@ -162,6 +169,7 @@ export default function Relatorios() {
   const [ate, setAte] = useState(hojeISO());
   function escolher(v: Vista) {
     setVista(v);
+    setVoltar([]);
     // «Por mês» com um período de um só mês mostraria uma linha: passa a ser o ano até hoje
     if ((v === "mes" || v === "mes_armazem") && de.slice(0, 7) === ate.slice(0, 7)) setDe(`${ate.slice(0, 4)}-01-01`);
   }
@@ -175,7 +183,31 @@ export default function Relatorios() {
   const filtros = { armazem_id: armazemId || null, canal: canal || null };
   const sintese = vista === "sintese";
   const [ano, setAno] = useState(new Date().getFullYear());
-  const { data: linhas = [], isFetching } = useQuery({
+  // abrir um mês nos seus dias, e um dia nos seus documentos; o caminho de volta fica à mão
+  const [voltar, setVoltar] = useState<{ vista: Vista; de: string; ate: string }[]>([]);
+  function abrirLinha(chave: string) {
+    setVoltar((v) => [...v, { vista, de, ate }]);
+    if (vista === "mes") {
+      const [a, m] = chave.split("-").map(Number);
+      const fim = `${chave}-${String(new Date(a, m, 0).getDate()).padStart(2, "0")}`;
+      setDe(`${chave}-01`);
+      setAte(fim > hojeISO() ? hojeISO() : fim);
+      setVista("dia");
+    } else {
+      setDe(chave);
+      setAte(chave);
+      setVista("documento");
+    }
+  }
+  function recuar() {
+    const p = voltar[voltar.length - 1];
+    if (!p) return;
+    setVista(p.vista);
+    setDe(p.de);
+    setAte(p.ate);
+    setVoltar((v) => v.slice(0, -1));
+  }
+  const { data: brutas = [], isFetching } = useQuery({
     queryKey: ["relatorio", vista, de, ate, entidade?.id ?? 0, armazemId, canal],
     queryFn: () => call<Linha[]>("relatorios.vendas", { de, ate, agrupar: vista, entidade_id: entidade?.id ?? null, ...filtros }),
     placeholderData: (p) => p,
@@ -188,6 +220,8 @@ export default function Relatorios() {
     enabled: sintese,
   });
   const anos = Array.from(new Set([new Date().getFullYear(), ano, ...(qSintese.data?.anos ?? [])])).sort((a, b) => b - a);
+  // a margem em percentagem do líquido; sem custo na ficha, o lucro seria tudo e a margem não diz nada
+  const linhas = useMemo<Linha[]>(() => brutas.map((l) => (l.lucro === undefined || l.lucro === null ? l : { ...l, margem: l.liquido && l.lucro !== l.liquido ? (l.lucro / l.liquido) * 100 : null })), [brutas]);
   const has = (k: keyof Linha) => linhas.some((l) => l[k] !== undefined && l[k] !== null);
   const { ordenados, cab } = useOrdenacao(linhas, (l, k: keyof Linha) => l[k]);
   // SAF-T de inventários: abre-se pelo botão ou pelo menu (?saft=inventario)
@@ -196,7 +230,16 @@ export default function Relatorios() {
     if (sp.get("saft") === "inventario") setInventario(true);
   }, [sp]);
   const soma = (k: keyof Linha) => linhas.reduce((s, l) => s + (Number(l[k]) || 0), 0);
+  const comMargem = linhas.filter((l) => l.margem !== null && l.margem !== undefined);
+  const margemTotal = comMargem.length ? (comMargem.reduce((s, l) => s + (l.lucro ?? 0), 0) / comMargem.reduce((s, l) => s + (l.liquido ?? 0), 0)) * 100 : null;
+  const pct1 = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? "—" : `${numero(x, 1, 1)}%`);
   const titulo = VISTAS.find((v) => v.id === vista)!.label;
+  const totalGeral = soma("total");
+  const comPeso = COM_PESO.includes(vista) && linhas.length > 1 && totalGeral > 0;
+  const abre = vista === "dia" || vista === "mes";
+  // com a margem e a parte do total, o IVA só cabe num ecrã largo (no papel e no Excel vai sempre)
+  const ivaSoLargo = comPeso && has("lucro") ? "hidden 2xl:table-cell print:table-cell" : undefined;
+  const nFiltros = Number(!!entidade) + Number(!!armazemId) + Number(!!canal);
   const [exportando, setExportando] = useState<"" | "F" | "A" | "E">("");
 
   async function exportarSaft() {
@@ -258,6 +301,7 @@ export default function Relatorios() {
       ...(has("iva") ? [{ t: "IVA", v: (l: Linha) => kzXL(l.iva), total: kzXL(soma("iva")) }] : []),
       { t: "Total", v: (l) => kzXL(l.total), total: kzXL(soma("total")) },
       ...(has("lucro") ? [{ t: "Margem bruta", v: (l: Linha) => kzXL(l.lucro), total: kzXL(soma("lucro")) }] : []),
+      ...(has("margem") ? [{ t: "Margem %", v: (l: Linha) => (typeof l.margem === "number" ? Math.round(l.margem * 10) / 10 : ""), total: margemTotal === null ? "" : Math.round(margemTotal * 10) / 10 }] : []),
       ...(has("irt") ? [{ t: "IRT Grupo C", v: (l: Linha) => kzXL(l.irt), total: kzXL(soma("irt")) }] : []),
     ];
     exportarExcel(
@@ -288,7 +332,7 @@ export default function Relatorios() {
             </Th>
           )}
           {has("iva") && (
-            <Th className="text-right" {...cab("iva")}>
+            <Th className={cn("text-right", ivaSoLargo)} {...cab("iva")}>
               IVA
             </Th>
           )}
@@ -300,6 +344,12 @@ export default function Relatorios() {
               Margem bruta
             </Th>
           )}
+          {has("margem") && (
+            <Th className="whitespace-nowrap text-right" {...cab("margem")}>
+              Margem %
+            </Th>
+          )}
+          {comPeso && <Th className="w-36 whitespace-nowrap">Parte do total</Th>}
           {has("irt") && (
             <Th className="text-right" {...cab("irt")}>
               IRT Grupo C
@@ -309,14 +359,27 @@ export default function Relatorios() {
       </thead>
       <tbody>
         {(ordenados ?? []).map((l) => (
-          <tr key={l.chave}>
-            <Td>{vista === "dia" ? data(l.chave) : vista === "mes" ? mesAno(l.chave) : l.chave}</Td>
+          <tr key={l.chave} className={cn(abre && "cursor-pointer hover:bg-sunken/60")} onClick={abre ? () => abrirLinha(l.chave) : undefined} title={abre ? (vista === "dia" ? "Ver os documentos deste dia" : "Ver os dias deste mês") : undefined}>
+            <Td className={cn(vista === "artigo" && "min-w-52")}>{vista === "artigo" ? <Artigo chave={l.chave} /> : vista === "documento" ? l.chave.replace(/^\d{4}-\d{2}-\d{2}/, (d) => data(d)) : vista === "dia" ? data(l.chave) : vista === "mes" ? mesAno(l.chave) : l.chave}</Td>
             {has("docs") && <Td className="num text-right">{l.docs}</Td>}
             {has("quantidade") && <Td className="num text-right">{qtd(l.quantidade)}</Td>}
             {has("liquido") && <Td className="num text-right">{kz(l.liquido)}</Td>}
-            {has("iva") && <Td className="num text-right">{kz(l.iva)}</Td>}
+            {has("iva") && <Td className={cn("num text-right", ivaSoLargo)}>{kz(l.iva)}</Td>}
             <Td className="num text-right font-medium">{kz(l.total)}</Td>
             {has("lucro") && <Td className={cn("num text-right", (l.lucro ?? 0) < 0 && "text-danger")}>{kz(l.lucro)}</Td>}
+            {has("margem") && (
+              <Td className={cn("num text-right", (l.margem ?? 0) < 0 ? "text-danger" : "text-ink-2")}>
+                <span title={l.margem === null ? "Sem custo na ficha do artigo" : undefined}>{pct1(l.margem)}</span>
+              </Td>
+            )}
+            {comPeso && (
+              <Td>
+                <span className="flex items-center gap-2">
+                  <BarraParte parte={l.total / totalGeral} className="print:hidden" />
+                  <span className="num w-12 shrink-0 text-right text-[12.5px] text-ink-2">{pct1((l.total / totalGeral) * 100)}</span>
+                </span>
+              </Td>
+            )}
             {has("irt") && <Td className="num text-right font-medium">{kz(l.irt)}</Td>}
           </tr>
         ))}
@@ -327,9 +390,11 @@ export default function Relatorios() {
           {has("docs") && <Td className="num text-right">{soma("docs")}</Td>}
           {has("quantidade") && <Td className="num text-right">{qtd(soma("quantidade"))}</Td>}
           {has("liquido") && <Td className="num text-right">{kz(soma("liquido"))}</Td>}
-          {has("iva") && <Td className="num text-right">{kz(soma("iva"))}</Td>}
+          {has("iva") && <Td className={cn("num text-right", ivaSoLargo)}>{kz(soma("iva"))}</Td>}
           <Td className="num text-right">{kz(soma("total"))}</Td>
           {has("lucro") && <Td className="num text-right">{kz(soma("lucro"))}</Td>}
+          {has("margem") && <Td className="num text-right">{pct1(margemTotal)}</Td>}
+          {comPeso && <Td />}
           {has("irt") && <Td className="num text-right">{kz(soma("irt"))}</Td>}
         </tr>
       </tfoot>
@@ -417,7 +482,7 @@ export default function Relatorios() {
           </button>
         ))}
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         {sintese ? (
           <>
             <span className="text-[13px] text-ink-2">Ano</span>
@@ -432,36 +497,91 @@ export default function Relatorios() {
           </>
         ) : (
           <>
-            <InputData className="w-40" value={de} onChange={(e) => setDe(e.target.value)} />
-            <span className="text-ink-3">até</span>
-            <InputData className="w-40" value={ate} onChange={(e) => setAte(e.target.value)} />
-            <div className="w-64">
-              <EntidadePicker tipo="C" label="Cliente (opcional)" valor={entidade} onChange={setEntidade} />
+            <PeriodoRapido
+              de={de}
+              ate={ate}
+              onChange={(d, a) => {
+                setDe(d);
+                setAte(a);
+                setVoltar([]);
+              }}
+            />
+            <div className="flex items-center gap-2">
+              <InputData className="w-36" value={de} onChange={(e) => setDe(e.target.value)} />
+              <span className="text-ink-3">até</span>
+              <InputData className="w-36" value={ate} onChange={(e) => setAte(e.target.value)} />
             </div>
-            {entidade && (
-              <Button variant="ghost" size="sm" onClick={() => setEntidade(null)}>
-                <X className="size-4" /> Todos os clientes
-              </Button>
-            )}
           </>
         )}
-        {armazens.length > 1 && (
-          <Select className="w-52" value={String(armazemId)} onChange={(e) => setArmazemId(Number(e.target.value))} aria-label="Loja (armazém)">
-            <option value="0">Todas as lojas</option>
-            {armazens.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nome}
-              </option>
-            ))}
-          </Select>
-        )}
-        <Select className="w-52" value={canal} onChange={(e) => setCanal(e.target.value as "" | "api" | "balcao" | "kigest")} aria-label="Canal de venda">
-          <option value="">Todos os canais</option>
-          <option value="balcao">Balcão (programa e POS)</option>
-          <option value="api">Loja online e API</option>
-          <option value="kigest">Histórico do KIGEST</option>
-        </Select>
+        {/* o que está a filtrar vê-se sem abrir o menu, e tira-se num toque */}
+        {entidade && !sintese && <FiltroActivo onTirar={() => setEntidade(null)}>{entidade.nome}</FiltroActivo>}
+        {!!armazemId && <FiltroActivo onTirar={() => setArmazemId(0)}>{armazens.find((a) => a.id === armazemId)?.nome ?? "Loja"}</FiltroActivo>}
+        {canal && <FiltroActivo onTirar={() => setCanal("")}>{canal === "api" ? "Loja online" : canal === "balcao" ? "Balcão" : "Histórico do KIGEST"}</FiltroActivo>}
+        <div className="ml-auto">
+          <Popover
+            className="w-80 max-w-[90vw] p-4"
+            botao={({ aberto, alternar }) => (
+              <Button variant="secondary" onClick={alternar} aria-expanded={aberto}>
+                <Filter className="size-4" /> Filtrar
+                {nFiltros > 0 && <span className="num grid size-5 place-items-center rounded-full bg-brand text-[11.5px] text-white">{nFiltros}</span>}
+              </Button>
+            )}
+          >
+            {(fechar) => (
+              <div className="space-y-3">
+                {!sintese && <EntidadePicker tipo="C" label="Cliente" valor={entidade} onChange={setEntidade} />}
+                {armazens.length > 1 && (
+                  <Field label="Loja (armazém)">
+                    <Select value={String(armazemId)} onChange={(e) => setArmazemId(Number(e.target.value))}>
+                      <option value="0">Todas as lojas</option>
+                      {armazens.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.nome}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                )}
+                <Field label="Onde se vendeu">
+                  <Select value={canal} onChange={(e) => setCanal(e.target.value as "" | "api" | "balcao" | "kigest")}>
+                    <option value="">Em todo o lado</option>
+                    <option value="balcao">Balcão (programa e POS)</option>
+                    <option value="api">Loja online e API</option>
+                    <option value="kigest">Histórico do KIGEST</option>
+                  </Select>
+                </Field>
+                <div className="flex justify-between gap-2 pt-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={!nFiltros}
+                    onClick={() => {
+                      setEntidade(null);
+                      setArmazemId(0);
+                      setCanal("");
+                    }}
+                  >
+                    Limpar
+                  </Button>
+                  <Button size="sm" onClick={fechar}>
+                    Ver
+                  </Button>
+                </div>
+              </div>
+            )}
+          </Popover>
+        </div>
       </div>
+      {voltar.length > 0 && (
+        <button type="button" onClick={recuar} className="mb-3 inline-flex items-center gap-1.5 rounded-md text-[13.5px] font-medium text-brand hover:underline">
+          <ArrowLeft className="size-4" /> Voltar a «{VISTAS.find((v) => v.id === voltar[voltar.length - 1].vista)!.label}»
+        </button>
+      )}
+      {!SEM_RESUMO.includes(vista) && (
+        <ResumoVendas de={de} ate={ate} filtros={{ entidade_id: entidade?.id ?? null, ...filtros }}>
+          {abre && <GraficoVendas linhas={linhas} de={de} ate={ate} rotuloMes={mesAno} aoAbrir={abrirLinha} />}
+        </ResumoVendas>
+      )}
       {vista === "irt_c" && <TaxaGrupoC />}
       {sintese ? (
         <Card className={cn("transition-opacity", qSintese.isFetching && "opacity-60")}>
@@ -478,7 +598,7 @@ export default function Relatorios() {
         </Card>
       ) : (
         <Card className={cn("transition-opacity", isFetching && "opacity-60")}>
-          <Table className="max-h-[calc(100vh-294px)]">{corpo}</Table>
+          <Table className="max-h-[calc(100vh-240px)] rounded-xl">{corpo}</Table>
           {!linhas.length && <p className="py-12 text-center text-ink-3">Sem dados no período.</p>}
         </Card>
       )}
@@ -487,12 +607,36 @@ export default function Relatorios() {
           <div className="mb-1 text-[16px] font-bold">{sintese ? `Relatório síntese de vendas ${ano}` : titulo}</div>
           <div className="mb-3">
             {sintese ? `Mês a mês, comparado com ${ano - 1}` : `Período ${data(de)} a ${data(ate)}`}
-            {!sintese && entidade ? ` · ${entidade.nome}` : ""} · emitido por {sessao?.nome}
+            {!sintese && entidade ? ` · ${entidade.nome}` : ""}
+            {descricaoFiltros.replaceAll(" — ", " · ")} · emitido por {sessao?.nome}
           </div>
           <table className="w-full border-collapse text-left">{sintese ? qSintese.data && <TabelaSintese s={qSintese.data} /> : corpo}</table>
         </div>
       </PrintPortal>
     </>
+  );
+}
+
+/** «LIV-0001 — O Grande Conflito» → o nome em cima, a referência pequena por baixo. */
+function Artigo({ chave }: { chave: string }) {
+  const i = chave.indexOf(" — ");
+  if (i < 0) return <>{chave}</>;
+  return (
+    <>
+      <span className="block">{chave.slice(i + 3)}</span>
+      <span className="font-mono text-[12px] text-ink-3">{chave.slice(0, i)}</span>
+    </>
+  );
+}
+
+function FiltroActivo({ children, onTirar }: { children: ReactNode; onTirar: () => void }) {
+  return (
+    <span className="inline-flex max-w-56 items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1 text-[13px] text-brand-700">
+      <span className="truncate">{children}</span>
+      <button type="button" onClick={onTirar} aria-label="Tirar este filtro" className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-brand/15">
+        <X className="size-3.5" />
+      </button>
+    </span>
   );
 }
 

@@ -239,7 +239,7 @@ Sem as migrações aplicadas, o site mostra "A comunidade abre em breve".
 
 - **Passos com nome**: "1. Carrinho", "2. Dados e pagamento".
 - **Avisos fora do resumo recolhível.** No telemóvel o resumo vem fechado; tudo o que o cliente precisa de saber para avançar (manutenção, conta) fica sempre à vista.
-- **Não exige conta**, nem para entrega. O cliente acompanha a encomenda pelo número e email (Rastrear encomenda).
+- **Não exige conta**, nem para entrega. O cliente acompanha a encomenda pelo número e o email ou telefone da compra (Rastrear encomenda). O email é opcional nos livros impressos; nas edições digitais é obrigatório.
 - **Campos**: cada campo tem rótulo ligado (`htmlFor`/`id`, ou `aria-label`) e `autocomplete` (`name`, `email`, `tel`, `street-address`). No seletor de morada os ids vêm de `useId()`.
 - **Pagamentos**: só os que servem para o envio escolhido (`payment_methods.shipping_methods`; "Pagar no Balcão" só no levantamento). Quando se paga diz-se em português: "paga na entrega", "paga no levantamento", "paga depois de encomendar".
 - **Pagar depois** (transferência, Multicaixa): sem referência obrigatória no checkout. Depois de confirmar, a página de sucesso e o rastreio mostram a caixa "Como pagar" (`PayLaterBox`): total, número da encomenda como descritivo, dados para copiar e o campo da referência.
