@@ -69,13 +69,13 @@ describe('menu da conta, por contexto', () => {
     auth = { user, isAdmin: false, canAccessAdmin: true, hasPermission: (k) => k === 'manage_colporteurs', logout: () => {} };
     const menu = await openMenu();
     expect(menu.textContent).toContain('Painel da equipa');
-    // Os atalhos carregam à parte (hooks/useAtalhosDaEquipa) e entram no menu já aberto: espera-se por eles.
+    // Os atalhos carregam à parte (hooks/useAtalhosDaEquipa) e entram no menu já aberto: espera-se por um deles, e não por um
+    // número de ligações, que as do próprio cliente já podem encher.
     await vi.waitFor(async () => {
       await act(async () => {});
-      expect(links(menu).length).toBeGreaterThan(5);
+      expect(links(menu)).toContain('Colportagem → /admin?tab=colportagem');
     }, { timeout: 5000 });
     const l = links(menu);
-    expect(l).toContain('Colportagem → /admin?tab=colportagem');
     expect(l).toContain('Registo da Igreja → /admin?tab=igreja');
     expect(l.some((x) => x.includes('/admin?tab=orders') || x.includes('/admin?tab=apps'))).toBe(false);
   });
