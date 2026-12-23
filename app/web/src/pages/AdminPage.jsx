@@ -1300,7 +1300,7 @@ const AdminPage = () => {
                   )}
 
                   {/* Aos poucos: centenas de encomendas de uma vez demoravam a abrir no telemóvel. */}
-                  <div className="space-y-2 sm:space-y-3">
+                  <div className="space-y-2">
                     {filteredOrders.slice(0, listaEncomendas.count).map((o) => (
                       <LinhaDaEncomenda key={o.id} encomenda={o} canal={getOrderChannelLabel(o)} onAbrir={abrirEncomenda} />
                     ))}
