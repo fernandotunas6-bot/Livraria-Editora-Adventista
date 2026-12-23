@@ -9,6 +9,7 @@ import {
   Library, Minus, Plus, Store, Trash2,
 } from '@/icones';
 import { useCart } from '@/hooks/useCart';
+import { useTecladoAberto } from '@/hooks/useTecladoAberto';
 import { capaGerada } from '@/lib/capaGerada';
 import { Button } from '@/components/ui/button';
 import StoreThumb from '@/components/StoreThumb';
@@ -98,6 +99,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   // formulário de 2094 px. O detalhe (portes, subtotal, dados, avisos) passa a ficar atrás
   // de um resumo recolhível; no computador (sm:) continua tudo aberto, como estava.
   const [summaryOpen, setSummaryOpen] = useState(false);
+  // Com o teclado aberto, no telemóvel, o rodapé recolhe-se: sobrava uma linha do formulário para se ver o que se escreve.
+  const tecladoAberto = useTecladoAberto(isCartOpen && step === 'checkout');
   const [checkingOut, setCheckingOut] = useState(false);
   // O total que o servidor disse ser o certo, quando o do carrinho não batia (preço, promoção ou
   // portes mudaram entretanto). A próxima confirmação vai com ele; muda o carrinho, apaga-se.
@@ -316,6 +319,15 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
       setForm((f) => ({ ...f, paymentMethod: availableMethods[0].code, paymentReference: '' }));
     }
   }, [availableMethods, form.paymentMethod]);
+  // Quem passa ao levantamento paga na loja: com um método só do balcão, é esse que fica escolhido, e não «na entrega».
+  const doBalcao = shipping === 'pickup'
+    ? availableMethods.find((m) => m.shipping_methods?.length === 1 && m.shipping_methods[0] === 'pickup')?.code : '';
+  useEffect(() => {
+    if (!doBalcao) return;
+    setForm((f) => (isPaidUpfront(paymentMethods.find((m) => m.code === f.paymentMethod)?.type) ? f : { ...f, paymentMethod: doBalcao, paymentReference: '' }));
+    // Só ao passar ao levantamento (ou quando a lista chega): depois manda o que a pessoa escolher.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doBalcao]);
 
   // Levantamento: o que cada loja marcou nos livros impressos do carrinho (painel → Disponibilidade
   // nas lojas; lib/storeStock.js). A loja que disse «não temos» a algum deixa de se poder escolher;
@@ -636,6 +648,18 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   const noDigitalPayment = digitalOnly && availableMethods.length === 0;
   // O do servidor, quando disse que era outro (preço, promoção ou portes mudaram entretanto).
   const totalAMostrar = serverTotal !== null ? Math.round(serverTotal * 100) : totalCents;
+  const comWhatsApp = !!(settings.whatsapp || settings.contact_phone);
+  const botaoWhatsApp = (
+    <Button
+      variant="outline"
+      className="w-full py-5 border-green-500/50 text-green-700 hover:bg-green-50"
+      onClick={() => handleCheckout(true)}
+      disabled={checkingOut || maintenanceMode || needsLogin}
+    >
+      <MessageCircle className="h-4 w-4" />
+      {waApiActive ? 'Confirmar e receber no WhatsApp' : 'Finalizar via WhatsApp'}
+    </Button>
+  );
 
   return (
     <AnimatePresence>
@@ -1164,6 +1188,16 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                       ] : []),
                     ]}
                   />
+
+                  {/* No telemóvel, o WhatsApp fica no fim do formulário: no rodapé tirava espaço a quem ainda está a escrever. */}
+                  {comWhatsApp && (
+                    <div className="space-y-2 border-t border-border pt-4 sm:hidden">
+                      <p className="text-xs text-muted-foreground">
+                        {waApiActive ? 'Prefere receber a confirmação no WhatsApp?' : 'Prefere combinar o resto pelo WhatsApp? O pedido fica registado e abre-se a conversa com a loja.'}
+                      </p>
+                      {botaoWhatsApp}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1172,7 +1206,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
               // A área segura de baixo: sem ela, o "Confirmar compra" ficava em cima da barra de
               // gestos do iPhone, onde o toque vai para o sistema.
               <div
-                className="p-4 sm:p-5 border-t border-border bg-muted/20 space-y-3"
+                className={`space-y-3 border-t border-border bg-muted/20 p-4 sm:p-5 ${tecladoAberto ? 'hidden sm:block' : ''}`}
                 style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
               >
                 {/* Avisos fora do resumo recolhível: no telemóvel o resumo vem fechado, e o aviso
@@ -1326,17 +1360,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                       {checkingOut && <Loader2 className="h-4 w-4 animate-spin" />}
                       Confirmar Compra · {formatCurrency(totalAMostrar)}
                     </Button>
-                    {(settings.whatsapp || settings.contact_phone) && (
-                      <Button
-                        variant="outline"
-                        className="w-full py-5 border-green-500/50 text-green-700 hover:bg-green-50"
-                        onClick={() => handleCheckout(true)}
-                        disabled={checkingOut || maintenanceMode || needsLogin}
-                      >
-                        <MessageCircle className="h-4 w-4" />
-                        {waApiActive ? 'Confirmar e receber no WhatsApp' : 'Finalizar via WhatsApp'}
-                      </Button>
-                    )}
+                    {comWhatsApp && <div className="hidden sm:block">{botaoWhatsApp}</div>}
                     {/* Em todos os ecrãs, e num separador novo, para o carrinho não se perder a meio. */}
                     <p className="text-xs text-center text-muted-foreground">
                       Ao confirmar, aceita os{' '}

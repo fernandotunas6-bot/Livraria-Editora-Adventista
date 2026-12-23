@@ -29,6 +29,9 @@ describe("Brevo", () => {
     expect(interpretBrevo(201, { messageId: "<abc@smtp-relay>" })).toMatchObject({ ok: true });
     expect(interpretBrevo(401, { code: "unauthorized", message: "Key not found" }).detail).toContain("chave da API inválida");
     expect(interpretBrevo(402, { message: "not enough credits" }).detail).toContain("sem créditos");
+    const ip = interpretBrevo(401, { code: "unauthorized", message: "We have detected you are using an unrecognised IP address" });
+    expect(ip.detail).toContain("Deactivate blocking");
+    expect(ip.detail).not.toContain("chave da API inválida");
     expect(interpretBrevo(400, { code: "invalid_parameter", message: "sender is not valid" }).detail).toContain("validado na Brevo");
   });
 });

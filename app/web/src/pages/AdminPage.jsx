@@ -5,7 +5,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspens
 import { PRODUCT_TYPES, looksLikeProductCode, normalizeProductCode, productType, productTypeLabel } from '@/lib/productTypes';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Pencil, Trash2, PackageSearch, Image, ShoppingBag, ChevronDown, ChevronRight, AlertTriangle, Search, Star, Copy } from '@/icones';
+import { Plus, Pencil, Trash2, PackageSearch, Image, ShoppingBag, ChevronDown, AlertTriangle, Search, Star, Copy } from '@/icones';
 import { SeccaoCarregando } from '@/components/ui/carregando';
 import { sanitizeBookPayload } from '@/lib/bookSave';
 import { pbErrorMessage } from '@/lib/mediaSave';
@@ -33,19 +33,22 @@ import { useAdminLayout } from '@/hooks/useAdminLayout';
 import { useSignal } from '@/hooks/useSignal';
 import { useEditoraAttention } from '@/hooks/useEditoraAttention';
 import { useLojasAttention } from '@/hooks/useLojasAttention';
+import { useSistemaAttention } from '@/hooks/useSistemaAttention';
 import { mergeOrders, newestUpdated } from '@/lib/ordersSync';
 import { loadStaffRoleName } from '@/lib/staffRolesApi';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getOrderStatusLabel, getOrderStatusColor, formatOrderNumber, ORDER_STATUS, PAYMENT_STATUS, getPaymentStatusLabel, getPaymentStatusColor, getDeliveryStatusLabel, getDeliveryStatusColor, orderPickupStore, orderLocality } from '@/lib/orderUtils';
+import { getOrderStatusLabel, formatOrderNumber, ORDER_STATUS, PAYMENT_STATUS, getPaymentStatusLabel } from '@/lib/orderUtils';
 import { kwanza } from '@/lib/money';
-import { orderUnits, unitsLabel } from '@/lib/customerOrders';
 import { getLowStockBooks } from '@/api/EcommerceApi';
 import { isBookVisible, isSaleActive, isSaleScheduled } from '@/lib/pricing';
 import { hasCover, hasDescription, isKanGestDraft } from '@/lib/bookContent';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 // Pequeno: os gráficos (a parte pesada) carregam lá dentro, só quando se abre a secção.
 import OrdersReportSection from '@/components/admin/OrdersReportSection';
+import LinhaDaEncomenda from '@/components/admin/encomenda/LinhaDaEncomenda';
+import { useInfiniteList } from '@/hooks/useInfiniteList';
+import { encomendaCorresponde } from '@/lib/procurarEncomendas';
 import SeccaoExpansivel from '@/components/admin/shell/SeccaoExpansivel';
 
 const CollectionsTab = lazy(() => import('@/components/admin/CollectionsTab'));
@@ -510,18 +513,7 @@ const AdminPage = () => {
   const filteredOrders = orders.filter((o) => {
     if (orderFilter !== 'all' && o.status !== orderFilter) return false;
     if (paymentFilter !== 'all' && (o.payment_status || 'pending') !== paymentFilter) return false;
-    if (orderSearch.trim()) {
-      const q = orderSearch.toLowerCase();
-      // Também pelos produtos da encomenda: código ("LIV-063", "liv63") ou nome.
-      const items = Array.isArray(o.items) ? o.items : [];
-      if (looksLikeProductCode(q)) {
-        const code = normalizeProductCode(q);
-        if (!items.some((it) => normalizeProductCode(it.book_code || '') === code)) return false;
-        return true;
-      }
-      const hay = [o.order_number, o.id, o.customer_name, o.customer_email, o.phone, o.payment_reference, ...items.map((it) => `${it.book_code || ''} ${it.title || ''}`)].filter(Boolean).join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
+    if (!encomendaCorresponde(o, orderSearch)) return false;
     return true;
   });
 
@@ -533,7 +525,20 @@ const AdminPage = () => {
     if (!q) return null;
     return orders.find((o) => o.id === q || String(o.order_number || '').toUpperCase() === q.toUpperCase()) || null;
   }, [orders, orderSearch]);
-  const abrirEncomenda = (o) => updateParams({ encomenda: o.order_number || o.id }, { replace: false });
+  // Ao voltar de uma encomenda, a lista fica onde estava: no telemóvel, recomeçava-se do princípio de cada vez.
+  const lugarNaLista = useRef(0);
+  const abrirEncomenda = (o) => {
+    lugarNaLista.current = window.scrollY;
+    updateParams({ encomenda: o.order_number || o.id }, { replace: false });
+  };
+  const aberta = !!encomendaAberta;
+  const jaAbriu = useRef(false);
+  useEffect(() => {
+    if (aberta) { jaAbriu.current = true; window.scrollTo({ top: 0, behavior: 'instant' }); return; }
+    if (jaAbriu.current) window.scrollTo({ top: lugarNaLista.current, behavior: 'instant' });
+    jaAbriu.current = false;
+  }, [aberta]);
+  const listaEncomendas = useInfiniteList({ total: filteredOrders.length, batch: 30, resetKey: `${orderFilter}|${paymentFilter}|${aberta ? '' : orderSearch}` });
 
   const pendingCount = orders.filter((o) => o.status === 'pending').length;
   // Pagamentos por P2P/transferência que o cliente diz ter feito e falta confirmar.
@@ -558,7 +563,8 @@ const AdminPage = () => {
   const editora = useEditoraAttention(perms, { enabled: access === 'allow' });
   // e o que precisa de atenção nas lojas (os postos do KanGest, os fechos, as dívidas; cada pessoa só o que vê)
   const avisosDasLojas = useLojasAttention(perms, { enabled: access === 'allow' });
-  const avisosExtra = useMemo(() => [...editora.items, ...avisosDasLojas], [editora.items, avisosDasLojas]);
+  const sistema = useSistemaAttention({ podeConfigurar: canManageSettings, isAdmin, enabled: access === 'allow' });
+  const avisosExtra = useMemo(() => [...editora.items, ...avisosDasLojas, ...sistema.items], [editora.items, avisosDasLojas, sistema.items]);
   const nav = buildAdminNav(perms, {
     orders: { count: pendingCount, tone: 'info' },
     books: { count: lowStockBooks.length, tone: 'warning' },
@@ -577,6 +583,8 @@ const AdminPage = () => {
   // A última vista aberta em cada secção, nesta visita: voltar à Colportagem volta às Contas.
   const lastViews = useRef({});
   if (activeView && viewExplicit) lastViews.current[activeTab] = activeView;
+  // Os livros marcados para uma acção em conjunto valem só enquanto se está na lista deles.
+  useEffect(() => { setSelectedBookIds((ids) => (ids.length ? [] : ids)); }, [activeTab]);
   const attentionCount = canManageOrders ? pendingCount + awaitingPaymentCount : 0;
   // Abrir as encomendas já filtradas (do Início e da procura).
   const openOrders = ({ status = 'all', payment = 'all', search = '' } = {}) => {
@@ -590,7 +598,11 @@ const AdminPage = () => {
   const goToSection = (id, opts = {}) => {
     if (id === 'books' && opts.filter) { openProducts({ filter: opts.filter }); return; }
     const view = opts.view !== undefined ? opts.view : (lastViews.current[id] ?? null);
-    if (id === activeTab && (view || null) === (requestedView || null)) return;
+    if (id === activeTab && (view || null) === (requestedView || null)) {
+      // Com uma encomenda aberta, tocar em «Encomendas» volta à lista.
+      if (id === 'orders' && encomendaAberta) updateParams({ encomenda: '' }, { replace: false });
+      return;
+    }
     updateParams({ tab: id, vista: view }, { replace: !!opts.replace });
   };
   const setActiveTab = (id) => goToSection(id);
@@ -670,6 +682,7 @@ const AdminPage = () => {
                 books={books}
                 lowStockBooks={lowStockBooks}
                 extraAttention={avisosExtra}
+                onAdiar={sistema.adiar}
                 loading={loading}
                 onNavigate={goToSection}
                 onOpenOrders={openOrders}
@@ -1193,27 +1206,28 @@ const AdminPage = () => {
                   ) : (
                   <>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                  <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-6 sm:gap-4 lg:grid-cols-4">
                     <button
                       type="button"
                       onClick={() => setPaymentFilter(paymentFilter === 'awaiting_confirmation' ? 'all' : 'awaiting_confirmation')}
-                      className={`text-left bg-card border rounded-xl p-4 transition-colors hover:border-orange-400 ${paymentFilter === 'awaiting_confirmation' ? 'border-orange-500 ring-1 ring-orange-500' : ''}`}
+                      className={`text-left bg-card border rounded-xl p-3 sm:p-4 transition-colors hover:border-orange-400 ${paymentFilter === 'awaiting_confirmation' ? 'border-orange-500 ring-1 ring-orange-500' : ''}`}
                       title="Mostrar só estas encomendas"
                     >
                       <p className="text-sm text-muted-foreground">Pagamentos por confirmar</p>
                       <p className={`text-2xl font-bold ${awaitingPaymentCount ? 'text-orange-600' : 'text-foreground'}`}>{awaitingPaymentCount}</p>
                     </button>
-                    <div className="bg-card border rounded-xl p-4">
+                    {/* no telemóvel, os dois totais do meio já estão nos filtros, logo por baixo */}
+                    <div className="hidden rounded-xl border bg-card p-4 sm:block">
                       <p className="text-sm text-muted-foreground">Total Encomendas</p>
                       <p className="text-2xl font-bold">{orders.length}</p>
                     </div>
-                    <div className="bg-card border rounded-xl p-4">
+                    <div className="hidden rounded-xl border bg-card p-4 sm:block">
                       <p className="text-sm text-muted-foreground">Pendentes</p>
                       <p className={`text-2xl font-bold ${pendingCount ? 'text-amber-600' : 'text-foreground'}`}>{pendingCount}</p>
                     </div>
-                    <div className="bg-card border rounded-xl p-4">
+                    <div className="rounded-xl border bg-card p-3 sm:p-4">
                       <p className="text-sm text-muted-foreground">Recebido</p>
-                      <p className="text-2xl font-bold text-primary">{kwanza(money.received)}</p>
+                      <p className="text-xl font-bold text-primary sm:text-2xl">{kwanza(money.received)}</p>
                       {money.receivable > 0 && (
                         <p className="text-xs text-muted-foreground mt-1">+ {kwanza(money.receivable)} por receber</p>
                       )}
@@ -1285,79 +1299,17 @@ const AdminPage = () => {
                     </div>
                   )}
 
-                  <div className="space-y-3">
-                    {filteredOrders.map((o) => (
-                      <div key={o.id} className="bg-card border rounded-xl overflow-hidden">
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          className="p-4 flex flex-wrap justify-between gap-3 cursor-pointer hover:bg-muted/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                          aria-label={`Abrir a encomenda ${formatOrderNumber(o)}`}
-                          onClick={() => abrirEncomenda(o)}
-                          onKeyDown={(e) => {
-                            if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
-                            e.preventDefault();
-                            abrirEncomenda(o);
-                          }}
-                        >
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-semibold">{formatOrderNumber(o)}</p>
-                              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${getOrderStatusColor(o.status)}`}>
-                                {getOrderStatusLabel(o.status)}
-                              </span>
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${o.order_type === 'whatsapp_order' ? 'bg-green-100 text-green-800' : 'bg-marca/10 text-primary'}`}>
-                                {getOrderChannelLabel(o)}
-                              </span>
-                              {o.delivery_status && o.status !== 'cancelled' && (
-                                <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${getDeliveryStatusColor(o.delivery_status)}`}>
-                                  {getDeliveryStatusLabel(o.delivery_status)}
-                                </span>
-                              )}
-                              {/* O pagamento à vista na lista: era preciso abrir a encomenda para saber se estava paga. */}
-                              {o.status !== 'cancelled' && (
-                                <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${getPaymentStatusColor(o.payment_status || 'pending')}`}>
-                                  {/* "Pendente" repetia a etiqueta do estado ao lado: no pagamento diz o que é. */}
-                                  {{ paid: 'Paga', pending: 'Por pagar' }[o.payment_status || 'pending'] || getPaymentStatusLabel(o.payment_status)}
-                                </span>
-                              )}
-                              {o.customer_feedback?.outcome === 'ok' && (
-                                <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-800" title={`Confirmado em ${new Date(o.customer_confirmed_at).toLocaleString('pt-AO')}`}>
-                                  ✓ Cliente confirmou
-                                </span>
-                              )}
-                              {o.customer_feedback?.outcome === 'problem' && (
-                                <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-800" title={o.customer_feedback.message}>
-                                  ! Problema reportado
-                                </span>
-                              )}
-                            </div>
-                            {o.customer_feedback?.outcome === 'problem' && (
-                              <p className="mt-1 rounded bg-red-50 px-2 py-1 text-xs text-red-800">
-                                <strong>Cliente:</strong> {o.customer_feedback.message}
-                                {o.customer_feedback.resolved_at
-                                  ? <span className="ml-2 text-emerald-700">✓ Resolvido{o.customer_feedback.resolution ? `: ${o.customer_feedback.resolution}` : ''}</span>
-                                  : <span className="ml-2 text-red-900">· por resolver (ver Acompanhamento)</span>}
-                              </p>
-                            )}
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {o.customer_name || 'Cliente'} · {o.customer_email}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(o.created).toLocaleString('pt-AO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                              {' · '}{unitsLabel(orderUnits(o))}
-                              {' · '}{o.shipping_method === 'digital' ? 'Edição digital (sem envio)' : o.shipping_method === 'pickup' ? `Levantamento${orderPickupStore(o) ? ` · ${orderPickupStore(o)}` : ''}` : `Entrega${orderLocality(o, ', ') ? ` · ${orderLocality(o, ', ')}` : ''}`}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <p className="font-bold text-primary tabular-nums">{kwanza(o.total)}</p>
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                          </div>
-                        </div>
-
-                      </div>
+                  {/* Aos poucos: centenas de encomendas de uma vez demoravam a abrir no telemóvel. */}
+                  <div className="space-y-2">
+                    {filteredOrders.slice(0, listaEncomendas.count).map((o) => (
+                      <LinhaDaEncomenda key={o.id} encomenda={o} canal={getOrderChannelLabel(o)} onAbrir={abrirEncomenda} />
                     ))}
                   </div>
+                  {listaEncomendas.hasMore && (
+                    <div ref={listaEncomendas.sentinelRef} className="flex justify-center py-4">
+                      <Button type="button" variant="outline" onClick={listaEncomendas.loadMore}>Mostrar mais encomendas</Button>
+                    </div>
+                  )}
                   {/* Totais e produtos mais vendidos: facturação, só com «Ver relatórios». */}
                   {perms.reports && <OrdersReportSection orders={orders} />}
                   </>

@@ -1,7 +1,9 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
+import { readFile } from 'node:fs/promises';
 import { test, expect, COLPORTORA } from './servidor.js';
+import { textoDoPdf } from '../texto-do-pdf.js';
 
 // Os livros próprios (os comprados à livraria com desconto, colporteur_livros_proprios): aparecem à parte dos da
 // consignação no separador «Livros», e no relatório com − e + (seguem com source «proprio» no colporteur_report_save).
@@ -40,7 +42,7 @@ test('Livros próprios: no relatório, − e + e «Enviar relatório» levam a v
   expect(corpo.p_report.sales).toEqual([{ book_id: 'livro-vida-jesus', qty: 4, source: 'proprio' }]);
 });
 
-test('Livros próprios: os relatórios aparecem por mês, com as vendas à parte, e o mês imprime-se', async ({ page, servidor }) => {
+test('Livros próprios: os relatórios aparecem por mês, com as vendas à parte, e o mês sai em PDF', async ({ page, servidor }) => {
   const hoje = new Date(Date.now() + 3600000);
   const dias = (hoje.getUTCDay() + 6) % 7;
   const segunda = new Date(hoje.getTime() - dias * 86400000).toISOString().slice(0, 10);
@@ -58,12 +60,14 @@ test('Livros próprios: os relatórios aparecem por mês, com as vendas à parte
   await expect(mes.locator('[data-vendas-consignacao]')).toContainText('3 livros');
   await expect(mes.locator('[data-vendas-proprios]')).toContainText('2 livros');
 
-  // «Imprimir o mês» abre o relatório do mês para entregar à missão
-  const [folha] = await Promise.all([page.waitForEvent('popup'), mes.locator('[data-imprimir-mes]').click()]);
-  await expect(folha.locator('h1')).toContainText('Relatório do mês');
-  await expect(folha.locator('body')).toContainText('Ana Domingos · CPT-0007');
-  await expect(folha.locator('body')).toContainText('Vida de Jesus');
-  await folha.close();
+  // «O mês em PDF» dá o relatório do mês para entregar à missão. Com as janelas novas bloqueadas, o ficheiro descarrega-se.
+  await page.evaluate(() => { window.open = () => null; });
+  const [ficheiro] = await Promise.all([page.waitForEvent('download'), mes.locator('[data-papel-do-mes]').click()]);
+  expect(ficheiro.suggestedFilename()).toMatch(/^Relatório CPT-0007 .+\.pdf$/);
+  const folha = textoDoPdf(await readFile(await ficheiro.path()));
+  expect(folha).toContain('Relatório do mês');
+  expect(folha).toContain('Ana Domingos · CPT-0007');
+  expect(folha).toContain('Vida de Jesus');
 
   await mes.locator(`[data-semana="${segunda}"]`).click();
   await expect(page).toHaveURL(/tab=relatorio/);

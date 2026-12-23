@@ -10,7 +10,7 @@
  * leitor: o colportor escreve os números a olhar para a fotografia, como antes.
  *
  * O leitor devolve as linhas de texto com a sua caixa na fotografia. Aqui procura-se o rótulo de cada caixa da folha
- * (colporteurPrint.js: folhaSemanalHtml) e o número escrito à mão à direita dele, na mesma linha. Os algarismos à mão
+ * (colporteurPrint.js: folhaSemanalPapel) e o número escrito à mão à direita dele, na mesma linha. Os algarismos à mão
  * nem sempre saem certos: os números lidos são uma proposta, e o colportor confere-os antes de enviar.
  */
 import { pluginDoApp } from '@/lib/nativeApp';

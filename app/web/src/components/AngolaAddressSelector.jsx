@@ -146,6 +146,7 @@ export function OutroContacto({ value, onChange, erro = '' }) {
             id={`${uid}-tel`}
             value={value.relativePhone}
             onChange={(relativePhone) => onChange({ ...value, relativePhone })}
+            autoComplete="off"
             placeholder="+244 9XX XXX XXX"
           />
         </div>

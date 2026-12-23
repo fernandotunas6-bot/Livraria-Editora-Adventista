@@ -7,6 +7,7 @@
  * várias tabelas de uma vez (transferir pastor, fundir, importar) são funções da base de dados,
  * numa só transacção.
  */
+import { guardarTexto } from '@/lib/enviarFicheiro';
 import { supabase } from '@/lib/supabaseClient';
 import { csvSafeText } from '@/lib/orderExport';
 
@@ -103,14 +104,7 @@ export function downloadCsv(filename, headers, rows) {
     return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const csv = '﻿' + [headers, ...rows].map((r) => r.map(esc).join(',')).join('\n');
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${filename}-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  return guardarTexto(csv, `${filename}-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 /**

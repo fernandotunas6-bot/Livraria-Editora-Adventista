@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookMarked, BookOpen, Loader2, PackagePlus, Printer } from '@/icones';
+import { BookMarked, BookOpen, FileText, Loader2, PackagePlus } from '@/icones';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -13,7 +13,9 @@ import { lerFila } from '@/lib/trabalhoColportor';
 import { kz } from '@/lib/colporteurCommission';
 import { cn } from '@/lib/utils';
 import { LEDGER_KINDS, REPORT_STATUSES, ledgerWithBalance, recentWeeks, weekLabel } from '@/lib/colporteurReports';
-import { documentHtml, openPrint, relatorioDoMesHtml, statementHtml } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
+import { useAlturaDaBarra } from '@/hooks/useAlturaDaBarra';
+import { extractoPapel, guiaPapel, mesPapel } from '@/lib/colporteurPrint';
 import { referralLink } from '@/lib/colporteurReferral';
 import { DEFAULT_COLPORTEUR_VIEW, resolveColporteurView } from '@/lib/siteAreas';
 import { getDeliveryStatusLabel, getPaymentStatusLabel } from '@/lib/orderUtils';
@@ -131,6 +133,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
     return () => { vivo = false; };
   }, [contaId]);
   const { toast } = useToast();
+  const { abrir, aAbrir } = usePapel();
   const [ops, setOps] = useState(null);
   const [books, setBooks] = useState([]);
   // Os livros próprios (comprados à livraria): sem a migração 20261219130000, ficam de fora sem estragar o resto.
@@ -138,21 +141,8 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
   const [error, setError] = useState('');
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
-  // A barra «Enviar relatório» fica presa ao fundo; publica a altura em `--barra-enviar` para o assistente e o
-  // «voltar ao topo» subirem por cima dela em vez de taparem o botão (como `--barra-colportor`).
-  const [barraEnviar, setBarraEnviar] = useState(null);
-  useEffect(() => {
-    if (!barraEnviar) return undefined;
-    const raiz = document.documentElement;
-    const medir = () => raiz.style.setProperty('--barra-enviar', `${barraEnviar.offsetHeight}px`);
-    medir();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(medir) : null;
-    ro?.observe(barraEnviar);
-    return () => {
-      ro?.disconnect();
-      raiz.style.setProperty('--barra-enviar', '0px');
-    };
-  }, [barraEnviar]);
+  // A barra «Enviar relatório» fica presa ao fundo: o assistente e o «voltar ao topo» sobem por cima dela.
+  const setBarraEnviar = useAlturaDaBarra();
   const weeks = useMemo(() => recentWeeks(6), []);
   // As sessões de trabalho contadas na aplicação (as enviadas e as que esperam pela Internet), para o relatório.
   const [sessoes, setSessoes] = useState([]);
@@ -406,7 +396,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
                     {ops.documents.map((d) => (
                       <li key={d.id} className="flex items-center justify-between gap-2">
                         <span>{d.number} · {new Date(d.created).toLocaleDateString('pt-AO')} · {kz(Math.abs(d.amount))}</span>
-                        <Button size="sm" variant="ghost" aria-label={`Imprimir a guia ${d.number}`} onClick={() => openPrint(documentHtml({ doc: d, colporteur: me }))}><Printer className="h-4 w-4" /></Button>
+                        <Button size="sm" variant="ghost" aria-label={`Guia ${d.number} em PDF`} disabled={aAbrir} onClick={() => abrir(guiaPapel({ doc: d, colporteur: me }))}><FileText className="h-4 w-4" /></Button>
                       </li>
                     ))}
                   </ul>
@@ -438,12 +428,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
             <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">Este ano, nos relatórios validados pela livraria.</p>
             <RelatoriosPorMes
               reports={ops.reports} onAbrir={(semana) => irPara('relatorio', semana)}
-              onImprimir={(mes) => {
-                const estados = Object.fromEntries(Object.entries(REPORT_STATUSES).map(([k, v]) => [k, v.label]));
-                if (!openPrint(relatorioDoMesHtml({ colporteur: me, mes, livros: books, estados }))) {
-                  toast({ title: 'O telemóvel bloqueou a janela', description: 'Permita as janelas deste site para imprimir.', variant: 'destructive' });
-                }
-              }}
+              onAbrirPapel={(mes) => abrir(mesPapel({ colporteur: me, mes, livros: books, estados: Object.fromEntries(Object.entries(REPORT_STATUSES).map(([k, v]) => [k, v.label])) }))}
             />
           </Cartao>
         )}
@@ -478,7 +463,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
           <Cartao>
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="text-sm">{balance > 0 ? `Deve ${kz(balance)} à Livraria (livros à consignação e vendas por pagar).` : balance < 0 ? `A Livraria deve-lhe ${kz(-balance)}.` : 'Contas certas.'}</p>
-              <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: me, entries: ops.ledger, inHand: ov.in_hand }))}><Printer className="h-4 w-4" />Extracto</Button>
+              <Button size="sm" variant="outline" disabled={aAbrir} onClick={() => abrir(extractoPapel({ colporteur: me, entries: ops.ledger, inHand: ov.in_hand }))}><FileText className="h-4 w-4" />Extracto</Button>
             </div>
             <ul className="divide-y divide-border text-sm">
               {statement.map((e) => (

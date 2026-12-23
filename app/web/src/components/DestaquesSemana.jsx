@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { needsVariantChoice, variantNames } from '@/lib/productTypes';
 import { inStock, sortProducts } from '@/lib/productSort';
 import { useSwipe } from '@/hooks/useSwipe';
+import { ecraPequeno } from '@/lib/ecraPequeno';
 
 export default function DestaquesSemana({ onCartOpen }) {
   const [books, setBooks] = useState([]);
@@ -26,6 +27,8 @@ export default function DestaquesSemana({ onCartOpen }) {
   const { addToCart } = useCart();
   const { toast } = useToast();
   const navigate = useNavigate();
+  // No telemóvel, a página do livro; no computador, a visualização rápida (como nos cartões: ProductCard.jsx).
+  const verLivro = () => (ecraPequeno() ? navigate(`/product/${currentBook.id}`) : setQuickView(currentBook));
 
   useEffect(() => {
     getFeaturedProducts(12)
@@ -155,7 +158,7 @@ export default function DestaquesSemana({ onCartOpen }) {
               <div className="md:col-span-5 lg:col-span-4 flex justify-center">
                 <button
                   type="button"
-                  onClick={() => setQuickView(currentBook)}
+                  onClick={verLivro}
                   className="group relative block aspect-3/4 w-64 md:w-full max-w-[280px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(14,165,201,0.25)] border border-slate-800 text-left"
                 >
                   <img
@@ -200,7 +203,7 @@ export default function DestaquesSemana({ onCartOpen }) {
                   </div>
 
                   <div className="flex gap-3 w-full sm:w-auto">
-                    <Button variant="outline" className="flex-1 sm:flex-initial bg-slate-900 text-white border-slate-700 hover:bg-slate-800" onClick={() => setQuickView(currentBook)}>
+                    <Button variant="outline" className="flex-1 sm:flex-initial bg-slate-900 text-white border-slate-700 hover:bg-slate-800" onClick={verLivro}>
                       <BookOpen className="h-4 w-4" /> Detalhes
                     </Button>
                     {currentBook.purchasable ? (

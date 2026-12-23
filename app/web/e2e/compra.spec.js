@@ -76,12 +76,12 @@ async function assinar(page, quadro) {
   await page.mouse.up();
 }
 
-test('compra sem conta, com entrega: do catálogo à confirmação de recepção', async ({ page, loja }) => {
-  // 1. O catálogo mostra o livro; tocar no cartão abre a visualização rápida, e dela vai-se
-  // à página do livro.
+test('compra sem conta, com entrega: do catálogo à confirmação de recepção', async ({ page, loja }, info) => {
+  // 1. O catálogo mostra o livro; no computador, o cartão abre a visualização rápida, e dela vai-se à página do livro. No
+  // telemóvel, tocar no cartão abre logo a página.
   await page.goto('/shop');
   await page.getByRole('link', { name: /^O Caminho a Cristo/ }).first().click();
-  await page.getByRole('link', { name: 'Ver Página Completa' }).click();
+  if (info.project.name !== 'telemovel') await page.getByRole('link', { name: 'Ver Página Completa' }).click();
   await expect(page).toHaveURL(/\/product\/livro-caminho/);
   await expect(page.getByRole('heading', { level: 1, name: 'O Caminho a Cristo' })).toBeVisible();
 
@@ -245,7 +245,8 @@ test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no ba
   // A loja mostra-se como quem vai lá a vê: fotografia, morada e horário.
   await expect(c.getByText('Seg–Qui 8h–17h30 · Sex, Dom e feriados 8h–13h')).toBeVisible();
   await c.getByRole('radio', { name: /Loja do Huambo/ }).click();
-  await c.getByRole('radio', { name: /Pagar no Balcão/ }).click();
+  // Quem levanta paga no balcão, sem ter de o escolher.
+  await expect(c.getByRole('radio', { name: /Pagar no Balcão/ })).toBeChecked();
   // Sem portes: o total é o preço do livro.
   await c.getByRole('button', { name: /Confirmar Compra · Kz 12[\s. ]?000(,00)?/ }).click();
 
@@ -256,6 +257,12 @@ test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no ba
     customerEmail: '', phone: '+244 923 456 789', checkoutSignature: '',
   });
   expect(loja.encomendas[0]).toMatchObject({ total: 12000, shipping_cost: 0, pickup_store: 'Loja do Huambo' });
+  // Quem vai à loja não lê que lhe levam os livros a casa…
+  await expect(page.getByText('Levante-a em Loja do Huambo com o número da encomenda.', { exact: false })).toBeVisible();
+  await expect(page.getByText(/na sua morada/)).toHaveCount(0);
+  // … e, sem ter dado email, segue a encomenda com o telefone.
+  await page.getByRole('link', { name: 'Acompanhar a encomenda' }).click();
+  await expect(page.getByRole('heading', { name: 'Estado do levantamento' })).toBeVisible();
 });
 
 test('transferência: a encomenda fica registada, por pagar, com as instruções à vista', async ({ page, loja }) => {

@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, BookOpenCheck, Copy, Cpu, Download, Globe, Hash, KeyRound, Link2, LogOut, Plus, Settings2, ShieldCheck, ShieldOff, UserRound } from '@/icones';
+import { guardarTexto } from '@/lib/enviarFicheiro';
 import { Button } from '@/components/ui/button';
 import {
   kangestPostoCodigo, kangestPostoConfiguracoes, kangestPostoConfigurar, kangestPostoCriar, kangestPostoLivro, kangestPostoRevogar, kangestPostos,
@@ -593,12 +594,7 @@ export function ConfiguracoesDoPosto({ p }) {
 
   function descarregar() {
     if (!aberto?.dados) return;
-    const blob = new Blob([JSON.stringify(aberto.dados, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `kangest-configuracoes-${(p.nome || 'posto').replace(/[^\w-]+/g, '-')}-${String(aberto.versao?.recebido_em || '').slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    guardarTexto(JSON.stringify(aberto.dados, null, 2), `kangest-configuracoes-${(p.nome || 'posto').replace(/[^\w-]+/g, '-')}-${String(aberto.versao?.recebido_em || '').slice(0, 10)}.json`, 'application/json');
   }
 
   const resumo = aberto?.dados ? resumoDasConfiguracoes(aberto.dados) : null;

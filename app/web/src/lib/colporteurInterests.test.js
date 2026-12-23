@@ -6,8 +6,9 @@ import { indexRegistry } from '@/lib/churchRegistryApi';
 import {
   MESSAGE_LIMIT, districtPastor, formatPhone, groupByDistrict, interestLine, interestRows, pastorMessage, pastorWhatsApp, telHref,
 } from '@/lib/colporteurInterests';
-import { interestsHtml } from '@/lib/colporteurPrint';
+import { interessadosPapel } from '@/lib/colporteurPrint';
 import { weekLabel } from '@/lib/colporteurReports';
+import { textoDoPapel } from '../../../../packages/pdf/papel.js';
 
 // Um campo com dois distritos: o Centro (titular com telefone) e o Sul (só um associado, sem
 // telefone), e um terceiro sem pastor.
@@ -130,13 +131,12 @@ describe('groupByDistrict e mensagem', () => {
   });
   it('a impressão: uma página por distrito, com o pastor e os textos escapados', () => {
     const g = [{ ...groups[0], rows: [{ ...groups[0].rows[0], name: '<b>Maria</b>' }] }, groups[1]];
-    const html = interestsHtml({ groups: g, period: 'Novembro de 2026', formatPhone, weekLabel });
+    const html = textoDoPapel(interessadosPapel({ groups: g, period: 'Novembro de 2026', formatPhone, weekLabel }));
     expect(html).toContain('Interessados · Distrito Centro · Huambo');
     expect(html).toContain('Pr. João Kalandula · 923 456 789');
     expect(html).toContain('Pr. Pedro Sapalo (associado)');
-    expect(html).toContain('&lt;b&gt;Maria&lt;/b&gt;');
-    expect(html).not.toContain('<b>Maria</b>');
-    expect(html.match(/break-before:page/g)).toHaveLength(1);
-    expect(interestsHtml({ groups: [], period: 'P', formatPhone, weekLabel })).toContain('Não há interessados neste período.');
+    expect(html).toContain('<b>Maria</b>');
+    expect(html.match(/^—$/gm)).toHaveLength(1); // cada distrito na sua folha
+    expect(textoDoPapel(interessadosPapel({ groups: [], period: 'P', formatPhone, weekLabel }))).toContain('Não há interessados neste período.');
   });
 });

@@ -2,15 +2,16 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { BadgeCheck, EyeOff, Eye, Printer, RefreshCw, Star } from '@/icones';
+import { BadgeCheck, EyeOff, Eye, FileText, RefreshCw, Star } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Pill } from '@/components/admin/igreja/registryUi';
 import {
-  cardVerifyLink, colporteurCard, colporteurReviews, colporteurTopBooks, hideColporteurReview, ratingText,
+  colporteurCard, colporteurReviews, colporteurTopBooks, hideColporteurReview, ratingText,
 } from '@/lib/colporteurApi';
 import { numeroDaVenda, ocultarAvaliacaoDirecta } from '@/lib/balcaoColportor';
-import { cardHtml, openPrint } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
+import { cartaoComImagens } from '@/lib/cartaoDoColportor';
 
 export const Estrelas = ({ value, size = 'h-4 w-4' }) => (
   <span className="inline-flex items-center gap-0.5" aria-label={`${value} de 5 estrelas`}>
@@ -19,11 +20,6 @@ export const Estrelas = ({ value, size = 'h-4 w-4' }) => (
     ))}
   </span>
 );
-
-/** Imprime o cartão (abre a janela de impressão). Devolve false se o browser a bloqueou. */
-export function imprimirCartao(card) {
-  return openPrint(cardHtml(card, { verifyUrl: cardVerifyLink(card) }));
-}
 
 /**
  * Na ficha do colportor (equipa): o cartão de identificação, as avaliações dos clientes (com
@@ -48,9 +44,10 @@ export default function ColporteurExtras({ colporteur: c, run }) {
   }, [c.id]);
   useEffect(() => { load(); }, [load]);
 
+  const { abrir } = usePapel();
   const card = (reissue) => run(async () => {
     const k = await colporteurCard(c.id, reissue);
-    if (!imprimirCartao(k)) throw new Error('O browser bloqueou a janela de impressão. Permita janelas pop-up para este site.');
+    await abrir(() => cartaoComImagens(k));
     return reissue ? `Cartão reemitido (código ${k.card_check}). O anterior deixou de ser válido.` : 'Cartão pronto a imprimir.';
   });
 
@@ -74,9 +71,9 @@ export default function ColporteurExtras({ colporteur: c, run }) {
           {c.card_check ? (
             <p className="text-sm">Código de verificação: <span className="font-mono font-semibold tracking-wider">{String(c.card_check).replace(/(.{4})(.{4})/, '$1-$2')}</span>
               {c.card_issued_at && <span className="text-muted-foreground"> · emitido a {new Date(c.card_issued_at).toLocaleDateString('pt-AO')}</span>}</p>
-          ) : <p className="text-sm text-muted-foreground">Ainda sem cartão: o primeiro «Imprimir» emite-o.</p>}
+          ) : <p className="text-sm text-muted-foreground">Ainda sem cartão: «Cartão em PDF» emite o primeiro.</p>}
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => card(false)}><Printer className="h-4 w-4" />Imprimir cartão</Button>
+            <Button size="sm" onClick={() => card(false)}><FileText className="h-4 w-4" />Cartão em PDF</Button>
             {c.card_check && (
               <Button size="sm" variant="outline" onClick={() => { if (window.confirm('Reemitir o cartão? O código de verificação muda e o cartão impresso deixa de ser válido.')) card(true); }}>
                 <RefreshCw className="h-4 w-4" />Reemitir (perdido ou novo ano)

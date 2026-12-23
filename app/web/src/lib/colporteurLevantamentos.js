@@ -7,7 +7,6 @@
 
 import { supabase } from '@/lib/supabaseClient';
 import { LEDGER_KINDS } from '@/lib/colporteurReports';
-import { estiloBaseImpressao } from '@/lib/fontes';
 
 const MIGRACAO = 'Os relatórios de levantamento ainda não estão na base de dados (migração 20261219100000 por aplicar).';
 
@@ -133,77 +132,72 @@ export function totaisDoResumo(linhas) {
   return t;
 }
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ESTILO = `body{color:#111;margin:28px;font-size:12px}h1{font-size:19px;margin:0 0 2px}h2{font-size:14px;margin:22px 0 4px}
-p{margin:2px 0}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border-bottom:1px solid #ddd;padding:5px 4px;text-align:left}
-th{font-size:10px;text-transform:uppercase;color:#555}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.tot td{font-weight:700;border-top:2px solid #111}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
-.kpi{border:1px solid #ddd;border-radius:6px;padding:8px}.kpi b{display:block;font-size:15px}.kpi span{font-size:10px;color:#555;text-transform:uppercase}
-.sig{display:flex;gap:48px;margin-top:48px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}
-.muted{color:#666}@media print{body{margin:10mm}}`;
+const MARCA = 'Livraria Adventista';
+const feitoA = () => `feito a ${new Date().toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' })}`;
+const col = (...ts) => ts.map((t) => ({ t }));
+const num = (...ts) => ts.map((t) => ({ t, n: true }));
+const dia = (v) => String(v || '').slice(0, 10).split('-').reverse().join('/');
 
-/** O relatório de levantamento de um colportor, para imprimir ou guardar em PDF. */
-export function levantamentoHtml(l, { brandName = 'Livraria Adventista' } = {}) {
+/** O relatório de levantamento de um colportor, em papel (packages/pdf/papel.js). */
+export function levantamentoPapel(l) {
   const c = l?.colportor || {};
   const t = l?.totais || {};
   const d = l?.dinheiro || {};
-  const livros = (l?.livros || []).map((b) => `<tr><td>${esc(b.book_code)}</td><td>${esc(b.title)}</td><td class="n">${b.levantados}</td>
-    <td class="n">${b.vendidos}</td><td class="n">${b.devolvidos}</td><td class="n">${b.comprados}</td><td class="n">${b.em_mao}</td><td class="n">${kzTexto(b.valor_em_mao)}</td></tr>`).join('');
-  const guias = (l?.guias || []).map((g) => `<tr><td>${esc(String(g.created || '').slice(0, 10))}</td><td>${esc(g.number)}</td><td>${esc(GUIA_TIPOS[g.kind] || g.kind)}</td>
-    <td>${esc(g.store || '')}</td><td class="n">${g.qtd}</td><td class="n">${kzTexto(g.amount)}</td></tr>`).join('');
-  const mov = (d.movimentos || []).map((m) => `<tr><td>${esc(m.entry_date)}</td><td>${esc(LEDGER_KINDS[m.kind] || m.kind)}</td>
-    <td>${esc(m.description)}${m.reference ? ` · ${esc(m.reference)}` : ''}</td><td class="n">${kzTexto(m.amount)}</td></tr>`).join('');
-  const enc = (l?.encomendas || []).map((e) => `<tr><td>${esc(String(e.picked_up_at || '').slice(0, 10))}</td><td>${esc(e.order_number)}</td>
-    <td>${esc(e.store || '')}</td><td>${esc(ENTREGA_ESTADOS[e.status] || e.status)}</td><td class="n">${kzTexto(e.fee)}</td></tr>`).join('');
-  const vazio = (cols, texto) => `<tr><td colspan="${cols}" class="muted">${texto}</td></tr>`;
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Levantamentos ${esc(c.code)}</title><style>${estiloBaseImpressao()}
-${ESTILO}</style></head><body>
-  <h1>Relatório de levantamentos · ${esc(c.code)} · ${esc(c.name)}</h1>
-  <p class="muted">${esc(brandName)}${c.store ? ` · ${esc(c.store)}` : ''} · ${esc(periodoTexto(l?.periodo))} · impresso a ${new Date().toLocaleString('pt-AO')}</p>
-  <div class="kpis">
-    <div class="kpi"><span>Levantados</span><b>${n(t.levantados)} livros</b></div>
-    <div class="kpi"><span>Vendidos</span><b>${n(t.vendidos)} livros</b></div>
-    <div class="kpi"><span>Devolvidos</span><b>${n(t.devolvidos)} livros</b></div>
-    <div class="kpi"><span>Em mão agora</span><b>${n(t.em_mao)} · ${kzTexto(t.valor_em_mao)}</b></div>
-    <div class="kpi"><span>Dinheiro entregue</span><b>${kzTexto(d.entregue)}</b></div>
-    <div class="kpi"><span>Comissões</span><b>${kzTexto(d.comissoes)}</b></div>
-    <div class="kpi"><span>Saldo no início</span><b>${kzTexto(d.saldo_inicio)}</b></div>
-    <div class="kpi"><span>Saldo no fim</span><b>${esc(saldoTexto(d.saldo_fim))}</b></div>
-  </div>
-  <h2>Livros</h2>
-  <table><thead><tr><th>Código</th><th>Título</th><th class="n">Levantados</th><th class="n">Vendidos</th><th class="n">Devolvidos</th><th class="n">Comprados</th><th class="n">Em mão</th><th class="n">Valor em mão</th></tr></thead>
-  <tbody>${livros || vazio(8, 'Sem livros neste período.')}</tbody></table>
-  <h2>Guias</h2>
-  <table><thead><tr><th>Data</th><th>Número</th><th>Tipo</th><th>Loja</th><th class="n">Livros</th><th class="n">Valor</th></tr></thead>
-  <tbody>${guias || vazio(6, 'Sem guias neste período.')}</tbody></table>
-  <h2>Dinheiro (conta corrente)</h2>
-  <table><thead><tr><th>Data</th><th>Movimento</th><th>Descrição</th><th class="n">Valor</th></tr></thead>
-  <tbody>${mov || vazio(4, 'Sem movimentos neste período.')}</tbody></table>
-  <h2>Encomendas do site levantadas na loja</h2>
-  <table><thead><tr><th>Levantada</th><th>Encomenda</th><th>Loja</th><th>Estado</th><th class="n">Portes</th></tr></thead>
-  <tbody>${enc || vazio(5, 'Sem encomendas levantadas neste período.')}</tbody></table>
-  <div class="sig"><div>Pela Livraria</div><div>O colportor</div></div>
-  </body></html>`;
+  const quando = periodoTexto(l?.periodo);
+  return {
+    titulo: `Levantamentos ${c.code || ''} · ${quando}`, ficheiro: `Levantamentos ${c.code || ''} ${quando.replace(/\//g, '-')}`, marca: MARCA, canto: feitoA(),
+    blocos: [
+      { tipo: 'titulo', texto: ['Relatório de levantamentos', c.code, c.name].filter(Boolean).join(' · ') },
+      { tipo: 'texto', suave: true, texto: [c.store, quando].filter(Boolean).join(' · ') },
+      {
+        tipo: 'caixas', itens: [
+          ['Levantados', `${n(t.levantados)} livros`], ['Vendidos', `${n(t.vendidos)} livros`], ['Devolvidos', `${n(t.devolvidos)} livros`], ['Em mão agora', `${n(t.em_mao)} · ${kzTexto(t.valor_em_mao)}`],
+          ['Dinheiro entregue', kzTexto(d.entregue)], ['Comissões', kzTexto(d.comissoes)], ['Saldo no início', kzTexto(d.saldo_inicio)], ['Saldo no fim', saldoTexto(d.saldo_fim)],
+        ],
+      },
+      { tipo: 'subtitulo', texto: 'Livros' },
+      {
+        tipo: 'tabela', vazio: 'Sem livros neste período.', colunas: [...col('Código', 'Título'), ...num('Levantados', 'Vendidos', 'Devolvidos', 'Comprados', 'Em mão', 'Valor em mão')],
+        linhas: (l?.livros || []).map((b) => [b.book_code, b.title, b.levantados, b.vendidos, b.devolvidos, b.comprados, b.em_mao, kzTexto(b.valor_em_mao)]),
+      },
+      { tipo: 'subtitulo', texto: 'Guias' },
+      {
+        tipo: 'tabela', vazio: 'Sem guias neste período.', colunas: [...col('Data', 'Número', 'Tipo', 'Loja'), ...num('Livros', 'Valor')],
+        linhas: (l?.guias || []).map((g) => [dia(g.created), g.number, GUIA_TIPOS[g.kind] || g.kind, g.store, g.qtd, kzTexto(g.amount)]),
+      },
+      { tipo: 'subtitulo', texto: 'Dinheiro (conta corrente)' },
+      {
+        tipo: 'tabela', vazio: 'Sem movimentos neste período.', colunas: [...col('Data', 'Movimento', 'Descrição'), ...num('Valor')],
+        linhas: (d.movimentos || []).map((m) => [dia(m.entry_date), LEDGER_KINDS[m.kind] || m.kind, [m.description, m.reference].filter(Boolean).join(' · '), kzTexto(m.amount)]),
+      },
+      { tipo: 'subtitulo', texto: 'Encomendas do site levantadas na loja' },
+      {
+        tipo: 'tabela', vazio: 'Sem encomendas levantadas neste período.', colunas: [...col('Levantada', 'Encomenda', 'Loja', 'Estado'), ...num('Portes')],
+        linhas: (l?.encomendas || []).map((e) => [dia(e.picked_up_at), e.order_number, e.store, ENTREGA_ESTADOS[e.status] || e.status, kzTexto(e.fee)]),
+      },
+      { tipo: 'assinaturas', nomes: ['Pela Livraria', 'O colportor'] },
+    ],
+  };
 }
 
-/** O resumo de todos os colportores, para imprimir. */
-export function resumoHtml(resumo, { loja = '', brandName = 'Livraria Adventista' } = {}) {
+/** O resumo de todos os colportores, em papel. */
+export function resumoDosLevantamentosPapel(resumo, { loja = '' } = {}) {
   const linhas = resumo?.linhas || [];
   const t = totaisDoResumo(linhas);
-  const corpo = linhas.map((r) => `<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.store || '')}</td><td class="n">${r.guias}</td>
-    <td class="n">${r.levantados}</td><td class="n">${r.vendidos}</td><td class="n">${r.devolvidos}</td><td class="n">${r.em_mao}</td>
-    <td class="n">${kzTexto(r.valor_em_mao)}</td><td class="n">${kzTexto(r.entregue)}</td><td class="n">${kzTexto(r.comissoes)}</td>
-    <td class="n">${kzTexto(r.saldo)}</td><td class="n">${r.encomendas}</td></tr>`).join('');
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Levantamentos por colportor</title><style>${estiloBaseImpressao()}
-${ESTILO}@page{size:A4 landscape}</style></head><body>
-  <h1>Levantamentos por colportor</h1>
-  <p class="muted">${esc(brandName)}${loja ? ` · ${esc(loja)}` : ''} · ${esc(periodoTexto(resumo?.periodo))} · impresso a ${new Date().toLocaleString('pt-AO')}</p>
-  <table><thead><tr><th>Código</th><th>Colportor</th><th>Loja</th><th class="n">Guias</th><th class="n">Levantados</th><th class="n">Vendidos</th>
-  <th class="n">Devolvidos</th><th class="n">Em mão</th><th class="n">Valor em mão</th><th class="n">Entregue</th><th class="n">Comissões</th><th class="n">Saldo</th><th class="n">Encomendas</th></tr></thead>
-  <tbody>${corpo || '<tr><td colspan="13" class="muted">Sem colportores.</td></tr>'}
-  <tr class="tot"><td colspan="3">Total</td><td class="n">${t.guias}</td><td class="n">${t.levantados}</td><td class="n">${t.vendidos}</td><td class="n">${t.devolvidos}</td>
-  <td class="n">${t.em_mao}</td><td class="n">${kzTexto(t.valor_em_mao)}</td><td class="n">${kzTexto(t.entregue)}</td><td class="n">${kzTexto(t.comissoes)}</td>
-  <td class="n">${kzTexto(t.saldo)}</td><td class="n">${t.encomendas}</td></tr></tbody></table>
-  <div class="sig"><div>Pela Livraria</div><div>O Director de Publicações</div></div>
-  </body></html>`;
+  const quando = periodoTexto(resumo?.periodo);
+  const numeros = (r) => [r.guias, r.levantados, r.vendidos, r.devolvidos, r.em_mao, kzTexto(r.valor_em_mao), kzTexto(r.entregue), kzTexto(r.comissoes), kzTexto(r.saldo), r.encomendas];
+  return {
+    titulo: `Levantamentos por colportor · ${quando}`, ficheiro: `Levantamentos por colportor ${quando.replace(/\//g, '-')}`, deitado: true, marca: MARCA, canto: feitoA(),
+    blocos: [
+      { tipo: 'titulo', texto: 'Levantamentos por colportor' },
+      { tipo: 'texto', suave: true, texto: [loja, quando].filter(Boolean).join(' · ') },
+      {
+        tipo: 'tabela', vazio: 'Sem colportores.',
+        colunas: [...col('Código', 'Colportor', 'Loja'), ...num('Guias', 'Levantados', 'Vendidos', 'Devolvidos', 'Em mão', 'Valor em mão', 'Entregue', 'Comissões', 'Saldo', 'Encomendas')],
+        linhas: linhas.map((r) => [r.code, r.name, r.store, ...numeros(r)]),
+        total: ['', 'Total', '', ...numeros(t)],
+      },
+      { tipo: 'assinaturas', nomes: ['Pela Livraria', 'O Director de Publicações'] },
+    ],
+  };
 }

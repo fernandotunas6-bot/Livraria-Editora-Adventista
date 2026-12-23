@@ -6,6 +6,7 @@ import {
   AlertTriangle, ArrowDownRight, ArrowLeftRight, ArrowRight, ArrowUpRight, CheckCircle2, Clock, ExternalLink, Factory, IdCard, Info,
   MessageCircle, PackageSearch, PanelTop, Plus, ShoppingBag, Siren, Wallet,
 } from '@/icones';
+import { Link } from 'react-router-dom';
 import { attentionItems } from '@/lib/adminAttention';
 import { mergeAttention } from '@/lib/editoraAttention';
 import { monthSummary, topProducts } from '@/lib/managerSummary';
@@ -84,7 +85,7 @@ export function upToDateAreas(perms = {}) {
   return `${areas.slice(0, -1).join(', ')} nem ${areas[areas.length - 1]}`;
 }
 
-function AttentionList({ items, onAct, loading, perms }) {
+function AttentionList({ items, onAct, onAdiar, loading, perms }) {
   if (loading) return null;
   if (!items.length) {
     const where = upToDateAreas(perms);
@@ -110,10 +111,22 @@ function AttentionList({ items, onAct, loading, perms }) {
                 <span className="sr-only">{sev.label}: </span>
                 <span className="block text-sm font-medium text-foreground">{item.title}</span>
                 <span className="block text-xs text-muted-foreground">{item.detail}</span>
+                {item.adiavel && onAdiar && (
+                  <button type="button" className="-my-1 py-2 text-xs font-medium text-muted-foreground underline underline-offset-2 sm:hidden" onClick={() => onAdiar(item)}>Agora não</button>
+                )}
               </span>
-              <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => onAct(item.action)}>
-                Ver <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
+              {item.adiavel && onAdiar && (
+                <Button size="sm" variant="ghost" className="h-8 shrink-0 text-muted-foreground max-sm:hidden" onClick={() => onAdiar(item)}>Agora não</Button>
+              )}
+              {item.action.href ? (
+                <Button asChild size="sm" variant="outline" className="h-8 shrink-0">
+                  <Link to={item.action.href}>Ver <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => onAct(item.action)}>
+                  Ver <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              )}
             </li>
           );
         })}
@@ -225,7 +238,7 @@ function MonthPanel({ orders, onNavigate }) {
  * resolve.
  */
 export default function AdminOverview({
-  userName, perms, orders = [], books = [], lowStockBooks = [], extraAttention = [], loading = false,
+  userName, perms, orders = [], books = [], lowStockBooks = [], extraAttention = [], onAdiar, loading = false,
   onNavigate, onOpenOrders, onEditBook, onAddProduct,
 }) {
   const firstName = String(userName || '').trim().split(/\s+/)[0];
@@ -258,7 +271,7 @@ export default function AdminOverview({
         {today}.
       </p>
 
-      <AttentionList items={attention} onAct={act} loading={loading} perms={perms} />
+      <AttentionList items={attention} onAct={act} onAdiar={onAdiar} loading={loading} perms={perms} />
 
       {/* As vendas de hoje de todas as lojas (o balcão do KanGest) e da loja online, ao vivo; um gerente vê a sua loja.
           Os números de baixo («Loja online…») são só das encomendas do site. */}

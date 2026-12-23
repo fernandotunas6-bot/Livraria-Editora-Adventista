@@ -2,14 +2,14 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Printer } from '@/icones';
+import { Download, FileText } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { CodeChip } from '@/components/admin/users/userFormat';
-import { useToast } from '@/hooks/use-toast';
 import { downloadCsv } from '@/lib/churchRegistryApi';
 import { colporteurSitePeriod } from '@/lib/colporteurApi';
 import { kz } from '@/lib/colporteurCommission';
-import { individualHtml, openPrint, summaryHtml } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
+import { individualPapel, resumoPapel } from '@/lib/colporteurPrint';
 import { REPORT_STATUSES, SUMMARY_GROUPS, monthBounds, monthLabel, monthWeeks, reportMonths, summarize, weekEnd } from '@/lib/colporteurReports';
 import { duracao, missaoDoColportor, relatorioIndividual } from '@/lib/colporteurMissoes';
 import { CATEGORIES } from '@/lib/colporteurCommission';
@@ -49,7 +49,6 @@ export function periodOf(kind, month, today = new Date().toISOString().slice(0, 
  * distrito, província ou campo, num período (este ano, um mês, os últimos 3 meses ou tudo).
  */
 export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx, soMissao = false }) {
-  const { toast } = useToast();
   const [groupBy, setGroupBy] = useState('colportor');
   const [kind, setKind] = useState('ano');
   // Por missão (o relatório geral de uma missão). A equipa de uma missão já só recebe os seus colportores.
@@ -123,7 +122,7 @@ export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx,
   const pendingNote = toValidateInPeriod
     ? `${toValidateInPeriod} ${toValidateInPeriod === 1 ? 'relatório deste período está' : 'relatórios deste período estão'} por validar e ainda não ${toValidateInPeriod === 1 ? 'conta' : 'contam'}.`
     : '';
-  // O que o ecrã e a impressão dizem sobre o período.
+  // O que o ecrã e o papel dizem sobre o período.
   const notes = [
     'Contam só os relatórios validados.',
     period.weeks
@@ -140,17 +139,14 @@ export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx,
     [...rows, { ...totals, label: `Total · ${period.label}` }].map((r) => [r.label, r.count, r.active, r.reports, r.hours, r.visits, r.prayers, r.freeLiterature, r.bibleStudies, r.interests, r.baptisms, r.sales,
       ...(withSite ? [r.site, r.siteCommission] : []), r.commission, r.totalCommission]));
 
-  const bloqueado = () => toast({ variant: 'destructive', title: 'Não foi possível abrir o relatório', description: 'O browser bloqueou a janela de impressão. Permita janelas pop-up para este site.' });
-  const print = () => {
-    const html = summaryHtml({
-      title: missaoDoCabecalho ? 'Relatório geral da colportagem' : 'Relatório da colportagem', period: period.label, groupLabel: SUMMARY_GROUPS[groupBy],
-      rows, totals, weeks: nWeeks, withSite, notes: [...notes, pendingNote].filter(Boolean),
-      cabecalho: missaoDoCabecalho || soMissao ? cabecalho : null, semDinheiro: soMissao,
-    });
-    if (!openPrint(html)) bloqueado();
-  };
+  const { abrir, aAbrir } = usePapel();
+  const abrirResumo = () => abrir(resumoPapel({
+    title: missaoDoCabecalho ? 'Relatório geral da colportagem' : 'Relatório da colportagem', period: period.label, groupLabel: SUMMARY_GROUPS[groupBy],
+    rows, totals, weeks: nWeeks, withSite, notes: [...notes, pendingNote].filter(Boolean),
+    cabecalho: missaoDoCabecalho || soMissao ? cabecalho : null, semDinheiro: soMissao,
+  }));
   // O relatório individual de um colportor no período escolhido.
-  const printIndividual = (colporteurId) => {
+  const abrirIndividual = (colporteurId) => {
     const c = dataTodos.colporteurs.find((x) => x.id === colporteurId);
     if (!c) return;
     const igreja = idx.churchesById.get(c.church_id);
@@ -159,7 +155,7 @@ export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx,
     const sessoes = (opsTodos.workSessions || []).filter((x) => x.colporteur_id === colporteurId
       && (!period.from || String(x.started_at).slice(0, 10) >= period.from) && (!period.to || String(x.started_at).slice(0, 10) <= weekEnd(period.to)));
     const minutos = sessoes.reduce((t, x) => t + (Number(x.minutes) || 0), 0);
-    const html = individualHtml({
+    abrir(individualPapel({
       colporteur: c, periodo: period.label, linhas, totais, porValidar, semDinheiro: soMissao,
       horasContadas: sessoes.length ? `${duracao(minutos)} em ${sessoes.length} ${sessoes.length === 1 ? 'sessão' : 'sessões'}` : null,
       estados: Object.fromEntries(Object.entries(REPORT_STATUSES).map(([k, v]) => [k, v.label])),
@@ -168,8 +164,7 @@ export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx,
         distrito: igreja?.district_id ? idx.districtName(igreja.district_id) : '', missao: idx.fieldName(m), uniao: uniaoDe(m),
         loja: (dataTodos.stores || []).find((s) => s.id === c.store_id)?.name,
       },
-    });
-    if (!openPrint(html)) bloqueado();
+    }));
   };
 
   const num = (v) => Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 });
@@ -232,7 +227,7 @@ export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx,
             </NativeSelect>
           )}
           <div className="ml-auto flex gap-2">
-            <Button variant="outline" size="sm" onClick={print}><Printer className="h-4 w-4" />Imprimir</Button>
+            <Button variant="outline" size="sm" disabled={aAbrir} onClick={abrirResumo}><FileText className="h-4 w-4" />PDF</Button>
             <Button variant="outline" size="sm" onClick={exportCsv}><Download className="h-4 w-4" />Excel</Button>
           </div>
         </Toolbar>
@@ -249,9 +244,9 @@ export default function SummaryPanel({ data: dataTodos, ops: opsTodos, reg, idx,
                 {perColporteur ? (
                   <span className="flex items-center gap-1.5">
                     <CodeChip code={byCode.get(r.key)} /> {r.label.replace(/^CPT-\d+\s*/, '')}
-                    <Button type="button" variant="ghost" size="icon" className="ml-auto h-7 w-7" onClick={() => printIndividual(r.key)}
-                      aria-label={`Relatório individual de ${r.label}`} title="Relatório individual (imprimir ou PDF)">
-                      <Printer className="h-3.5 w-3.5" />
+                    <Button type="button" variant="ghost" size="icon" className="ml-auto h-7 w-7" onClick={() => abrirIndividual(r.key)}
+                      aria-label={`Relatório individual de ${r.label}`} title="Relatório individual em PDF">
+                      <FileText className="h-3.5 w-3.5" />
                     </Button>
                   </span>
                 ) : r.label}

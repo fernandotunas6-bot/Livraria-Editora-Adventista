@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Download, Printer } from '@/icones';
+import { Download, FileText } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { CampoKz } from '@/components/ui/campo-kz';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,8 @@ import { downloadCsv } from '@/lib/churchRegistryApi';
 import { assignOrderToColporteur, ledgerAdjust, recordPayment, setColporteurCategory } from '@/lib/colporteurApi';
 import { CATEGORIES, STATUSES, kz, today } from '@/lib/colporteurCommission';
 import { LEDGER_KINDS, ledgerWithBalance, suggestCategory, weekLabel } from '@/lib/colporteurReports';
-import { openPrint, statementHtml } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
+import { extractoPapel } from '@/lib/colporteurPrint';
 import { DataTable, NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
 
 const METHODS = ['Numerário', 'Multicaixa Express', 'Transferência', 'Outro'];
@@ -40,6 +41,7 @@ export function AccountsPanel({ data, ops, run }) {
   const entries = c ? ops.ledger.filter((e) => e.colporteur_id === c.id) : [];
   const statement = ledgerWithBalance(entries).reverse();
 
+  const { abrir: abrirPapel, aAbrir } = usePapel();
   const exportCsv = () => downloadCsv('contas-colportores', ['Código', 'Colportor', 'Estado', 'À consignação (Kz)', 'Saldo (Kz)', 'Comissão do ano (Kz)', 'Último relatório'],
     rows.map((x) => { const o = ov.get(x.id) || {}; return [x.code, x.full_name, STATUSES[x.status]?.label, o.in_hand_value, o.balance, o.year_commission, o.last_report || '']; }));
 
@@ -114,7 +116,7 @@ export function AccountsPanel({ data, ops, run }) {
               </details>
               <div className="flex items-center justify-between">
                 <h4 className="font-semibold">Extracto</h4>
-                <Button size="sm" variant="outline" onClick={() => openPrint(statementHtml({ colporteur: c, entries, inHand: ov.get(c.id)?.in_hand || [] }))}><Printer className="h-4 w-4" />Imprimir</Button>
+                <Button size="sm" variant="outline" disabled={aAbrir} onClick={() => abrirPapel(extractoPapel({ colporteur: c, entries, inHand: ov.get(c.id)?.in_hand || [] }))}><FileText className="h-4 w-4" />PDF</Button>
               </div>
               <DataTable head={['Data', 'Movimento', 'Descrição', 'Valor', 'Saldo']} empty="Sem movimentos.">
                 {statement.map((e) => (

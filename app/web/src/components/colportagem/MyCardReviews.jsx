@@ -2,11 +2,12 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useEffect, useState } from 'react';
-import { BadgeCheck, Printer, Star } from '@/icones';
+import { BadgeCheck, FileText, Star } from '@/icones';
 import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
+import { usePapel } from '@/hooks/usePapel';
+import { cartaoComImagens } from '@/lib/cartaoDoColportor';
 import { colporteurCard, colporteurReviews, colporteurTopBooks, ratingText } from '@/lib/colporteurApi';
-import { imprimirCartao, Estrelas } from '@/components/admin/colportagem/ColporteurExtras';
+import { Estrelas } from '@/components/admin/colportagem/ColporteurExtras';
 
 /**
  * Na área do colportor: o seu cartão de identificação (para imprimir) e as avaliações que os
@@ -14,10 +15,8 @@ import { imprimirCartao, Estrelas } from '@/components/admin/colportagem/Colport
  * mais vendeu este ano. `comAvaliacoes={false}`: na área do colportor activo, as avaliações têm a sua vista («Avaliações»).
  */
 export default function MyCardReviews({ me, comAvaliacoes = true }) {
-  const { toast } = useToast();
   const [reviews, setReviews] = useState(null);
   const [books, setBooks] = useState([]);
-  const [busy, setBusy] = useState(false);
   const activo = me.status === 'activo' && me.code;
 
   useEffect(() => {
@@ -27,17 +26,8 @@ export default function MyCardReviews({ me, comAvaliacoes = true }) {
     return () => { vivo = false; };
   }, [me.id, comAvaliacoes]);
 
-  const imprimir = async () => {
-    setBusy(true);
-    try {
-      const card = await colporteurCard();
-      if (!imprimirCartao(card)) throw new Error('O browser bloqueou a janela de impressão. Permita janelas pop-up para este site.');
-    } catch (e) {
-      toast({ variant: 'destructive', title: 'Não foi possível abrir o cartão', description: e.message });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { abrir, aAbrir } = usePapel();
+  const abrirCartao = () => abrir(async () => cartaoComImagens(await colporteurCard()));
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -48,7 +38,7 @@ export default function MyCardReviews({ me, comAvaliacoes = true }) {
             O cartão de identificação, com o seu código, a categoria, a igreja e um QR que qualquer pessoa pode usar para confirmar que é colportor
             da Livraria. Imprima, recorte e plastifique. Se o perder, peça à equipa um novo: o antigo deixa de ser válido.
           </p>
-          <Button size="sm" onClick={imprimir} disabled={busy}><Printer className="h-4 w-4" />Imprimir o meu cartão</Button>
+          <Button size="sm" onClick={abrirCartao} disabled={aAbrir}><FileText className="h-4 w-4" />O meu cartão em PDF</Button>
         </div>
       )}
       {comAvaliacoes && <div className="rounded-2xl border border-border p-5">

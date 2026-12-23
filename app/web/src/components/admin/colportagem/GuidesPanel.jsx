@@ -2,13 +2,14 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useMemo, useState } from 'react';
-import { Printer, Trash2 } from '@/icones';
+import { FileText, Trash2 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CodeChip } from '@/components/admin/users/userFormat';
 import { issueDocument } from '@/lib/colporteurApi';
 import { kz, resolvePct } from '@/lib/colporteurCommission';
-import { documentHtml, openPrint } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
+import { guiaPapel } from '@/lib/colporteurPrint';
 import { DataTable, FormField, NativeSelect, Pill, Toolbar } from '@/components/admin/igreja/registryUi';
 import PedidosDosColportores from './PedidosDosColportores';
 
@@ -57,7 +58,8 @@ export default function GuidesPanel({ data, ops, books, run, pedidos = [] }) {
   const overLimit = kind === 'entrega' && limit > 0 && after > limit;
 
   const docs = ops.documents.filter((d) => !filter || d.colporteur_id === filter);
-  const print = (doc) => openPrint(documentHtml({ doc, colporteur: byId.get(doc.colporteur_id) }));
+  const { abrir, aAbrir } = usePapel();
+  const abrirGuia = (doc) => abrir(guiaPapel({ doc, colporteur: byId.get(doc.colporteur_id) }));
 
   return (
     <div className="space-y-8">
@@ -155,7 +157,7 @@ export default function GuidesPanel({ data, ops, books, run, pedidos = [] }) {
                 <td className="px-3 py-1.5"><Pill tone={d.kind === 'devolucao' ? 'blue' : d.kind === 'compra' ? 'green' : 'amber'}>{GUIDE_KINDS[d.kind].label}</Pill></td>
                 <td className="px-3 py-1.5 tabular-nums">{(d.lines || []).reduce((s, l) => s + Number(l.qty), 0)}</td>
                 <td className="px-3 py-1.5 tabular-nums">{kz(Math.abs(d.amount))}</td>
-                <td className="px-3 py-1.5 text-right"><Button size="icon" variant="ghost" title="Imprimir" onClick={() => print(d)}><Printer className="h-4 w-4" /></Button></td>
+                <td className="px-3 py-1.5 text-right"><Button size="icon" variant="ghost" title="Guia em PDF" aria-label={`Guia ${d.number} em PDF`} disabled={aAbrir} onClick={() => abrirGuia(d)}><FileText className="h-4 w-4" /></Button></td>
               </tr>
             );
           })}

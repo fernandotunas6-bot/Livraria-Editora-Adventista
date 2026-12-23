@@ -13,7 +13,10 @@ import React, { forwardRef } from 'react';
  *
  * Numa vista (Colportagem › Contas), o título é o da vista e por cima fica "Grupo › Secção":
  * com a barra lateral aberta, a linha das vistas não aparece, e é o título que diz onde se está. No computador, o
- * «Grupo › Secção» já está no caminho da barra do topo: aqui só aparece no telemóvel.
+ * «Grupo › Secção» já está no caminho da barra do topo: aqui só aparece no tablet.
+ *
+ * No telemóvel fica só o título: a barra do topo e a linha das secções já dizem onde se está, e o caminho e a descrição,
+ * lidos uma vez, empurravam o trabalho de todos os dias para baixo.
  */
 const AdminSectionHeader = forwardRef(function AdminSectionHeader({ section, view = null, actions }, ref) {
   if (!section) return null;
@@ -21,15 +24,15 @@ const AdminSectionHeader = forwardRef(function AdminSectionHeader({ section, vie
   const title = view ? view.title || view.label : section.title;
   const description = view?.description || section.description;
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && (
-          <p className="mb-1 text-xs text-muted-foreground md:hidden">{eyebrow}</p>
+          <p className="mb-1 hidden text-xs text-muted-foreground sm:block md:hidden">{eyebrow}</p>
         )}
-        <h1 ref={ref} tabIndex={-1} className="text-2xl font-semibold tracking-tight text-foreground focus:outline-hidden md:text-[1.75rem]">
+        <h1 ref={ref} tabIndex={-1} className="text-xl font-semibold tracking-tight text-foreground focus:outline-hidden sm:text-2xl md:text-[1.75rem]">
           {title}
         </h1>
-        {description && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{description}</p>}
+        {description && <p className="mt-1 hidden max-w-3xl text-sm text-muted-foreground sm:block">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       {/* os botões que a própria secção põe aqui (FerramentasDoTopo.jsx, AccoesDaSeccao) */}
