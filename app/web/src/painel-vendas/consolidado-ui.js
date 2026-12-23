@@ -1326,7 +1326,6 @@ export function mountConsolidado(root, api) {
     return sheets;
   }
 
-  const htmlEsc = (s) => String(s ?? '').replace(/[<>&"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[ch]));
   async function quadroPng(c, k) {
     const plano = planoVideoConjunto(c, 'lento');
     let acc = 0;

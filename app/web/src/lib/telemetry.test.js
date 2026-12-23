@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_ERRORS_PER_PAGE, causaDaMetrica, createTelemetry } from './telemetry';
+import { MAX_ERRORS_PER_PAGE, causaDaMetrica, createTelemetry, reportarErro } from './telemetry';
 
 /** Uma janela mínima: o caminho, a largura e os ouvintes que o recolhedor regista. */
 function janela({ path = '/product/abc?x=1', largo = false } = {}) {
@@ -35,6 +35,11 @@ describe('erros', () => {
       kind: 'error', name: 'TypeError: x is undefined', page: '/product/abc', device: 'mobile', connection: '3g',
       app_version: '2026.11.11-abc', detail: { source: '/assets/index.js', line: 3, col: 9 },
     });
+  });
+
+  it('contar um erro apanhado sem a medição ligada (em desenvolvimento) não faz nada', () => {
+    expect(reportarErro(new Error('x'), 'secção')).toBe(false);
+    expect(reportarErro(null)).toBe(false);
   });
 
   it('o mesmo erro não se repete, e há um máximo por página', () => {

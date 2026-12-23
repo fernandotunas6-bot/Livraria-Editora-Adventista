@@ -41,6 +41,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import SeccaoSegura from '@/components/SeccaoSegura';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import UserAvatar from '@/components/UserAvatar';
 import { getUserDisplayName } from '@/lib/userUtils';
@@ -557,6 +558,7 @@ const ProfilePage = () => {
               </aside>
 
               <div className="min-w-0">
+              <SeccaoSegura>
               <TabsContent value="orders">
                 {/* O que precisa de si primeiro, e as encomendas logo a seguir. No modo colportor não há loja. */}
                 {!modoColportor && (
@@ -815,6 +817,7 @@ const ProfilePage = () => {
                   <ContactsManager />
                 </TabsContent>
               )}
+              </SeccaoSegura>
               </div>
             </Tabs>
           </motion.div>
