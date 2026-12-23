@@ -1,0 +1,6444 @@
+{
+  "site": "http://127.0.0.1:8744",
+  "data": "2026-12-23T05:12:31.044Z",
+  "resultados": [
+    {
+      "pagina": "inicio",
+      "caminho": "/",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Livros e Histórias — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 6776,
+      "ttfb": 10,
+      "fcp": 164,
+      "lcp": 308,
+      "lcpElemento": "img.w-full.h-full",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/960/slide-colportagem.webp",
+      "cls": 0,
+      "tarefasLongas": 4,
+      "tarefasLongasMs": 285,
+      "pedidos": 99,
+      "kb": {
+        "script": 377,
+        "css": 45,
+        "img": 918,
+        "font": 97,
+        "fetch": 0,
+        "outro": 32
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 76,
+          "tipo": "img",
+          "url": "/images/capas/kigest/em-busca-de-esperanca.webp"
+        },
+        {
+          "kb": 64,
+          "tipo": "img",
+          "url": "/images/capas/kigest/profecias-surpreendentes.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 51,
+          "tipo": "img",
+          "url": "/images/capas/kigest/conecte-se-com-seu-filho.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-olhai-para-as-aves-do-ceu.jpg"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 38,
+          "tipo": "img",
+          "url": "/images/capas/LIV-054.jpg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "inicio",
+      "caminho": "/",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Livros e Histórias — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 7200,
+      "ttfb": 5,
+      "fcp": 1412,
+      "lcp": 1412,
+      "lcpElemento": "",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/960/slide-colportagem.webp",
+      "cls": 0.008,
+      "tarefasLongas": 20,
+      "tarefasLongasMs": 2072,
+      "pedidos": 145,
+      "kb": {
+        "script": 534,
+        "css": 45,
+        "img": 635,
+        "font": 97,
+        "fetch": 0,
+        "outro": 32
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 64,
+          "tipo": "img",
+          "url": "/images/capas/kigest/profecias-surpreendentes.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 53,
+          "tipo": "img",
+          "url": "/images/site/960/slide-catalogo.webp"
+        },
+        {
+          "kb": 51,
+          "tipo": "img",
+          "url": "/images/capas/kigest/conecte-se-com-seu-filho.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-olhai-para-as-aves-do-ceu.jpg"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 36,
+          "tipo": "img",
+          "url": "/images/capas/LIV-014.jpg"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "inicio",
+      "caminho": "/",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Livros e Histórias — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 9513,
+      "ttfb": 6,
+      "fcp": 132,
+      "lcp": 284,
+      "lcpElemento": "img.w-full.h-full",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/960/slide-colportagem.webp",
+      "cls": 0,
+      "tarefasLongas": 3,
+      "tarefasLongasMs": 261,
+      "pedidos": 103,
+      "kb": {
+        "script": 377,
+        "css": 45,
+        "img": 918,
+        "font": 97,
+        "fetch": 0,
+        "outro": 32
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 76,
+          "tipo": "img",
+          "url": "/images/capas/kigest/em-busca-de-esperanca.webp"
+        },
+        {
+          "kb": 64,
+          "tipo": "img",
+          "url": "/images/capas/kigest/profecias-surpreendentes.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 51,
+          "tipo": "img",
+          "url": "/images/capas/kigest/conecte-se-com-seu-filho.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-olhai-para-as-aves-do-ceu.jpg"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 38,
+          "tipo": "img",
+          "url": "/images/capas/LIV-054.jpg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "inicio",
+      "caminho": "/",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Livros e Histórias — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 8744,
+      "ttfb": 5,
+      "fcp": 128,
+      "lcp": 272,
+      "lcpElemento": "img.w-full.h-full",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/1280/slide-colportagem.webp",
+      "cls": 0.004,
+      "tarefasLongas": 3,
+      "tarefasLongasMs": 216,
+      "pedidos": 103,
+      "kb": {
+        "script": 377,
+        "css": 45,
+        "img": 918,
+        "font": 97,
+        "fetch": 0,
+        "outro": 46
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 76,
+          "tipo": "img",
+          "url": "/images/capas/kigest/em-busca-de-esperanca.webp"
+        },
+        {
+          "kb": 64,
+          "tipo": "img",
+          "url": "/images/capas/kigest/profecias-surpreendentes.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 51,
+          "tipo": "img",
+          "url": "/images/capas/kigest/conecte-se-com-seu-filho.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 46,
+          "tipo": "outro",
+          "url": "/images/site/1280/slide-colportagem.webp"
+        },
+        {
+          "kb": 45,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-olhai-para-as-aves-do-ceu.jpg"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "inicio",
+      "caminho": "/",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Livros e Histórias — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 8829,
+      "ttfb": 7,
+      "fcp": 156,
+      "lcp": 304,
+      "lcpElemento": "img.w-full.h-full",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/slide-colportagem.webp",
+      "cls": 0.003,
+      "tarefasLongas": 3,
+      "tarefasLongasMs": 216,
+      "pedidos": 103,
+      "kb": {
+        "script": 377,
+        "css": 45,
+        "img": 918,
+        "font": 97,
+        "fetch": 0,
+        "outro": 87
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 87,
+          "tipo": "outro",
+          "url": "/images/site/slide-colportagem.webp"
+        },
+        {
+          "kb": 76,
+          "tipo": "img",
+          "url": "/images/capas/kigest/em-busca-de-esperanca.webp"
+        },
+        {
+          "kb": 64,
+          "tipo": "img",
+          "url": "/images/capas/kigest/profecias-surpreendentes.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 51,
+          "tipo": "img",
+          "url": "/images/capas/kigest/conecte-se-com-seu-filho.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-olhai-para-as-aves-do-ceu.jpg"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "loja",
+      "caminho": "/shop",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Todos os Livros — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shop",
+      "canonicais": 1,
+      "descricao": "O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 6096,
+      "ttfb": 4,
+      "fcp": 116,
+      "lcp": 292,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/loja-banner.webp",
+      "cls": 0.028,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 185,
+      "pedidos": 69,
+      "kb": {
+        "script": 398,
+        "css": 45,
+        "img": 378,
+        "font": 97,
+        "fetch": 0,
+        "outro": 51
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/capas/novos/a-fe-de-jesus-guia-de-estudos-para-a-classe-baptismal.jpg"
+        },
+        {
+          "kb": 54,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-castanha.jpg"
+        },
+        {
+          "kb": 51,
+          "tipo": "outro",
+          "url": "/images/site/loja-banner.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 30,
+          "tipo": "img",
+          "url": "/images/capas/novos/hinario-adventista-em-umbundo-e-portugues-capa-rosa.jpg"
+        },
+        {
+          "kb": 30,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-jesus-capa-castanha-com-relevo.jpg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "loja",
+      "caminho": "/shop",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Todos os Livros — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shop",
+      "canonicais": 1,
+      "descricao": "O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 6434,
+      "ttfb": 5,
+      "fcp": 1468,
+      "lcp": 1504,
+      "lcpElemento": "",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/loja-banner.webp",
+      "cls": 0.003,
+      "tarefasLongas": 6,
+      "tarefasLongasMs": 1127,
+      "pedidos": 119,
+      "kb": {
+        "script": 546,
+        "css": 45,
+        "img": 235,
+        "font": 97,
+        "fetch": 0,
+        "outro": 51
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/capas/novos/a-fe-de-jesus-guia-de-estudos-para-a-classe-baptismal.jpg"
+        },
+        {
+          "kb": 51,
+          "tipo": "outro",
+          "url": "/images/site/loja-banner.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 30,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-jesus-capa-castanha-com-relevo.jpg"
+        },
+        {
+          "kb": 28,
+          "tipo": "img",
+          "url": "/images/capas/novos/emblema-bordado-do-clube-de-desbravadores.jpg"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "loja",
+      "caminho": "/shop",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Todos os Livros — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shop",
+      "canonicais": 1,
+      "descricao": "O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 7061,
+      "ttfb": 5,
+      "fcp": 128,
+      "lcp": 308,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/loja-banner.webp",
+      "cls": 0.002,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 204,
+      "pedidos": 78,
+      "kb": {
+        "script": 398,
+        "css": 45,
+        "img": 532,
+        "font": 97,
+        "fetch": 0,
+        "outro": 51
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/capas/novos/a-fe-de-jesus-guia-de-estudos-para-a-classe-baptismal.jpg"
+        },
+        {
+          "kb": 54,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-castanha.jpg"
+        },
+        {
+          "kb": 51,
+          "tipo": "outro",
+          "url": "/images/site/loja-banner.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-olhai-para-as-aves-do-ceu.jpg"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-bordo-com-flores-e-passaro.jpg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "loja",
+      "caminho": "/shop",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Todos os Livros — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shop",
+      "canonicais": 1,
+      "descricao": "O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 4558,
+      "ttfb": 5,
+      "fcp": 156,
+      "lcp": 320,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/loja-banner.webp",
+      "cls": 0.039,
+      "tarefasLongas": 3,
+      "tarefasLongasMs": 258,
+      "pedidos": 83,
+      "kb": {
+        "script": 398,
+        "css": 45,
+        "img": 622,
+        "font": 97,
+        "fetch": 0,
+        "outro": 51
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/capas/novos/a-fe-de-jesus-guia-de-estudos-para-a-classe-baptismal.jpg"
+        },
+        {
+          "kb": 54,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-castanha.jpg"
+        },
+        {
+          "kb": 51,
+          "tipo": "outro",
+          "url": "/images/site/loja-banner.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-olhai-para-as-aves-do-ceu.jpg"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-bordo-com-flores-e-passaro.jpg"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "loja",
+      "caminho": "/shop",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Todos os Livros — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shop",
+      "canonicais": 1,
+      "descricao": "O catálogo completo da livraria — pesquisa avançada, pré-visualização e compra segura.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 4558,
+      "ttfb": 5,
+      "fcp": 156,
+      "lcp": 316,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/loja-banner.webp",
+      "cls": 0.027,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 189,
+      "pedidos": 83,
+      "kb": {
+        "script": 398,
+        "css": 45,
+        "img": 622,
+        "font": 97,
+        "fetch": 0,
+        "outro": 51
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/capas/novos/a-fe-de-jesus-guia-de-estudos-para-a-classe-baptismal.jpg"
+        },
+        {
+          "kb": 54,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-castanha.jpg"
+        },
+        {
+          "kb": 51,
+          "tipo": "outro",
+          "url": "/images/site/loja-banner.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-olhai-para-as-aves-do-ceu.jpg"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-sagrada-capa-dura-bordo-com-flores-e-passaro.jpg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "livro",
+      "caminho": "/product/047fsrl1mka65wf",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "O Desejado de Todas as Nações — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/product/047fsrl1mka65wf",
+      "canonicais": 1,
+      "descricao": "A vida de Jesus contada por Ellen G. White — o livro central da série Conflito e, para muitos leitores, o mais querido de tudo o que ela escreveu. Acompanha…",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3667,
+      "ttfb": 5,
+      "fcp": 124,
+      "lcp": 124,
+      "lcpElemento": "",
+      "lcpUrl": "http://127.0.0.1:8744/images/capas/kigest/o-desejado-de-todas-as-nacoes.webp",
+      "cls": 0,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 166,
+      "pedidos": 99,
+      "kb": {
+        "script": 472,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 8
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/capas/LIV-097.jpg"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 15,
+          "tipo": "script",
+          "url": "/assets/ProductDetailPage-ULx_itS4.js"
+        },
+        {
+          "kb": 13,
+          "tipo": "script",
+          "url": "/assets/sanitizeHtml-CZtgkk2L.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "livro",
+      "caminho": "/product/047fsrl1mka65wf",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "O Desejado de Todas as Nações — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/product/047fsrl1mka65wf",
+      "canonicais": 1,
+      "descricao": "A vida de Jesus contada por Ellen G. White — o livro central da série Conflito e, para muitos leitores, o mais querido de tudo o que ela escreveu. Acompanha…",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3686,
+      "ttfb": 5,
+      "fcp": 1332,
+      "lcp": 1332,
+      "lcpElemento": "",
+      "lcpUrl": "http://127.0.0.1:8744/images/capas/kigest/o-desejado-de-todas-as-nacoes.webp",
+      "cls": 0,
+      "tarefasLongas": 5,
+      "tarefasLongasMs": 768,
+      "pedidos": 93,
+      "kb": {
+        "script": 472,
+        "css": 45,
+        "img": 42,
+        "font": 97,
+        "fetch": 0,
+        "outro": 8
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 15,
+          "tipo": "script",
+          "url": "/assets/ProductDetailPage-ULx_itS4.js"
+        },
+        {
+          "kb": 13,
+          "tipo": "script",
+          "url": "/assets/sanitizeHtml-CZtgkk2L.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/conversa-aAsDEiBc.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "livro",
+      "caminho": "/product/047fsrl1mka65wf",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "O Desejado de Todas as Nações — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/product/047fsrl1mka65wf",
+      "canonicais": 1,
+      "descricao": "A vida de Jesus contada por Ellen G. White — o livro central da série Conflito e, para muitos leitores, o mais querido de tudo o que ela escreveu. Acompanha…",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 8004,
+      "ttfb": 7,
+      "fcp": 136,
+      "lcp": 136,
+      "lcpElemento": "",
+      "lcpUrl": "http://127.0.0.1:8744/images/capas/kigest/o-desejado-de-todas-as-nacoes.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 124,
+      "pedidos": 103,
+      "kb": {
+        "script": 472,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 8
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/capas/LIV-097.jpg"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 15,
+          "tipo": "script",
+          "url": "/assets/ProductDetailPage-ULx_itS4.js"
+        },
+        {
+          "kb": 13,
+          "tipo": "script",
+          "url": "/assets/sanitizeHtml-CZtgkk2L.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "livro",
+      "caminho": "/product/047fsrl1mka65wf",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "O Desejado de Todas as Nações — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/product/047fsrl1mka65wf",
+      "canonicais": 1,
+      "descricao": "A vida de Jesus contada por Ellen G. White — o livro central da série Conflito e, para muitos leitores, o mais querido de tudo o que ela escreveu. Acompanha…",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 5907,
+      "ttfb": 5,
+      "fcp": 124,
+      "lcp": 124,
+      "lcpElemento": "",
+      "lcpUrl": "http://127.0.0.1:8744/images/capas/kigest/o-desejado-de-todas-as-nacoes.webp",
+      "cls": 0.04,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 151,
+      "pedidos": 115,
+      "kb": {
+        "script": 472,
+        "css": 45,
+        "img": 422,
+        "font": 97,
+        "fetch": 0,
+        "outro": 8
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/capas/LIV-038.jpg"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/capas/novos/a-fe-de-jesus-guia-de-estudos-para-a-classe-baptismal.jpg"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/capas/LIV-097.jpg"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/capas/LIV-061.jpg"
+        },
+        {
+          "kb": 30,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-jesus-capa-castanha-com-relevo.jpg"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "livro",
+      "caminho": "/product/047fsrl1mka65wf",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "O Desejado de Todas as Nações — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/product/047fsrl1mka65wf",
+      "canonicais": 1,
+      "descricao": "A vida de Jesus contada por Ellen G. White — o livro central da série Conflito e, para muitos leitores, o mais querido de tudo o que ela escreveu. Acompanha…",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 5927,
+      "ttfb": 6,
+      "fcp": 172,
+      "lcp": 172,
+      "lcpElemento": "",
+      "lcpUrl": "http://127.0.0.1:8744/images/capas/kigest/o-desejado-de-todas-as-nacoes.webp",
+      "cls": 0.036,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 156,
+      "pedidos": 115,
+      "kb": {
+        "script": 472,
+        "css": 45,
+        "img": 422,
+        "font": 97,
+        "fetch": 0,
+        "outro": 8
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/capas/LIV-038.jpg"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/capas/novos/a-fe-de-jesus-guia-de-estudos-para-a-classe-baptismal.jpg"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/capas/LIV-097.jpg"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/capas/LIV-061.jpg"
+        },
+        {
+          "kb": 30,
+          "tipo": "img",
+          "url": "/images/capas/novos/biblia-jesus-capa-castanha-com-relevo.jpg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "colecoes",
+      "caminho": "/colecoes",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Coleções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/colecoes",
+      "canonicais": 1,
+      "descricao": "Os livros da Livraria Adventista organizados em colecções.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2343,
+      "ttfb": 4,
+      "fcp": 68,
+      "lcp": 1092,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 84,
+      "pedidos": 45,
+      "kb": {
+        "script": 365,
+        "css": 45,
+        "img": 54,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "script",
+          "url": "/assets/select-DQECAcnv.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "colecoes",
+      "caminho": "/colecoes",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Coleções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/colecoes",
+      "canonicais": 1,
+      "descricao": "Os livros da Livraria Adventista organizados em colecções.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2195,
+      "ttfb": 4,
+      "fcp": 1632,
+      "lcp": 4568,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 470,
+      "pedidos": 45,
+      "kb": {
+        "script": 365,
+        "css": 45,
+        "img": 54,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "script",
+          "url": "/assets/select-DQECAcnv.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "colecoes",
+      "caminho": "/colecoes",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Coleções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/colecoes",
+      "canonicais": 1,
+      "descricao": "Os livros da Livraria Adventista organizados em colecções.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3523,
+      "ttfb": 5,
+      "fcp": 120,
+      "lcp": 328,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 104,
+      "pedidos": 119,
+      "kb": {
+        "script": 529,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 22,
+          "tipo": "script",
+          "url": "/assets/ShoppingCartPanel-DqK6_S1Q.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "colecoes",
+      "caminho": "/colecoes",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Coleções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/colecoes",
+      "canonicais": 1,
+      "descricao": "Os livros da Livraria Adventista organizados em colecções.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2749,
+      "ttfb": 4,
+      "fcp": 104,
+      "lcp": 332,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0.007,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 92,
+      "pedidos": 119,
+      "kb": {
+        "script": 529,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 22,
+          "tipo": "script",
+          "url": "/assets/ShoppingCartPanel-DqK6_S1Q.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "colecoes",
+      "caminho": "/colecoes",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Coleções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/colecoes",
+      "canonicais": 1,
+      "descricao": "Os livros da Livraria Adventista organizados em colecções.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2849,
+      "ttfb": 5,
+      "fcp": 104,
+      "lcp": 320,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0.009,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 94,
+      "pedidos": 52,
+      "kb": {
+        "script": 365,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "lojas",
+      "caminho": "/lojas",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Lojas físicas — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/lojas",
+      "canonicais": 1,
+      "descricao": "Moradas, horários, contactos e mapa das lojas da Livraria Adventista em Angola.",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2465,
+      "ttfb": 4,
+      "fcp": 104,
+      "lcp": 728,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/lojas/catumbela-1.webp",
+      "cls": 0.047,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 84,
+      "pedidos": 59,
+      "kb": {
+        "script": 372,
+        "css": 45,
+        "img": 222,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 61,
+          "tipo": "img",
+          "url": "/images/lojas/catumbela-1.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 34,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-4.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 22,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-2.webp"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "lojas",
+      "caminho": "/lojas",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Lojas físicas — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/lojas",
+      "canonicais": 1,
+      "descricao": "Moradas, horários, contactos e mapa das lojas da Livraria Adventista em Angola.",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2134,
+      "ttfb": 4,
+      "fcp": 1632,
+      "lcp": 4844,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/lojas/catumbela-1.webp",
+      "cls": 0.058,
+      "tarefasLongas": 3,
+      "tarefasLongasMs": 553,
+      "pedidos": 59,
+      "kb": {
+        "script": 372,
+        "css": 45,
+        "img": 222,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 61,
+          "tipo": "img",
+          "url": "/images/lojas/catumbela-1.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 34,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-4.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 22,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-2.webp"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impacto": "serious",
+          "nos": 1,
+          "ajuda": "Elements must meet minimum color contrast ratio thresholds",
+          "exemplo": ".ml-auto"
+        }
+      ],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "lojas",
+      "caminho": "/lojas",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Lojas físicas — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/lojas",
+      "canonicais": 1,
+      "descricao": "Moradas, horários, contactos e mapa das lojas da Livraria Adventista em Angola.",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3654,
+      "ttfb": 4,
+      "fcp": 72,
+      "lcp": 748,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/lojas/catumbela-1.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 99,
+      "pedidos": 63,
+      "kb": {
+        "script": 372,
+        "css": 45,
+        "img": 222,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 61,
+          "tipo": "img",
+          "url": "/images/lojas/catumbela-1.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 34,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-4.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 22,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-2.webp"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "lojas",
+      "caminho": "/lojas",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Lojas físicas — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/lojas",
+      "canonicais": 1,
+      "descricao": "Moradas, horários, contactos e mapa das lojas da Livraria Adventista em Angola.",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2876,
+      "ttfb": 24,
+      "fcp": 108,
+      "lcp": 816,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/lojas/catumbela-1.webp",
+      "cls": 0.004,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 93,
+      "pedidos": 63,
+      "kb": {
+        "script": 372,
+        "css": 45,
+        "img": 222,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 61,
+          "tipo": "img",
+          "url": "/images/lojas/catumbela-1.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 34,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-4.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 22,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-2.webp"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [
+        {
+          "id": "color-contrast",
+          "impacto": "serious",
+          "nos": 1,
+          "ajuda": "Elements must meet minimum color contrast ratio thresholds",
+          "exemplo": ".normal-case"
+        }
+      ],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "lojas",
+      "caminho": "/lojas",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Lojas físicas — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/lojas",
+      "canonicais": 1,
+      "descricao": "Moradas, horários, contactos e mapa das lojas da Livraria Adventista em Angola.",
+      "jsonLd": 2,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2876,
+      "ttfb": 4,
+      "fcp": 76,
+      "lcp": 532,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/lojas/catumbela-1.webp",
+      "cls": 0.002,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 95,
+      "pedidos": 63,
+      "kb": {
+        "script": 372,
+        "css": 45,
+        "img": 222,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 61,
+          "tipo": "img",
+          "url": "/images/lojas/catumbela-1.webp"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 34,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-4.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 22,
+          "tipo": "img",
+          "url": "/images/lojas/480/catumbela-2.webp"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "sobre",
+      "caminho": "/about",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Sobre Nós — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/about",
+      "canonicais": 1,
+      "descricao": "Conheça a Livraria Adventista — a nossa missão de difundir literatura cristã e educacional.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3473,
+      "ttfb": 4,
+      "fcp": 76,
+      "lcp": 296,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/sobre-topo.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 90,
+      "pedidos": 37,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 322,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 251,
+          "tipo": "img",
+          "url": "/images/site/sobre-topo.webp"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "img",
+          "url": "/images/site/sobre-livros.webp"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "sobre",
+      "caminho": "/about",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Sobre Nós — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/about",
+      "canonicais": 1,
+      "descricao": "Conheça a Livraria Adventista — a nossa missão de difundir literatura cristã e educacional.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3175,
+      "ttfb": 6,
+      "fcp": 1628,
+      "lcp": 5192,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/sobre-topo.webp",
+      "cls": 0.003,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 468,
+      "pedidos": 37,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 322,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 251,
+          "tipo": "img",
+          "url": "/images/site/sobre-topo.webp"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "img",
+          "url": "/images/site/sobre-livros.webp"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "sobre",
+      "caminho": "/about",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Sobre Nós — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/about",
+      "canonicais": 1,
+      "descricao": "Conheça a Livraria Adventista — a nossa missão de difundir literatura cristã e educacional.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3928,
+      "ttfb": 6,
+      "fcp": 104,
+      "lcp": 356,
+      "lcpElemento": "img.w-full.h-full",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/sobre-livros.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 110,
+      "pedidos": 44,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 380,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 251,
+          "tipo": "img",
+          "url": "/images/site/sobre-topo.webp"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "img",
+          "url": "/images/site/sobre-livros.webp"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "sobre",
+      "caminho": "/about",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Sobre Nós — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/about",
+      "canonicais": 1,
+      "descricao": "Conheça a Livraria Adventista — a nossa missão de difundir literatura cristã e educacional.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3357,
+      "ttfb": 5,
+      "fcp": 72,
+      "lcp": 564,
+      "lcpElemento": "img.w-full.h-full",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/sobre-livros.webp",
+      "cls": 0.004,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 95,
+      "pedidos": 44,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 380,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 251,
+          "tipo": "img",
+          "url": "/images/site/sobre-topo.webp"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "img",
+          "url": "/images/site/sobre-livros.webp"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "sobre",
+      "caminho": "/about",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Sobre Nós — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/about",
+      "canonicais": 1,
+      "descricao": "Conheça a Livraria Adventista — a nossa missão de difundir literatura cristã e educacional.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3357,
+      "ttfb": 5,
+      "fcp": 96,
+      "lcp": 356,
+      "lcpElemento": "img.w-full.h-full",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/sobre-livros.webp",
+      "cls": 0.002,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 103,
+      "pedidos": 44,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 380,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 251,
+          "tipo": "img",
+          "url": "/images/site/sobre-topo.webp"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "img",
+          "url": "/images/site/sobre-livros.webp"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "contacto",
+      "caminho": "/contact",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Contacto — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/contact",
+      "canonicais": 1,
+      "descricao": "Entre em contacto com a Livraria Adventista. Estamos aqui para ajudar.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2005,
+      "ttfb": 4,
+      "fcp": 104,
+      "lcp": 308,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-ellen-white.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 95,
+      "pedidos": 41,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 68,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-ellen-white.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "contacto",
+      "caminho": "/contact",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Contacto — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/contact",
+      "canonicais": 1,
+      "descricao": "Entre em contacto com a Livraria Adventista. Estamos aqui para ajudar.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 1885,
+      "ttfb": 4,
+      "fcp": 1392,
+      "lcp": 4168,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-ellen-white.webp",
+      "cls": 0,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 482,
+      "pedidos": 40,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 68,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-ellen-white.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "contacto",
+      "caminho": "/contact",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Contacto — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/contact",
+      "canonicais": 1,
+      "descricao": "Entre em contacto com a Livraria Adventista. Estamos aqui para ajudar.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3062,
+      "ttfb": 6,
+      "fcp": 108,
+      "lcp": 336,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-ellen-white.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 105,
+      "pedidos": 47,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 126,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-ellen-white.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "contacto",
+      "caminho": "/contact",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Contacto — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/contact",
+      "canonicais": 1,
+      "descricao": "Entre em contacto com a Livraria Adventista. Estamos aqui para ajudar.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2579,
+      "ttfb": 4,
+      "fcp": 80,
+      "lcp": 304,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-ellen-white.webp",
+      "cls": 0.002,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 95,
+      "pedidos": 47,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 126,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-ellen-white.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "contacto",
+      "caminho": "/contact",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Contacto — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/contact",
+      "canonicais": 1,
+      "descricao": "Entre em contacto com a Livraria Adventista. Estamos aqui para ajudar.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2579,
+      "ttfb": 6,
+      "fcp": 76,
+      "lcp": 328,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-ellen-white.webp",
+      "cls": 0.003,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 99,
+      "pedidos": 47,
+      "kb": {
+        "script": 356,
+        "css": 45,
+        "img": 126,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 56,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-ellen-white.webp"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "faq",
+      "caminho": "/faq",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "FAQ — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/faq",
+      "canonicais": 1,
+      "descricao": "Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 1550,
+      "ttfb": 4,
+      "fcp": 104,
+      "lcp": 308,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 100,
+      "pedidos": 42,
+      "kb": {
+        "script": 360,
+        "css": 45,
+        "img": 55,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "faq",
+      "caminho": "/faq",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "FAQ — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/faq",
+      "canonicais": 1,
+      "descricao": "Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 1385,
+      "ttfb": 5,
+      "fcp": 1632,
+      "lcp": 3980,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 509,
+      "pedidos": 42,
+      "kb": {
+        "script": 360,
+        "css": 45,
+        "img": 55,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "faq",
+      "caminho": "/faq",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "FAQ — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/faq",
+      "canonicais": 1,
+      "descricao": "Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3142,
+      "ttfb": 4,
+      "fcp": 108,
+      "lcp": 336,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 113,
+      "pedidos": 49,
+      "kb": {
+        "script": 360,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "faq",
+      "caminho": "/faq",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "FAQ — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/faq",
+      "canonicais": 1,
+      "descricao": "Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2515,
+      "ttfb": 4,
+      "fcp": 100,
+      "lcp": 336,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0.004,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 106,
+      "pedidos": 49,
+      "kb": {
+        "script": 360,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "faq",
+      "caminho": "/faq",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "FAQ — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/faq",
+      "canonicais": 1,
+      "descricao": "Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2515,
+      "ttfb": 4,
+      "fcp": 108,
+      "lcp": 340,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0.002,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 106,
+      "pedidos": 49,
+      "kb": {
+        "script": 360,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "envios",
+      "caminho": "/shipping-returns",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Envios e Devoluções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shipping-returns",
+      "canonicais": 1,
+      "descricao": "Prazos de entrega, custos de envio em Angola e como devolver um livro.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2987,
+      "ttfb": 5,
+      "fcp": 104,
+      "lcp": 308,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 100,
+      "pedidos": 42,
+      "kb": {
+        "script": 358,
+        "css": 45,
+        "img": 54,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "envios",
+      "caminho": "/shipping-returns",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Envios e Devoluções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shipping-returns",
+      "canonicais": 1,
+      "descricao": "Prazos de entrega, custos de envio em Angola e como devolver um livro.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2677,
+      "ttfb": 4,
+      "fcp": 1632,
+      "lcp": 3924,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 476,
+      "pedidos": 42,
+      "kb": {
+        "script": 358,
+        "css": 45,
+        "img": 54,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "envios",
+      "caminho": "/shipping-returns",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Envios e Devoluções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shipping-returns",
+      "canonicais": 1,
+      "descricao": "Prazos de entrega, custos de envio em Angola e como devolver um livro.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3950,
+      "ttfb": 4,
+      "fcp": 108,
+      "lcp": 332,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 108,
+      "pedidos": 49,
+      "kb": {
+        "script": 358,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "envios",
+      "caminho": "/shipping-returns",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Envios e Devoluções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shipping-returns",
+      "canonicais": 1,
+      "descricao": "Prazos de entrega, custos de envio em Angola e como devolver um livro.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3467,
+      "ttfb": 4,
+      "fcp": 104,
+      "lcp": 320,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0.002,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 99,
+      "pedidos": 49,
+      "kb": {
+        "script": 358,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "envios",
+      "caminho": "/shipping-returns",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Envios e Devoluções — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/shipping-returns",
+      "canonicais": 1,
+      "descricao": "Prazos de entrega, custos de envio em Angola e como devolver um livro.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3467,
+      "ttfb": 4,
+      "fcp": 100,
+      "lcp": 328,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-prateleira.webp",
+      "cls": 0.003,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 99,
+      "pedidos": 49,
+      "kb": {
+        "script": 358,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 43,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-prateleira.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "rastreio",
+      "caminho": "/track",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Rastrear Encomenda — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 1472,
+      "ttfb": 4,
+      "fcp": 88,
+      "lcp": 336,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0,
+      "tarefasLongas": 0,
+      "tarefasLongasMs": 0,
+      "pedidos": 65,
+      "kb": {
+        "script": 419,
+        "css": 45,
+        "img": 55,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 10,
+          "tipo": "script",
+          "url": "/assets/TrackOrderPage-D_n8olYJ.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "rastreio",
+      "caminho": "/track",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Rastrear Encomenda — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 1575,
+      "ttfb": 5,
+      "fcp": 1564,
+      "lcp": 4280,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0.022,
+      "tarefasLongas": 3,
+      "tarefasLongasMs": 405,
+      "pedidos": 65,
+      "kb": {
+        "script": 419,
+        "css": 45,
+        "img": 55,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 10,
+          "tipo": "script",
+          "url": "/assets/TrackOrderPage-D_n8olYJ.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "rastreio",
+      "caminho": "/track",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Rastrear Encomenda — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3420,
+      "ttfb": 4,
+      "fcp": 80,
+      "lcp": 360,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 63,
+      "pedidos": 72,
+      "kb": {
+        "script": 419,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "rastreio",
+      "caminho": "/track",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Rastrear Encomenda — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2697,
+      "ttfb": 4,
+      "fcp": 104,
+      "lcp": 372,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 55,
+      "pedidos": 72,
+      "kb": {
+        "script": 419,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "rastreio",
+      "caminho": "/track",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Rastrear Encomenda — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2797,
+      "ttfb": 5,
+      "fcp": 80,
+      "lcp": 368,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/opcoes/loja-doutrina.webp",
+      "cls": 0,
+      "tarefasLongas": 0,
+      "tarefasLongasMs": 0,
+      "pedidos": 72,
+      "kb": {
+        "script": 419,
+        "css": 45,
+        "img": 113,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 44,
+          "tipo": "img",
+          "url": "/images/site/opcoes/loja-doutrina.webp"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "entrar",
+      "caminho": "/login",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Entrar — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 682,
+      "ttfb": 4,
+      "fcp": 80,
+      "lcp": 564,
+      "lcpElemento": "img.h-9.sm:h-10",
+      "lcpUrl": "http://127.0.0.1:8744/logo-compact.svg",
+      "cls": 0,
+      "tarefasLongas": 0,
+      "tarefasLongasMs": 0,
+      "pedidos": 42,
+      "kb": {
+        "script": 363,
+        "css": 45,
+        "img": 262,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 243,
+          "tipo": "img",
+          "url": "/images/site/login-fundo.webp?v=2026-12-22T06%3A58%3A45.109863%2B00%3A00"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "entrar",
+      "caminho": "/login",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Entrar — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 844,
+      "ttfb": 6,
+      "fcp": 1568,
+      "lcp": 3156,
+      "lcpElemento": "img.h-9.sm:h-10",
+      "lcpUrl": "http://127.0.0.1:8744/logo-compact.svg",
+      "cls": 0.008,
+      "tarefasLongas": 2,
+      "tarefasLongasMs": 257,
+      "pedidos": 42,
+      "kb": {
+        "script": 363,
+        "css": 45,
+        "img": 262,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 243,
+          "tipo": "img",
+          "url": "/images/site/login-fundo.webp?v=2026-12-22T06%3A58%3A45.109863%2B00%3A00"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Esqueceu?»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "entrar",
+      "caminho": "/login",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Entrar — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 1024,
+      "ttfb": 4,
+      "fcp": 116,
+      "lcp": 572,
+      "lcpElemento": "img.h-9.sm:h-10",
+      "lcpUrl": "http://127.0.0.1:8744/logo-compact.svg",
+      "cls": 0,
+      "tarefasLongas": 0,
+      "tarefasLongasMs": 0,
+      "pedidos": 42,
+      "kb": {
+        "script": 363,
+        "css": 45,
+        "img": 262,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 243,
+          "tipo": "img",
+          "url": "/images/site/login-fundo.webp?v=2026-12-22T06%3A58%3A45.109863%2B00%3A00"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "entrar",
+      "caminho": "/login",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Entrar — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 800,
+      "ttfb": 5,
+      "fcp": 104,
+      "lcp": 316,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/login-fundo.webp?v=2026-12-22T06%3A58%3A45.109863%2B00%3A00",
+      "cls": 0,
+      "tarefasLongas": 0,
+      "tarefasLongasMs": 0,
+      "pedidos": 42,
+      "kb": {
+        "script": 363,
+        "css": 45,
+        "img": 262,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 243,
+          "tipo": "img",
+          "url": "/images/site/login-fundo.webp?v=2026-12-22T06%3A58%3A45.109863%2B00%3A00"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Esqueceu?»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "entrar",
+      "caminho": "/login",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Entrar — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 900,
+      "ttfb": 4,
+      "fcp": 80,
+      "lcp": 268,
+      "lcpElemento": "img.absolute.inset-0",
+      "lcpUrl": "http://127.0.0.1:8744/images/site/login-fundo.webp?v=2026-12-22T06%3A58%3A45.109863%2B00%3A00",
+      "cls": 0,
+      "tarefasLongas": 0,
+      "tarefasLongasMs": 0,
+      "pedidos": 42,
+      "kb": {
+        "script": 363,
+        "css": 45,
+        "img": 262,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 243,
+          "tipo": "img",
+          "url": "/images/site/login-fundo.webp?v=2026-12-22T06%3A58%3A45.109863%2B00%3A00"
+        },
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 8,
+          "tipo": "img",
+          "url": "/logo-compact-light.svg"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "comunidade",
+      "caminho": "/comunidade",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Comunidade de Leitores — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/comunidade",
+      "canonicais": 1,
+      "descricao": "Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 1726,
+      "ttfb": 4,
+      "fcp": 104,
+      "lcp": 296,
+      "lcpElemento": "p.mt-2.max-w-2xl",
+      "lcpUrl": "",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 104,
+      "pedidos": 66,
+      "kb": {
+        "script": 438,
+        "css": 45,
+        "img": 11,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/conversa-aAsDEiBc.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 10,
+          "tipo": "script",
+          "url": "/assets/drawer-kpzEkBiQ.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "comunidade",
+      "caminho": "/comunidade",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Comunidade de Leitores — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/comunidade",
+      "canonicais": 1,
+      "descricao": "Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 1594,
+      "ttfb": 5,
+      "fcp": 1652,
+      "lcp": 3572,
+      "lcpElemento": "h1.mt-2.text-3xl",
+      "lcpUrl": "",
+      "cls": 0.021,
+      "tarefasLongas": 4,
+      "tarefasLongasMs": 676,
+      "pedidos": 66,
+      "kb": {
+        "script": 438,
+        "css": 45,
+        "img": 11,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/conversa-aAsDEiBc.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/catalogo-BgKDXhlf.js"
+        },
+        {
+          "kb": 10,
+          "tipo": "script",
+          "url": "/assets/drawer-kpzEkBiQ.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "button «Leituras»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "comunidade",
+      "caminho": "/comunidade",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Comunidade de Leitores — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/comunidade",
+      "canonicais": 1,
+      "descricao": "Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 3195,
+      "ttfb": 4,
+      "fcp": 108,
+      "lcp": 324,
+      "lcpElemento": "h1.mt-2.text-3xl",
+      "lcpUrl": "",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 117,
+      "pedidos": 73,
+      "kb": {
+        "script": 438,
+        "css": 45,
+        "img": 70,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/conversa-aAsDEiBc.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "comunidade",
+      "caminho": "/comunidade",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Comunidade de Leitores — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/comunidade",
+      "canonicais": 1,
+      "descricao": "Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2579,
+      "ttfb": 4,
+      "fcp": 100,
+      "lcp": 312,
+      "lcpElemento": "h1.mt-2.text-3xl",
+      "lcpUrl": "",
+      "cls": 0.002,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 105,
+      "pedidos": 73,
+      "kb": {
+        "script": 438,
+        "css": 45,
+        "img": 70,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/conversa-aAsDEiBc.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Saltar para o conteúdo»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "comunidade",
+      "caminho": "/comunidade",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Comunidade de Leitores — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/comunidade",
+      "canonicais": 1,
+      "descricao": "Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 2579,
+      "ttfb": 5,
+      "fcp": 100,
+      "lcp": 304,
+      "lcpElemento": "h1.mt-2.text-3xl",
+      "lcpUrl": "",
+      "cls": 0.003,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 104,
+      "pedidos": 73,
+      "kb": {
+        "script": 438,
+        "css": 45,
+        "img": 70,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 24,
+          "tipo": "img",
+          "url": "/images/lojas/480/huambo-1.webp"
+        },
+        {
+          "kb": 23,
+          "tipo": "img",
+          "url": "/images/lojas/480/lubango-1.webp"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 12,
+          "tipo": "script",
+          "url": "/assets/conversa-aAsDEiBc.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "pagina-inexistente",
+      "caminho": "/pagina-que-nao-existe",
+      "largura": "telemovel-320",
+      "estado": 200,
+      "titulo": "Página não encontrada — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 696,
+      "ttfb": 4,
+      "fcp": 76,
+      "lcp": 224,
+      "lcpElemento": "p.text-muted-foreground.mb-8",
+      "lcpUrl": "",
+      "cls": 0,
+      "tarefasLongas": 1,
+      "tarefasLongasMs": 52,
+      "pedidos": 30,
+      "kb": {
+        "script": 337,
+        "css": 45,
+        "img": 3,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 6,
+          "tipo": "script",
+          "url": "/assets/medicaoDaPagina-BVcGwnOA.js"
+        },
+        {
+          "kb": 3,
+          "tipo": "img",
+          "url": "/logo-icon-light.svg"
+        },
+        {
+          "kb": 2,
+          "tipo": "script",
+          "url": "/assets/index-o9txH02t.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "pagina-inexistente",
+      "caminho": "/pagina-que-nao-existe",
+      "largura": "telemovel-390",
+      "estado": 200,
+      "titulo": "Página não encontrada — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 900,
+      "ttfb": 5,
+      "fcp": 1572,
+      "lcp": 2916,
+      "lcpElemento": "p.text-muted-foreground.mb-8",
+      "lcpUrl": "",
+      "cls": 0.004,
+      "tarefasLongas": 3,
+      "tarefasLongasMs": 361,
+      "pedidos": 30,
+      "kb": {
+        "script": 337,
+        "css": 45,
+        "img": 3,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 6,
+          "tipo": "script",
+          "url": "/assets/medicaoDaPagina-BVcGwnOA.js"
+        },
+        {
+          "kb": 3,
+          "tipo": "img",
+          "url": "/logo-icon-light.svg"
+        },
+        {
+          "kb": 2,
+          "tipo": "script",
+          "url": "/assets/index-o9txH02t.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Ver o catálogoLivros, Bíblias, materiais»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "pagina-inexistente",
+      "caminho": "/pagina-que-nao-existe",
+      "largura": "tablet-768",
+      "estado": 200,
+      "titulo": "Página não encontrada — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 1024,
+      "ttfb": 4,
+      "fcp": 92,
+      "lcp": 200,
+      "lcpElemento": "p.text-muted-foreground.mb-8",
+      "lcpUrl": "",
+      "cls": 0,
+      "tarefasLongas": 0,
+      "tarefasLongasMs": 0,
+      "pedidos": 30,
+      "kb": {
+        "script": 337,
+        "css": 45,
+        "img": 3,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 6,
+          "tipo": "script",
+          "url": "/assets/medicaoDaPagina-BVcGwnOA.js"
+        },
+        {
+          "kb": 3,
+          "tipo": "img",
+          "url": "/logo-icon-light.svg"
+        },
+        {
+          "kb": 2,
+          "tipo": "script",
+          "url": "/assets/index-o9txH02t.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "pagina-inexistente",
+      "caminho": "/pagina-que-nao-existe",
+      "largura": "computador-1280",
+      "estado": 200,
+      "titulo": "Página não encontrada — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 800,
+      "ttfb": 4,
+      "fcp": 76,
+      "lcp": 204,
+      "lcpElemento": "p.text-muted-foreground.mb-8",
+      "lcpUrl": "",
+      "cls": 0,
+      "tarefasLongas": 0,
+      "tarefasLongasMs": 0,
+      "pedidos": 30,
+      "kb": {
+        "script": 337,
+        "css": 45,
+        "img": 3,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 6,
+          "tipo": "script",
+          "url": "/assets/medicaoDaPagina-BVcGwnOA.js"
+        },
+        {
+          "kb": 3,
+          "tipo": "img",
+          "url": "/logo-icon-light.svg"
+        },
+        {
+          "kb": 2,
+          "tipo": "script",
+          "url": "/assets/index-o9txH02t.js"
+        }
+      ],
+      "largos": [],
+      "primeiroTab": "a «Ver o catálogoLivros, Bíblias, materiais»",
+      "axe": [],
+      "consola": [],
+      "falhas": []
+    },
+    {
+      "pagina": "pagina-inexistente",
+      "caminho": "/pagina-que-nao-existe",
+      "largura": "computador-1440",
+      "estado": 200,
+      "titulo": "Página não encontrada — Livraria Adventista",
+      "lang": "pt",
+      "canonical": "https://livrariaadventista.ao/",
+      "canonicais": 1,
+      "descricao": "Livraria Adventista — literatura cristã, educação e inspiração. Compre online com entrega ao domicílio.",
+      "jsonLd": 1,
+      "h1": 1,
+      "imagensSemAlt": 0,
+      "deslocamentoHorizontal": 0,
+      "alturaPagina": 900,
+      "ttfb": 4,
+      "fcp": 80,
+      "lcp": 208,
+      "lcpElemento": "p.text-muted-foreground.mb-8",
+      "lcpUrl": "",
+      "cls": 0,
+      "tarefasLongas": 0,
+      "tarefasLongasMs": 0,
+      "pedidos": 30,
+      "kb": {
+        "script": 337,
+        "css": 45,
+        "img": 3,
+        "font": 97,
+        "fetch": 0,
+        "outro": 0
+      },
+      "maiores": [
+        {
+          "kb": 97,
+          "tipo": "script",
+          "url": "/assets/pwaInstall-BPLx9zcO.js"
+        },
+        {
+          "kb": 60,
+          "tipo": "script",
+          "url": "/assets/loja-B71sA__r.js"
+        },
+        {
+          "kb": 59,
+          "tipo": "script",
+          "url": "/assets/vendor-react-Dzr3Brgs.js"
+        },
+        {
+          "kb": 57,
+          "tipo": "script",
+          "url": "/assets/vendor-supabase-CnWDduMa.js"
+        },
+        {
+          "kb": 50,
+          "tipo": "font",
+          "url": "/assets/source-serif-4-latin-wght-normal-DMe4EKeb.woff2"
+        },
+        {
+          "kb": 47,
+          "tipo": "font",
+          "url": "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+        },
+        {
+          "kb": 45,
+          "tipo": "css",
+          "url": "/assets/index-C1TywIdy.css"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/index-BPnJrVZI.js"
+        },
+        {
+          "kb": 19,
+          "tipo": "script",
+          "url": "/assets/motionFeatures-BUIIG20b.js"
+        },
+        {
+          "kb": 6,
+          "tipo": "script",
+          "url": "/assets/medicaoDaPagina-BVcGwnOA.js"
+        },
+        {
+          "kb": 3,
+          "tipo": "img",
+          "url": "/logo-icon-light.svg"
+        },
+        {
+          "kb": 2,
+          "tipo": "script",
+          "url": "/assets/index-o9txH02t.js"
+        }
+      ],
+      "largos": [],
+      "consola": [],
+      "falhas": []
+    }
+  ]
+}
