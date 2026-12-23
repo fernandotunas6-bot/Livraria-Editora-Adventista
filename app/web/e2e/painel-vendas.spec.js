@@ -1,7 +1,9 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
+import { textoDoPdf } from './texto-do-pdf.js';
 
 // O Painel de Vendas de uma loja (separador «Vendas por loja»), compilado como em produção.
 //
@@ -176,8 +178,37 @@ test('substituir um mês registado pelas vendas do sistema pede confirmação', 
   expect(erros).toEqual([]);
 });
 
+/** Carrega em Exportar → PDF e devolve o texto do ficheiro. Sem outro separador para o abrir, o relatório descarrega-se. */
+async function relatorioEmPdf(page, onde) {
+  await page.evaluate(() => { window.open = () => null; });
+  await onde.locator('#btn-exp').click();
+  const [ficheiro] = await Promise.all([page.waitForEvent('download'), onde.locator('#exp-menu [data-fmt="pdf"]').click()]);
+  await expect(onde.locator('#exp-st')).toContainText('guardado nas transferências');
+  return { nome: ficheiro.suggestedFilename(), texto: textoDoPdf(await readFile(await ficheiro.path())) };
+}
+
+test('o relatório da livraria sai num PDF, e não numa janela de impressão', async ({ page }) => {
+  await page.goto(PAINEL);
+  const painel = page.locator('#host');
+  await expect(painel.locator('#btn-exp')).toBeVisible();
+  const { nome, texto } = await relatorioEmPdf(page, painel);
+  expect(nome).toMatch(/^Vendas .*2026\.pdf$/);
+  expect(texto).toContain('2 171 368,00 Kz');
+  expect(texto).toContain('Total 2026');
+});
+
 // --- O relatório de todas as livrarias (e2e/painel/conjunto.html) -------------------------------
 const CONJUNTO = 'http://localhost:4174/conjunto.html';
+
+test('o relatório de todas as livrarias sai num PDF, com a tabela dos meses', async ({ page }) => {
+  await page.goto(CONJUNTO);
+  const rel = page.locator('#host');
+  await expect(rel.locator('#btn-exp')).toBeVisible();
+  const { nome, texto } = await relatorioEmPdf(page, rel);
+  expect(nome).toBe('Vendas de todas as livrarias 2026.pdf');
+  expect(texto).toContain('Mês a mês, em Kz');
+  expect(texto).toContain('Rede 2026');
+});
 
 test('todas as livrarias: mostra os valores a confirmar e protege a substituição pelo sistema', async ({ page }) => {
   const erros = [];

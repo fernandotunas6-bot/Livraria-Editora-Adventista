@@ -14,7 +14,7 @@ import { usePapel } from '@/hooks/usePapel';
 import { LEDGER_KINDS } from '@/lib/colporteurReports';
 import {
   ENTREGA_ESTADOS, GUIA_TIPOS, PERIODOS, kzTexto, levantamentoPapel, linhasDoExcel, loadLevantamentos, periodo, periodoTexto,
-  saldoTexto,
+  saldoTexto, livros,
 } from '@/lib/colporteurLevantamentos';
 import { accountTopic, subscribeSignal } from '@/lib/realtimeSignals';
 import { carregarLivrosProprios } from '@/lib/livrosProprios';
@@ -163,10 +163,10 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
       {dados && (
         <>
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            <Kpi icon={PackageOpen} label="Levantados" value={`${t.levantados || 0} livros`} hint={kzTexto(d.levantado_valor)} data-kpi="levantados" />
-            <Kpi icon={ShoppingBag} label="Vendidos" value={`${t.vendidos || 0} livros`} hint="dos relatórios validados" tone="verde" data-kpi="vendidos" />
-            <Kpi icon={ArrowDownLeft} label="Devolvidos" value={`${t.devolvidos || 0} livros`} hint={kzTexto(d.devolvido_valor)} tone="ambar" data-kpi="devolvidos" />
-            <Kpi icon={BookOpen} label="Em mão agora" value={`${t.em_mao || 0} livros`} hint={kzTexto(t.valor_em_mao)} tone="ouro" data-kpi="em-mao" />
+            <Kpi icon={PackageOpen} label="Levantados" value={livros(t.levantados)} hint={kzTexto(d.levantado_valor)} data-kpi="levantados" />
+            <Kpi icon={ShoppingBag} label="Vendidos" value={livros(t.vendidos)} hint="dos relatórios validados" tone="verde" data-kpi="vendidos" />
+            <Kpi icon={ArrowDownLeft} label="Devolvidos" value={livros(t.devolvidos)} hint={kzTexto(d.devolvido_valor)} tone="ambar" data-kpi="devolvidos" />
+            <Kpi icon={BookOpen} label="Em mão agora" value={livros(t.em_mao)} hint={kzTexto(t.valor_em_mao)} tone="ouro" data-kpi="em-mao" />
             <Kpi icon={HandCoins} label="Dinheiro entregue" value={kzTexto(d.entregue)} hint={d.pago_ao_colportor ? `Pago ao colportor: ${kzTexto(d.pago_ao_colportor)}` : 'à livraria, no período'} tone="verde" data-kpi="entregue" />
             <Kpi icon={ArrowUpRight} label="Comissões" value={kzTexto(d.comissoes)} hint={d.portes ? `Portes: ${kzTexto(d.portes)}` : 'no período'} data-kpi="comissoes" />
             <Kpi icon={Wallet} label="Saldo" value={kzTexto(Math.abs(Number(d.saldo_fim || 0)))} hint={saldoTexto(d.saldo_fim)} tone={Number(d.saldo_fim) > 0 ? 'ambar' : 'verde'} data-kpi="saldo" />
@@ -209,7 +209,7 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
                   <li key={g.id} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">{g.number} <span className="font-normal text-muted-foreground">· {GUIA_TIPOS[g.kind] || g.kind}</span></p>
-                      <p className="text-xs text-muted-foreground">{dataCurta(g.created)}{g.store ? ` · ${g.store}` : ''} · {g.qtd} livros</p>
+                      <p className="text-xs text-muted-foreground">{dataCurta(g.created)}{g.store ? ` · ${g.store}` : ''} · {livros(g.qtd)}</p>
                     </div>
                     <p className={cn('shrink-0 text-sm font-bold tabular-nums', Number(g.amount) < 0 && 'text-emerald-700 dark:text-emerald-300')}>{kzTexto(g.amount)}</p>
                   </li>

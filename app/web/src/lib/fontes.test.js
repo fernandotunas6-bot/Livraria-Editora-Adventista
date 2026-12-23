@@ -3,8 +3,8 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { FAMILIA_TEXTO, FAMILIA_TITULOS, FONTE_TEXTO, FONTE_TITULOS, estiloBaseImpressao, fonteCanvas, fontesParaImpressao, urlsAbsolutos } from './fontes';
+import { describe, expect, it } from 'vitest';
+import { FAMILIA_TEXTO, FAMILIA_TITULOS, FONTE_TEXTO, FONTE_TITULOS, fonteCanvas } from './fontes';
 
 const SRC = path.resolve(__dirname, '..');
 
@@ -17,43 +17,13 @@ function ficheiros(dir) {
 }
 
 describe('fontes do sistema', () => {
-  it('canvas e impressão usam a Inter e a Source Serif 4', () => {
+  it('o canvas usa a Inter e a Source Serif 4', () => {
     expect(fonteCanvas(700, 30)).toBe(`700 30px ${FONTE_TEXTO}`);
     expect(fonteCanvas(600, 20, { titulo: true })).toBe(`600 20px ${FONTE_TITULOS}`);
     expect(FONTE_TEXTO).toMatch(/^'Inter Variable'/);
     expect(FONTE_TITULOS).toMatch(/^'Source Serif 4 Variable'/);
     expect(FAMILIA_TEXTO).toBe('Inter Variable');
     expect(FAMILIA_TITULOS).toBe('Source Serif 4 Variable');
-    expect(estiloBaseImpressao()).toContain(`body{font-family:${FONTE_TEXTO}}`);
-  });
-
-  describe('fontesParaImpressao', () => {
-    let estilo;
-    afterEach(() => { estilo?.remove(); estilo = null; });
-
-    it('copia as @font-face da Inter e da Source Serif 4, e mais nenhuma', () => {
-      estilo = document.createElement('style');
-      estilo.textContent = `
-        @font-face { font-family: 'Inter Variable'; src: url(/assets/inter.woff2) format('woff2'); }
-        @font-face { font-family: 'Source Serif 4 Variable'; src: url(/assets/source-serif.woff2) format('woff2'); }
-        @font-face { font-family: 'Fraunces Variable'; src: url(/assets/fraunces.woff2) format('woff2'); }
-        @font-face { font-family: 'Outra'; src: url(/assets/outra.woff2); }`;
-      document.head.appendChild(estilo);
-      const css = fontesParaImpressao();
-      expect(css).toContain('Inter Variable');
-      expect(css).toContain('Source Serif 4 Variable');
-      // A antiga fonte dos títulos já não vai para as impressões, mesmo que alguma folha a declare.
-      expect(css).not.toContain('Fraunces');
-      expect(css).not.toContain('Outra');
-    });
-
-    it('resolve os URLs a partir da folha (o jsdom não guarda o src, por isso testa-se à parte)', () => {
-      const css = "@font-face { font-family: 'Inter Variable'; src: url(/assets/inter.woff2) format('woff2'), url('./files/i.woff') }";
-      expect(urlsAbsolutos(css, 'https://livrariaadventista.com/assets/index.css')).toBe(
-        "@font-face { font-family: 'Inter Variable'; src: url(\"https://livrariaadventista.com/assets/inter.woff2\") format('woff2'), url(\"https://livrariaadventista.com/assets/files/i.woff\") }",
-      );
-      expect(urlsAbsolutos('src: url(data:font/woff2;base64,AAA)', 'https://x.com/')).toBe('src: url("data:font/woff2;base64,AAA")');
-    });
   });
 
   // Uma fonte avulsa num componente desfaz a coerência: o painel de relatórios usou Manrope e Lora

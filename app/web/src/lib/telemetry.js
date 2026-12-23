@@ -219,6 +219,18 @@ function defaultSend(body, { beacon }) {
   }
 }
 
+// A medição ligada nesta página, para quem apanha um erro o poder contar.
+let ligada = null;
+
+/**
+ * Um erro que uma fronteira do React apanhou (App.jsx, SeccaoSegura.jsx). Em produção não chega à `window`: «Algo correu mal»,
+ * o pior que um cliente pode ver, não aparecia em «Saúde do site». Sem rede, a falta é da rede e não se conta.
+ */
+export function reportarErro(erro, onde = '') {
+  if (globalThis.navigator?.onLine === false) return false;
+  return !!ligada?.reportError(erro?.message || String(erro || ''), { source: onde, stack: erro?.stack });
+}
+
 /**
  * Liga tudo: os erros já (antes de montar a app) e as Core Web Vitals depois do load, quando o
  * navegador estiver livre. Desligado em desenvolvimento e sem endereço da API.
@@ -226,6 +238,7 @@ function defaultSend(body, { beacon }) {
 export function installTelemetry(win = globalThis.window) {
   if (!win || import.meta.env.DEV || !APP_API_URL.startsWith('https://')) return null;
   const telemetry = createTelemetry({ win });
+  ligada = telemetry;
   telemetry.installErrorReporting();
   // já, e não com o web-vitals (que só chega depois do load): as primeiras interacções também contam
   telemetry.installInteractionPaths();

@@ -83,6 +83,8 @@ export const ENTREGA_ESTADOS = {
 
 export const kzTexto = (v) => `${Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 0 })} Kz`;
 const n = (v) => Number(v || 0);
+/** «1 livro», «10 livros». */
+export const livros = (q) => `${n(q)} ${Number(q) === 1 ? 'livro' : 'livros'}`;
 
 /** O saldo em palavras: quem deve a quem. */
 export function saldoTexto(saldo) {
@@ -151,7 +153,7 @@ export function levantamentoPapel(l) {
       { tipo: 'texto', suave: true, texto: [c.store, quando].filter(Boolean).join(' · ') },
       {
         tipo: 'caixas', itens: [
-          ['Levantados', `${n(t.levantados)} livros`], ['Vendidos', `${n(t.vendidos)} livros`], ['Devolvidos', `${n(t.devolvidos)} livros`], ['Em mão agora', `${n(t.em_mao)} · ${kzTexto(t.valor_em_mao)}`],
+          ['Levantados', livros(t.levantados)], ['Vendidos', livros(t.vendidos)], ['Devolvidos', livros(t.devolvidos)], ['Em mão agora', `${n(t.em_mao)} · ${kzTexto(t.valor_em_mao)}`],
           ['Dinheiro entregue', kzTexto(d.entregue)], ['Comissões', kzTexto(d.comissoes)], ['Saldo no início', kzTexto(d.saldo_inicio)], ['Saldo no fim', saldoTexto(d.saldo_fim)],
         ],
       },

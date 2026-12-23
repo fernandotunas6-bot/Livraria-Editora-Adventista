@@ -16,7 +16,7 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   - `vigia-de-fora.yml` confere o site, a cópia semanal e o ensaio do restauro, e avisa quando algo pára.
 - **À mão, à ordem do dono:** o APK (Actions → «App Android»), a app iOS (`ios.yml`) e cada versão do
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
-- **Último deploy (23/12):** o #299 está em produção (site, migrações e Edge Function), e o **KanGest Livraria** e o
+- **Último deploy (23/12):** o #300 está em produção (site, migrações e Edge Function), e o **KanGest Livraria** e o
   **KanGest Escolas** estão na **1.4.19** (Releases `kangest-livraria-v1.4.19-b340` e `kangest-escolas-v1.4.19-b341`, em ensaio
   por falta dos segredos da AGT).
 
@@ -113,6 +113,23 @@ A quarta área. Percorreram-se as 95 secções e vistas do painel num ecrã de 3
 A terceira área. O email precisa da conta Brevo do dono, por isso o que se fez foi o caminho até lá: um assistente em Configurações →
 Email, push e chat, com os registos DNS para copiar e cada passo confirmado pelo servidor. [AUTENTICACAO_E_EMAILS.md](AUTENTICACAO_E_EMAILS.md),
 «Como pôr o email a sair». **Falta o dono:** criar a conta, colar a chave no painel, criar os registos no Cloudflare e ligar.
+
+### Avisar o cliente, conta no telemóvel e relatórios em PDF (`claude/refinar-loja-e-conta`, 23/12)
+
+O dono pediu «Continua refinar». Sem migrações e sem mexer na Edge Function.
+
+- **Avisar o cliente (página da encomenda):** a mensagem do ponto em que a encomenda está, já escrita, para enviar pelo WhatsApp de
+  quem trata dela (`lib/avisarCliente.js`, `admin/encomenda/AvisarCliente.jsx`): pronta a levantar e onde, a caminho, quanto falta
+  pagar, e a ligação para o rastreio só com o número. Com o email opcional (e a loja sem email ligado), quem dava só o telefone não
+  sabia que os livros estavam prontos. Quem abre o aviso fica no histórico (`encomenda_anotar`), para dois colegas não avisarem o
+  mesmo cliente. Não se sabe se a mensagem foi mesmo enviada: diz-se «Aviso aberto por…».
+- **Levantamentos no painel:** o próximo passo diz «À espera do cliente», e não «Acompanhe a entrega».
+- **Conta do cliente no telemóvel:** «Segurança e privacidade» saía da margem; os botões de cada encomenda cabem dois por linha.
+- **Relatórios de vendas em PDF** (`painel-vendas/relatorio-pdf.js`, com `packages/pdf/papel.js`): o de cada livraria e o de todas
+  são um ficheiro, em vez de uma janela para imprimir, que no telemóvel ficava bloqueada. Saiu `imprimirJanela` e o que só ela usava.
+- **Uma secção que falha não leva a página** (`components/SeccaoSegura.jsx`): no painel, na conta e na área do colportor, o menu e as
+  outras secções continuam. E as falhas que o React apanha passam a contar em «Saúde do site» (`reportarErro`): em produção não
+  chegam à `window`, por isso «Algo correu mal» não aparecia lá.
 
 ### Comprar no telemóvel (`claude/comprar-no-telemovel`, 22 e 23/12)
 

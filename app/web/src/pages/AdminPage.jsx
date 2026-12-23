@@ -49,6 +49,7 @@ import OrdersReportSection from '@/components/admin/OrdersReportSection';
 import LinhaDaEncomenda from '@/components/admin/encomenda/LinhaDaEncomenda';
 import { useInfiniteList } from '@/hooks/useInfiniteList';
 import { encomendaCorresponde } from '@/lib/procurarEncomendas';
+import SeccaoSegura from '@/components/SeccaoSegura';
 import SeccaoExpansivel from '@/components/admin/shell/SeccaoExpansivel';
 
 const CollectionsTab = lazy(() => import('@/components/admin/CollectionsTab'));
@@ -115,7 +116,7 @@ const ORDER_LIST_FIELDS = [
  */
 // Cada secção pode expandir-se para o ecrã inteiro (components/admin/shell/SeccaoExpansivel.jsx).
 function AdminSection({ active, value, children }) {
-  return active === value ? <SeccaoExpansivel key={value}>{children}</SeccaoExpansivel> : null;
+  return active === value ? <SeccaoExpansivel key={value}><SeccaoSegura>{children}</SeccaoSegura></SeccaoExpansivel> : null;
 }
 
 /** Quantos produtos a lista do painel desenha de cada vez («Mostrar mais» junta outros tantos). */

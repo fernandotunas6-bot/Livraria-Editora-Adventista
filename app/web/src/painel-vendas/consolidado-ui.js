@@ -15,14 +15,15 @@ import { MESES, MESES_CURTOS } from './modelo.js';
 import { CORES_LOJAS, aplicarSistema, anosDisponiveis, buildConsolidado, diapositivosConjunto, linhasTodosOsAnos, matrizLojasMeses } from './consolidado.js';
 import { fotoEm, fotosDaLoja, lojaDe, montarApresentacao } from './apresentacao.js';
 import { criarSomDaApresentacao } from './som-apresentacao.js';
-import { buildXlsx, imprimirJanela, toCsv } from './exportar.js';
+import { buildXlsx, toCsv } from './exportar.js';
+import { fraseDoPdf, papelDeTodas } from './relatorio-pdf.js';
+import { abrirPapel } from '../hooks/usePapel.js';
 import { aplicarPptx, lerPainelPptx, lojaDoPptx } from './pptx.js';
 import { capasParaFundo, pintarMaisVendidos, pintarParede } from './capas-de-fundo.js';
 import { filtroActivo, mesesDoPeriodo, recortarConsolidado, rotuloFiltro } from './filtros.js';
 import { montarFiltros } from './filtros-ui.js';
 import { duracaoPlano, fmtDuracao, planoVideoConjunto, quadroDoVideo } from './video.js';
 import { abrirEstudio } from './estudio-video.js';
-import { estiloBaseImpressao } from '../lib/fontes.js';
 import { avisosDePlausibilidade, origemDasAlteracoes, substituicoesComValor, textoDoAviso } from './plausibilidade.js';
 
 export function mountConsolidado(root, api) {
@@ -1325,7 +1326,6 @@ export function mountConsolidado(root, api) {
     return sheets;
   }
 
-  const htmlEsc = (s) => String(s ?? '').replace(/[<>&"]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[ch]));
   async function quadroPng(c, k) {
     const plano = planoVideoConjunto(c, 'lento');
     let acc = 0;
@@ -1334,45 +1334,6 @@ export function mountConsolidado(root, api) {
     const { canvas } = await quadroDoVideo('conjunto', c, acc + (alvo ? alvo.dur - 0.2 : 0));
     return canvas;
   }
-  async function imprimir(c) {
-    const win = window.open('', '_blank');
-    if (!win) throw new Error('O navegador bloqueou a janela do relatório. Permita janelas pop-up para este site e tente de novo.');
-    const img1 = (await quadroPng(c, 'resumo')).toDataURL('image/png');
-    const img2 = (await quadroPng(c, 'mensal')).toDataURL('image/png');
-    const R = c.total.R;
-    const lojas = c.lojas.map((l) => `<tr><td>${htmlEsc(l.nome)}</td><td class="n">${kz(l.M.R.ytd2)}</td><td class="n">${kz(l.M.R.ytd1)}</td><td class="n">${pct(l.M.R.cresc_ytd)}</td><td class="n">${kz(l.M.R.media2)}</td><td class="n">${kz(l.M.R.projeccao)}</td><td class="n">${pctS(l.quota)}</td><td>${l.M.R.nregistados}/12${l.atrasados ? ' · falta ' + htmlEsc(l.atrasados.join(', ')) : ''}</td></tr>`).join('');
-    const mx = c.lojas.map((l) => `<tr><td>${htmlEsc(l.nome)}</td>${l.M.rows.map((r) => `<td class="n">${r.v2 != null ? grp(r.v2) : '—'}</td>`).join('')}<td class="n b">${grp(l.M.R.ytd2)}</td></tr>`).join('');
-    const rede = `<tr class="t"><td>Rede ${c.ano}</td>${c.total.rows.map((r) => `<td class="n">${r.v2 != null ? grp(r.v2) : (r.est != null ? '≈ ' + grp(r.est) : '—')}</td>`).join('')}<td class="n b">${grp(R.ytd2)}</td></tr>`
-      + (c.comp != null ? `<tr><td>Rede ${c.comp}</td>${c.total.rows.map((r) => `<td class="n">${r.v1 != null ? grp(r.v1) : '—'}</td>`).join('')}<td class="n b">${grp(R.total1)}</td></tr>` : '');
-    win.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8">
-<title>Relatório conjunto das livrarias — ${c.ano}</title>
-<style>
-  ${estiloBaseImpressao()}
-  body{color:#111;margin:24px}
-  h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:18px 0 6px} p{margin:2px 0;color:#555;font-size:12px}
-  img{width:100%;margin:10px 0;border-radius:8px;break-inside:avoid}
-  table{width:100%;border-collapse:collapse;font-size:10px;margin-top:6px}
-  th,td{border-bottom:1px solid #ddd;padding:4px 5px;text-align:left;vertical-align:top}
-  th{background:#f3f4f6} td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap} .b{font-weight:700}
-  tr.t td{font-weight:700;border-top:2px solid #999}
-  .nota{border-left:3px solid #E0679A;padding:6px 10px;background:#fafafa;white-space:pre-wrap;font-size:12px}
-  @page{size:A4 landscape;margin:12mm}
-</style></head><body>
-<h1>Relatório conjunto das livrarias · ${c.ano}${c.comp != null ? ' vs ' + c.comp : ''}</h1>
-<p>Vendas da rede: <b>${kz(R.ytd2)}</b>${R.ultimo ? ' até ' + R.ultimo.mes : ''} · crescimento comparável ${pct(R.cresc_ytd)} · projecção ${kz(R.projeccao)} (soma das projecções de cada loja) · gerado em ${htmlEsc(c.geradoEm)}</p>
-${c.nota ? `<h2>Nota</h2><div class="nota">${htmlEsc(c.nota)}</div>` : ''}
-<img alt="Resumo da rede" src="${img1}">
-<h2>Cada livraria</h2>
-<table><thead><tr><th>Livraria</th><th>Vendas ${c.ano}</th><th>Comparável ${c.comp ?? '—'}</th><th>Crescimento</th><th>Média mensal</th><th>Projecção</th><th>Quota</th><th>Meses</th></tr></thead><tbody>${lojas}</tbody></table>
-${c.pendentes.length ? `<h2>Meses por registar</h2><p>${c.pendentes.map((p) => htmlEsc(p.nome) + ': ' + htmlEsc(p.meses.join(', '))).join(' · ')}</p>` : ''}
-<img alt="Vendas por mês" src="${img2}">
-<h2>Lojas × meses (Kz)</h2>
-<table><thead><tr><th>Livraria</th>${MESES_CURTOS.map((m) => `<th>${m}</th>`).join('')}<th>Total</th></tr></thead><tbody>${mx}${rede}</tbody></table>
-</body></html>`);
-    win.document.close();
-    await imprimirJanela(win);
-  }
-
   let exporting = false;
   let videoAbort = null;
   async function doExport(fmt, opts = {}) {
@@ -1410,8 +1371,8 @@ ${c.pendentes.length ? `<h2>Meses por registar</h2><p>${c.pendentes.map((p) => h
         await api.downloads.save({ filename: base + '.png', data: blob });
         say('Imagem pronta.', 'okk');
       } else if (fmt === 'pdf') {
-        await imprimir(c);
-        say('Relatório aberto noutra janela: escolha «Guardar como PDF» na impressão.', 'okk');
+        const estado = await abrirPapel(papelDeTodas(c));
+        say(fraseDoPdf(estado), estado === 'sem-ficheiro' ? 'err' : 'okk');
       } else if (fmt === 'video') {
         // O Estúdio de vídeo (estudio-video.js): pré-visualizar com som, a narração e as legendas, e gravar.
         say('A abrir o Estúdio de vídeo…');

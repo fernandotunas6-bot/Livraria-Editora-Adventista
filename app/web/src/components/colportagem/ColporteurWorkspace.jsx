@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BookMarked, BookOpen, FileText, Loader2, PackagePlus } from '@/icones';
 import { useSearchParams } from 'react-router-dom';
+import SeccaoSegura from '@/components/SeccaoSegura';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -279,7 +280,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
       <div className="min-w-0">
         {tab === 'inicio' && <ConviteDaApp />}
         <VistasDaSeccao {...nav} />
-
+        <SeccaoSegura>
         {DO_BALCAO.includes(tab) && (
           <>
             <AvisoDaFila balcao={balcao} />
@@ -483,6 +484,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
             {perfil}
           </div>
         )}
+        </SeccaoSegura>
       </div>
       <BarraDoColportor {...nav} />
     </div>

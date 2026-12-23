@@ -229,7 +229,7 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
             ))}
           </ul>
         )}
-        <p className="mt-2 text-xs text-muted-foreground">No separador «Relatório», carregue em «Usar o que contei» para passar estas horas e estes números para o relatório da semana.</p>
+        <p className="mt-2 text-xs text-muted-foreground">No separador «Relatório da semana», carregue em «Usar o que contei» para passar estas horas e estes números para o relatório da semana.</p>
       </section>
 
       {eAppNativa() && !modoColportor && (
