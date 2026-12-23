@@ -112,17 +112,17 @@ function OrderCard({ order, covers, user, settings, upfront, onCancel, onAdjust,
 
   return (
     <li className="p-4 sm:p-5">
-      <div className="flex gap-4">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3">
         <Covers order={order} covers={covers} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
             <div className="min-w-0">
               <p className="font-mono text-sm font-semibold text-foreground">{formatOrderNumber(order)}</p>
               <p className="text-xs text-muted-foreground">{dateLabel(order.created)} · {unitsLabel(units)}</p>
             </div>
-            <div className="text-right">
+            <div className="flex w-full items-center justify-between gap-2 sm:block sm:w-auto sm:text-right">
               <p className="font-semibold tabular-nums text-foreground">{kwanza(order.total)}</p>
-              <span className={cn('mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium', stage.className)}>{stage.label}</span>
+              <span className={cn('inline-flex sm:mt-1 rounded-full px-2.5 py-0.5 text-xs font-medium', stage.className)}>{stage.label}</span>
             </div>
           </div>
 
@@ -145,37 +145,38 @@ function OrderCard({ order, covers, user, settings, upfront, onCancel, onAdjust,
             )}
             {order.tracking_number && <span className="font-mono">Seguimento: {order.tracking_number}{order.carrier ? ` (${order.carrier})` : ''}</span>}
           </p>
+        </div>
 
-          <div className="mt-3 flex flex-wrap gap-2">
-            {['to_pay', 'payment_failed'].includes(stage.key) && order.order_number && (
-              <Button asChild size="sm" className="h-8">
-                <Link to="/track" state={trackState}><CreditCard className="h-3.5 w-3.5" aria-hidden="true" />Pagar e indicar a referência</Link>
-              </Button>
-            )}
-            {!finished && order.order_number && (
-              <Button asChild size="sm" variant="outline" className="h-8">
-                <Link to="/track" state={trackState}><Truck className="h-3.5 w-3.5" aria-hidden="true" />Acompanhar</Link>
-              </Button>
-            )}
-            <MenuDoRecibo order={order} settings={settings} className="h-8" iconClassName="h-3.5 w-3.5" />
-            {finished && (
-              <Button size="sm" variant="outline" className="h-8" onClick={() => onReorder(order)} disabled={reordering}>
-                {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
-                Comprar de novo
-              </Button>
-            )}
-            {/* o cliente ajusta o pagamento e a entrega até a loja começar a preparar (o dono, 2/12) */}
-            {customerAdjustBlock(order) === null && order.id && (
-              <Button size="sm" variant="outline" className="h-8" onClick={() => onAdjust(order)}>
-                <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />Ajustar
-              </Button>
-            )}
-            {canCustomerCancel(order) && order.order_number && (
-              <Button size="sm" variant="ghost" className="h-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onCancel(order)}>
-                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />Cancelar
-              </Button>
-            )}
-          </div>
+        {/* No telemóvel os botões ocupam a largura toda, por baixo da capa: na coluna do texto cabia um por linha. */}
+        <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
+          {['to_pay', 'payment_failed'].includes(stage.key) && order.order_number && (
+            <Button asChild size="sm" className="h-9 sm:h-8">
+              <Link to="/track" state={trackState}><CreditCard className="h-3.5 w-3.5" aria-hidden="true" />Pagar e indicar a referência</Link>
+            </Button>
+          )}
+          {!finished && order.order_number && (
+            <Button asChild size="sm" variant="outline" className="h-9 sm:h-8">
+              <Link to="/track" state={trackState}><Truck className="h-3.5 w-3.5" aria-hidden="true" />Acompanhar</Link>
+            </Button>
+          )}
+          <MenuDoRecibo order={order} settings={settings} className="h-9 sm:h-8" iconClassName="h-3.5 w-3.5" />
+          {finished && (
+            <Button size="sm" variant="outline" className="h-9 sm:h-8" onClick={() => onReorder(order)} disabled={reordering}>
+              {reordering ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
+              Comprar de novo
+            </Button>
+          )}
+          {/* o cliente ajusta o pagamento e a entrega até a loja começar a preparar (o dono, 2/12) */}
+          {customerAdjustBlock(order) === null && order.id && (
+            <Button size="sm" variant="outline" className="h-9 sm:h-8" onClick={() => onAdjust(order)}>
+              <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />Ajustar
+            </Button>
+          )}
+          {canCustomerCancel(order) && order.order_number && (
+            <Button size="sm" variant="ghost" className="h-9 sm:h-8 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => onCancel(order)}>
+              <XCircle className="h-3.5 w-3.5" aria-hidden="true" />Cancelar
+            </Button>
+          )}
         </div>
       </div>
     </li>

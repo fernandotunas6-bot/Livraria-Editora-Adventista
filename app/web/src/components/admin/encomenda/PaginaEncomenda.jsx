@@ -14,9 +14,11 @@ import { displayAngolaPhone } from '@/lib/angolaPhone';
 import { orderItemTitle } from '@/lib/productTypes';
 import {
   formatOrderNumber, getDeliveryStatusColor, getDeliveryStatusLabel, getOrderStatusColor, getOrderStatusLabel, getPaymentStatusColor,
-  getPaymentStatusLabel, orderDeliveryAddress, orderLocality, orderPaymentLabel, orderPickupStore,
+  getPaymentStatusLabel, orderDeliveryAddress, orderLocality, orderPaymentCode, orderPaymentLabel, orderPickupStore,
 } from '@/lib/orderUtils';
+import { getPaymentMethods } from '@/api/PlatformApi';
 import { acknowledgeOrder } from '@/lib/opsApi';
+import { isPaidUpfront } from '@/lib/paymentMethods';
 import { whatsappLink } from '@/lib/stores';
 import { extrasDaEncomenda, lojasEEquipas, motivoSemMudarLoja, pedidosDeAjuda, proximoPasso } from '@/lib/encomendaPagina';
 import OrderPaymentsPanel from '@/components/admin/OrderPaymentsPanel';
@@ -24,6 +26,7 @@ import OrderColporteurDelivery from '@/components/admin/OrderColporteurDelivery'
 import OrderTransfers from '@/components/admin/OrderTransfers';
 import CourierShare from '@/components/delivery/CourierShare';
 import MenuDoRecibo from '@/components/recibo/MenuDoRecibo';
+import AvisarCliente from '@/components/admin/encomenda/AvisarCliente';
 import HistoricoEncomenda from '@/components/admin/encomenda/HistoricoEncomenda';
 import PassarEncomenda from '@/components/admin/encomenda/PassarEncomenda';
 
@@ -81,6 +84,8 @@ export default function PaginaEncomenda({
   const [temKanGest, setTemKanGest] = useState(null);
   const [pedidos, setPedidos] = useState([]);
   const [aAssumir, setAAssumir] = useState(false);
+  const [linhas, setLinhas] = useState(null);
+  const [pagosAntes, setPagosAntes] = useState(() => new Set());
 
   const recarregar = useCallback(async () => {
     try {
@@ -91,7 +96,10 @@ export default function PaginaEncomenda({
     pedidosDeAjuda(o.id).then(setPedidos).catch(() => {});
   }, [o.id]);
   useEffect(() => { recarregar(); }, [recarregar, o.updated]);
-  useEffect(() => { lojasEEquipas().then(setOpcoes).catch(() => {}); }, []);
+  useEffect(() => {
+    lojasEEquipas().then(setOpcoes).catch(() => {});
+    getPaymentMethods().then(({ methods }) => setPagosAntes(new Set((methods || []).filter((m) => isPaidUpfront(m.type)).map((m) => m.code)))).catch(() => {});
+  }, []);
 
   const storeId = extras.store_id !== undefined ? extras.store_id : (o.store_id ?? null);
   const loja = opcoes.lojas.find((l) => l.id === storeId);
@@ -166,10 +174,10 @@ export default function PaginaEncomenda({
               {loja && !(levantamento && orderPickupStore(o) === loja.name) && <> · {loja.name}</>}
             </p>
           </div>
-          <div className="text-right">
+          <div className="w-full sm:w-auto sm:text-right">
             <p className="text-2xl font-bold tabular-nums text-primary">{kwanza(o.total)}</p>
             {!cancelada && emFalta > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">{kwanza(emFalta)} por receber</p>}
-            <div className="mt-3 flex flex-wrap justify-end gap-2">
+            <div className="mt-3 flex flex-wrap gap-2 sm:justify-end">
               <MenuDoRecibo equipa order={o} settings={definicoes} completar={comAssinatura} />
               {podeGerir && !cancelada && o.status !== 'delivered' && (
                 <Button size="sm" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" onClick={() => depois(onEstado?.(o, 'cancelled'))}>
@@ -205,7 +213,16 @@ export default function PaginaEncomenda({
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <AvisarCliente
+        order={o}
+        linhas={linhas}
+        upfront={pagosAntes.has(orderPaymentCode(o))}
+        assinatura={definicoes?.site_name || undefined}
+        podeAnotar={podeGerir || canConfirmPayments}
+        onAvisado={() => setVersao((v) => v + 1)}
+      />
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Cartao id="enc-artigos" titulo={`Artigos (${itens.reduce((s, it) => s + Number(it.quantity || 0), 0)})`} icone={Package}>
             <ul className="divide-y">
@@ -437,7 +454,7 @@ export default function PaginaEncomenda({
             )}
           </Cartao>
 
-          <HistoricoEncomenda orderId={o.id} versao={`${versao}:${o.updated || ''}`} podeAnotar={podeGerir || canConfirmPayments} onErro={falhou} />
+          <HistoricoEncomenda orderId={o.id} versao={`${versao}:${o.updated || ''}`} podeAnotar={podeGerir || canConfirmPayments} onErro={falhou} onLinhas={setLinhas} />
         </aside>
       </div>
 

@@ -106,8 +106,8 @@ const ShippingReturnsPage = () => {
               </ul>
               <p className="text-muted-foreground">
                 A contagem começa depois de a encomenda ser confirmada. Pode acompanhá-la a qualquer momento na
-                página <strong className="text-foreground">Rastrear Encomenda</strong>, com o número da compra e o
-                email que usou.
+                página <strong className="text-foreground">Rastrear Encomenda</strong>, com o número da
+                compra e o email ou telefone que indicou.
               </p>
             </Seccao>
 
