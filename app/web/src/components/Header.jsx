@@ -340,7 +340,7 @@ const Header = ({ onCartOpen, pinned = false }) => {
           <span>
             {settings.header_welcome_guest || 'Envio em todo o país · Compre sem conta'}
             {' · '}
-            {/* Comprar não exige conta; o cliente acompanha a encomenda pelo número e email. */}
+            {/* Comprar não exige conta; o cliente acompanha a encomenda pelo número e o email ou telefone. */}
             <Link to="/track" className="underline underline-offset-2 hover:text-white">Rastrear encomenda</Link>
           </span>
         )}

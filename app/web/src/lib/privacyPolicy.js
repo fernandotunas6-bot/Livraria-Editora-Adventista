@@ -56,7 +56,7 @@ export function privacySections(settings = {}) {
           'o método de pagamento e a referência do pagamento;',
           'na recepção, o nome e o número do documento de quem recebe e a assinatura digital.',
         ] },
-        { p: 'Pode comprar sem criar conta: nesse caso, a encomenda acompanha-se pelo número e pelo email da compra.' },
+        { p: 'Pode comprar sem criar conta: nesse caso, a encomenda acompanha-se pelo número e pelo email ou telefone da compra.' },
         { p: '**Atendimento e assistente.** As mensagens que nos envia no chat, nos pedidos de ajuda e por email. O assistente automático usa um serviço de inteligência artificial (Google Gemini ou DeepSeek, conforme a configuração da loja), ao qual enviamos o texto da conversa, o seu primeiro nome e o número e o estado das suas encomendas; nunca o email, o telefone ou a morada. As conversas do assistente feitas sem conta e que não passaram a pedido de ajuda são apagadas ao fim de 90 dias.' },
         { p: '**Avaliações de livros.** O nome e a fotografia do perfil aparecem publicamente junto da avaliação.' },
         { p: '**Lista de desejos e sugestões.** Os livros que guarda e os que vê com sessão iniciada, para lhe sugerirmos outros (página [Para si](/sugestoes)).' },

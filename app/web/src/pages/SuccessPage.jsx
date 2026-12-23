@@ -109,7 +109,7 @@ const SuccessPage = () => {
   const title = !hasOrder ? 'Nenhuma encomenda para mostrar'
     : isWhatsApp ? 'Pedido WhatsApp Registado!' : payLater ? 'Encomenda Registada!' : 'Compra Confirmada!';
   const subtitle = !hasOrder
-    ? 'Esta página aparece depois de uma compra. Se já comprou, encontre a encomenda em Rastrear encomenda, com o número e o email da compra.'
+    ? 'Esta página aparece depois de uma compra. Se já comprou, encontre a encomenda em Rastrear encomenda, com o número e o email ou telefone da compra.'
     : payLater
     ? 'Os livros estão reservados para si. Falta o pagamento: veja abaixo como pagar e onde indicar a referência.'
     : isWhatsApp
@@ -274,8 +274,15 @@ const SuccessPage = () => {
 
             {/* O melhor momento para sugerir conta: a pessoa acabou de comprar e quer saber da
                 encomenda. As encomendas ficam ligadas ao email, por isso a conta criada com o
-                email da compra mostra-a logo no perfil. */}
-            {ready && !isAuthed && hasOrder && !isWhatsApp && (
+                email da compra mostra-a logo no perfil. Numa compra sem email não se promete isso:
+                diz-se como a encontrar depois. */}
+            {ready && !isAuthed && hasOrder && !isWhatsApp && !orderData?.email && orderData?.phone && (
+              <p className="bg-primary/5 border border-primary/30 rounded-xl p-5 mb-6 text-left text-sm">
+                Guarde o número <code className="font-mono font-semibold text-primary">{orderNumber || orderData.orderNumber}</code>: com
+                ele e o telefone da compra acompanha a encomenda em <Link to="/track" className="font-medium text-primary hover:underline">Rastrear encomenda</Link>.
+              </p>
+            )}
+            {ready && !isAuthed && hasOrder && !isWhatsApp && (orderData?.email || !orderData?.phone) && (
               <div className="bg-primary/5 border border-primary/30 rounded-xl p-6 mb-6 text-left flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex-1">
                   <h2 className="text-lg font-semibold mb-1">Acompanhe esta encomenda na sua conta</h2>
@@ -335,10 +342,10 @@ const SuccessPage = () => {
                   </Link>
                 </Button>
               ) : hasOrder && (orderNumber || orderData?.orderNumber) ? (
-                // Sem conta, acompanhar a encomenda já aberta (número e email desta compra),
+                // Sem conta, acompanhar a encomenda já aberta (número e contacto desta compra),
                 // em vez de ter de os copiar para o rastreio.
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto border-marca text-primary">
-                  <Link to="/track" state={{ orderNumber: orderNumber || orderData.orderNumber, email: orderData?.email || '' }}>
+                  <Link to="/track" state={{ orderNumber: orderNumber || orderData.orderNumber, email: orderData?.email || '', phone: orderData?.phone || '' }}>
                     <PackageSearch className="h-5 w-5" aria-hidden="true" /> Acompanhar a encomenda
                   </Link>
                 </Button>

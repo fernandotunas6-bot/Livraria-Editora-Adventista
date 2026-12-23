@@ -158,7 +158,9 @@ Ler o código de barras no KanGest, na ficha do artigo, chega para o ISBN: a lig
 
 **Sem fotografia (11).** Bíblia Sagrada Leão (BIB-043); Bíblia Sagrada Almeida Revista e Atualizada (BIB-044); Credenciais (DID-001); Bíblia Sagrada Rosa e Castanha (BIB-045); Bíblia Sagrada Pequena, capa dura (BIB-046); Bíblia Jesus (BIB-047); Bíblia Sagrada Picotada (BIB-048); Bíblia Sagrada com Flores (BIB-049); Patriarcas e Profetas (LIV-303); Bíblia Sagrada com Flores, branca (BIB-050); Cartão (MAT-013).
 
-**Podem ser o mesmo produto duas vezes.** A loja decide; nada foi apagado.
+**O mesmo produto duas vezes.** Tratado em 2026-12-23 (migração `20261223090000_livros_repetidos`): o repetido saiu da
+loja, e nada foi apagado. Volta a publicar-se no painel, em Livros.
 
-- «Patriarcas e Profetas»: LIV-303 (1 em stock, sem capa) e LIV-220 (12 em stock), com o mesmo preço.
-- «Kit de Comentários» (LIV-217) e «Comentário Bíblico Andrews — Colecção completa em 4 volumes» (LIV-116): a capa é a mesma.
+- «Patriarcas e Profetas»: fica o LIV-220 (12 em stock, com capa e ISBN); saiu o LIV-303 (1 em stock, criado à mão, sem capa).
+- «Comentário Bíblico Andrews — Colecção completa em 4 volumes»: fica o LIV-116; saiu o «Kit de Comentários» (LIV-217), que
+  tinha a fotografia da mesma caixa. Os dois têm 2 em stock e códigos diferentes no KiGest: a contar na prateleira.

@@ -49,7 +49,7 @@ afterEach(() => { act(() => root?.unmount()); host?.remove(); });
 describe('LiveTracking', () => {
   it('mostra quem vem, a distância, o tempo e "Ao vivo"; o mapa recebe os dois pontos e o caminho', async () => {
     await mount();
-    expect(api.loadLiveTracking).toHaveBeenCalledWith('LA-1', 'maria@exemplo.ao');
+    expect(api.loadLiveTracking).toHaveBeenCalledWith('LA-1', { email: 'maria@exemplo.ao', phone: '' });
     expect(host.textContent).toContain('Ana vai a caminho · a 1,7 km · cerca de 7 min');
     expect(host.textContent).toContain('Ao vivo');
     expect(mapProps.courier.name).toBe('Ana');
@@ -65,7 +65,7 @@ describe('LiveTracking', () => {
     await act(async () => mapProps.onDestinationChange({ lat: -8.9013, lng: 13.3741 }));
     expect(host.textContent).toContain('Ponto marcado no mapa.');
     await click(button('Guardar o ponto'));
-    expect(api.saveDestination).toHaveBeenCalledWith('LA-1', 'maria@exemplo.ao', { lat: -8.9013, lng: 13.3741, accuracy: null });
+    expect(api.saveDestination).toHaveBeenCalledWith('LA-1', { email: 'maria@exemplo.ao', phone: '' }, { lat: -8.9013, lng: 13.3741, accuracy: null });
     expect(onSaved).toHaveBeenCalled();
     expect(mapProps.editable).toBe(false);
   });

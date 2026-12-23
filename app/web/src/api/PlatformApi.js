@@ -149,7 +149,8 @@ export async function getPaymentMethods() {
   }
 }
 
-export async function trackOrder(orderNumber, email) {
+/** O rastreio, pelo número da encomenda e o email ou o telefone da compra (lib/orderContact.js). */
+export async function trackOrder(orderNumber, { email = '', phone = '' } = {}) {
   // Com a sessão da conta da encomenda, o servidor mostra tudo; sem ela, os telefones, a rua e o
   // ponto GPS saem mascarados (supabase/functions/app/trackPrivacy.ts).
   const { data: { session } = {} } = await supabase.auth.getSession().catch(() => ({ data: {} }));
@@ -159,7 +160,7 @@ export async function trackOrder(orderNumber, email) {
       'Content-Type': 'application/json',
       ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
     },
-    body: JSON.stringify({ orderNumber, email }),
+    body: JSON.stringify({ orderNumber, email, phone }),
   });
   const data = await res.json().catch(() => null);
   if (!data) throw new Error('Não foi possível consultar a encomenda agora. Tente outra vez dentro de instantes.');
@@ -246,13 +247,14 @@ export async function getGeoLocalities(municipalityId) {
   return data.localities || [];
 }
 
-export async function confirmDelivery({ orderNumber, email, recipientName, recipientId, signature }) {
+export async function confirmDelivery({ orderNumber, email = '', phone = '', recipientName, recipientId, signature }) {
   const res = await fetch(`${APP_API_URL}/confirm-delivery`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       orderNumber,
       email,
+      phone,
       recipientName,
       recipientId,
       signature,

@@ -283,7 +283,7 @@ export default function MegaMenu() {
                   <span className="h-10 w-10 rounded-lg bg-primary text-white flex items-center justify-center"><Truck className="h-5 w-5" /></span>
                   <span>
                     <span className="block text-sm font-semibold text-foreground">Rastrear encomenda</span>
-                    <span className="block text-xs text-muted-foreground mt-0.5">Número da encomenda e email da compra</span>
+                    <span className="block text-xs text-muted-foreground mt-0.5">Número da encomenda e email ou telefone</span>
                   </span>
                 </Link>
               )}

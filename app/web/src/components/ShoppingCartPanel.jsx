@@ -436,8 +436,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     const effectivePhone = typedPhone.replace(/\D/g, '').replace(/^244/, '') ? typedPhone : '';
 
     // Levantamento na loja: basta saber quem vem buscar e como lhe ligar.
-    // Entrega ao domicílio: email e morada. Não exige conta: o cliente acompanha a encomenda com
-    // o número e o email (Rastrear encomenda), e o registo por email depende do SMTP do Auth.
+    // Entrega ao domicílio: também a morada e o telefone. O email é opcional (decisão do dono,
+    // 23/12/2026) e não exige conta: a encomenda acompanha-se com o número e o email ou o telefone.
     //
     // Cada falta fica dita junto do campo, e o formulário desce até à primeira: num telemóvel,
     // "Preencha todos os campos obrigatórios" num aviso deixava a pessoa à procura de qual.
@@ -445,8 +445,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
     const found = {};
     if (shipping === 'pickup' && physicalStores.length > 0 && !form.pickupStore) found.pickupStore = 'Escolha a loja onde vai levantar.';
     if (!form.name.trim()) found.name = 'Escreva o seu nome.';
-    if (needsAddress && !form.email.trim()) found.email = 'O email serve para acompanhar a encomenda.';
-    else if (digitalOnly && !form.email.trim()) found.email = 'O recibo e o aviso do pagamento vão para este email.';
+    if (digitalOnly && !form.email.trim()) found.email = 'O recibo e o aviso do pagamento vão para este email.';
     else if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) found.email = 'Este email parece incompleto.';
     if (needsAddress) {
       const falta = faltaNaMorada(deliveryAddress);
@@ -831,7 +830,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                 <div className="p-5 space-y-6">
                   {!user && !needsLogin && (
                     <p className="text-xs text-muted-foreground">
-                      Não precisa de conta: acompanha a encomenda com o número e o email.{' '}
+                      Não precisa de conta: acompanha a encomenda com o número e o email ou telefone.{' '}
                       <button type="button" className="font-medium text-primary hover:underline" onClick={() => openAuth({ mode: 'login', defaultEmail: form.email, defaultName: form.name })}>
                         Entrar
                       </button>{' '}guarda os seus dados para a próxima.
@@ -952,9 +951,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                       <Label htmlFor="checkout-email">
                         Email {digitalOnly
                           ? <>* <span className="text-muted-foreground font-normal">(o recibo e o aviso do pagamento)</span></>
-                          : shipping === 'pickup'
-                          ? <span className="text-muted-foreground font-normal">(opcional — para receber o recibo)</span>
-                          : <>* <span className="text-muted-foreground font-normal">(para acompanhar a encomenda)</span></>}
+                          : <span className="text-muted-foreground font-normal">(opcional — para receber o recibo e os avisos)</span>}
                       </Label>
                       <Input id="checkout-email" type="email" autoComplete="email" inputMode="email" enterKeyHint="next" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); clearError('email'); }} placeholder="email@exemplo.com" {...fieldError('email')} />
                       {errors.email && <p id="checkout-email-erro" className="text-xs font-medium text-destructive" role="alert">{errors.email}</p>}

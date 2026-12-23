@@ -64,7 +64,7 @@ export async function enviarReciboPeloAparelho(ficheiro, { por = 'whatsapp', tel
  * dela falhar, segue pelo aparelho. Devolve o estado, para `avisoDoEnvio`.
  */
 export async function enviarReciboDaEncomenda(encomenda, { por, ficheiro, pelaLoja = false, telefone = encomenda.phone, email = encomenda.email }) {
-  if (pelaLoja && encomenda.orderNumber && encomenda.email && (por === 'email' || encomenda.phone)) {
+  if (pelaLoja && encomenda.orderNumber && (por === 'email' ? encomenda.email : encomenda.phone)) {
     try {
       const r = await pedirEnvioDoRecibo(por, { orderNumber: encomenda.orderNumber, email: encomenda.email, phone: encomenda.phone });
       if (r.sent) return 'loja';

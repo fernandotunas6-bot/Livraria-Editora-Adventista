@@ -640,7 +640,7 @@ export default function LivrariaAssistant() {
                     o visitante tem de o saber antes de escrever. Com a equipa responde uma pessoa,
                     por isso o aviso sai. Fica acima do formulário, que é o último elemento e leva o
                     espaço da safe-area do telemóvel. Não diz "dados pessoais": o assistente pede o
-                    número e o email da compra para mostrar uma encomenda. */}
+                    número e o email ou telefone da compra para mostrar uma encomenda. */}
                 {!withTeam && (
                   <p className="shrink-0 border-t border-border bg-background px-3 pt-1.5 text-center text-[10px] text-muted-foreground">
                     As respostas do assistente podem ser geradas por um serviço de IA externo. Não escreva palavras-passe nem dados de pagamento.

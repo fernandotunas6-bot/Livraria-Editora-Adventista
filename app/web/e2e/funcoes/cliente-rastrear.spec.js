@@ -3,7 +3,7 @@
 
 import { test, expect } from './servidor.js';
 
-// Rastrear uma encomenda (/rastrear): o número e o email seguem para POST /track, e o estado aparece.
+// Rastrear uma encomenda (/rastrear): o número e o email (ou o telefone) seguem para POST /track, e o estado aparece.
 
 test('Rastrear: abre em /rastrear e «Rastrear» mostra o estado da encomenda', async ({ page, loja }) => {
   loja.encomendas.push({
@@ -22,7 +22,7 @@ test('Rastrear: abre em /rastrear e «Rastrear» mostra o estado da encomenda', 
   // o rodapé do computador tem um rastreio rápido com os mesmos rótulos: aqui é o formulário da página
   const pagina = page.getByRole('main');
   await pagina.getByLabel('Número da Encomenda', { exact: true }).fill('LA-E2E0009');
-  await pagina.getByLabel('Email usado na compra', { exact: true }).fill('joana@e2e.invalid');
+  await pagina.getByLabel('Email ou telefone da compra', { exact: true }).fill('joana@e2e.invalid');
   await pagina.getByRole('button', { name: 'Rastrear', exact: true }).click();
 
   await expect(page.getByText('LA-E2E0009').first()).toBeVisible();

@@ -1,13 +1,13 @@
 # Passagem de trabalho — Livraria Adventista
 
-Estado em 2026-12-22. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
+Estado em 2026-12-23. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
 estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o projecto como estava nessa altura
 (ramos, bloqueios e passos que entretanto foram resolvidos).
 
-## Estado em 2026-12-22
+## Estado em 2026-12-23
 
-- **`main`:** o último trabalho entrou com o #298 (o recibo em PDF); antes dele, as conversas da comunidade (#294 a #296) e os valores em
-  Kz (#297). Cada sessão trabalha no seu ramo
+- **`main`:** o último trabalho entrou com o #299 (telemóvel, catálogo, compra e KanGest 1.4.19); antes dele, o recibo em PDF (#298), os
+  valores em Kz (#297) e as conversas da comunidade (#294 a #296). Cada sessão trabalha no seu ramo
   `claude/…` e abre um PR para o `main`.
 - **Publicar é automático no merge para o `main`** (o Actions funciona desde a migração do repositório):
   - `deploy-cloudflare.yml` publica o site no Cloudflare Pages (`livrariaadventista.ao`);
@@ -159,7 +159,20 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
 
-### KanGest 1.4.19: balcão, caixa, stock e relatórios (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
+### Email opcional na entrega e livros repetidos (`claude/dazzling-fermat-ncxa4i`, 23/12, #299)
+
+A pedido do dono («Corrigir e publicar»).
+
+- **O email é opcional na compra de livros impressos**, também na entrega ao domicílio; nas edições digitais continua obrigatório.
+  A encomenda encontra-se com o número e o **email ou telefone** (`supabase/functions/app/orderContact.ts`,
+  `app/web/src/lib/orderContact.js`): rastreio, trajeto, pagamento, recibo por WhatsApp e assistente.
+- **O telefone não substitui o email de quem o deu:** quem entrega sabe o número e o telefone, por isso confirmar a recepção e mudar
+  o ponto de entrega pedem o email quando a compra o tem (403, e `email_required` no `/track`).
+- **Sem email, não há avisos por email:** o cliente recebe-os por WhatsApp (se a API estiver ligada) ou acompanha em `/track`.
+- **Repetidos (migração `20261223090000_livros_repetidos`):** o LIV-303 e o LIV-217 deixam de aparecer na loja; ficam o LIV-220 e o
+  LIV-116. Nada se apaga, e o stock não muda. Prova: `scripts/pglite/livros-repetidos.mjs`.
+
+### KanGest 1.4.19: balcão, caixa, stock e relatórios (`claude/dazzling-fermat-ncxa4i`, 22/12, #299)
 
 O que mudou para quem usa está nas notas: [v1.4.19.md](../app/kangest-sistema/docs/versoes/v1.4.19.md). Sem migração.
 
@@ -172,7 +185,7 @@ O que mudou para quem usa está nas notas: [v1.4.19.md](../app/kangest-sistema/d
 - **Resumo dos relatórios (`components/ResumoVendas.tsx`):** pede sempre as vendas por dia, seja qual for o mapa; por isso não
   aparece nos mapas de impostos, por forma de pagamento e da loja online (`SEM_RESUMO`), que partem de outra base.
 
-### Comprar com menos passos (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
+### Comprar com menos passos (`claude/dazzling-fermat-ncxa4i`, 22/12, #299)
 
 - **Página do livro:** no telemóvel, o preço e o stock vêem-se no primeiro ecrã (o preço estava a 974 px do topo; está a 646).
   Guardar e partilhar são ícones ao lado da quantidade. A poupança vem em kwanzas, com a data em que a promoção acaba. O topo
@@ -188,7 +201,7 @@ O que mudou para quem usa está nas notas: [v1.4.19.md](../app/kangest-sistema/d
 - **Esgotados:** «Avise-me» no cartão, na página e na barra do fundo (`hooks/useAvisoDeReposicao`, uma leitura para todos), e a
   lista «À espera de chegar» na conta, em Desejos.
 
-### Catálogo completo e pesquisa da loja (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
+### Catálogo completo e pesquisa da loja (`claude/dazzling-fermat-ncxa4i`, 22/12, #299)
 
 - **Dados (migração `20261222230000_catalogo_completo`):** 174 prateleiras, 22 nomes, 25 autores, 57 ISBN, 159 números de
   páginas e a editora de 159 livros. Só o que se confirmou na capa, no ISBN ou no código da editora; a origem de cada um e o
@@ -203,7 +216,7 @@ O que mudou para quem usa está nas notas: [v1.4.19.md](../app/kangest-sistema/d
   parecidos, a Biblioteca e o pedido por WhatsApp (`catalog/SemResultados`). O filtro por ano saiu do ecrã: 289 dos 367
   produtos não têm ano, e escondia-os; `?yearFrom=` continua a funcionar.
 
-### Telemóvel mais rápido (`claude/dazzling-fermat-ncxa4i`, 22/12, por publicar)
+### Telemóvel mais rápido (`claude/dazzling-fermat-ncxa4i`, 22/12, #299)
 
 O topo das páginas públicas passa a vir desenhado no HTML, e o React toma conta dele depois. Medições, como funciona e os erros
 corrigidos pelo caminho: [DESEMPENHO-BASELINE.md](DESEMPENHO-BASELINE.md), última secção.
@@ -1034,6 +1047,8 @@ valor guardado.)
 Cores, tipos de letra e forma dos cartões ficaram como estavam.
 
 ## Checkout por método de entrega (2026-11-02)
+
+> Desde 23/12/2026 (#299) o email é opcional nos dois métodos, e a conta já não é precisa em nenhum. A tabela é a de então.
 
 Até aqui os dois métodos exigiam o mesmo, e quem ia buscar à loja assinava um comprovativo
 de entrega de uma entrega que não existe.
