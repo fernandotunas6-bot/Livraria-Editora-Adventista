@@ -20,7 +20,7 @@ import { GALERIA_MOSAICO, lojaSrcSet, mosaicoDaGaleria } from '@/lib/stores';
  * nela abre a galeria nessa fotografia e anda daí para a frente.
  */
 
-export default function StoreGallery({ photos, storeName, className = '' }) {
+export default function StoreGallery({ photos, storeName, titulo = 'Fotografias da loja', className = '' }) {
   const [aberta, setAberta] = useState(null);
   // Onde o dedo pousou, para saber se o arrasto foi para o lado (ver `comecarArrasto`).
   const arrasto = useRef(null);
@@ -75,8 +75,8 @@ export default function StoreGallery({ photos, storeName, className = '' }) {
 
   return (
     <div className={className}>
-      <p className="rotulo mb-3 flex items-center gap-1.5 text-muted-foreground">
-        <Camera className="h-3.5 w-3.5" aria-hidden /> Fotografias da loja
+      <p className="rotulo mb-3 flex w-full max-w-none items-center gap-1.5 text-muted-foreground">
+        <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden /> {titulo}
         <span className="ml-auto font-semibold normal-case tracking-normal text-muted-foreground/80">
           {total === 1 ? '1 fotografia' : `${total} fotografias`}
         </span>

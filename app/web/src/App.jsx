@@ -350,6 +350,7 @@ function App() {
               <Route path="/contacto" element={<Navigate to="/contact" replace />} />
               <Route path="/faq" element={<FAQPage />} />
               <Route path="/shipping-returns" element={<ShippingReturnsPage />} />
+              <Route path="/politicas-de-venda" element={<Navigate to="/shipping-returns" replace />} />
               <Route path="/envios-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
               <Route path="/envios-e-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
 

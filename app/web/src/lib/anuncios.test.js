@@ -68,7 +68,17 @@ describe('ligações e preços', () => {
     expect(precoDoLivro({ price: 12000, sale_price: 9600 })).toEqual({ preco: 12000, promocao: 9600, desconto: 20 });
     expect(precoDoLivro({ price: 12000, sale_price: null })).toEqual({ preco: 12000, promocao: null, desconto: null });
     expect(precoDoLivro({ price: 12000, sale_price: 15000 }).promocao).toBeNull();
-    expect(kz(12000)).toBe('12 000 Kz');
+    expect(kz(12000)).toBe('Kz 12 000');
+  });
+});
+
+describe('a página de um livro', () => {
+  it('não anuncia esse mesmo livro, mas anuncia os outros', () => {
+    const doLivro = { id: 'a', modelo: 'livro', posicoes: ['produto'], prioridade: 9, conteudo: { livro: { id: 7 } } };
+    const outro = { id: 'b', modelo: 'campanha', posicoes: ['produto'], prioridade: 0, conteudo: { titulo: 'x' } };
+    expect(anuncioDoEspaco([doLivro, outro], 'produto', { semLivro: '7' }).id).toBe('b');
+    expect(anuncioDoEspaco([doLivro, outro], 'produto', { semLivro: '8' }).id).toBe('a');
+    expect(anuncioDoEspaco([doLivro], 'produto', { semLivro: '7' })).toBeNull();
   });
 });
 

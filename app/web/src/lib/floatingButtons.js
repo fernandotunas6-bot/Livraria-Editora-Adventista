@@ -32,7 +32,7 @@ export const FLOATING_PAGES = [
   {
     key: 'informacao',
     label: 'Sobre, lojas, contacto e ajuda',
-    match: (p) => /^\/(about|sobre|lojas|contact|contacto|faq|shipping-returns|envios-devolucoes|envios-e-devolucoes|unsubscribe|cancelar-subscricao)(\/|$)/.test(p),
+    match: (p) => /^\/(about|sobre|lojas|contact|contacto|faq|shipping-returns|politicas-de-venda|envios-devolucoes|envios-e-devolucoes|unsubscribe|cancelar-subscricao)(\/|$)/.test(p),
   },
   { key: 'painel', label: 'Painel da equipa', match: (p) => /^\/(admin|painel)/.test(p) },
 ];

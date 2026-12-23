@@ -65,7 +65,7 @@ export default function MobileCategoriesSheet({ open, onOpenChange }) {
             <p className="rotulo px-3 pb-1 pt-3 text-muted-foreground">Ajuda e informações</p>
             <div className="grid grid-cols-2 gap-1">
               {[
-                ['/track', 'Seguir encomenda'], ['/lojas', 'Lojas'], ['/shipping-returns', 'Envios e devoluções'],
+                ['/track', 'Seguir encomenda'], ['/lojas', 'Lojas'], ['/shipping-returns', 'Políticas de venda'],
                 ['/faq', 'Perguntas frequentes'], ['/contact', 'Contactos'], ['/about', 'Sobre nós'],
                 ['/privacidade', 'Privacidade'], ['/termos', 'Termos e condições'],
               ].map(([to, label]) => (

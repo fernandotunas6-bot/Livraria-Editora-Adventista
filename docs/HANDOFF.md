@@ -16,8 +16,8 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   - `vigia-de-fora.yml` confere o site, a cópia semanal e o ensaio do restauro, e avisa quando algo pára.
 - **À mão, à ordem do dono:** o APK (Actions → «App Android»), a app iOS (`ios.yml`) e cada versão do
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
-- **Último deploy (22/12):** o #298 está em produção (site, migrações e Edge Function), e o **KanGest Livraria** e o
-  **KanGest Escolas** estão na **1.4.18** (Releases `kangest-livraria-v1.4.18-b335` e `kangest-escolas-v1.4.18-b336`, em ensaio
+- **Último deploy (23/12):** o #299 está em produção (site, migrações e Edge Function), e o **KanGest Livraria** e o
+  **KanGest Escolas** estão na **1.4.19** (Releases `kangest-livraria-v1.4.19-b340` e `kangest-escolas-v1.4.19-b341`, em ensaio
   por falta dos segredos da AGT).
 
 ### O que entrou de 15/11 a 20/12
@@ -158,6 +158,28 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
 - **KanGest:** a ajuda passou para a barra de cima (o botão no canto tapava os totais; quem o quiser liga-o nas
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
+
+### Políticas de venda e páginas de venda mais limpas (`claude/dazzling-fermat-ncxa4i`, 23/12)
+
+A pedido do dono: políticas de venda claras e o visual das páginas de venda. **Por publicar.** Não mudou nenhuma regra.
+
+- **Políticas de venda** (`/shipping-returns`, e `/politicas-de-venda` leva lá): o essencial em quatro respostas
+  (portes, prazo, pagamento, devolução) e seis secções. O texto está em `lib/politicasDeVenda.js`. Os valores são os
+  do checkout, das Configurações, das lojas activas e dos métodos ligados. Os termos continuam a ser a versão completa:
+  **quem mudar uma regra muda-a em `lib/politicasDeVenda.js`, em `lib/termsPolicy.js`, nas perguntas frequentes
+  (`lib/faqData.js`) e no assistente (`chatKnowledge.ts`)**.
+- **As regras onde se compra:** a página do livro e o botão de confirmar dizem os portes, quando chega, como se paga e
+  quantos dias há para devolver. As perguntas frequentes têm mais cinco respostas, e o assistente sabe as mesmas.
+- **Início:** os «Destaques da semana» mostram dois livros por vista no computador e um no telemóvel.
+- **Cartões dos livros:** um só botão. Com rato, a capa e o título abrem a página do livro; ao toque, a visualização
+  rápida.
+- **Loja:** a última fila fica completa (25 livros por página com cinco colunas; `porPaginaCompleto`).
+- **Publicidade:** o cartão flutuante não repete um anúncio que já está na página, e a página de um livro não se
+  anuncia a si própria.
+- **Rodapé:** uma linha de colunas, as lojas em texto, e a verificação contra robôs só carrega quando alguém vai
+  subscrever.
+- **Lojas:** Catumbela e Lubango não têm coordenadas no painel (Lojas). Sem elas não aparecem no mapa nem em
+  «Loja mais perto de mim».
 
 ### Email opcional na entrega e livros repetidos (`claude/dazzling-fermat-ncxa4i`, 23/12, #299)
 

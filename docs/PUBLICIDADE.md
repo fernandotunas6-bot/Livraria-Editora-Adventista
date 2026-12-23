@@ -91,14 +91,16 @@ As imagens carregadas são reduzidas no próprio computador antes de subir:
 | Cartão flutuante no canto do ecrã | Todas as páginas públicas | Cartão flutuante |
 
 - **Espaços vazios:** um espaço sem anúncio não ocupa lugar na página.
-- **Banda larga:** adapta-se à largura. No telemóvel, a imagem passa para baixo do texto.
+- **Banda larga:** adapta-se à largura. No telemóvel, a capa fica ao lado do título; o texto, o preço e o botão ficam por baixo.
 - **As laterais:**
   - só aparecem em ecrãs com 1760 px de largura ou mais, onde as margens estão vazias;
   - cada lado mostra um anúncio diferente;
   - com um só anúncio, só aparece a lateral esquerda.
 - **O cartão flutuante:**
   - aparece no canto de baixo 9 segundos depois de a página abrir, e só no computador e no tablet;
-  - fechado, não volta durante essa visita.
+  - fechado, não volta durante essa visita;
+  - não repete um anúncio que já esteja num espaço da mesma página (no Início, na loja ou na página do livro).
+- **A página de um livro** não anuncia esse mesmo livro.
 - **Páginas sem publicidade:**
   - o painel, a entrada e a recuperação da palavra-passe;
   - o checkout, a página do pagamento feito e a confirmação da encomenda;
@@ -165,7 +167,8 @@ Cada clique no botão conta para o número de **cliques** da lista. Não se guar
     - `Anuncio.jsx`: os desenhos nos três formatos (banda, lateral, flutuante);
     - `EspacoAnuncio.jsx`: um espaço numa página;
     - `PublicidadeGlobal.jsx`: as laterais e o cartão flutuante.
-  - `hooks/useAnuncios.js`: a semente da visita e o anúncio de cada espaço.
+  - `hooks/useAnuncios.js`: a semente da visita, o anúncio de cada espaço e os anúncios que já estão na página
+    (`useMarcarNaPagina`, `useAnunciosNaPagina`).
   - `components/admin/publicidade/PublicidadeTab.jsx`: o painel.
   - `index.css`: as animações (auroras, flutuar, girar, brilho), com `prefers-reduced-motion`.
 - **Um espaço novo:**

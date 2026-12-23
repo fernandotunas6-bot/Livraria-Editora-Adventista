@@ -28,6 +28,7 @@ import { getPaymentMethods, getPhysicalStores } from '@/api/PlatformApi';
 import { formatCurrency } from '@/api/EcommerceApi';
 import { openWhatsAppOrder } from '@/lib/whatsapp';
 import { calcShippingCents, DIGITAL_SHIPPING, SHIPPING_METHODS, getShippingLabel, shippingRules, descricaoDoEnvio } from '@/lib/shipping';
+import { prazosDeEntrega } from '@/lib/informacaoDaLoja';
 import { isDigitalCartItem, titleList } from '@/lib/digitalEditions';
 import { accuracyLabel, betterFix } from '@/lib/deliveryTracking';
 import { cartItemTitle, cartVariantLabel } from '@/lib/productTypes';
@@ -1273,7 +1274,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                       })}
                       {form.shippingMethod === 'delivery' && shippingCents > 0 && (
                         <p className="text-xs text-muted-foreground px-2 pt-1">
-                          Envio grátis acima de {formatCurrency(FREE_SHIPPING_THRESHOLD)}
+                          Envio grátis a partir de {formatCurrency(FREE_SHIPPING_THRESHOLD)}
                         </p>
                       )}
                       {step === 'cart' && (
@@ -1343,6 +1344,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                       <a href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">termos</a>
                       {' '}e a{' '}
                       <a href="/privacidade" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">privacidade</a>.
+                      {!digitalOnly && <> Tem {prazosDeEntrega(settings).devolucao} para devolver: <a href="/shipping-returns#devolver" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">como funciona</a>.</>}
                     </p>
                   </>
                 )}

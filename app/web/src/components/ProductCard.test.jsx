@@ -50,8 +50,31 @@ describe('ProductCard (grelha)', () => {
     expect(l).toContain('Partilhar no WhatsApp');
     expect(l).toContain('Visualização rápida de O Grande Conflito');
     expect(l).toContain('Comprar');
-    expect(l).toContain('Ver detalhes de O Grande Conflito');
+    // a capa e o título já levam à página do livro: o cartão não tem um segundo botão para lá
+    expect(l.some((x) => /^Ver detalhes/.test(x))).toBe(false);
+    expect(el.querySelectorAll('a[href="/product/b1"]').length).toBeGreaterThan(0);
     expect(el.textContent).not.toMatch(/−\d+%/);
+  });
+
+  it('com rato, a capa e o título abrem a página do livro; ao toque, a visualização rápida', () => {
+    const antes = window.matchMedia;
+    const clicar = (comRato) => {
+      window.matchMedia = (q) => ({ matches: comRato && /hover: hover/.test(q), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+      const onQuickView = vi.fn();
+      const el = mount({ product: livro(), onQuickView });
+      act(() => el.querySelector('h3').click());
+      const vezes = onQuickView.mock.calls.length;
+      act(() => root.unmount());
+      root = null;
+      el.remove();
+      return vezes;
+    };
+    try {
+      expect(clicar(true)).toBe(0);
+      expect(clicar(false)).toBe(1);
+    } finally {
+      window.matchMedia = antes;
+    }
   });
 
   it('desconto só com promoção real, e o preço antigo riscado', () => {

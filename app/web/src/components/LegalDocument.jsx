@@ -29,11 +29,64 @@ function SectionIndex({ sections }) {
   );
 }
 
+/** Uma tabela curta: a primeira coluna diz o quê, as outras respondem. Cabe em 320 px sem deslizar. */
+function Tabela({ head, rows }) {
+  return (
+    <table className="w-full border-collapse text-left text-sm sm:text-[15px]">
+      <thead>
+        <tr className="border-b border-border text-xs text-muted-foreground">
+          {head.map((h) => <th key={h} scope="col" className="py-2 pr-3 font-medium last:pr-0">{h}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([titulo, ...resto]) => (
+          <tr key={titulo} className="border-b border-border align-top last:border-b-0">
+            <th scope="row" className="w-[42%] py-3 pr-3 font-medium leading-snug text-foreground">{titulo}</th>
+            {resto.map((celula, i) => (
+              <td key={i} className={`py-3 pr-3 leading-snug last:pr-0 ${i === 0 ? 'whitespace-nowrap font-medium tabular-nums text-foreground' : 'text-muted-foreground'}`}>{celula}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Passos numerados, com o número num círculo e a linha a ligar ao seguinte. */
+function Passos({ itens }) {
+  return (
+    <ol>
+      {itens.map((item, i) => (
+        <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
+          {i < itens.length - 1 && <span className="absolute bottom-0 left-3.5 top-8 w-px bg-border" aria-hidden="true" />}
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden="true">{i + 1}</span>
+          <span className="pt-0.5"><Inline text={item} /></span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Bloco({ bloco }) {
+  if (bloco.list) {
+    return (
+      <ul className="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+        {bloco.list.map((item, j) => <li key={j}><Inline text={item} /></li>)}
+      </ul>
+    );
+  }
+  if (bloco.table) return <Tabela {...bloco.table} />;
+  if (bloco.steps) return <Passos itens={bloco.steps} />;
+  return <p><Inline text={bloco.p} /></p>;
+}
+
 /**
- * Página legal (privacidade, termos): índice e secções, com os blocos de `{ p }` e `{ list }`.
- * O texto fica em lib/privacyPolicy.js e lib/termsPolicy.js.
+ * Página legal (privacidade, termos, políticas de venda): índice e secções, com os blocos de `{ p }`, `{ list }`,
+ * `{ table: { head, rows } }` e `{ steps }`. O texto fica em lib/privacyPolicy.js, lib/termsPolicy.js e
+ * lib/politicasDeVenda.js. `topo` aparece antes das secções e `children` depois delas; com `subtitle`, a data passa
+ * para quem chama.
  */
-export default function LegalDocument({ title, description, updated, sections }) {
+export default function LegalDocument({ title, subtitle, description, updated, sections, topo = null, children = null }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { hash } = useLocation();
 
@@ -57,10 +110,11 @@ export default function LegalDocument({ title, description, updated, sections })
 
       <PageBannerSlider>
         <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">{title}</h1>
-        <p className="max-w-xl text-base text-white/85">Última actualização: {updated}</p>
+        <p className="max-w-xl text-base text-white/85">{subtitle || `Última actualização: ${updated}`}</p>
       </PageBannerSlider>
 
       <main className="section-spacing bg-background">
+        {topo && <div className="container-custom mb-8 max-w-5xl md:mb-12">{topo}</div>}
         <div className="container-custom grid max-w-5xl gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
           {/* No telemóvel, recolhido: aberto, o índice ocupava o ecrã inteiro antes do texto. */}
           <details className="min-w-0 rounded-lg border border-border lg:hidden">
@@ -77,16 +131,11 @@ export default function LegalDocument({ title, description, updated, sections })
               <section key={s.id} id={s.id} aria-labelledby={`${s.id}-titulo`} className="scroll-mt-24">
                 <h2 id={`${s.id}-titulo`} className="mb-3 text-2xl font-semibold text-foreground">{s.title}</h2>
                 <div className="space-y-3">
-                  {s.blocks.map((b, i) => (b.list ? (
-                    <ul key={i} className="list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
-                      {b.list.map((item, j) => <li key={j}><Inline text={item} /></li>)}
-                    </ul>
-                  ) : (
-                    <p key={i}><Inline text={b.p} /></p>
-                  )))}
+                  {s.blocks.map((b, i) => <Bloco key={i} bloco={b} />)}
                 </div>
               </section>
             ))}
+            {children}
           </article>
         </div>
       </main>

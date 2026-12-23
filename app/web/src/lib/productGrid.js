@@ -25,6 +25,16 @@ export function shopDensityClass(value) {
   return (SHOP_DENSITY_OPTIONS.find((o) => o.value === Number(value)) || SHOP_DENSITY_OPTIONS[2]).className;
 }
 
+/**
+ * Quantos livros por página, para a última fila ficar completa no ecrã largo: com as 24 das Configurações e cinco
+ * colunas, cada página acabava com uma fila de quatro e um buraco. Sobe ao múltiplo seguinte, nunca desce.
+ */
+export function porPaginaCompleto(porPagina, densidade) {
+  const n = Math.max(1, Math.round(Number(porPagina)) || 24);
+  const { columns } = SHOP_DENSITY_OPTIONS.find((o) => o.value === Number(densidade)) || SHOP_DENSITY_OPTIONS[2];
+  return Math.ceil(n / columns) * columns;
+}
+
 /** Desconto em %, só quando há preço promocional real e menor do que o normal. */
 export function discountPercent(variant) {
   const normal = Number(variant?.price_in_cents);

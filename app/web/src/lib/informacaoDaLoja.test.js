@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { FAQ_SECTIONS } from './faqData';
 import {
-  cidadesComLoja, contextoDaLoja, listaPt, metodosDePagamento, prazosDeEntrega, prazosParaGravar, prazosParaOFormulario, preencherTexto, textoDoPrazo,
+  cidadesComLoja, comoSePaga, contextoDaLoja, formasDePagamento, listaOu, listaPt, metodosDePagamento, prazosDeEntrega, prazosParaGravar, prazosParaOFormulario, preencherTexto, textoDoPrazo,
 } from './informacaoDaLoja';
 import { termsSections } from './termsPolicy';
 import { SHIPPING_METHODS, descricaoDoEnvio } from './shipping';
@@ -89,5 +89,35 @@ describe('a informação da loja', () => {
     expect(descricaoDoEnvio(SHIPPING_METHODS.express, { shipping_days: { expressa: [2, 2] } })).toBe('Prioridade — 48 horas nas cidades com loja');
     expect(descricaoDoEnvio(SHIPPING_METHODS.delivery, {})).toBe('Receba na sua morada');
     expect(JSON.stringify(SHIPPING_METHODS)).not.toContain('Luanda');
+  });
+});
+
+describe('como se paga', () => {
+  const metodos = [
+    { code: 'cod', name: 'Pagamento na Entrega', enabled: true, instructions: ' Pague  em dinheiro. ' },
+    { code: 'bank', name: 'Transferência Bancária', type: 'transfer', enabled: true },
+    { code: 'balcao', name: 'Pagar no Balcão', shipping_methods: ['pickup'], enabled: true },
+    { code: 'mcx', name: 'Multicaixa Express', enabled: false },
+  ];
+
+  it('em frases, só com os métodos ligados e sem repetir', () => {
+    expect(comoSePaga(metodos)).toEqual(['na entrega', 'por transferência', 'no balcão da loja']);
+    expect(comoSePaga([...metodos.slice(0, 1), { ...metodos[0] }, { ...metodos[3], enabled: true }])).toEqual(['na entrega', 'por Multicaixa Express']);
+    expect(comoSePaga([{ name: 'PayPal' }, null, { name: '' }])).toEqual(['por PayPal']);
+    expect(comoSePaga(undefined)).toEqual([]);
+  });
+
+  it('«ou» antes do último', () => {
+    expect(listaOu(comoSePaga(metodos))).toBe('na entrega, por transferência ou no balcão da loja');
+    expect(listaOu(['a', 'b'])).toBe('a ou b');
+    expect(listaOu([])).toBe('');
+  });
+
+  it('as instruções públicas, e o que é só na loja', () => {
+    expect(formasDePagamento(metodos)).toEqual([
+      { nome: 'Pagamento na Entrega', instrucoes: 'Pague em dinheiro.', soLevantamento: false },
+      { nome: 'Transferência Bancária', instrucoes: '', soLevantamento: false },
+      { nome: 'Pagar no Balcão', instrucoes: '', soLevantamento: true },
+    ]);
   });
 });

@@ -5,7 +5,7 @@ import React, { useState, useEffect, memo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { displayPrice } from '@/lib/productSort';
 import { capaGerada } from '@/lib/capaGerada';
-import { ShoppingCart, Loader2, Eye, MessageCircle, Heart, Star, AlertTriangle, Check, ArrowRight } from '@/icones';
+import { ShoppingCart, Loader2, Eye, MessageCircle, Heart, Star, AlertTriangle, Check } from '@/icones';
 import { m as motion } from 'framer-motion';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
@@ -81,6 +81,13 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
     e.preventDefault();
     e.stopPropagation();
     if (waPhone) shareBookOnWhatsApp(product, waPhone);
+  };
+
+  // Com rato, a capa e o título abrem a página do livro: a visualização rápida tem o seu próprio botão, que aparece por
+  // cima da capa. Num ecrã de toque esse botão não existe, e tocar no cartão abre-a.
+  const abrirCartao = (e) => {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (min-width: 640px)')?.matches) return;
+    handleQuickView(e);
   };
 
   const handleQuickView = (e) => {
@@ -283,7 +290,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
     <div className="group h-full">
       <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card surface-raise transition-shadow duration-base hover:shadow-md">
         <div className="relative aspect-2/3 shrink-0 overflow-hidden bg-muted">
-          <Link to={`/product/${product.id}`} onClick={handleQuickView} className="block h-full" tabIndex={-1} aria-hidden="true">
+          <Link to={`/product/${product.id}`} onClick={abrirCartao} className="block h-full" tabIndex={-1} aria-hidden="true">
             <img
               src={product.image || capaGerada(product)}
               alt=""
@@ -361,7 +368,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
             linha tem altura reservada (título em duas, autor numa, disponibilidade numa), para
             que os preços e os botões fiquem alinhados em toda a fila, com ou sem subtítulo.
             O código interno (LIV-…) fica na página do livro e na pesquisa. */}
-        <Link to={`/product/${product.id}`} onClick={handleQuickView} className="flex flex-1 flex-col px-2.5 pt-2 sm:px-3 sm:pt-2.5">
+        <Link to={`/product/${product.id}`} onClick={abrirCartao} className="flex flex-1 flex-col px-2.5 pt-2 sm:px-3 sm:pt-2.5">
           <h3 className="line-clamp-2 min-h-[2.75em] text-[13px] font-medium leading-snug text-foreground transition-colors font-[inherit] group-hover:text-primary sm:text-sm/5">
             {product.title}
           </h3>
@@ -377,11 +384,11 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
 
         <div className="px-2.5 pb-2.5 pt-2 sm:px-3 sm:pb-3">
           {inStock ? (
-            <div className="flex gap-1.5">
+            <div className="flex">
               <Button
                 size="sm"
                 variant="outline"
-                className={`h-10 flex-1 rounded-lg px-2 text-xs sm:h-8 ${added ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'border-primary/30 hover:bg-primary/10'}`}
+                className={`h-10 flex-1 rounded-lg px-2 text-xs sm:h-9 ${added ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'border-primary/30 hover:bg-primary/10'}`}
                 onClick={handleAddToCart}
                 disabled={adding}
                 aria-label={buyAria}
@@ -393,20 +400,12 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
                     : <ShoppingCart className="h-4 w-4" />}
                 {added ? 'No carrinho' : buyLabel}
               </Button>
-              {/* Página do livro: só o ícone, para caber ao lado de "Comprar" num cartão de
-                  cinco colunas (com texto, "Detalhes" ficava cortado). Em ecrã estreito fica só
-                  "Comprar": tocar no cartão já abre o livro. */}
-              <Button asChild size="sm" variant="secondary" className="hidden h-8 w-8 shrink-0 rounded-lg p-0 hover:bg-primary/10 hover:text-primary sm:inline-flex">
-                <Link to={`/product/${product.id}`} aria-label={`Ver detalhes de ${product.title}`} title="Ver detalhes">
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
             </div>
           ) : (
             podePedirAviso(product)
-              ? <BotaoDoAviso bookId={product.id} title={product.title} className="h-10 w-full rounded-lg text-xs sm:h-8" />
+              ? <BotaoDoAviso bookId={product.id} title={product.title} className="h-10 w-full rounded-lg text-xs sm:h-9" />
               : (
-                <Button asChild size="sm" variant="outline" className="h-10 w-full rounded-lg text-xs border-primary/30 hover:bg-primary/10 hover:text-primary sm:h-8">
+                <Button asChild size="sm" variant="outline" className="h-10 w-full rounded-lg text-xs border-primary/30 hover:bg-primary/10 hover:text-primary sm:h-9">
                   <Link to={`/product/${product.id}`}>Ver detalhes</Link>
                 </Button>
               )

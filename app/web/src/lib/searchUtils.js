@@ -190,7 +190,7 @@ const MIN_QUERY = 2;
 export const PAGINAS_DO_SITE = [
   { texto: 'Lojas físicas', rota: '/lojas', palavras: 'lojas loja morada horário levantar levantamento luanda benguela huambo lubango bié mapa direcções' },
   { texto: 'Rastrear encomenda', rota: '/track', palavras: 'rastrear rastreio encomenda pedido estado entrega onde está' },
-  { texto: 'Envios e devoluções', rota: '/envios-devolucoes', palavras: 'envio envios entrega portes devolução devoluções troca prazo' },
+  { texto: 'Políticas de venda', rota: '/shipping-returns', palavras: 'políticas venda envio envios entrega portes prazo pagamento pagar transferência cancelar cancelamento devolução devoluções troca reembolso promoção' },
   { texto: 'Perguntas frequentes', rota: '/faq', palavras: 'perguntas frequentes ajuda dúvidas pagamento como comprar' },
   { texto: 'Contacto', rota: '/contacto', palavras: 'contacto contactos telefone whatsapp email falar apoio' },
   { texto: 'Colecções', rota: '/colecoes', palavras: 'colecções coleções categorias séries' },

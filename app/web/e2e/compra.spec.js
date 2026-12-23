@@ -76,12 +76,12 @@ async function assinar(page, quadro) {
   await page.mouse.up();
 }
 
-test('compra sem conta, com entrega: do catálogo à confirmação de recepção', async ({ page, loja }) => {
-  // 1. O catálogo mostra o livro; tocar no cartão abre a visualização rápida, e dela vai-se
-  // à página do livro.
+test('compra sem conta, com entrega: do catálogo à confirmação de recepção', async ({ page, loja, isMobile }) => {
+  // 1. O catálogo mostra o livro. Com rato, o cartão abre a página do livro; ao toque, a visualização rápida, e dela
+  // vai-se à página.
   await page.goto('/shop');
   await page.getByRole('link', { name: /^O Caminho a Cristo/ }).first().click();
-  await page.getByRole('link', { name: 'Ver Página Completa' }).click();
+  if (isMobile) await page.getByRole('link', { name: 'Ver Página Completa' }).click();
   await expect(page).toHaveURL(/\/product\/livro-caminho/);
   await expect(page.getByRole('heading', { level: 1, name: 'O Caminho a Cristo' })).toBeVisible();
 

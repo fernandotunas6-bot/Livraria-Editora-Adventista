@@ -164,16 +164,18 @@ describe('página das lojas — duas colunas (computador)', () => {
     ecra(true);
     await render();
     await chegamAsLojas();
-    const vezes = (host.textContent.match(/Fotografias da loja/gi) || []).length;
-    expect(vezes).toBe(1);
-    expect(host.querySelector('#cat article').textContent).not.toMatch(/Fotografias da loja/i);
+    const contagens = [...host.querySelectorAll('.rotulo')].filter((p) => /\d+ fotografias?/.test(p.textContent));
+    expect(contagens).toHaveLength(1);
+    expect(host.querySelector('#cat article').contains(contagens[0])).toBe(false);
   });
 
-  it('sem mapa mas com fotografias, nada de caixa vazia: uma linha explica', async () => {
+  it('sem mapa mas com fotografias, nada de caixa vazia: ficam as fotografias, com o nome da loja', async () => {
     ecra(true);
     await render();
     await chegamAsLojas();
-    expect(host.textContent).toMatch(/Ainda sem localização no mapa/);
+    expect(host.querySelector('iframe')).toBeNull();
+    expect(host.textContent).not.toMatch(/localização no mapa/);
+    expect([...host.querySelectorAll('.rotulo')].some((p) => /Catumbela/.test(p.textContent))).toBe(true);
     expect(host.querySelector('.aspect-4\\/3:not(iframe)')).toBeNull();
   });
 
@@ -189,7 +191,7 @@ describe('página das lojas — duas colunas (computador)', () => {
     ecra(true);
     await render();
     await chegamAsLojas();
-    const nomes = [...host.querySelectorAll('p.font-semibold')].filter((p) => /Catumbela/.test(p.textContent));
+    const nomes = [...host.querySelectorAll('p.font-semibold, p.rotulo')].filter((p) => /Catumbela/.test(p.textContent));
     expect(nomes.length).toBeGreaterThan(0);
     expect(nomes.every((p) => !p.className.includes('truncate'))).toBe(true);
   });

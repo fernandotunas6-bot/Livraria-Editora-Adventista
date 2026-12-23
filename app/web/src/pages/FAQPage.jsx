@@ -51,9 +51,9 @@ const FAQPage = () => {
             {faqs.map((section, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
                 <h2 className="text-xl font-semibold md:text-2xl">{section.category}</h2>
-                <Accordion type="single" collapsible className="space-y-2">
+                <Accordion type="single" collapsible className="divide-y divide-border rounded-xl border border-border bg-card px-4 sm:px-6">
                   {section.questions.map((faq, j) => (
-                    <AccordionItem key={j} value={`${i}-${j}`} className="bg-card border border-border rounded-xl px-6">
+                    <AccordionItem key={j} value={`${i}-${j}`} className="border-b-0">
                       <AccordionTrigger className="text-left font-medium">{faq.question}</AccordionTrigger>
                       <AccordionContent className="text-muted-foreground">{faq.answer}</AccordionContent>
                     </AccordionItem>

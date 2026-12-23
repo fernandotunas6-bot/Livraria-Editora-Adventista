@@ -39,8 +39,8 @@ describe('Anuncio', () => {
     await render(<Anuncio anuncio={ad('livro', { etiqueta: 'Livro do mês', botao: 'Ver o livro', livro: LIVRO })} />);
     expect($('h2').textContent).toBe('O Desejado de Todas as Nações');
     expect(host.textContent).toContain('Ellen G. White');
-    expect(host.textContent).toContain('9 600 Kz');
-    expect(host.textContent).toContain('12 000 Kz');
+    expect(host.textContent).toContain('Kz 9 600');
+    expect(host.textContent).toContain('Kz 12 000');
     expect(host.textContent).toContain('−20%');
     expect($('img').getAttribute('src')).toBe('/images/capas/desejado.webp');
     const botao = $('[data-anuncio-botao]');

@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { useEffect, useState } from 'react';
-import { useAnuncioDoEspaco } from '@/hooks/useAnuncios';
+import { useAnuncioDoEspaco, useAnunciosNaPagina } from '@/hooks/useAnuncios';
 import Anuncio from './Anuncio';
 
 /** Páginas sem publicidade: o painel, a entrada, o checkout, o sucesso, o KanGest e as de cancelar e confirmar. */
@@ -42,9 +42,9 @@ const DO_CENTRO = 'calc(50% - 872px)';
  * As laterais vazias dos ecrãs largos (a partir de 1760 px, onde o contentor de 1280 px deixa espaço dos dois lados):
  * uma coluna de cada lado, com anúncios diferentes quando há dois.
  */
-function Laterais() {
-  const esquerda = useAnuncioDoEspaco('lateral');
-  const direita = useAnuncioDoEspaco('lateral', esquerda ? [esquerda.id] : []);
+function Laterais({ semLivro }) {
+  const esquerda = useAnuncioDoEspaco('lateral', [], semLivro);
+  const direita = useAnuncioDoEspaco('lateral', esquerda ? [esquerda.id] : [], semLivro);
   if (!esquerda) return null;
   return (
     <>
@@ -63,9 +63,10 @@ function Laterais() {
 /**
  * O cartão flutuante, no canto de baixo à esquerda (à direita ficam o assistente e o aviso da aplicação), em ecrãs
  * médios ou maiores: no telemóvel taparia a página. Aparece ao fim de uns segundos e, fechado, não volta nesta visita.
+ * Não repete um anúncio que já esteja num espaço da página.
  */
-function CartaoFlutuante({ esperaMs = 9000 }) {
-  const anuncio = useAnuncioDoEspaco('flutuante');
+function CartaoFlutuante({ esperaMs = 9000, semLivro }) {
+  const anuncio = useAnuncioDoEspaco('flutuante', useAnunciosNaPagina(), semLivro);
   const [visivel, setVisivel] = useState(false);
   const [fechado, setFechado] = useState(false);
   useEffect(() => {
@@ -91,10 +92,12 @@ function CartaoFlutuante({ esperaMs = 9000 }) {
 /** A publicidade que não é de uma página: as laterais e o cartão flutuante (montada no App, depois do load). */
 export default function PublicidadeGlobal({ pathname, esperaMs }) {
   if (publicidadeEscondida(pathname)) return null;
+  // a página de um livro não anuncia esse mesmo livro
+  const semLivro = /^\/product\/([^/]+)/.exec(String(pathname || ''))?.[1] || '';
   return (
     <>
-      <Laterais />
-      <CartaoFlutuante esperaMs={esperaMs} />
+      <Laterais semLivro={semLivro} />
+      <CartaoFlutuante esperaMs={esperaMs} semLivro={semLivro} />
     </>
   );
 }

@@ -161,7 +161,6 @@ export default function CatalogShowcase({ onCartOpen }) {
               id={rail.id}
               title={rail.title}
               description={rail.description}
-              accent={rail.accent}
               products={rail.books}
               shopLink={rail.shopLink}
               onCartOpen={onCartOpen}

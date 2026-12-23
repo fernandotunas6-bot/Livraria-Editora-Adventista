@@ -130,10 +130,10 @@ export function precoDoLivro(livro) {
   };
 }
 
-/** «12 000 Kz». */
+/** «Kz 12 000», como o resto do site. */
 export function kz(valor) {
   const n = Math.round(Number(valor) || 0);
-  return `${new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0, useGrouping: 'always' }).format(n).replace(/\s/g, ' ')} Kz`;
+  return `Kz ${new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0, useGrouping: 'always' }).format(n).replace(/\s/g, ' ')}`;
 }
 
 /** Um número de 0 a 1 a partir de um texto (sempre o mesmo para o mesmo texto), para rodar os anúncios. */
@@ -150,8 +150,10 @@ function sorteio(texto) {
  * O anúncio de um espaço: entre os que lá podem aparecer, os de mais prioridade; entre esses, um que roda com a
  * `semente` (o dia e a visita), para não ser sempre o mesmo. `excluir`: ids já mostrados nesta página.
  */
-export function escolherAnuncio(lista, posicao, { semente = '', excluir = [] } = {}) {
-  const ali = (lista || []).filter((a) => a?.posicoes?.includes(posicao) && !excluir.includes(a.id));
+export function escolherAnuncio(lista, posicao, { semente = '', excluir = [], semLivro = '' } = {}) {
+  // `semLivro`: a página de um livro não anuncia esse mesmo livro
+  const eDoLivro = (a) => semLivro && a.modelo === 'livro' && String(a.conteudo?.livro?.id ?? '') === String(semLivro);
+  const ali = (lista || []).filter((a) => a?.posicoes?.includes(posicao) && !excluir.includes(a.id) && !eDoLivro(a));
   if (!ali.length) return null;
   const topo = Math.max(...ali.map((a) => Number(a.prioridade) || 0));
   const candidatos = ali.filter((a) => (Number(a.prioridade) || 0) === topo);
@@ -166,13 +168,13 @@ const ESPACOS_ACIMA = { 'inicio-meio': ['inicio-topo'], 'inicio-fim': ['inicio-t
  * (para a mesma semente, é sempre a mesma), sem precisar de saber o que os outros mostram. Um anúncio marcado nos
  * três espaços do início aparece só no primeiro; os de baixo levam outro, ou ficam vazios.
  */
-export function anuncioDoEspaco(lista, posicao, { semente = '', excluir = [] } = {}) {
+export function anuncioDoEspaco(lista, posicao, { semente = '', excluir = [], semLivro = '' } = {}) {
   const ja = [...excluir];
   for (const acima of ESPACOS_ACIMA[posicao] || []) {
-    const a = escolherAnuncio(lista, acima, { semente, excluir: ja });
+    const a = escolherAnuncio(lista, acima, { semente, excluir: ja, semLivro });
     if (a) ja.push(a.id);
   }
-  return escolherAnuncio(lista, posicao, { semente, excluir: ja });
+  return escolherAnuncio(lista, posicao, { semente, excluir: ja, semLivro });
 }
 
 /** O estado de um anúncio no painel: 'activo', 'agendado', 'terminado', 'desligado' ou 'sem-espaco'. */

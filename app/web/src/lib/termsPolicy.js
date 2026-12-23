@@ -90,7 +90,7 @@ export function termsSections(settings = {}) {
       title: 'Entrega e levantamento',
       blocks: [
         { list: [
-          'Os custos, as formas de entrega e os prazos estão em [Envios e devoluções](/shipping-returns), e os custos aparecem sempre antes de confirmar.',
+          'Os custos, as formas de entrega e os prazos estão nas [Políticas de venda](/shipping-returns), e os custos aparecem sempre antes de confirmar.',
           'Os prazos são estimativas e contam depois de a encomenda ser confirmada. Se houver atraso, procuramos avisá-lo.',
           'Uma encomenda paga para entrega ao domicílio pode ser entregue pela nossa equipa, por uma transportadora ou por um colportor perto de si. [Saiba que dados vê o colportor](/privacidade#colportagem).',
           '**O colportor que lhe leva uma encomenda não cobra por ela:** essa encomenda já está paga. Se lhe pedirem dinheiro nessa entrega, não pague e fale connosco.',
