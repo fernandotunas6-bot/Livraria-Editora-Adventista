@@ -6,6 +6,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Enquanto a Source Serif 4 não chega, os títulos escrevem-se com a letra do aparelho (Georgia no iPhone e no Mac, Noto Serif no
+   Android, Times no Windows), esticada até ocupar a mesma largura e a mesma altura: quando a certa chega, nada muda de sítio. O size-adjust é a razão entre as
+   larguras de títulos do site nas duas letras; as outras são as medidas da Source Serif 4 (1,036 e 0,335) a dividir por ele. As letras fortes levam mais 1%:
+   um título não cresce quando a letra certa chega. */
+@font-face { font-family: 'Reserva Georgia'; src: local('Georgia'); font-weight: 100 500; size-adjust: 105.9%; ascent-override: 97.8%; descent-override: 31.6%; line-gap-override: 0%; }
+@font-face { font-family: 'Reserva Georgia'; src: local('Georgia Bold'), local('Georgia-Bold'); font-weight: 600 900; size-adjust: 93.4%; ascent-override: 110.9%; descent-override: 35.9%; line-gap-override: 0%; }
+@font-face { font-family: 'Reserva Noto'; src: local('Noto Serif'), local('NotoSerif'); font-weight: 100 500; size-adjust: 99.6%; ascent-override: 104.0%; descent-override: 33.6%; line-gap-override: 0%; }
+@font-face { font-family: 'Reserva Noto'; src: local('Noto Serif Bold'), local('NotoSerif-Bold'); font-weight: 600 900; size-adjust: 95.6%; ascent-override: 108.3%; descent-override: 35.0%; line-gap-override: 0%; }
+@font-face { font-family: 'Reserva Times'; src: local('Times New Roman'), local('Liberation Serif'); font-weight: 100 500; size-adjust: 113.8%; ascent-override: 91.0%; descent-override: 29.4%; line-gap-override: 0%; }
+@font-face { font-family: 'Reserva Times'; src: local('Times New Roman Bold'), local('Liberation Serif Bold'); font-weight: 600 900; size-adjust: 110.2%; ascent-override: 94.0%; descent-override: 30.4%; line-gap-override: 0%; }
+
 @utility container {
   margin-inline: auto;
   padding-inline: 2rem;
@@ -22,7 +33,7 @@
      nos títulos. Com estes tokens, as classes font-sans e font-serif do Tailwind dão as fontes da
      casa, e não as do sistema operativo (a font-serif dava Georgia). */
   --font-sans: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', 'Reserva Georgia', 'Reserva Noto', 'Reserva Times', Georgia, serif;
 
   /* Alturas de linha dos tamanhos de texto como no Tailwind 3: valores absolutos. O 4 usa
      proporções sem unidade (1,43 no text-sm), e um filho com tamanho próprio — `text-[11px]`,
@@ -680,10 +691,10 @@
   }
   /* A partir de 1024 px o cabeçalho completo fica sempre à vista (useHeaderReveal, WIDE_QUERY)
      e por cima do banner: o texto desce a altura real dele (`--header-offset`, medida no
-     Header). Sem isto, a linha de cima do banner («Lojas físicas», o caminho) ficava por trás. */
+     Header; até lá, os 94 px que ele tem). Sem isto, a linha de cima do banner («Lojas físicas», o caminho) ficava por trás. */
   @media (min-width: 1024px) {
     .pt-below-thin-bar {
-      padding-top: var(--header-offset, 0px);
+      padding-top: var(--header-offset, 94px);
     }
   }
 

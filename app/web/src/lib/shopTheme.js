@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { playableVideoUrl } from '@/lib/videoUrl';
+import { playableVideoUrl } from './videoUrl.js';
 export function hexToRgb(hex) {
   const h = (hex || '#1b365d').replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
@@ -102,32 +102,39 @@ export function ensureContrastOnWhite(hex, minimo = CONTRASTE_ALVO) {
   return '#000000';
 }
 
-export function applyShopTheme(settings = {}) {
+/** As variáveis de CSS com as cores da loja. O pós-build põe-nas também no HTML, para o primeiro desenho já ter a cor certa. */
+export function variaveisDoTema(settings = {}) {
   const primary = settings.primary_color || '#1b365d';
   const dark = settings.pwa_theme_color || '#0c4a6e';
   const { r, g, b } = hexToRgb(primary);
-  const root = document.documentElement;
-  root.style.setProperty('--brand-primary', primary);
-  root.style.setProperty('--brand-primary-rgb', `${r}, ${g}, ${b}`);
+  const v = {};
+  v['--brand-primary'] = primary;
+  v['--brand-primary-rgb'] = `${r}, ${g}, ${b}`;
   // A cor viva da marca fica para decoração: barras, bordas, fundos de áreas grandes.
-  root.style.setProperty('--brand-primary-hsl', hexToHsl(primary));
+  v['--brand-primary-hsl'] = hexToHsl(primary);
   // A cor de destaque é o fundo do hover dos botões, com texto branco: também tem de se ler.
-  root.style.setProperty('--brand-accent-hsl', hexToHsl(ensureContrastOnWhite(settings.accent_color || primary)));
-  root.style.setProperty('--brand-dark', dark);
+  v['--brand-accent-hsl'] = hexToHsl(ensureContrastOnWhite(settings.accent_color || primary));
+  v['--brand-dark'] = dark;
 
   // `--brand-ink` é a variante legível, e é o `index.css` que decide onde ela entra: no tema
   // claro vai para `--primary`, no escuro fica a cor viva. Escrito aqui por `style`, ganhava
   // a qualquer regra do tema escuro e deixava texto escuro sobre fundo escuro no dia em que
   // alguém o activasse.
   const ink = ensureContrastOnWhite(primary);
-  root.style.setProperty('--brand-ink', ink);
-  root.style.setProperty('--brand-ink-hsl', hexToHsl(ink));
+  v['--brand-ink'] = ink;
+  v['--brand-ink-hsl'] = hexToHsl(ink);
 
   const glassOn = settings.ui_glass_enabled !== false;
   const opacity = Number(settings.ui_glass_opacity) || 0.72;
-  root.style.setProperty('--glass-enabled', glassOn ? '1' : '0');
-  root.style.setProperty('--glass-opacity', String(Math.min(0.95, Math.max(0.5, opacity))));
-  root.style.setProperty('--glass-blur', glassOn ? '20px' : '0px');
+  v['--glass-enabled'] = glassOn ? '1' : '0';
+  v['--glass-opacity'] = String(Math.min(0.95, Math.max(0.5, opacity)));
+  v['--glass-blur'] = glassOn ? '20px' : '0px';
+  return v;
+}
+
+export function applyShopTheme(settings = {}) {
+  const root = document.documentElement;
+  for (const [nome, valor] of Object.entries(variaveisDoTema(settings))) root.style.setProperty(nome, valor);
 
   // Tema claro por defeito — evita ecrã em branco sem variáveis CSS
   root.classList.remove('dark');
@@ -156,3 +163,13 @@ export const shopDefaults = {
   shop_show_low_stock: true,
   shop_grid_columns: 4,
 };
+
+/**
+ * O véu dos banners com livros (revisão do estilo de 27/11, escolha 8): mais escuro do lado do texto e mais claro do lado
+ * dos livros, para o texto se ler e as capas se verem.
+ */
+export function veuDoLadoDoTexto(opacidade) {
+  const o = Number.isFinite(opacidade) ? Math.min(1, Math.max(0, opacidade)) : 0.55;
+  const cor = (a) => `rgba(12, 74, 110, ${Math.round(a * 1000) / 1000})`;
+  return `linear-gradient(90deg, ${cor(Math.min(1, o + 0.25))} 0%, ${cor(o)} 45%, ${cor(o * 0.45)} 100%)`;
+}

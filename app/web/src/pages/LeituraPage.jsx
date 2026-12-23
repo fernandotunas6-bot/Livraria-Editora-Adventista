@@ -163,18 +163,19 @@ export default function LeituraPage() {
     return () => { vivo = false; };
   }, [hoje]);
 
-  // `?livro=<slug>&paginas=<n>` (do leitor e da página do livro) e `?licao=1` abrem o plano já escolhido.
+  // `?livro=<slug>&paginas=<n>` (do leitor e da página do livro) e `?licao=1` abrem o plano já escolhido. Só depois de a estante
+  // chegar, e uma vez: aberto antes, abria-se outra vez a seguir e perdia-se o que a pessoa já tinha escrito.
   const pedidoLivro = params.get('livro');
   const pedidoLicao = params.get('licao');
   useEffect(() => {
-    if (!userId || (!pedidoLivro && !pedidoLicao)) return undefined;
+    if (!userId || !estante || (!pedidoLivro && !pedidoLicao)) return undefined;
     let vivo = true;
     (async () => {
       let livro = null;
       if (pedidoLivro) {
         livro = await abrirLivro(pedidoLivro).catch(() => null);
         const paginas = Number(params.get('paginas')) || 0;
-        const naEstante = (estante || []).find((r) => r.livro.id === livro?.id);
+        const naEstante = estante.find((r) => r.livro.id === livro?.id);
         if (livro) livro = { ...livro, pages: paginas || naEstante?.total || livro.pages, pagina: naEstante && !naEstante.finished_at ? naEstante.page : 0 };
       }
       if (!vivo) return;
@@ -182,9 +183,9 @@ export default function LeituraPage() {
       setParams(new URLSearchParams(), { replace: true });
     })();
     return () => { vivo = false; };
-  }, [userId, pedidoLivro, pedidoLicao, estante !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [userId, pedidoLivro, pedidoLicao, !estante]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const inicial = useMemo(() => (novo ? { ...novo, trimestre: licao ? { title: licao.trimestre.title, ate: licao.ate } : null } : null), [novo, licao]);
+  const trimestre = useMemo(() => (licao ? { title: licao.trimestre.title, ate: licao.ate } : null), [licao]);
   const criar = async (plano) => {
     try {
       await criarPlano(userId, plano);
@@ -259,7 +260,7 @@ export default function LeituraPage() {
           {lidos.length > 0 && <section aria-labelledby="lidos"><h2 id="lidos" className="mb-4 text-xl font-semibold text-editorial-tinta">Já lidos</h2><ul className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-8">{lidos.slice(0, 16).map((r) => <CartaoDoLivro key={r.livro.id} livro={r.livro} />)}</ul></section>}
         </div>
       </PaginaDaBiblioteca>
-      <PlanoDialog aberto={!!novo} onFechar={() => setNovo(null)} inicial={inicial} estante={estante} onCriar={criar} />
+      <PlanoDialog aberto={!!novo} onFechar={() => setNovo(null)} inicial={novo} trimestre={trimestre} estante={estante} onCriar={criar} />
       <AlertDialog open={!!porApagar} onOpenChange={(v) => { if (!v) setPorApagar(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>Apagar este plano?</AlertDialogTitle><AlertDialogDescription>«{porApagar?.title}» e os dias já marcados deixam de existir. O livro e as notas ficam.</AlertDialogDescription></AlertDialogHeader>

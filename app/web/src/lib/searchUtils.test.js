@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  maisProximos,
   MAX_SUGGESTIONS,
   buildSearchSuggestions,
   searchSitePages,
@@ -165,5 +166,74 @@ describe('a pesquisa de tudo do site (27/11)', () => {
     expect(s.some((x) => x.tipo === 'genero' && x.texto === 'Saúde & Estilo de Vida')).toBe(true);
     const lojas = buildSearchSuggestions(catalogo, 'lojas');
     expect(lojas[lojas.length - 1]).toEqual({ tipo: 'pagina', texto: 'Lojas físicas', rota: '/lojas' });
+  });
+});
+
+describe('a pesquisa conta palavras, e não pedaços delas (22/12)', () => {
+  it('«fé» não aparece em «oferta» nem em «diferente»', () => {
+    expect(matchesTokenizedSearch('Uma oferta diferente', 'fé')).toBe(false);
+    expect(matchesTokenizedSearch('A Lógica da Fé', 'fe')).toBe(true);
+    expect(matchesTokenizedSearch('Fé & Doutrina', 'fé')).toBe(true);
+  });
+
+  it('a partir de três letras, o princípio da palavra chega; o meio não', () => {
+    expect(matchesTokenizedSearch('Cartas a Jovens Namorados', 'namor')).toBe(true);
+    expect(matchesTokenizedSearch('Medicamentos', 'mente')).toBe(false);
+    expect(matchesTokenizedSearch('Somos gente', 'mente')).toBe(false);
+  });
+
+  it('as duas grafias do português são a mesma palavra', () => {
+    expect(matchesTokenizedSearch('Certificado de Batismo', 'baptismo')).toBe(true);
+    expect(matchesTokenizedSearch('Caderno de Actividade', 'atividade')).toBe(true);
+    expect(matchesTokenizedSearch('Lição da Escola Sabatina', 'lições')).toBe(true);
+    expect(matchesTokenizedSearch('Orações', 'oração')).toBe(true);
+  });
+
+  it('as palavras de ligação não contam, a não ser que só haja essas', () => {
+    expect(matchesTokenizedSearch('Vida de Jesus', 'a vida do Jesus')).toBe(true);
+    expect(matchesTokenizedSearch('Livro de Actas', 'de')).toBe(true);
+    expect(matchesTokenizedSearch('Hinário', 'de')).toBe(false);
+  });
+
+  it('um pedaço de ISBN ou de referência encontra o livro', () => {
+    expect(matchesTokenizedSearch('9788534510943', '10943')).toBe(true);
+    expect(matchesTokenizedSearch('LIV-077 LIV077', 'liv077')).toBe(true);
+  });
+});
+
+describe('as sugestões guardam lugar à autora', () => {
+  it('«white» traz livros e quem mais livros tem com esse nome, sem repetir o género', () => {
+    const livros = Array.from({ length: 9 }, (_, i) => ({ id: `w${i}`, title: `White ${i}`, author: 'Ellen G. White', genre: 'Ellen G. White' }));
+    const s = buildSearchSuggestions([{ id: 'a', title: 'Mulher de Visão', author: 'Arthur L. White' }, ...livros], 'white');
+    expect(s).toHaveLength(6);
+    expect(s.filter((x) => x.tipo === 'autor').map((x) => x.texto)).toEqual(['Ellen G. White', 'Arthur L. White']);
+    expect(s.some((x) => x.tipo === 'genero')).toBe(false);
+  });
+});
+
+describe('os parecidos, quando não há resultado nenhum', () => {
+  const livro = (id, title, extra = {}) => ({ id, title, purchasable: true, ...extra });
+  const catalogo = [
+    livro('1', 'Ouvir a Deus', { description: 'Sobre a criação dos filhos e outras coisas' }),
+    livro('2', 'Como Formar Filhos Vencedores', { purchasable: false }),
+    livro('3', 'Conecte-se com Seu Filho'),
+    livro('4', 'Maravilhas da Criação'),
+    livro('5', 'Orando Como Nunca por Seus Filhos'),
+    livro('6', 'Educação', { author: 'Ellen G. White', type: { value: 'Ellen G. White' } }),
+  ];
+
+  it('traz os que têm alguma das palavras no título, os que estão à venda primeiro', () => {
+    expect(maisProximos(catalogo, 'criação de filhos').map((p) => p.id)).toEqual(['3', '4', '5', '2']);
+  });
+
+  it('o autor e o género contam menos do que o título', () => {
+    expect(maisProximos(catalogo, 'white educação').map((p) => p.id)[0]).toBe('6');
+    expect(maisProximos(catalogo, 'ellen quimica').map((p) => p.id)).toEqual(['6']);
+  });
+
+  it('sem nada em comum, não inventa', () => {
+    expect(maisProximos(catalogo, 'xadrez')).toEqual([]);
+    expect(maisProximos(catalogo, 'de a')).toEqual([]);
+    expect(maisProximos(null, 'filhos')).toEqual([]);
   });
 });

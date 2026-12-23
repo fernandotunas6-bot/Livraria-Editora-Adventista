@@ -17,6 +17,7 @@ import { prefetchProduct } from '@/api/EcommerceApi';
 import { ecraPequeno } from '@/lib/ecraPequeno';
 import { shareBookOnWhatsApp } from '@/lib/whatsapp';
 import QuickViewModal from '@/components/QuickViewModal';
+import { BotaoDoAviso, podePedirAviso } from '@/components/AviseMeQuandoChegar.jsx';
 import { MOTION } from '@/lib/motion';
 import { PRODUCT_GRID_CLASS, discountPercent } from '@/lib/productGrid';
 import { needsVariantChoice, variantNames } from '@/lib/productTypes';
@@ -409,9 +410,13 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
               </Button>
             </div>
           ) : (
-            <Button asChild size="sm" variant="outline" className="h-10 w-full rounded-lg text-xs border-primary/30 hover:bg-primary/10 hover:text-primary sm:h-8">
-              <Link to={`/product/${product.id}`}>Ver detalhes</Link>
-            </Button>
+            podePedirAviso(product)
+              ? <BotaoDoAviso bookId={product.id} title={product.title} className="h-10 w-full rounded-lg text-xs sm:h-8" />
+              : (
+                <Button asChild size="sm" variant="outline" className="h-10 w-full rounded-lg text-xs border-primary/30 hover:bg-primary/10 hover:text-primary sm:h-8">
+                  <Link to={`/product/${product.id}`}>Ver detalhes</Link>
+                </Button>
+              )
           )}
         </div>
       </div>

@@ -3,7 +3,7 @@
 
 import { test, expect } from './servidor.js';
 
-// Rastrear uma encomenda (/rastrear): o número e o contacto (email ou telefone) seguem para POST /track, e o estado aparece.
+// Rastrear uma encomenda (/rastrear): o número e o email (ou o telefone) seguem para POST /track, e o estado aparece.
 
 test('Rastrear: abre em /rastrear e «Rastrear» mostra o estado da encomenda', async ({ page, loja }) => {
   loja.encomendas.push({

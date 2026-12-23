@@ -224,7 +224,6 @@ export default function DiscoveryFeed({ onCartOpen, excludeId = null, title = 'M
           )}
           <div className="min-w-0 flex-1 lg:[&_.product-grid]:grid-cols-3 xl:[&_.product-grid]:grid-cols-4">
             <ProductsList
-              embedded
               products={ordered.slice(0, infinite.count)}
               isLoading={!catalog}
               skeletonCount={isMobile ? 4 : 8}

@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-const CACHE_NAME = 'livraria-v8';
+const CACHE_NAME = 'livraria-v9';
 // As imagens numa cache à parte e com tecto: cada capa vista ficava guardada para sempre, e num
 // telemóvel com pouco espaço a cache do site crescia sem fim (análise crítica de 2026-11-20).
 const IMAGE_CACHE = 'livraria-imagens-v1';
@@ -18,10 +18,21 @@ async function trimCache(name, max) {
   for (let i = 0; i < excess; i++) await cache.delete(keys[i]);
 }
 
+/**
+ * O código que o HTML do Início e da Loja pede. Sem isto, quem visitou o site uma vez e o abre sem rede via «Algo correu mal»: esse
+ * código chegou antes de este ficheiro tomar conta dos pedidos. Quase todo já está na cache do browser, e não se descarrega outra vez.
+ */
+async function guardarCodigo(cache) {
+  const paginas = await Promise.all(['/', '/shop'].map(async (p) => (await cache.match(p))?.text() || ''));
+  const ficheiros = new Set(paginas.flatMap((html) => [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1])));
+  // Um que falhe não impede os outros, nem a instalação.
+  await Promise.allSettled([...ficheiros].map((f) => cache.add(f)));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then((cache) => cache.addAll(PRECACHE).then(() => guardarCodigo(cache)))
       .then(() => self.skipWaiting())
   );
 });

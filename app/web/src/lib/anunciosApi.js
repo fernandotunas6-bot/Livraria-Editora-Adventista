@@ -7,30 +7,9 @@
  * «Marketing»).
  */
 import { mediaUrl, supabase } from '@/lib/supabaseClient';
+import { esquecerAnuncios } from '@/lib/anunciosPublicos';
 import { nomeDaFotografia, reduzirFotografia, reduzirImagem } from '@/lib/fotografia';
 
-const VALE_MS = 5 * 60 * 1000;
-let cache = { ate: 0, pedido: null, lista: [] };
-
-/** Os anúncios em vigor, com o livro e o colportor de agora. Nunca lança: sem rede, sem anúncios. */
-export function anunciosPublicos() {
-  if (cache.pedido) return cache.pedido;
-  if (Date.now() < cache.ate) return Promise.resolve(cache.lista);
-  cache.pedido = Promise.resolve()
-    .then(() => supabase.rpc('anuncios_publicos'))
-    .then(({ data, error }) => (error || !Array.isArray(data) ? [] : data))
-    .catch(() => [])
-    .then((lista) => {
-      cache = { ate: Date.now() + VALE_MS, pedido: null, lista };
-      return lista;
-    });
-  return cache.pedido;
-}
-
-/** Para os testes, e depois de gravar no painel: a próxima leitura vai à base. */
-export function esquecerAnuncios() {
-  cache = { ate: 0, pedido: null, lista: [] };
-}
 
 /** Um clique num anúncio. Não espera nem falha: a página segue já para o destino. */
 export function registarClique(id) {

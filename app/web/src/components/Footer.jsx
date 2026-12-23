@@ -22,6 +22,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useAfterLoad } from '@/hooks/useAfterLoad';
 import FooterCompact from '@/components/FooterCompact.jsx';
 import { eAppNativa } from '@/lib/nativeApp';
+import { contactoDaCompra } from '@/lib/orderContact';
 
 // Dentro dos apps não há nada para descarregar: a ligação para a página /app não aparece.
 const NO_APP = eAppNativa();
@@ -128,7 +129,7 @@ const Footer = () => {
   const [stores, setStores] = useState([]);
   const [payments, setPayments] = useState([]);
   const [trackNumber, setTrackNumber] = useState('');
-  const [trackEmail, setTrackEmail] = useState('');
+  const [trackContact, setTrackContact] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   // Qual dos mapas das lojas está aberto. Um de cada vez (ver StoreMap).
@@ -166,7 +167,7 @@ const Footer = () => {
     e.preventDefault();
     const num = trackNumber.trim();
     if (!num) return;
-    navigate('/track', { state: { orderNumber: num, email: trackEmail.trim() } });
+    navigate('/track', { state: { orderNumber: num, ...contactoDaCompra(trackContact) } });
   };
 
   const freeFrom = Number(settings.shipping_free_threshold) || 0;
@@ -348,7 +349,7 @@ const Footer = () => {
               Rastrear a sua encomenda
             </h4>
             <p className="text-sm text-background/60 mb-4">
-              Indique o número da encomenda e o email ou telefone da compra.
+              Indique o número da encomenda e o email ou o telefone da compra.
             </p>
             <form onSubmit={handleTrackSubmit} className="flex flex-col sm:flex-row gap-2">
               <Input
@@ -359,11 +360,12 @@ const Footer = () => {
                 className="bg-background/10 border-background/20 text-background placeholder:text-background/70"
               />
               <Input
-                inputMode="email"
-                value={trackEmail}
-                onChange={(e) => setTrackEmail(e.target.value)}
+                value={trackContact}
+                onChange={(e) => setTrackContact(e.target.value)}
                 placeholder="Email ou telefone"
                 aria-label="Email ou telefone da compra"
+                autoCapitalize="none"
+                spellCheck={false}
                 className="bg-background/10 border-background/20 text-background placeholder:text-background/70"
               />
               <Button type="submit" className="btn-primary shrink-0" disabled={!trackNumber.trim()}>

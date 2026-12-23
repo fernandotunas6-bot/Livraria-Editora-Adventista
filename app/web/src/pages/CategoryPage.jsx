@@ -2,13 +2,14 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useState } from 'react';
-import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
+import EspacoAnuncio, { trazerEspacoAnuncio } from '@/components/anuncios/EspacoAnuncioLazy';
 import { Helmet } from 'react-helmet';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useProductFilters } from '@/hooks/useProductFilters.jsx';
 import CatalogToolbar from '@/components/catalog/CatalogToolbar.jsx';
+import FiltrosActivos, { filtrosActivos } from '@/components/catalog/FiltrosActivos.jsx';
 import ProductsList from '@/components/ProductsList.jsx';
 import CatalogInfiniteTail from '@/components/CatalogInfiniteTail';
 import { useCatalogWindow } from '@/hooks/useCatalogWindow';
@@ -28,7 +29,6 @@ const CategoryPage = () => {
   const closeMobileFilters = useCallback(() => setIsMobileFilterOpen(false), []);
 
   const {
-    allProducts,
     availableFilters,
     sortedProducts,
     sortBy,
@@ -59,6 +59,8 @@ const CategoryPage = () => {
     resetKey: `${category}|${location.search}|${sortBy}`,
   });
 
+  const escolhidos = filtrosActivos(activeFilters, { updateFilter, updateOptionFilter, disponiveis: availableFilters, fixa: category || null });
+
   return (
     <>
       <Helmet>
@@ -82,7 +84,7 @@ const CategoryPage = () => {
       </PageBannerSlider>
 
       <main className="container-custom py-12 min-h-screen">
-        <EspacoAnuncio posicao="loja-topo" className="mb-8" />
+        {escolhidos.length === 0 && <EspacoAnuncio posicao="loja-topo" className="mb-8" />}
         <div className="flex flex-col lg:flex-row gap-8">
           <aside className="hidden lg:block w-64 shrink-0">
             <div className="sticky top-24 bg-card border border-border rounded-xl p-6">
@@ -113,22 +115,21 @@ const CategoryPage = () => {
               onOpenFilters={() => setIsMobileFilterOpen(true)}
             />
 
+            <FiltrosActivos lista={escolhidos} onLimpar={clearFilters} className="mb-5" />
+
             {!isLoading && sortedProducts.length === 0 ? (
-              <div className="space-y-12">
-                <div className="text-center py-16 bg-card border border-border rounded-xl">
-                  <h3 className="text-2xl font-semibold mb-2">Nenhum livro encontrado</h3>
-                  <p className="text-muted-foreground mb-6">Não há livros com estes filtros.</p>
-                  <Button onClick={clearFilters} variant="outline">Limpar filtros</Button>
-                </div>
-                <div>
-                  <h3 className="text-2xl font-semibold mb-6">Veja todos os livros disponíveis:</h3>
-                  <ProductsList products={allProducts} isLoading={isLoading} />
+              <div className="rounded-2xl border border-border bg-card px-5 py-14 text-center">
+                <h2 className="mb-1 text-lg font-semibold">Nenhum livro com estes filtros</h2>
+                <p className="mb-5 text-sm text-muted-foreground">Retire um dos filtros ou veja o catálogo inteiro.</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {escolhidos.length > 0 && <Button onClick={clearFilters} variant="outline" className="h-11">Limpar os filtros</Button>}
+                  <Button asChild className="btn-primary h-11"><Link to="/shop">Ver toda a loja</Link></Button>
                 </div>
               </div>
             ) : (
               catalog.isMobile ? (
                 <>
-                  <ProductsList embedded products={catalog.visible} isLoading={isLoading} />
+                  <ProductsList products={catalog.visible} isLoading={isLoading} />
                   {!isLoading && (
                     <CatalogInfiniteTail
                       sentinelRef={catalog.infinite.sentinelRef}
@@ -174,3 +175,6 @@ const CategoryPage = () => {
 };
 
 export default CategoryPage;
+
+/** O que falta trazer antes de montar esta página, se ela for a primeira (main.jsx). */
+export const antesDeMontar = trazerEspacoAnuncio;

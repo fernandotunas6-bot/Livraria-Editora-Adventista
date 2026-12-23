@@ -2,7 +2,6 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useId, useState } from 'react';
-import { ChevronDown, Loader2, MapPin, Phone, Users } from '@/icones';
 import { getGeoMunicipalities, getGeoProvinces, getGeoLocalities } from '@/api/PlatformApi';
 import geoFallback from '@/data/angola-geo-2024.json';
 import { Label } from '@/components/ui/label';
@@ -81,45 +80,29 @@ function fallbackLocalities(provinceSlug, municipalitySlug) {
   }));
 }
 
-/** O telefone escrito, ou '' se só lá está o indicativo que o campo põe sozinho. */
-const telefoneEscrito = (v) => (String(v || '').replace(/\D/g, '').replace(/^244/, '') ? String(v).trim() : '');
+/** Tocar no campo do telefone escreve logo «+244»: só o indicativo não é um número. */
+const semSoIndicativo = (v) => String(v || '').trim().replace(/^\+?244$/, '');
 
-/** Os campos da morada, pela ordem em que aparecem: é por ela que se leva a pessoa ao primeiro que falta. */
-export const CAMPOS_DA_MORADA = ['provincia', 'municipio', 'localidade', 'rua', 'referencia', 'telefone', 'telefone-parente'];
-
-/** O que falta na morada, campo a campo (`{ municipio: 'Seleccione…' }`), para se dizer junto de cada um. */
-export function errosDaMorada(value) {
-  const e = {};
-  if (!value.provinceName) e.provincia = 'Seleccione a província de entrega.';
-  else if (!value.municipalityName) e.municipio = 'Seleccione o município de entrega.';
-  // Sem município não se consegue escolher o bairro: um erro de cada vez, para não se dizer duas vezes a mesma falta.
-  else if (!(value.localityName || value.localityCustom || '').trim()) e.localidade = 'Indique o bairro, comuna ou localidade.';
-  if (!(value.street || '').trim()) e.rua = 'Indique a rua, avenida ou morada completa.';
-  if (!(value.reference || '').trim()) e.referencia = 'Indique um ponto de referência para a entrega.';
-  const phone = telefoneEscrito(value.phone);
-  if (!phone) e.telefone = 'Indique o telefone de contacto para a entrega.';
-  else if (!isValidAngolaPhone(phone)) e.telefone = 'Telefone inválido: use +244 9XX XXX XXX.';
-  const relPhone = telefoneEscrito(value.relativePhone);
-  if ((value.relativeName || '').trim() && !relPhone) e['telefone-parente'] = 'Indique o telefone do parente ou contacto próximo.';
-  else if (relPhone && !isValidAngolaPhone(relPhone)) e['telefone-parente'] = 'Telefone do contacto próximo inválido.';
-  return e;
+/** O primeiro que falta na morada, com o campo a que pertence: { campo, mensagem }; null se está completa. */
+export function faltaNaMorada(value) {
+  if (!value.provinceName) return { campo: 'provincia', mensagem: 'Seleccione a província de entrega.' };
+  if (!value.municipalityName) return { campo: 'municipio', mensagem: 'Seleccione o município de entrega.' };
+  const locality = (value.localityName || value.localityCustom || '').trim();
+  if (!locality) return { campo: 'localidade', mensagem: 'Indique o bairro, comuna ou localidade.' };
+  if (!(value.street || '').trim()) return { campo: 'rua', mensagem: 'Indique a rua, avenida ou morada completa.' };
+  if (!(value.reference || '').trim()) return { campo: 'referencia', mensagem: 'Indique um ponto de referência para a entrega.' };
+  const phone = semSoIndicativo(value.phone);
+  if (!phone) return { campo: 'telefone', mensagem: 'Indique o telefone de contacto para a entrega.' };
+  if (!isValidAngolaPhone(phone)) return { campo: 'telefone', mensagem: 'Telefone inválido — use +244 9XX XXX XXX.' };
+  return null;
 }
 
-const DO_CAMPO = {
-  provincia: ['provinceName'], municipio: ['municipalityName'], localidade: ['localityName', 'localityCustom'], rua: ['street'],
-  referencia: ['reference'], telefone: ['phone'], 'telefone-parente': ['relativeName', 'relativePhone'],
-};
-/** Os avisos que ainda valem depois de a pessoa mexer na morada: sai o do campo em que mexeu, ficam os outros. */
-export function errosQueFicam(erros, antes, depois) {
-  const ficam = Object.entries(erros || {}).filter(([campo]) => (DO_CAMPO[campo] || []).every((k) => (antes?.[k] || '') === (depois?.[k] || '')));
-  return ficam.length ? Object.fromEntries(ficam) : undefined;
-}
-
-export function validateAngolaAddress(value, { requireDelivery = true } = {}) {
-  if (!requireDelivery) return null;
-  const e = errosDaMorada(value);
-  const primeiro = CAMPOS_DA_MORADA.find((c) => e[c]);
-  return primeiro ? e[primeiro] : null;
+/** O outro contacto é opcional; se vier, precisa de um telefone certo. */
+export function faltaNoOutroContacto(value) {
+  const relPhone = semSoIndicativo(value.relativePhone);
+  if ((value.relativeName || '').trim() && !relPhone) return 'Indique o telefone deste contacto.';
+  if (relPhone && !isValidAngolaPhone(relPhone)) return 'Telefone inválido — use +244 9XX XXX XXX.';
+  return null;
 }
 
 export function angolaAddressToPayload(value) {
@@ -140,15 +123,43 @@ export function angolaAddressToPayload(value) {
     city: value.municipalityName || value.provinceName,
     phone: normalizeAngolaPhone(value.phone || ''),
     deliveryRelativeName: (value.relativeName || '').trim(),
-    deliveryRelativePhone: telefoneEscrito(value.relativePhone) ? normalizeAngolaPhone(value.relativePhone) : '',
+    deliveryRelativePhone: semSoIndicativo(value.relativePhone) ? normalizeAngolaPhone(value.relativePhone) : '',
   };
 }
 
-/**
- * A morada de entrega. `erros` é o que falta, campo a campo (`errosDaMorada`); `idBase` dá um identificador conhecido a
- * cada campo (`<idBase>-rua`…), para quem o usa levar a pessoa ao primeiro que falta.
- */
-export default function AngolaAddressSelector({ value, onChange, disabled = false, erros = {}, idBase = '' }) {
+/** Outra pessoa que possa receber ou indicar a morada: nome e telefone. */
+export function OutroContacto({ value, onChange, erro = '' }) {
+  const uid = useId();
+  return (
+    <div className="space-y-2">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Input
+          aria-label="Nome do outro contacto"
+          autoComplete="off"
+          value={value.relativeName || ''}
+          onChange={(e) => onChange({ ...value, relativeName: e.target.value })}
+          placeholder="Nome"
+        />
+        <div>
+          <Label htmlFor={`${uid}-tel`} className="sr-only">Telefone do outro contacto</Label>
+          <PhoneInput
+            id={`${uid}-tel`}
+            value={value.relativePhone}
+            onChange={(relativePhone) => onChange({ ...value, relativePhone })}
+            autoComplete="off"
+            placeholder="+244 9XX XXX XXX"
+          />
+        </div>
+      </div>
+      {erro
+        ? <p className="text-xs font-medium text-destructive" role="alert">{erro}</p>
+        : <p className="text-xs text-muted-foreground">Se não estiver em casa, ligamos a esta pessoa.</p>}
+    </div>
+  );
+}
+
+/** A morada de entrega. `erro` ({ campo, mensagem }, de `faltaNaMorada`) aparece por baixo do campo a que pertence. */
+export default function AngolaAddressSelector({ value, onChange, disabled = false, erro = null }) {
   const v = { ...emptyAddress, ...value };
 
   const { items: provinces, loading: loadingProvinces } = useGeoList(async () => {
@@ -180,12 +191,7 @@ export default function AngolaAddressSelector({ value, onChange, disabled = fals
   const set = (patch) => onChange({ ...v, ...patch });
   // Rótulos ligados aos campos (leitores de ecrã, e tocar no rótulo foca o campo).
   const uid = useId();
-  const fid = (name) => `${idBase || uid}-${name}`;
-  const comErro = (campo) => (erros[campo] ? { 'aria-invalid': true, 'aria-describedby': `${fid(campo)}-erro` } : {});
-  const erro = (campo) => erros[campo] && <p id={`${fid(campo)}-erro`} className="text-xs font-medium text-destructive" role="alert">{erros[campo]}</p>;
-  // O contacto de um parente é opcional: fica recolhido até ser preciso, para a morada caber no telemóvel.
-  const [comParente, setComParente] = useState(false);
-  const mostraParente = comParente || !!(v.relativeName || telefoneEscrito(v.relativePhone)) || !!erros['telefone-parente'];
+  const fid = (name) => `${uid}-${name}`;
 
   const onProvince = (id) => {
     const p = provinces.find((x) => x.id === id);
@@ -220,179 +226,125 @@ export default function AngolaAddressSelector({ value, onChange, disabled = fals
     set({ localityId: id, localityName: l?.name || '', localityCustom: '' });
   };
 
+  const erroDe = (campo) => (erro?.campo === campo
+    ? <p id={fid(`${campo}-erro`)} className="text-xs font-medium text-destructive" role="alert">{erro.mensagem}</p>
+    : null);
+  const invalido = (campo) => (erro?.campo === campo ? { 'aria-invalid': true, 'aria-describedby': fid(`${campo}-erro`) } : {});
+
   const showCustomLocality = localities.length === 0 || v.localityCustom || (!v.localityId && v.localityName === '');
 
   return (
-    <div className="space-y-3 rounded-lg border border-marca/20 bg-marca/5 p-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-primary">
-        <MapPin className="h-4 w-4" />
-        Local de entrega em Angola
+    <div className="grid grid-cols-1 gap-x-3 gap-y-4 sm:grid-cols-2">
+      <div className="space-y-2" data-campo="provincia">
+        <Label htmlFor={fid('provincia')}>Província *</Label>
+        <Select value={v.provinceId || ''} onValueChange={onProvince} disabled={disabled || loadingProvinces}>
+          <SelectTrigger id={fid('provincia')} {...invalido('provincia')}>
+            <SelectValue placeholder={loadingProvinces ? 'A carregar...' : 'Seleccione a província'} />
+          </SelectTrigger>
+          <SelectContent>
+            {provinces.map((p) => (
+              <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {erroDe('provincia')}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="space-y-2">
-          <Label htmlFor={fid('provincia')}>Província *</Label>
-          <Select value={v.provinceId || ''} onValueChange={onProvince} disabled={disabled || loadingProvinces}>
-            <SelectTrigger id={fid('provincia')} {...comErro('provincia')}>
-              <SelectValue placeholder={loadingProvinces ? 'A carregar...' : 'Seleccione a província'} />
-            </SelectTrigger>
-            <SelectContent>
-              {provinces.map((p) => (
-                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {erro('provincia')}
-        </div>
+      <div className="space-y-2" data-campo="municipio">
+        <Label htmlFor={fid('municipio')}>Município *</Label>
+        <Select
+          value={v.municipalityId || ''}
+          onValueChange={onMunicipality}
+          disabled={disabled || !v.provinceId || loadingMunis}
+        >
+          <SelectTrigger id={fid('municipio')} {...invalido('municipio')}>
+            <SelectValue placeholder={!v.provinceId ? 'Escolha a província primeiro' : loadingMunis ? 'A carregar...' : 'Seleccione o município'} />
+          </SelectTrigger>
+          <SelectContent>
+            {municipalities.map((m) => (
+              <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {erroDe('municipio')}
+      </div>
 
-        <div className="space-y-2">
-          <Label htmlFor={fid('municipio')}>Município *</Label>
+      <div className="space-y-2 sm:col-span-2" data-campo="localidade">
+        <Label htmlFor={localities.length > 0 ? fid('localidade') : fid('localidade-outra')}>Bairro / Comuna / Localidade *</Label>
+        {localities.length > 0 && (
           <Select
-            value={v.municipalityId || ''}
-            onValueChange={onMunicipality}
-            disabled={disabled || !v.provinceId || loadingMunis}
+            value={v.localityId || (v.localityCustom ? '__custom__' : '')}
+            onValueChange={onLocality}
+            disabled={disabled || !v.municipalityId || loadingLocs}
           >
-            <SelectTrigger id={fid('municipio')} {...comErro('municipio')}>
-              <SelectValue placeholder={!v.provinceId ? 'Escolha a província primeiro' : loadingMunis ? 'A carregar...' : 'Seleccione o município'} />
+            <SelectTrigger id={fid('localidade')}>
+              <SelectValue placeholder={loadingLocs ? 'A carregar...' : 'Seleccione ou escreva abaixo'} />
             </SelectTrigger>
             <SelectContent>
-              {municipalities.map((m) => (
-                <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
+              {localities.map((l) => (
+                <SelectItem key={l.id} value={l.id}>
+                  {l.name}
+                  {l.type ? <span className="text-muted-foreground text-xs ml-1">({l.type})</span> : null}
+                </SelectItem>
               ))}
+              <SelectItem value="__custom__">Outra localidade (especificar)</SelectItem>
             </SelectContent>
           </Select>
-          {erro('municipio')}
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={localities.length > 0 ? fid('localidade') : fid('localidade-outra')}>Bairro / Comuna / Localidade *</Label>
-          {localities.length > 0 && (
-            <Select
-              value={v.localityId || (v.localityCustom ? '__custom__' : '')}
-              onValueChange={onLocality}
-              disabled={disabled || !v.municipalityId || loadingLocs}
-            >
-              <SelectTrigger id={fid('localidade')} {...comErro('localidade')}>
-                <SelectValue placeholder={loadingLocs ? 'A carregar...' : 'Seleccione ou escreva abaixo'} />
-              </SelectTrigger>
-              <SelectContent>
-                {localities.map((l) => (
-                  <SelectItem key={l.id} value={l.id}>
-                    {l.name}
-                    {l.type ? <span className="text-muted-foreground text-xs ml-1">({l.type})</span> : null}
-                  </SelectItem>
-                ))}
-                <SelectItem value="__custom__">Outra localidade (especificar)</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-          {(showCustomLocality || localities.length === 0) && (
-            <Input
-              id={fid('localidade-outra')}
-              aria-label="Bairro, comuna ou localidade"
-              autoComplete="address-level3"
-              value={v.localityCustom || v.localityName}
-              onChange={(e) => set({ localityCustom: e.target.value, localityName: '', localityId: '' })}
-              placeholder="Ex.: Bairro Operário, Comuna X, aldeia..."
-              disabled={disabled || !v.municipalityId}
-              {...comErro('localidade')}
-            />
-          )}
-          {erro('localidade')}
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={fid('rua')}>Rua / Avenida / Morada *</Label>
-          <Textarea
-            id={fid('rua')}
-            autoComplete="street-address"
-            rows={2}
-            value={v.street}
-            onChange={(e) => set({ street: e.target.value })}
-            placeholder="Rua, número, edifício, andar..."
-            disabled={disabled}
-            {...comErro('rua')}
-          />
-          {erro('rua')}
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={fid('referencia')}>Ponto de referência *</Label>
-          <Input
-            id={fid('referencia')}
-            autoComplete="off"
-            value={v.reference}
-            onChange={(e) => set({ reference: e.target.value })}
-            placeholder="Ex.: junto ao mercado, à escola…"
-            disabled={disabled}
-            {...comErro('referencia')}
-          />
-          {erro('referencia') || <p className="text-xs text-muted-foreground">Ajuda quem entrega a encontrar a casa.</p>}
-        </div>
-
-        <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor={fid('telefone')} className="flex items-center gap-1.5">
-            <Phone className="h-3.5 w-3.5 text-primary" />
-            Telefone de contacto *
-          </Label>
-          <PhoneInput
-            id={fid('telefone')}
-            value={v.phone}
-            onChange={(phone) => set({ phone })}
-            disabled={disabled}
-            {...comErro('telefone')}
-          />
-          {erro('telefone') || <p className="text-xs text-muted-foreground">Para lhe ligarem no momento da entrega.</p>}
-        </div>
-
-        {!mostraParente ? (
-          <button
-            type="button"
-            className="flex min-h-11 items-center gap-1.5 text-left text-sm font-medium text-primary sm:col-span-2"
-            onClick={() => setComParente(true)}
-            disabled={disabled}
-          >
-            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Juntar um parente ou vizinho que possa receber
-            <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          </button>
-        ) : (
-        <div className="space-y-2 sm:col-span-2 rounded-lg border border-dashed border-muted-foreground/20 p-3 bg-background/50">
-          <Label className="flex items-center gap-1.5 text-muted-foreground">
-            <Users className="h-3.5 w-3.5" />
-            Parente ou contacto próximo (opcional)
-          </Label>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <Input
-              aria-label="Nome do parente ou contacto próximo"
-              autoComplete="off"
-              value={v.relativeName}
-              onChange={(e) => set({ relativeName: e.target.value })}
-              placeholder="Nome do familiar"
-              disabled={disabled}
-            />
-            <Label htmlFor={fid('telefone-parente')} className="sr-only">Telefone do parente</Label>
-            <PhoneInput
-              id={fid('telefone-parente')}
-              value={v.relativePhone}
-              onChange={(relativePhone) => set({ relativePhone })}
-              disabled={disabled}
-              autoComplete="off"
-              {...comErro('telefone-parente')}
-            />
-          </div>
-          {erro('telefone-parente') || (
-            <p className="text-xs text-muted-foreground">Alguém que possa receber ou indicar a morada, se não estiver no local.</p>
-          )}
-        </div>
         )}
+        {(showCustomLocality || localities.length === 0) && (
+          <Input
+            id={fid('localidade-outra')}
+            aria-label="Bairro, comuna ou localidade"
+            autoComplete="address-level3"
+            value={v.localityCustom || v.localityName}
+            onChange={(e) => set({ localityCustom: e.target.value, localityName: '', localityId: '' })}
+            placeholder="Ex.: Bairro Operário, Comuna X, aldeia..."
+            disabled={disabled || !v.municipalityId}
+            {...invalido('localidade')}
+          />
+        )}
+        {erroDe('localidade')}
       </div>
 
-      {(loadingProvinces || loadingMunis) && (
-        <p className="text-xs text-muted-foreground flex items-center gap-1">
-          <Loader2 className="h-3 w-3 animate-spin" /> A sincronizar mapa administrativo...
-        </p>
-      )}
+      <div className="space-y-2 sm:col-span-2" data-campo="rua">
+        <Label htmlFor={fid('rua')}>Rua / Avenida / Morada *</Label>
+        <Textarea
+          id={fid('rua')}
+          autoComplete="street-address"
+          rows={2}
+          value={v.street}
+          onChange={(e) => set({ street: e.target.value })}
+          placeholder="Rua, número, edifício, andar..."
+          disabled={disabled}
+          {...invalido('rua')}
+        />
+        {erroDe('rua')}
+      </div>
+
+      <div className="space-y-2 sm:col-span-2" data-campo="referencia">
+        <Label htmlFor={fid('referencia')}>Ponto de referência *</Label>
+        <Input
+          id={fid('referencia')}
+          autoComplete="off"
+          value={v.reference}
+          onChange={(e) => set({ reference: e.target.value })}
+          placeholder="Ex.: junto ao mercado, casa azul..."
+          disabled={disabled}
+          {...invalido('referencia')}
+        />
+        {erroDe('referencia')}
+      </div>
+
+      <div className="space-y-2 sm:col-span-2" data-campo="telefone">
+        <Label htmlFor={fid('telefone')}>Telefone de contacto *</Label>
+        <PhoneInput
+          id={fid('telefone')}
+          value={v.phone}
+          onChange={(phone) => set({ phone })}
+          disabled={disabled}
+        />
+        {erroDe('telefone') || <p className="text-xs text-muted-foreground">Para lhe ligarmos no momento da entrega.</p>}
+      </div>
     </div>
   );
 }

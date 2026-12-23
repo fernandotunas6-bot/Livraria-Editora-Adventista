@@ -16,6 +16,9 @@ import vm from 'node:vm';
 const SITE = 'https://livrariaadventista.com';
 const STORAGE = 'https://bggqkjjqbjhbjsckzopj.supabase.co';
 let onFetch;
+let onInstall;
+const guardados = [];
+const PAGINA = '<link rel="stylesheet" href="/assets/index-AbCd1234.css"><script type="module" src="/assets/index-AbCd1234.js"></script><link rel="modulepreload" href="/assets/HomePage-AbCd1234.js"><link rel="preload" href="/images/a.webp"><a href="/shop">';
 
 beforeAll(() => {
   const code = readFileSync(fileURLToPath(new URL('../../public/sw.js', import.meta.url)), 'utf8');
@@ -27,10 +30,14 @@ beforeAll(() => {
     clients: {},
     skipWaiting: () => {},
   };
-  const cache = { match: async () => undefined, put: async () => {} };
+  const cache = {
+    match: async () => new Response(PAGINA), put: async () => {}, addAll: async (l) => { guardados.push(...l); },
+    add: async (f) => { if (f.endsWith('.css')) throw new Error('falhou'); guardados.push(f); },
+  };
   const caches = { open: async () => cache, match: async () => undefined, keys: async () => [], delete: async () => true };
   vm.runInNewContext(code, { self, URL, caches, fetch: async () => new Response('ok'), Response, console });
   onFetch = listeners.fetch;
+  onInstall = listeners.install;
 });
 
 /** Devolve true se o SW tomou conta do pedido (chamou respondWith). */
@@ -74,5 +81,16 @@ describe('service worker: que pedidos apanha', () => {
     let took = false;
     onFetch({ request: { url: `${SITE}/shop`, method: 'POST', headers: new Headers() }, respondWith: () => { took = true; } });
     expect(took).toBe(false);
+  });
+});
+
+describe('service worker: abrir sem rede depois de uma só visita', () => {
+  it('guarda o Início, a Loja e o código que eles pedem; um ficheiro que falhe não impede os outros', async () => {
+    let espera;
+    onInstall({ waitUntil: (p) => { espera = p; } });
+    await espera;
+    expect(guardados).toEqual(expect.arrayContaining(['/', '/shop', '/assets/index-AbCd1234.js', '/assets/HomePage-AbCd1234.js']));
+    expect(guardados).not.toContain('/images/a.webp');
+    expect(guardados.filter((f) => f === '/assets/index-AbCd1234.js')).toHaveLength(1);
   });
 });

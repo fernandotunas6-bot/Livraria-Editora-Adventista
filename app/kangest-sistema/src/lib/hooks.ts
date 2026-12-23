@@ -15,6 +15,17 @@ export function useTalao58() {
   return useTabelas().data?.posto?.opcoes?.talao_mm === 58;
 }
 
+/** O fundo de maneio da última sessão fechada neste posto (cêntimos), para o propor na abertura; `null` sem histórico. */
+export function useFundoAnterior(ligado: boolean) {
+  const posto = useTabelas().data?.posto?.id;
+  const { data } = useQuery({
+    queryKey: ["caixa-fundo", posto],
+    queryFn: () => call<{ estado: string; valor_inicial: number }[]>("caixa.sessoes", { posto_id: posto }),
+    enabled: ligado && !!posto,
+  });
+  return data?.find((s) => s.estado === "FECHADA")?.valor_inicial ?? null;
+}
+
 export function useDebounce<T>(v: T, ms = 250) {
   const [d, setD] = useState(v);
   useEffect(() => {

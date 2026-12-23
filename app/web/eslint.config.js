@@ -47,6 +47,8 @@ export default [
       'require-atomic-updates': 'off',
       'react/jsx-uses-react': 'off',
       'react/jsx-uses-vars': 'error',
+      // O `no-undef` não olha para os nomes em JSX: um <Input> sem importação passava aqui e parava a página no browser.
+      'react/jsx-no-undef': 'error',
       'react/react-in-jsx-scope': 'off',
       'react/jsx-key': 'error',
       'react/no-danger-with-children': 'error',

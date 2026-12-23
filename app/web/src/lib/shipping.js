@@ -14,7 +14,7 @@ export const SHIPPING_METHODS = {
   pickup: {
     id: 'pickup',
     label: 'Levantamento na loja',
-    description: 'Grátis — recolha numa loja física',
+    description: 'Recolha numa das nossas lojas',
     icon: MapPin,
   },
   express: {

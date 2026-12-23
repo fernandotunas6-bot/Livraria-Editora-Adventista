@@ -3,8 +3,11 @@
 
 import { inStock } from '@/lib/productSort';
 
+const doGenero = (genero) => (p) => (p.type?.value || '') === genero;
+
 /**
- * Categorias estratégicas para vitrine — um livro pode aparecer em várias faixas.
+ * Categorias da montra. Cada uma é um género do catálogo: antes adivinhavam-se pelas palavras do título («esperança» era
+ * saúde, qualquer título com «Deus» era doutrina), e a loja a que o «Ver todos» levava mostrava outra lista.
  */
 export const SHOWCASE_CATEGORIES = [
   {
@@ -13,39 +16,39 @@ export const SHOWCASE_CATEGORIES = [
     description: 'O acervo completo da livraria',
     accent: '#0ea5c9',
     minBooks: 1,
-    filter: (p) => (p.type?.value || '') === 'Catálogo Geral',
+    filter: () => true,
   },
   {
     id: 'colportagem',
     title: 'Colportagem',
-    description: 'Títulos para evangelização e saúde',
+    description: 'Livros e folhetos para oferecer e evangelizar',
     accent: '#8b5cf6',
     minBooks: 1,
-    filter: (p) => (p.type?.value || '') === 'Colportagem',
+    filter: doGenero('Colportagem'),
   },
   {
     id: 'ellen',
     title: 'Ellen G. White',
-    description: 'Obras da autora adventista e biografia',
+    description: 'Todos os livros da autora',
     accent: '#f59e0b',
     minBooks: 2,
-    filter: (p) => /ellen\s*g?\.?\s*white/i.test(`${p.author || ''} ${p.title || ''} ${p.subtitle || ''}`),
+    filter: (p) => /ellen\s*g?\.?\s*white/i.test(p.author || ''),
   },
   {
     id: 'apocalipse',
     title: 'Apocalipse & Profecia',
-    description: 'Daniel, Apocalipse e escatologia',
+    description: 'Daniel, Apocalipse e o tempo do fim',
     accent: '#6366f1',
     minBooks: 3,
-    filter: (p) => /apocalipse|profec|daniel|revela|milenar|escatolog|sinais dos tempos/i.test(`${p.title || ''} ${p.subtitle || ''}`),
+    filter: doGenero('Apocalipse & Profecia'),
   },
   {
     id: 'familia',
     title: 'Família & Relacionamentos',
-    description: 'Namoro, casamento e educação',
+    description: 'Namoro, casamento e educação dos filhos',
     accent: '#ec4899',
     minBooks: 3,
-    filter: (p) => /família|familia|namoro|casamento|relacionamento|sexualidade|lua de mel|criança|crianca|filho|pais|mãe|mae/i.test(`${p.title || ''} ${p.subtitle || ''}`),
+    filter: doGenero('Família & Relacionamentos'),
   },
   {
     id: 'saude',
@@ -53,7 +56,23 @@ export const SHOWCASE_CATEGORIES = [
     description: 'Corpo, mente e estilo de vida',
     accent: '#10b981',
     minBooks: 3,
-    filter: (p) => /saúde|saude|depressão|depressao|vegetarian|alimentação|alimentacao|menopausa|esperança|cura|medicina|estilo de vida|viver melhor/i.test(`${p.title || ''} ${p.subtitle || ''}`),
+    filter: doGenero('Saúde & Estilo de Vida'),
+  },
+  {
+    id: 'vida',
+    title: 'Vida Cristã',
+    description: 'Oração, meditações e crescimento pessoal',
+    accent: '#0891b2',
+    minBooks: 3,
+    filter: doGenero('Vida Cristã & Crescimento'),
+  },
+  {
+    id: 'infantil',
+    title: 'Infantil & Juvenil',
+    description: 'Para ler dos 7 aos 16 anos',
+    accent: '#f97316',
+    minBooks: 3,
+    filter: doGenero('Infantil & Juvenil'),
   },
   {
     id: 'pregacao',
@@ -61,7 +80,7 @@ export const SHOWCASE_CATEGORIES = [
     description: 'Sermões, liderança e missão',
     accent: '#0c4a6e',
     minBooks: 3,
-    filter: (p) => /pregação|pregacao|sermão|sermao|liderança|lideranca|líder|lider|igreja em missão|evangelismo/i.test(`${p.title || ''} ${p.subtitle || ''}`),
+    filter: doGenero('Pregação & Liderança'),
   },
   {
     id: 'fe',
@@ -69,7 +88,7 @@ export const SHOWCASE_CATEGORIES = [
     description: 'Fundamentos e apologética',
     accent: '#14b8a6',
     minBooks: 3,
-    filter: (p) => /fé|fe|doutrina|crenças|crencas|justificação|justificacao|sábado|sabado|adventismo|adventista|bíblia|biblia|hermenêutica|hermeneutica|deus|cristo|oração|oracao/i.test(`${p.title || ''} ${p.subtitle || ''}`),
+    filter: doGenero('Fé & Doutrina'),
   },
   {
     id: 'stock',
@@ -91,23 +110,21 @@ export const SHOWCASE_CATEGORIES = [
   },
 ];
 
-/** Ligação da loja para uma categoria (a mesma regra do mega menu do cabeçalho). */
-export function categoryShopLink(cat) {
-  const filter = CATEGORY_SHOP_FILTERS[cat.id];
-  return filter ? `/shop?${filter}` : `/shop?category=${encodeURIComponent(cat.title)}`;
-}
-
-/** Parâmetros da loja (/shop?...) que mostram cada categoria. */
+/** Parâmetros da loja (/shop?...) que mostram cada categoria: a mesma lista que a montra. */
 export const CATEGORY_SHOP_FILTERS = {
-  ellen: 'search=Ellen',
-  apocalipse: 'search=Apocalipse',
-  familia: 'search=Família',
-  saude: 'search=Saúde',
-  pregacao: 'search=Pregação',
-  fe: 'search=Fé',
+  catalogo: '',
+  ellen: `author=${encodeURIComponent('Ellen G. White')}`,
+  saude: `category=${encodeURIComponent('Saúde & Estilo de Vida')}`,
+  vida: `category=${encodeURIComponent('Vida Cristã & Crescimento')}`,
   stock: 'inStockOnly=true',
   destaques: 'featuredOnly=true',
 };
+
+/** Ligação da loja para uma categoria (a mesma no menu do cabeçalho, na página inicial e no telemóvel). */
+export function categoryShopLink(cat) {
+  const filtro = CATEGORY_SHOP_FILTERS[cat.id] ?? `category=${encodeURIComponent(cat.title)}`;
+  return filtro ? `/shop?${filtro}` : '/shop';
+}
 
 export function buildShowcaseCategories(products) {
   return SHOWCASE_CATEGORIES

@@ -44,10 +44,11 @@ function EscolherLivro({ estante, onEscolher }) {
 const OPCOES = [{ id: 'livro', nome: 'Um livro' }, { id: 'licao', nome: 'A lição' }, { id: 'proprio', nome: 'Outra leitura' }];
 
 /**
- * Criar um plano: o que ler, quanto por dia (ou até quando), em que dias e a que hora lembrar. `inicial`: `{ kind, livro,
- * trimestre }`. `onCriar(plano)` devolve `''` ou a mensagem de erro.
+ * Criar um plano: o que ler, quanto por dia (ou até quando), em que dias e a que hora lembrar. `inicial`: `{ kind, livro }`.
+ * `trimestre`: o da lição, à parte porque chega da rede depois de a janela abrir e não pode apagar o que já se escreveu.
+ * `onCriar(plano)` devolve `''` ou a mensagem de erro.
  */
-export default function PlanoDialog({ aberto, onFechar, inicial, estante, onCriar }) {
+export default function PlanoDialog({ aberto, onFechar, inicial, trimestre = null, estante, onCriar }) {
   const hoje = hojeEmLuanda();
   const [tipo, setTipo] = useState('livro');
   const [livro, setLivro] = useState(null);
@@ -76,7 +77,6 @@ export default function PlanoDialog({ aberto, onFechar, inicial, estante, onCria
   const emMinutos = tipo !== 'livro';
   const total = Number(paginas) || 0;
   const falta = Math.max(total - lidas, 0);
-  const trimestre = inicial?.trimestre;
   const contas = useMemo(() => {
     if (!semana.length) return null;
     if (tipo === 'licao') return { fim: trimestre?.ate || somarDias(hoje, 90), porDia };

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { buildKnowledge } from "./chatKnowledge.ts";
 import {
   type ChatContext, type PastMessage, applySignals, buildSystemPrompt, categoryOf, classify, describeOrder,
-  escalationSubject, escalationSummary, extractEmail, extractOrderRefs, parseAiJson, priorityOf, resolveIntent,
+  escalationSubject, escalationSummary, extractEmail, extractOrderRefs, extractPhone, parseAiJson, priorityOf, resolveIntent,
   ruleReply, sanitizeAi,
 } from "./chatEngine.ts";
 
@@ -27,7 +27,7 @@ const BOOKS = [{ id: "b1", title: "Nisto Cremos", author: "Associação Geral", 
 function ctx(text: string, over: Partial<ChatContext> = {}): ChatContext {
   return {
     text, previous: [], knowledge: K, loggedIn: false, orders: [], verifiedOrder: null, lookupFailed: false,
-    orderRefs: extractOrderRefs(text), emailGiven: extractEmail(text), orderPrefix: "ENC-", books: BOOKS, bookMatches: [],
+    orderRefs: extractOrderRefs(text), emailGiven: extractEmail(text), phoneGiven: extractPhone(text), orderPrefix: "ENC-", books: BOOKS, bookMatches: [],
     ...over,
   };
 }
@@ -65,6 +65,8 @@ describe("perceber o pedido", () => {
     expect(extractOrderRefs("LIV-ABCDEF12", "LIV-")).toEqual(["LIV-ABCDEF12"]);
     expect(extractEmail("o meu email é Joao.Silva@Exemplo.AO")).toBe("joao.silva@exemplo.ao");
     expect(extractOrderRefs("sem número aqui")).toEqual([]);
+    for (const t of ["é o 923 456 789", "+244 923456789", "00244-923-456-789"]) expect(extractPhone(t)).toBe("923456789");
+    for (const t of ["ENC-923456789", "custou 9234567890 Kz", "sem telefone"]) expect(extractPhone(t)).toBeNull();
   });
 
   it("usa a conversa: «Quando chega?» depois do estado da encomenda é sobre ela; email sozinho completa a verificação", () => {
@@ -94,14 +96,16 @@ describe("respostas com dados reais", () => {
     expect(r.reply).toContain("entregue");
   });
 
-  it("visitante: sem número e email não vê nada; com os dois certos vê; errados não", () => {
-    expect(ruleReply(ctx("A minha encomenda")).reply).toMatch(/número da encomenda e o email/);
-    expect(ruleReply(ctx("ENC-K3J9XA4F2")).reply).toMatch(/escreva também o email/);
+  it("visitante: sem número e contacto não vê nada; com os dois certos vê; errados não", () => {
+    expect(ruleReply(ctx("A minha encomenda")).reply).toMatch(/número da encomenda e o email ou telefone/);
+    expect(ruleReply(ctx("ENC-K3J9XA4F2")).reply).toMatch(/escreva também o email ou o telefone/);
     const ok = ruleReply(ctx("ENC-K3J9XA4F2 joao@exemplo.ao", { verifiedOrder: ORDER }));
     expect(ok.reply).toContain("em trânsito");
     const bad = ruleReply(ctx("ENC-K3J9XA4F2 outro@exemplo.ao", { lookupFailed: true }));
     expect(bad.reply).toMatch(/Não encontrei/);
     expect(bad.reply).not.toContain("trânsito");
+    // Só com o telefone (o email é opcional na compra): já não o pede, pede o número da encomenda.
+    expect(ruleReply(ctx("a minha encomenda, o telefone é 923 456 789")).reply).toMatch(/preciso do número da encomenda/);
   });
 
   it("valores das Configurações e dados da base de dados", () => {

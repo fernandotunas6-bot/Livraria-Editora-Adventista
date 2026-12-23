@@ -67,7 +67,7 @@ A mesma regra é aplicada em três sítios:
 
    ```ts
    route("GET", "/admin/users", permissao("manage_users"), async ({ auth, url }) => { … });
-   route("POST", "/track", publica("só com o número e o email da encomenda; limite de pedidos"), async (…) => { … });
+   route("POST", "/track", publica("só com o número e o email ou telefone da encomenda; limite de pedidos"), async (…) => { … });
    ```
 
    Os acessos são `publica(porquê)`, `segredo(porquê)` (agendador e gateway, que o handler confere), `sessao()`, `equipa()` e `permissao(chave, …)` (basta uma). Não há acesso por omissão: uma rota sem ele não compila, e o handler de uma rota com sessão recebe `auth` não nulo. O `access.test.ts` lista as rotas abertas a qualquer pessoa; abrir uma nova obriga a mudar essa lista. O que é mais fino do que a rota (ser dono da encomenda, poder gerir aquela conta) continua no handler.

@@ -1,31 +1,33 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// O contacto com que o cliente prova que a encomenda é dele, no rastreio: o email da compra ou o telefone.
+// O contacto que identifica uma encomenda sem sessão: o email ou o telefone da compra.
 //
-// O levantamento na loja nunca exigiu email, mas o rastreio exigia-o: quem não o deu não conseguia ver a encomenda. O
-// telefone serve como o email (é o mesmo que já se aceita em /order/payment-reference), e o que se mostra sai mascarado da
-// mesma maneira (trackPrivacy.ts).
+// O email é opcional na compra de livros impressos (decisão do dono, 23/12/2026): quem não o deu acompanha a
+// encomenda, indica o pagamento e confirma a recepção com o número da encomenda e o telefone.
+//
+// Ver e escrever não valem o mesmo. Quem entrega tem o número da encomenda e o telefone do cliente, e não pode com isso
+// confirmar por ele a recepção nem mudar o ponto de entrega: numa encomenda com email, isso pede o email.
 //
 // Sem nada de Deno, para os testes correrem no `npm test`.
 
-/** Os últimos 9 algarismos do telefone (sem o 244 nem o 0 inicial), para comparar números escritos de formas diferentes. */
-export const phoneKey = (phone: unknown): string => {
-  const digits = String(phone ?? "").replace(/\D/g, "");
-  return digits.length < 9 ? "" : digits.slice(-9);
-};
-
+type Row = Record<string, unknown>;
 export type OrderContact = { email: string; phone: string };
 
-/**
- * O contacto do pedido. O site manda `email` ou `phone`; um telefone escrito no campo do email (uma página antiga, ainda
- * aberta) também conta. Com email, o telefone não se usa: um dos dois tem de bater certo, e não «um qualquer».
- */
-export function orderContact(body: Record<string, unknown> | null | undefined): OrderContact {
-  const typed = String(body?.email ?? "").trim().toLowerCase();
-  if (typed.includes("@")) return { email: typed, phone: "" };
-  return { email: "", phone: phoneKey(body?.phone) || phoneKey(typed) };
+/** Os últimos 9 algarismos do telefone (sem o 244 nem o 0 inicial), para comparar números escritos de formas diferentes. */
+export const phoneKey = (phone: unknown) => String(phone ?? "").replace(/\D/g, "").slice(-9);
+
+/** O contacto de um pedido, ou null se não traz nenhum que sirva. Com os dois, vale o email. */
+export function orderContact(body: Row | null | undefined): OrderContact | null {
+  const email = String(body?.email ?? "").trim().toLowerCase().slice(0, 254);
+  if (email) return { email, phone: "" };
+  const phone = phoneKey(body?.phone);
+  return phone.length === 9 ? { email: "", phone } : null;
 }
 
-/** O telefone da encomenda é este? Um número curto ou em falta nunca é igual a outro. */
-export const samePhone = (orderPhone: unknown, key: string): boolean => key.length === 9 && phoneKey(orderPhone) === key;
+/** O telefone é o desta encomenda? Uma encomenda sem telefone nunca responde a um. */
+export const samePhone = (order: Row, phone: string) => phone.length === 9 && phoneKey(order.phone) === phone;
+
+/** Procurada pelo telefone, mas feita com um email: vê-se, e para a mudar pede-se o email. */
+export const needsOrderEmail = (order: Row, contact: OrderContact) =>
+  !contact.email && !!String(order.customer_email ?? "").trim();

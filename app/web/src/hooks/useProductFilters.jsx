@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getProducts, getCategories, getBookCollections } from '@/api/EcommerceApi';
-import { BOOK_GENRES } from '@/lib/bookConstants';
+import { ehGeneroGeral, ehNomeDaLoja, ordenarGeneros } from '@/lib/bookConstants';
 import { PRODUCT_TYPES } from '@/lib/productTypes';
 import { matchesTokenizedSearch, buildProductSearchHaystack, getSearchRelevance } from '@/lib/searchUtils';
 import { DEFAULT_SORT, normalizeSort, sortProducts } from '@/lib/productSort';
@@ -33,6 +33,7 @@ export function buildCatalogSearchParams(activeFilters, availableMaxPrice, sortB
   if (activeFilters.productType) params.set('tipo', activeFilters.productType);
   if (activeFilters.yearFrom) params.set('yearFrom', activeFilters.yearFrom);
   if (activeFilters.yearTo) params.set('yearTo', activeFilters.yearTo);
+  if (activeFilters.promocao) params.set('promocao', 'true');
   if (activeFilters.featuredOnly) params.set('featuredOnly', 'true');
   if (activeFilters.inStockOnly) params.set('inStockOnly', 'true');
   if (activeFilters.minPrice > 0) params.set('minPrice', activeFilters.minPrice);
@@ -74,7 +75,9 @@ export function usableOptionFilters(activeOptions, availableOptions) {
   return usable;
 }
 
-export function useProductFilters(initialCategory = null, { defaultSort = DEFAULT_SORT } = {}) {
+export function useProductFilters(categoria = null, { defaultSort = DEFAULT_SORT } = {}) {
+  // «Catálogo Geral» é o catálogo inteiro: os botões da página inicial e links antigos trazem-no no endereço.
+  const initialCategory = categoria && !ehGeneroGeral(categoria) ? categoria : null;
   const [searchParams, setSearchParams] = useSearchParams();
   const [allProducts, setAllProducts] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -117,14 +120,18 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
     const optionsMap = new Map();
     let minPrice = Infinity;
     let maxPrice = 0;
-    const genresInCatalog = new Set();
+    const contagens = {};
+    let promocoes = 0;
     const languages = new Set();
     const publishers = new Set();
+    const authors = new Set();
 
     allProducts.forEach((product) => {
-      if (product.type?.value) genresInCatalog.add(product.type.value);
+      if (product.type?.value) contagens[product.type.value] = (contagens[product.type.value] || 0) + 1;
+      if (product.on_sale && product.purchasable) promocoes += 1;
       if (product.language) languages.add(product.language);
-      if (product.publisher) publishers.add(product.publisher);
+      if (product.publisher && !ehNomeDaLoja(product.publisher)) publishers.add(product.publisher);
+      if (product.author) authors.add(product.author);
 
       product.options?.forEach((opt) => {
         if (!opt.title || opt.title.toLowerCase() === 'title' || opt.title.toLowerCase() === 'size') return;
@@ -147,18 +154,16 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
     if (minPrice === Infinity) minPrice = 0;
     if (maxPrice === 0) maxPrice = 5000;
 
-    const genres = [
-      ...BOOK_GENRES.filter((g) => genresInCatalog.has(g)),
-      ...Array.from(genresInCatalog).filter((g) => !BOOK_GENRES.includes(g)).sort(),
-    ];
-
     return {
       options: dynamicOptions,
       minPrice,
       maxPrice,
-      genres,
+      genres: ordenarGeneros(Object.keys(contagens)),
+      contagens,
+      promocoes,
       languages: Array.from(languages).sort(),
-      publishers: Array.from(publishers).sort(),
+      publishers: Array.from(publishers).sort((a, b) => a.localeCompare(b, 'pt')),
+      authors: Array.from(authors).sort((a, b) => a.localeCompare(b, 'pt')),
       // Tipos de produto presentes, pela ordem de PRODUCT_TYPES. Só livros: o filtro não aparece.
       productTypes: PRODUCT_TYPES.map((t) => t.value).filter((v) => allProducts.some((p) => (p.product_type || 'livro') === v)),
     };
@@ -166,7 +171,7 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
 
   const [activeFilters, setActiveFilters] = useState(() => {
     const initialOptions = {};
-    const knownParams = ['category', 'collection', 'minPrice', 'maxPrice', 'search', 'rating', 'author', 'isbn', 'publisher', 'language', 'yearFrom', 'yearTo', 'featuredOnly', 'inStockOnly', 'tipo', 'sort'];
+    const knownParams = ['category', 'collection', 'minPrice', 'maxPrice', 'search', 'rating', 'author', 'isbn', 'publisher', 'language', 'yearFrom', 'yearTo', 'promocao', 'featuredOnly', 'inStockOnly', 'tipo', 'sort'];
 
     for (const [key, value] of searchParams.entries()) {
       if (!knownParams.includes(key)) {
@@ -176,7 +181,7 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
     }
 
     const catParam = searchParams.get('category');
-    let urlCategories = catParam ? catParam.split(',').filter(Boolean) : [];
+    let urlCategories = catParam ? catParam.split(',').filter((c) => c && !ehGeneroGeral(c)) : [];
     if (initialCategory && urlCategories.length === 0 && !searchParams.has('category')) {
       urlCategories = [initialCategory];
     }
@@ -194,6 +199,7 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
       productType: searchParams.get('tipo') || '',
       yearFrom: searchParams.get('yearFrom') || '',
       yearTo: searchParams.get('yearTo') || '',
+      promocao: searchParams.get('promocao') === 'true',
       featuredOnly: searchParams.get('featuredOnly') === 'true',
       inStockOnly: searchParams.get('inStockOnly') === 'true',
       options: initialOptions,
@@ -273,6 +279,8 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
         if (activeFilters.yearTo && year > Number(activeFilters.yearTo)) return false;
       }
       if (activeFilters.productType && (product.product_type || 'livro') !== activeFilters.productType) return false;
+      // Em promoção e à venda: um esgotado com preço riscado não é uma promoção.
+      if (activeFilters.promocao && !(product.on_sale && product.purchasable)) return false;
       if (activeFilters.featuredOnly && !product.featured) return false;
       if (activeFilters.inStockOnly && !product.purchasable) return false;
 
@@ -321,8 +329,9 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
     setActiveFilters({
       categories: initialCategory ? [initialCategory] : [],
       collection: '',
-      minPrice: availableFilters.minPrice || 0,
-      maxPrice: availableFilters.maxPrice || 5000,
+      // Sem limites, como à chegada: com os do catálogo, «limpar» deixava um ?minPrice= no endereço.
+      minPrice: 0,
+      maxPrice: Infinity,
       search: '',
       author: '',
       isbn: '',
@@ -331,11 +340,12 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
       productType: '',
       yearFrom: '',
       yearTo: '',
+      promocao: false,
       featuredOnly: false,
       inStockOnly: false,
       options: {},
     });
-  }, [initialCategory, availableFilters.minPrice, availableFilters.maxPrice]);
+  }, [initialCategory]);
 
   const filterCount = useMemo(() => {
     let count = 0;
@@ -351,6 +361,7 @@ export function useProductFilters(initialCategory = null, { defaultSort = DEFAUL
     if (activeFilters.language) count++;
     if (activeFilters.productType) count++;
     if (activeFilters.yearFrom || activeFilters.yearTo) count++;
+    if (activeFilters.promocao) count++;
     if (activeFilters.featuredOnly) count++;
     if (activeFilters.inStockOnly) count++;
     if (activeFilters.minPrice > (availableFilters.minPrice || 0) ||

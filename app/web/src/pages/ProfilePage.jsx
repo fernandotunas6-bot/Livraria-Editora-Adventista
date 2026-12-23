@@ -27,6 +27,7 @@ import { useColporteurMe } from '@/hooks/useColporteurMe';
 import { adminPermissions, buildAdminNav, navAreas } from '@/lib/adminSections';
 import { ACCOUNT_VIEW_ALIASES, DEFAULT_ACCOUNT_VIEW, accountViews, colporteurHref, resolveAccountView } from '@/lib/siteAreas';
 import ShoppingCart from '@/components/ShoppingCart';
+import AEsperaDeChegar from '@/components/account/AEsperaDeChegar';
 import CustomerOrders from '@/components/account/CustomerOrders';
 import AccountPrivacy from '@/components/account/AccountPrivacy';
 import { pageTitle } from '@/lib/brand';
@@ -739,6 +740,7 @@ const ProfilePage = () => {
               </TabsContent>
 
               <TabsContent value="wishlist">
+                <AEsperaDeChegar />
                 <div className="rounded-xl border bg-card p-6">
                   <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
                     <Heart className="h-5 w-5 fill-red-500 text-red-500" aria-hidden="true" />

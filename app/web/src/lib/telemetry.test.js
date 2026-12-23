@@ -190,3 +190,10 @@ describe('a página onde aconteceu a interacção (INP)', () => {
     expect(causaDaMetrica({ name: 'LCP', value: 1, attribution: { target: 'img' } }, { pagina: '/admin' })).toEqual({ target: 'img' });
   });
 });
+
+describe('sem o ficheiro da medição', () => {
+  it('perde-se a medição, não a visita', async () => {
+    const t = createTelemetry({ win: janela({ path: '/' }), send });
+    await expect(t.startVitals(async () => { throw new Error('bloqueado'); })).resolves.toBeUndefined();
+  });
+});

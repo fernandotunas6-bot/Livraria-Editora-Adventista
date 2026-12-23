@@ -6,6 +6,7 @@
 //   1. o ficheiro pedido, se existir;
 //   2. o mesmo caminho com .html — `/faq` → `faq.html`, `/product/x` → `product/x.html`;
 //   3. `<caminho>/index.html`;
+//   (e `/` → `inicio.html`, se o pós-build o tiver escrito);
 //   4. senão, o index.html com 200 (a regra `/* /index.html 200` do _redirects).
 // O `serve -s` não serve: com `-s`, todo o caminho sem extensão vai para o index.html, e as
 // páginas fixas e as fichas do pós-build de SEO nunca apareciam.
@@ -68,6 +69,8 @@ export async function resolvePath(root, urlPath) {
   }
   const base = path.join(root, path.normalize(`/${rel}`));
   if (base !== root && !base.startsWith(`${root}${path.sep}`)) return null;
+  // A regra `/ /inicio 200`, que o pós-build junta ao _redirects quando escreve o Início com o topo desenhado.
+  if (base.replace(/[\\/]+$/, '') === root && (await isFile(path.join(root, 'inicio.html')))) return path.join(root, 'inicio.html');
   const trimmed = base.replace(/[\\/]+$/, '');
   for (const candidate of [base, `${trimmed}.html`, path.join(trimmed, 'index.html')]) {
     if (candidate.startsWith(root) && (await isFile(candidate))) return candidate;

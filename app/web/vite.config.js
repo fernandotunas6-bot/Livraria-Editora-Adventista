@@ -3,6 +3,7 @@
 
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { supabaseCspPlugin } from '../../scripts/csp-supabase.mjs';
 import { appVersionPlugin } from '../../scripts/app-version.mjs';
@@ -20,6 +21,76 @@ function avisoDireitos() {
     },
   };
 }
+
+const aqui = (f) => path.resolve(__dirname, 'src', f);
+
+const INDICE_DOS_ICONES = aqui('icones/index.js');
+const PEDE_ICONES = /import\s*\{([^}]*)\}\s*from\s*["']@\/icones["']/g;
+
+/**
+ * Tudo o que estes ficheiros importam logo (sem contar os `import()`), para dentro. O índice dos ícones traz os duzentos e tal:
+ * contam-se só os que cada ficheiro pede pelo nome, que são os que ficam depois de o Rollup tirar o que não se usa.
+ */
+function fecho(ids, getModuleInfo) {
+  const vistos = new Set();
+  const fila = [...ids];
+  while (fila.length) {
+    const id = fila.pop();
+    if (vistos.has(id)) continue;
+    vistos.add(id);
+    if (id === INDICE_DOS_ICONES) continue;
+    const info = getModuleInfo(id);
+    fila.push(...(info?.importedIds || []));
+    for (const [, nomes] of (info?.code || '').matchAll(PEDE_ICONES)) {
+      for (const nome of nomes.split(',').map((n) => n.trim().split(/\s+as\s+/)[0]).filter(Boolean)) fila.push(aqui(`icones/desenhos/${nome}.js`));
+    }
+  }
+  return vistos;
+}
+
+/**
+ * Os blocos partilhados pela loja: o que TODAS as páginas da lista `de` usam. O Rollup dava um ficheiro a cada ícone usado por
+ * várias páginas: uma página pedia 70 a 125 ficheiros, quase todos com menos de 1 KB, e num telemóvel cada pedido custa mais do
+ * que o que traz (medido a 22/12, docs/DESEMPENHO-BASELINE.md).
+ *
+ * `e`: as outras páginas que também os podem trazer. O que mais alguma página usar fica de fora do bloco: um campo de texto
+ * dentro do bloco das conversas obrigava a loja a carregar as conversas. Desses, os ícones juntam-se
+ * num bloco só deles, `<nome>-icones`: quem precisar de um traz os outros, que somados pesam poucos KB (`soIcones`: só esse).
+ * Só levam o que o arranque (main.jsx) ainda não trouxe. A ordem conta: um ficheiro vai para o primeiro bloco que o quiser.
+ */
+const COMUNIDADE = ['CommunityPage', 'CommunityPostPage', 'ReaderProfilePage', 'LivroPage', 'LerPage', 'LeituraPage', 'ProductDetailPage'];
+const BLOCOS = [
+  { nome: 'loja', de: ['HomePage', 'ShopPage', 'CategoryPage', 'ProductDetailPage', 'CommunityPage', 'BibliotecaPage', 'FAQPage'] },
+  { nome: 'catalogo', de: ['HomePage', 'ShopPage', 'CategoryPage'] },
+  { nome: 'biblioteca', de: ['BibliotecaPage', 'LivroPage'], e: COMUNIDADE },
+  { nome: 'conversa', de: ['CommunityPage', 'CommunityPostPage', 'LivroPage', 'ProductDetailPage'], e: COMUNIDADE },
+  { nome: 'ficha', de: ['ProductDetailPage'], soIcones: true },
+  { nome: 'montra', de: ['ShopPage'], soIcones: true },
+];
+const eIcone = (id) => id.includes('/src/icones/desenhos/');
+function blocosDaLoja() {
+  let blocos;
+  return (id, getModuleInfo) => {
+    if (!blocos) {
+      const arranque = fecho([aqui('main.jsx')], getModuleInfo);
+      const paginas = new Map(readdirSync(aqui('pages')).filter((f) => /^\w+\.jsx$/.test(f))
+        .map((f) => [f.slice(0, -4), fecho([aqui(`pages/${f}`)], getModuleInfo)]));
+      blocos = new Map();
+      for (const { nome, de, e, soIcones } of BLOCOS) {
+        const [primeira, ...outras] = de.map((p) => paginas.get(p));
+        const alheias = e || soIcones ? [...paginas].filter(([p]) => !de.includes(p) && !e?.includes(p)).map(([, usa]) => usa) : [];
+        for (const m of primeira) {
+          if (arranque.has(m) || blocos.has(m) || !outras.every((o) => o.has(m))) continue;
+          const deOutras = alheias.some((a) => a.has(m));
+          if (!deOutras && !soIcones) blocos.set(m, nome);
+          else if (deOutras && eIcone(m)) blocos.set(m, `${nome}-icones`);
+        }
+      }
+    }
+    return blocos.get(id);
+  };
+}
+const daLoja = blocosDaLoja();
 
 export default defineConfig(({ mode }) => ({
   // O CSP do `_headers` passa a aceitar só o projecto Supabase da loja (ver o script). A versão
@@ -39,6 +110,8 @@ export default defineConfig(({ mode }) => ({
     outDir: '../../dist/app/web',
     emptyOutDir: true,
     chunkSizeWarningLimit: 700,
+    // O pós-build (scripts/seo-catalogo.mjs) lê aqui o que cada página pede, e apaga-o antes de publicar.
+    manifest: true,
     rollupOptions: {
       output: {
         // Blocos fixos só para o que TODAS as páginas usam — o React com o router e o Supabase.
@@ -55,10 +128,14 @@ export default defineConfig(({ mode }) => ({
         //
         // As expressões são exactas de propósito: `id.includes('/react')` apanhava também o
         // `react-smooth` (dos gráficos) e arrastava-o para o bloco do React.
-        manualChunks(id) {
+        //
+        // Os de BLOCOS são o contrário: os bocadinhos que várias páginas pediam um a um.
+        // `onlyExplicitManualChunks`: sem isto, o Rollup punha nesses blocos também as dependências deles que são do arranque.
+        onlyExplicitManualChunks: true,
+        manualChunks(id, { getModuleInfo }) {
           if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/.test(id)) return 'vendor-react';
           if (/[\\/]node_modules[\\/]@supabase[\\/]/.test(id)) return 'vendor-supabase';
-          return undefined;
+          return daLoja(id, getModuleInfo);
         },
       },
     },

@@ -125,6 +125,12 @@ describe('pela loja', () => {
     expect(pedirEnvioDoRecibo).toHaveBeenCalledWith('email', { orderNumber: 'ENC-9', email: 'ana@x.ao', phone: '923456789' });
     expect(descarregados).toEqual([]);
   });
+  it('numa compra sem email, o WhatsApp da loja identifica a encomenda pelo telefone', async () => {
+    pedirEnvioDoRecibo.mockResolvedValue({ sent: true });
+    const semEmail = { ...encomenda, email: '' };
+    expect(await enviarReciboDaEncomenda(semEmail, { por: 'whatsapp', ficheiro: ficheiro(), pelaLoja: true })).toBe('loja');
+    expect(pedirEnvioDoRecibo).toHaveBeenCalledWith('whatsapp', { orderNumber: 'ENC-9', email: '', phone: '923456789' });
+  });
   it('desligado, ou se falhar, segue pelo aparelho', async () => {
     expect(await enviarReciboDaEncomenda(encomenda, { por: 'email', ficheiro: ficheiro() })).toBe('guardado');
     expect(pedirEnvioDoRecibo).not.toHaveBeenCalled();

@@ -4,7 +4,9 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, m as motion } from 'framer-motion';
 import { MOTION } from '@/lib/motion';
+import { veioDoHtml } from '@/lib/arranque';
 import { useSwipe } from '@/hooks/useSwipe';
+import { veuDoLadoDoTexto } from '@/lib/shopTheme';
 
 export const SHOP_BANNER_IMAGES = [
   '/images/site/loja-banner.webp',
@@ -15,16 +17,6 @@ export const SHOP_BANNER_IMAGES = [
   '/images/site/opcoes/loja-parede.webp',
   '/images/site/opcoes/loja-prateleira.webp',
 ];
-
-/**
- * O véu dos banners com livros (revisão do estilo de 27/11, escolha 8): mais escuro do lado do texto e mais claro do lado
- * dos livros, para o texto se ler e as capas se verem.
- */
-export function veuDoLadoDoTexto(opacidade) {
-  const o = Number.isFinite(opacidade) ? Math.min(1, Math.max(0, opacidade)) : 0.55;
-  const cor = (a) => `rgba(12, 74, 110, ${Math.round(a * 1000) / 1000})`;
-  return `linear-gradient(90deg, ${cor(Math.min(1, o + 0.25))} 0%, ${cor(o)} 45%, ${cor(o * 0.45)} 100%)`;
-}
 
 /** A imagem de cada página: sempre a mesma para o mesmo endereço, e diferente de página para página. */
 export function imagemDaPagina(imagens, endereco = '') {
@@ -61,6 +53,7 @@ export default function PageBannerSlider({
   const todas = configuredSlides.length > 0 ? configuredSlides : fallbackImages;
   const slides = rodar ? todas : imagemDaPagina(todas, typeof window === 'undefined' ? '' : window.location.pathname);
   const [current, setCurrent] = useState(0);
+  const [semEntrada] = useState(veioDoHtml);
   const [paused, setPaused] = useState(false);
   const activeIndex = current % slides.length;
   const reducedMotion = typeof window !== 'undefined'
@@ -96,7 +89,7 @@ export default function PageBannerSlider({
       }}
     >
       {slides.length > 0 && (
-        <AnimatePresence mode="sync">
+        <AnimatePresence mode="sync" initial={!semEntrada}>
           <motion.img
             key={slides[activeIndex]}
             src={slides[activeIndex]}

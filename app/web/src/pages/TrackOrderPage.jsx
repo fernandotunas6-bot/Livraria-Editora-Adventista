@@ -14,6 +14,7 @@ import {
 import CancelOrderDialog from '@/components/account/CancelOrderDialog';
 import { customerOrderStage } from '@/lib/customerOrders';
 import { trackOrder } from '@/api/PlatformApi';
+import { contactoDaCompra, faltaNoContacto } from '@/lib/orderContact';
 import { pageTitle } from '@/lib/brand';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { useAuth } from '@/hooks/useAuth';
@@ -29,7 +30,6 @@ import LiveTracking from '@/components/delivery/LiveTracking';
 import PageBannerSlider from '@/components/PageBannerSlider';
 import { getDeliveryStatusLabel, orderDeliveryAddress } from '@/lib/orderUtils';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
-import { contactoDaCompra } from '@/lib/contactoDaCompra';
 
 const STEPS = ['received', 'confirmed', 'preparing', 'shipped', 'in_transit', 'out_for_delivery', 'delivered'];
 
@@ -51,31 +51,32 @@ export default function TrackOrderPage() {
   const { user, isAuthed } = useAuth();
   const location = useLocation();
   // Também por ligação: /track?encomenda=LA-… (de um email, de uma mensagem). Só o número vai no
-  // endereço — o email nunca, que os endereços ficam em históricos e se partilham.
+  // endereço — o contacto nunca, que os endereços ficam em históricos e se partilham.
   const linkedNumber = new URLSearchParams(location.search).get('encomenda') || '';
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [orderNumber, setOrderNumber] = useState(location.state?.orderNumber || linkedNumber);
-  // O email ou o telefone da compra: quem levanta na loja pode não ter dado email (lib/contactoDaCompra.js).
-  const [email, setEmail] = useState(location.state?.email || user?.email || '');
+  const [contact, setContact] = useState(location.state?.email || location.state?.phone || user?.email || '');
+  const [contactError, setContactError] = useState('');
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [cancelling, setCancelling] = useState('');
 
-  // O email com que a encomenda à vista foi encontrada. Os painéis da encomenda (pagar, trajeto,
+  // O email ou o telefone com que a encomenda à vista foi encontrada. Os painéis da encomenda (pagar, trajeto,
   // confirmar a recepção, cancelar) usam este e não o campo: mudar o campo depois de procurar não
-  // pode mandar o pedido de uma encomenda com o email de outra.
-  const [trackedEmail, setTrackedEmail] = useState('');
+  // pode mandar o pedido de uma encomenda com o contacto de outra.
+  const [tracked, setTracked] = useState({ email: '', phone: '' });
   // Cada pesquisa tem um número: a resposta de uma pesquisa antiga (a automática, ao abrir a
   // página) não substitui a de uma mais recente nem desliga o "a procurar" dela.
   const searchSeq = useRef(0);
 
   // O que vem da navegação (rodapé, "Acompanhar") preenche os campos só quando chega. Antes o
-  // efeito dependia do próprio `email` e repunha o valor de `location.state` a cada tecla: quem
-  // tinha escrito mal o email no rodapé não o conseguia corrigir aqui.
+  // efeito dependia do próprio campo e repunha o valor de `location.state` a cada tecla: quem
+  // tinha escrito mal o contacto no rodapé não o conseguia corrigir aqui.
   useEffect(() => {
     if (location.state?.orderNumber) setOrderNumber(location.state.orderNumber);
-    if (location.state?.email) setEmail(location.state.email);
+    const vindo = location.state?.email || location.state?.phone;
+    if (vindo) setContact(vindo);
   }, [location.state]);
 
   // O email da conta só entra com o campo vazio (a sessão chega depois do primeiro desenho), e
@@ -84,19 +85,19 @@ export default function TrackOrderPage() {
   useEffect(() => {
     if (!user?.email || accountEmailUsed.current) return;
     accountEmailUsed.current = true;
-    setEmail((prev) => prev || user.email);
+    setContact((prev) => prev || user.email);
   }, [user?.email]);
 
-  const runTrack = async (num, em, { clear = false } = {}) => {
+  const runTrack = async (num, contacto, { clear = false } = {}) => {
     const seq = ++searchSeq.current;
     setLoading(true);
     setError('');
     if (clear) setOrder(null);
     try {
-      const data = await trackOrder(num, em);
+      const data = await trackOrder(num, contacto);
       if (seq !== searchSeq.current) return;
       setOrder(data);
-      setTrackedEmail(em);
+      setTracked(contacto);
     } catch (err) {
       if (seq === searchSeq.current) setError(err.message);
     } finally {
@@ -106,9 +107,9 @@ export default function TrackOrderPage() {
 
   useEffect(() => {
     const num = (location.state?.orderNumber || linkedNumber).trim();
-    const em = (location.state?.email || user?.email || '').trim();
-    if (!num || !em) return undefined;
-    runTrack(num, em);
+    const vindo = location.state?.email || location.state?.phone || user?.email || '';
+    if (!num || faltaNoContacto(vindo)) return undefined;
+    runTrack(num, contactoDaCompra(vindo));
     // Ao sair da página, nenhuma resposta pendente escreve no estado.
     return () => { searchSeq.current += 1; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,17 +117,16 @@ export default function TrackOrderPage() {
 
   const handleTrack = (e) => {
     e.preventDefault();
-    if (!contactoDaCompra(email)) {
-      setError('Escreva o email ou o telefone com que fez a compra.');
-      return;
-    }
-    runTrack(orderNumber.trim(), email.trim(), { clear: true });
+    const falta = faltaNoContacto(contact);
+    setContactError(falta);
+    if (falta) return;
+    runTrack(orderNumber.trim(), contactoDaCompra(contact), { clear: true });
   };
 
   // Depois de cancelar, a encomenda volta a ser lida (estado, histórico e o botão).
   const refresh = async () => {
     try {
-      setOrder(await trackOrder(order.order_number, trackedEmail));
+      setOrder(await trackOrder(order.order_number, tracked));
     } catch {
       // Fica o que estava; o aviso de sucesso já saiu.
     }
@@ -186,8 +186,19 @@ export default function TrackOrderPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="rastreio-email">Email ou telefone da compra</Label>
-                <Input id="rastreio-email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} required />
+                <Label htmlFor="rastreio-contacto">Email ou telefone da compra</Label>
+                <Input
+                  id="rastreio-contacto"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={contact}
+                  onChange={(e) => { setContact(e.target.value); setContactError(''); }}
+                  aria-invalid={contactError ? true : undefined}
+                  aria-describedby={contactError ? 'rastreio-contacto-erro' : undefined}
+                  required
+                />
+                {contactError && <p id="rastreio-contacto-erro" className="text-xs font-medium text-destructive" role="alert">{contactError}</p>}
               </div>
               <Button type="submit" className="w-full btn-primary py-6" disabled={loading}>
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
@@ -202,7 +213,8 @@ export default function TrackOrderPage() {
                 {order.payment_upfront && !['paid', 'refunded'].includes(order.payment_status) && order.status !== 'cancelled' && (
                   <PayLaterBox
                     orderNumber={order.order_number}
-                    {...contactoDaCompra(trackedEmail)}
+                    email={tracked.email}
+                    phone={tracked.phone}
                     total={order.total}
                     methodName={order.payment_method_name}
                     accountInfo={order.payment_account_info}
@@ -314,7 +326,8 @@ export default function TrackOrderPage() {
                   <LiveTracking
                     order={order}
                     orderNumber={order.order_number}
-                    email={trackedEmail}
+                    email={tracked.email}
+                    phone={tracked.phone}
                     onSaved={(saved) => setOrder((prev) => ({ ...prev, delivery_gps: { lat: saved.lat, lng: saved.lng, accuracy: saved.accuracy, updated_at: saved.updated_at } }))}
                   />
                 )}
@@ -375,12 +388,17 @@ export default function TrackOrderPage() {
                   </div>
                 )}
 
-                {/* "Recebi tudo bem" é da entrega: a edição digital não tem. Assina-se com o email da compra: o telefone também o
-                    sabe quem entrega, e a recepção tem de ser confirmada por quem recebeu. */}
-                {!isDigital && contactoDaCompra(trackedEmail)?.email && (
+                {/* "Recebi tudo bem" é da entrega: a edição digital não tem. */}
+                {!isDigital && order.email_required && !order.delivery_confirmed_at && ['shipped', 'in_transit', 'out_for_delivery', 'delivered'].includes(order.delivery_status) && (
+                  <p className="rounded-2xl border bg-card p-5 text-sm text-muted-foreground">
+                    Para confirmar a recepção, procure a encomenda com o email da compra: é a prova de que é mesmo o cliente.
+                  </p>
+                )}
+                {!isDigital && !order.email_required && (
                 <DeliveryConfirmPanel
                   orderNumber={order.order_number}
-                  email={trackedEmail}
+                  email={tracked.email}
+                    phone={tracked.phone}
                   order={order}
                   onConfirmed={(updated) => setOrder((prev) => ({ ...prev, ...updated }))}
                 />

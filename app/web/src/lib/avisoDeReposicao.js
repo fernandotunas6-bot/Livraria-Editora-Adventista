@@ -9,13 +9,12 @@ import { supabase } from '@/lib/supabaseClient';
 
 const semFuncao = (e) => e?.code === 'PGRST202' || e?.code === 'PGRST205' || e?.code === '42P01';
 
-/** O pedido à espera deste produto, da pessoa com sessão: true/false; null sem a migração ou sem rede. */
-export async function estouInscrito(bookId) {
-  if (!bookId) return false;
+/** Os produtos de que a pessoa com sessão espera aviso, do mais recente para o mais antigo; null sem a migração. */
+export async function avisosPendentes() {
   const { data, error } = await supabase.from('avisos_de_reposicao')
-    .select('id').eq('book_id', bookId).is('avisado_em', null).limit(1);
-  if (error) return semFuncao(error) ? null : false;
-  return (data || []).length > 0;
+    .select('book_id').is('avisado_em', null).order('criado', { ascending: false }).limit(100);
+  if (error) return semFuncao(error) ? null : [];
+  return (data || []).map((r) => r.book_id);
 }
 
 /** Pede o aviso: 'pedido', ou 'disponivel' se o produto já voltou a estar à venda. */

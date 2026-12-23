@@ -5,8 +5,8 @@
 //
 // Achado da análise crítica de 2026-11-20: /track e /track/live devolviam a morada completa, os
 // telefones do cliente e do familiar e o ponto GPS de casa a quem tivesse o número e o email. O
-// número vai nos recibos, nos emails e no WhatsApp — passa de mão em mão —, e o email é o único
-// segredo. Agora, sem uma sessão que seja dona da encomenda, os dados pessoais saem mascarados: o
+// número vai nos recibos, nos emails e no WhatsApp — passa de mão em mão —, e o email ou o telefone é
+// o único segredo. Agora, sem uma sessão que seja dona da encomenda, os dados pessoais saem mascarados: o
 // suficiente para o cliente reconhecer a encomenda dele, não para um estranho saber onde ele mora.
 // Com a conta da encomenda iniciada, vê tudo como antes.
 //

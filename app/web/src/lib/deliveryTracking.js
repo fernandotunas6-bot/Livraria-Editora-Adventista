@@ -13,7 +13,6 @@
  */
 import { supabase, APP_API_URL } from '@/lib/supabaseClient';
 import { distanciaKm, formatarDistancia } from '@/lib/localizacao';
-import { contactoDaCompra } from '@/lib/contactoDaCompra';
 import { CANONICAL_ORIGIN } from '@/lib/canonicalHost';
 import { whatsappLink } from '@/lib/stores';
 
@@ -152,12 +151,12 @@ async function post(path, body) {
   return data;
 }
 
-/** Quem recebe: o trajeto ao vivo (número da encomenda e o email ou telefone da compra, como no rastreio). */
-export const loadLiveTracking = (orderNumber, contacto) => post('/track/live', { orderNumber, ...contactoDaCompra(contacto) });
+/** Quem recebe: o trajeto ao vivo (número da encomenda e email ou telefone, como no rastreio). */
+export const loadLiveTracking = (orderNumber, { email = '', phone = '' }) => post('/track/live', { orderNumber, email, phone });
 
 /** Quem recebe: afinar o ponto de entrega. */
-export const saveDestination = (orderNumber, contacto, point) => post('/track/destination', {
-  orderNumber, ...contactoDaCompra(contacto), lat: point.lat, lng: point.lng, accuracy: point.accuracy ?? null,
+export const saveDestination = (orderNumber, { email = '', phone = '' }, point) => post('/track/destination', {
+  orderNumber, email, phone, lat: point.lat, lng: point.lng, accuracy: point.accuracy ?? null,
 });
 
 const rpc = async (fn, args) => {

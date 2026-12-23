@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 
-export default function DeliveryConfirmPanel({ orderNumber, email, order, onConfirmed }) {
+export default function DeliveryConfirmPanel({ orderNumber, email = '', phone = '', order, onConfirmed }) {
   const signatureRef = useRef(null);
   const [recipientName, setRecipientName] = useState(order?.customer_name || '');
   const [recipientId, setRecipientId] = useState('');
@@ -37,6 +37,7 @@ export default function DeliveryConfirmPanel({ orderNumber, email, order, onConf
       const updated = await confirmDelivery({
         orderNumber,
         email,
+        phone,
         recipientName: recipientName.trim(),
         recipientId: recipientId.trim(),
         signature,

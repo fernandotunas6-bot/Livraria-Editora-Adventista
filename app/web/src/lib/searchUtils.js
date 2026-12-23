@@ -41,21 +41,47 @@ function editDistanceAtMostOne(a, b) {
   return edits + Number(i < a.length || j < b.length) <= 1;
 }
 
+/**
+ * A mesma palavra em todas as grafias do português que se vêem no catálogo e na boca de quem procura: «actividade» e
+ * «atividade», «baptismo» e «batismo», «lições» e «lição». Serve só para comparar; nunca aparece a ninguém.
+ */
+const raiz = (palavra) => palavra
+  .replace(/c([ct])(?=[aeiou])/g, '$1').replace(/p([ct])(?=[aeiou])/g, '$1')
+  .replace(/oes$/, 'ao').replace(/aes$/, 'ao');
+
+/** Palavras que não dizem o que se procura: em «livros sobre a fé» conta «livros» e «fé». */
+const LIGACOES = new Set(['a', 'o', 'e', 'as', 'os', 'de', 'da', 'do', 'das', 'dos', 'em', 'na', 'no', 'nas', 'nos', 'um', 'uma', 'com', 'por', 'para', 'sobre', 'que']);
+
+/** As palavras de um termo de pesquisa que contam. Só ligações («de»)? Então contam elas. */
+function palavrasDoTermo(termo) {
+  const todas = normalizeForSearch(termo).split(' ').filter(Boolean);
+  const uteis = todas.filter((t) => !LIGACOES.has(t));
+  return uteis.length ? uteis : todas;
+}
+
+/**
+ * A palavra procurada está no texto? Conta o início das palavras, e não o meio: «fé» aparecia em «oferta» e «diferente»,
+ * e a pesquisa devolvia metade do catálogo. Com uma ou duas letras, só a palavra inteira. Os números continuam a contar em
+ * qualquer sítio (o fim de um ISBN, de um telefone ou de uma referência). A partir de cinco letras, perdoa-se uma trocada
+ * ou a mais, desde que a primeira bata certo: «mente» não é «gente».
+ */
 function tokenMatches(text, token) {
-  if (text.includes(token)) return true;
-  const words = text.split(' ');
-  return words.some((word) => (
-    word.startsWith(token)
-    || (token.length >= 5 && word.length >= 5 && editDistanceAtMostOne(word, token))
-  ));
+  if (/\d/.test(token) && text.includes(token)) return true;
+  const procurada = raiz(token);
+  return text.split(' ').some((palavra) => {
+    if (palavra === token) return true;
+    const w = raiz(palavra);
+    if (token.length < 3) return w === procurada;
+    return w.startsWith(procurada) || palavra.startsWith(token)
+      || (procurada.length >= 5 && w.length >= 5 && w[0] === procurada[0] && editDistanceAtMostOne(w, procurada));
+  });
 }
 
 /** Pesquisa por palavras sem acentos, tolerando prefixos e um erro simples de escrita. */
 export function matchesTokenizedSearch(haystack, query) {
   if (!query?.trim()) return true;
   const text = normalizeForSearch(haystack);
-  const tokens = normalizeForSearch(query).split(/\s+/).filter(Boolean);
-  return tokens.every((token) => tokenMatches(text, token));
+  return palavrasDoTermo(query).every((token) => tokenMatches(text, token));
 }
 
 export function buildProductSearchHaystack(product) {
@@ -98,7 +124,7 @@ export function getSearchRelevance(product, query) {
   if (looksLikeProductCode(query) && product.book_code) {
     return normalizeProductCode(query) === normalizeProductCode(product.book_code) ? 1000 : 0;
   }
-  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  const tokens = palavrasDoTermo(query);
   const fields = SEARCH_FIELDS.map(({ get, weight }) => ({
     text: normalizeForSearch(get(product) || ''),
     weight,
@@ -118,6 +144,28 @@ export function getSearchRelevance(product, query) {
   if (title.includes(normalizedQuery)) score += 100;
   else if (tokens.every((token) => tokenMatches(title, token))) score += 40;
   return score;
+}
+
+/**
+ * Os livros mais parecidos com um termo que não deu resultado nenhum: «criação de filhos» não existe, mas há oito livros
+ * sobre filhos. Basta uma das palavras no título, no autor ou no género (a descrição não chega: fala de tudo um pouco); quem
+ * tem mais palavras do termo vem primeiro, e depois quem está à venda. Sem nenhuma palavra em comum, não se inventa nada.
+ */
+export function maisProximos(products, query, max = 8) {
+  const palavras = palavrasDoTermo(query).filter((p) => p.length > 2);
+  if (!palavras.length) return [];
+  return (products || [])
+    .map((product) => {
+      const titulo = normalizeForSearch(product.title);
+      const resto = normalizeForSearch([product.author || product.subtitle, product.type?.value].filter(Boolean).join(' '));
+      const pontos = palavras.reduce((soma, p) => soma + (tokenMatches(titulo, p) ? 3 : tokenMatches(resto, p) ? 2 : 0), 0);
+      return { product, pontos };
+    })
+    .filter(({ pontos }) => pontos > 0)
+    .sort((a, b) => b.pontos - a.pontos || Number(!!b.product.purchasable) - Number(!!a.product.purchasable)
+      || String(a.product.title).localeCompare(String(b.product.title), 'pt'))
+    .slice(0, max)
+    .map(({ product }) => product);
 }
 
 /** Quantas sugestões mostrar. Mais do que isto tapa a página em vez de ajudar. */
@@ -201,7 +249,8 @@ export function buildSearchSuggestions(products, query, limit = MAX_SUGGESTIONS)
     const author = String(p.author || p.subtitle || '').trim();
     if (author && matchesTokenizedSearch(author, termo)) {
       const key = normalizeForSearch(author);
-      if (!autores.has(key)) autores.set(key, { tipo: 'autor', texto: author, relevance: getSearchRelevance({ title: '', author }, termo) });
+      if (!autores.has(key)) autores.set(key, { tipo: 'autor', texto: author, livros: 0, relevance: getSearchRelevance({ title: '', author }, termo) });
+      autores.get(key).livros += 1;
     }
 
     // o género (a categoria da Loja): leva à Loja filtrada por ele
@@ -219,11 +268,16 @@ export function buildSearchSuggestions(products, query, limit = MAX_SUGGESTIONS)
   }
 
   livros.sort((a, b) => b.relevance - a.relevance || a.texto.localeCompare(b.texto));
+  // «Ellen G. White» é autora e é género: basta a autora. Entre autores, primeiro quem tem mais livros.
+  for (const chave of autores.keys()) generos.delete(chave);
   const extras = [...generos.values(), ...autores.values(), ...editoras.values()]
-    .sort((a, b) => b.relevance - a.relevance || a.texto.localeCompare(b.texto));
+    .sort((a, b) => b.relevance - a.relevance || (b.livros || 0) - (a.livros || 0) || a.texto.localeCompare(b.texto));
   // as páginas do site têm sempre lugar no fim (até 2), para a pesquisa servir também para encontrar o site
   const paginas = searchSitePages(query, 2);
-  return [...livros, ...extras].slice(0, Math.max(0, limit - paginas.length))
-    .map(({ relevance: _relevance, ...suggestion }) => suggestion)
+  const lugares = Math.max(0, limit - paginas.length);
+  // e os autores e géneros também (até 2): quem escreve «white» quer muitas vezes a autora, e não cinco livros sobre ela
+  const reservados = Math.min(2, extras.length, Math.max(0, lugares - 1));
+  return [...livros.slice(0, lugares - reservados), ...extras].slice(0, lugares)
+    .map(({ relevance: _relevance, livros: _livros, ...suggestion }) => suggestion)
     .concat(paginas);
 }

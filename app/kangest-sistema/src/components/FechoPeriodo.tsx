@@ -193,7 +193,7 @@ export function ResumoDoPeriodo({ filtros, onClose }: { filtros: FiltrosFechos; 
               <Badge tone="accent">{r.gaveta.sem_explicacao} fecho(s) com diferença sem explicação</Badge>
             </div>
           )}
-          <div className="flex max-h-[62vh] justify-center overflow-auto rounded-xl bg-sunken p-4">
+          <div className="flex max-h-[62vh] items-start justify-center overflow-auto rounded-xl bg-sunken p-4">
             <ResumoFechosA4 r={r} e={e} />
           </div>
           <PrintPortal>

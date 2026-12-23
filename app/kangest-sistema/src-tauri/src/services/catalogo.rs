@@ -95,23 +95,42 @@ pub struct ArtigosFiltro {
     armazem_id: Option<i64>,
     inativos: Option<bool>,
     limite: Option<i64>,
+    /// só os vendidos nos últimos 90 dias neste armazém, do que mais sai para o que menos sai (o balcão)
+    #[serde(default)]
+    mais_vendidos: Option<bool>,
 }
 
 pub async fn artigos_listar(st: &AppState, f: ArtigosFiltro) -> AppResult<Value> {
     st.sessao()?;
-    let q = format!("%{}%", f.q.unwrap_or_default().trim());
+    let achados = super::pesquisa::artigos(&st.pool, f.q.as_deref().unwrap_or_default()).await?;
+    // com pesquisa, os que melhor respondem primeiro; os mais vendidos, pelo que saiu; senão, por ordem alfabética
+    let (juntar, ordem) = if achados.is_some() {
+        ("JOIN json_each(?1) achados ON achados.value = a.id".to_string(), "achados.key")
+    } else if f.mais_vendidos == Some(true) {
+        (
+            format!(
+                "JOIN (SELECT l.artigo_id, SUM({SINAL} * l.quantidade) AS saiu FROM documentos d JOIN documento_linhas l ON l.documento_id = d.id
+                        WHERE {VENDAS} AND d.data_emissao >= date('now', 'localtime', '-90 day') AND COALESCE(d.armazem_id, ?5) = ?5
+                        GROUP BY l.artigo_id) mv ON mv.artigo_id = a.id AND mv.saiu > 0",
+                SINAL = super::relatorios::SINAL,
+                VENDAS = super::relatorios::VENDAS,
+            ),
+            "mv.saiu DESC, a.descricao",
+        )
+    } else {
+        (String::new(), "a.descricao")
+    };
     let sql = format!(
         "{ARTIGO_SELECT}
-         WHERE (a.descricao LIKE ?1 OR a.referencia LIKE ?1 OR IFNULL(a.codigo_barras,'') LIKE ?1
-                OR (a.atributos IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(a.atributos) j WHERE j.type = 'text' AND j.value LIKE ?1)))
-           AND (?2 IS NULL OR a.familia_id = ?2)
+         {juntar}
+         WHERE (?2 IS NULL OR a.familia_id = ?2)
            AND (?3 = 1 OR a.ativo = 1)
-         ORDER BY a.descricao LIMIT ?4"
+         ORDER BY {ordem} LIMIT ?4"
     )
     // o primeiro "?" (armazém) é o parâmetro 1 sem número — renumeramos:
     .replacen("s.armazem_id = ?", "s.armazem_id = ?5", 1);
     let rows = sqlx::query(&sql)
-        .bind(q)
+        .bind(achados)
         .bind(f.familia_id)
         .bind(f.inativos.unwrap_or(false) as i64)
         .bind(f.limite.unwrap_or(500))
@@ -923,6 +942,7 @@ pub struct StockFiltro {
 
 pub async fn stock_listar(st: &AppState, f: StockFiltro) -> AppResult<Value> {
     st.sessao()?;
+    let achados = super::pesquisa::artigos(&st.pool, f.q.as_deref().unwrap_or_default()).await?;
     // reservado: notas de encomenda de clientes por facturar; encomendado: encomendas a fornecedores
     // por receber (QtdPedidoCliente / QtdPedidoFornecedor do KIGEST)
     let rows = sqlx::query(
@@ -944,12 +964,12 @@ pub async fn stock_listar(st: &AppState, f: StockFiltro) -> AppResult<Value> {
          LEFT JOIN stock s ON s.artigo_id = a.id AND s.armazem_id = ?1
          LEFT JOIN pend p ON p.artigo_id = a.id
          WHERE a.controla_stock = 1 AND a.ativo = 1
-           AND (a.descricao LIKE ?2 OR a.referencia LIKE ?2)
+           AND (?2 IS NULL OR a.id IN (SELECT value FROM json_each(?2)))
            AND (?3 = 0 OR COALESCE(s.quantidade, 0) <= a.qtd_minima)
          ORDER BY a.descricao",
     )
     .bind(f.armazem_id.unwrap_or(st.posto().armazem_id))
-    .bind(format!("%{}%", f.q.unwrap_or_default().trim()))
+    .bind(achados)
     .bind(f.abaixo_minimo.unwrap_or(false) as i64)
     .fetch_all(&st.pool)
     .await?;

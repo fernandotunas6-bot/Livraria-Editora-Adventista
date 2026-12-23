@@ -6,6 +6,7 @@
 // Sem resposta a tempo do Supabase, ou sem nada com aquele endereço, segue a página normal: nunca uma página partida por
 // causa da pré-visualização.
 
+import { comArranque } from './arranque.mjs';
 import { renderSharePage } from './seo-paginas.mjs';
 
 const TIMEOUT_MS = 2500;
@@ -27,17 +28,29 @@ export async function lerFuncao(config, nome, corpo, buscar = fetch) {
 /**
  * Responde com a página e as etiquetas de `etiquetas(origem)` (ou sem elas, se devolver null ou falhar). Os cabeçalhos de
  * segurança vêm na configuração: as respostas das Functions não recebem o `_headers`.
+ *
+ * `pagina`: a página do site que vai abrir, para o HTML pedir já o código dela (arranque.mjs). `etiquetas` pode trazer também
+ * `arranque: { topo, dados }`, o topo já desenhado e os dados com que o React começa.
  */
-export async function servirPartilha({ request, next }, config, etiquetas) {
-  const pagina = await next();
-  if (!pagina.ok || !(pagina.headers.get('Content-Type') || '').includes('text/html')) return pagina;
-  const html = await pagina.text();
+export async function servirPartilha({ request, next }, config, etiquetas, pagina = '') {
+  const resposta = await next();
+  if (!resposta.ok || !(resposta.headers.get('Content-Type') || '').includes('text/html')) return resposta;
+  const html = await resposta.text();
   let corpo = html;
+  let arranque = {};
   try {
     const meta = await etiquetas(new URL(request.url).origin);
-    if (meta) corpo = renderSharePage(html, meta);
+    if (meta) {
+      corpo = renderSharePage(html, meta);
+      arranque = meta.arranque || {};
+    }
   } catch {
     // Fica a página normal.
+  }
+  try {
+    if (pagina && config.pedidos?.[pagina]) corpo = comArranque(corpo, { pagina, pedidos: config.pedidos[pagina], ...arranque });
+  } catch {
+    // Fica a página sem o arranque mais rápido.
   }
   const headers = new Headers(config.headers || {});
   headers.set('Content-Type', 'text/html; charset=utf-8');
