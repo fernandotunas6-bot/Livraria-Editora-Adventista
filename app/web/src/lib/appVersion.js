@@ -97,8 +97,8 @@ export const REGRESSO_MS = 20_000;
 
 /** Páginas onde nunca se recarrega sozinha (um link de email só funciona uma vez, um pagamento…). */
 const NUNCA = [/^\/success/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/confirmar-encomenda/, /^\/unsubscribe/, /^\/cancelar-subscricao/];
-/** Páginas com formulários: ao voltar à app não se recarrega (só ao sair delas). */
-const COM_FORMULARIO = [/^\/admin/, /^\/contact/, /^\/sugestoes/, /^\/colportor/, /^\/igreja/, /^\/comunidade/, /^\/profile/, /^\/track/];
+/** Páginas com formulários, e um livro aberto no leitor: ao voltar à app não se recarrega (só ao sair delas). */
+const COM_FORMULARIO = [/^\/admin/, /^\/contact/, /^\/sugestoes/, /^\/colportor/, /^\/igreja/, /^\/comunidade/, /^\/profile/, /^\/track/, /^\/ler\//];
 
 function aEscrever(doc) {
   const el = doc?.activeElement;

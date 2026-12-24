@@ -130,6 +130,7 @@ export class LojaFalsa {
     this.encomendas = [];
     /** Todos os pedidos de checkout que chegaram, tal como o navegador os mandou. */
     this.pedidosCheckout = [];
+    this.comprovativos = [];
     /** Os vales da casa que a base de dados aceitaria: { id, valor }. */
     this.vales = [];
     /** Pedidos de confirmação de recepção. */
@@ -294,6 +295,17 @@ export class LojaFalsa {
         const e = this.#procurar(corpo);
         return e ? json({ ...this.#rastreio(e), email_required: !texto(corpo.email) && !!e.customer_email }) : json({ message: 'Encomenda não encontrada. Verifique o número e o email ou telefone da compra.', status: 404 }, 404);
       }
+      // O comprovativo da transferência: confere-se pelo conteúdo, como no servidor (comprovativo.ts).
+      case 'POST /order/payment-proof': {
+        const e = this.#procurar(corpo);
+        if (!e) return json({ message: 'Encomenda não encontrada.', status: 404 }, 404);
+        const inicio = Buffer.from(texto(corpo.file, 7_000_000), 'base64').subarray(0, 5);
+        const tipo = inicio.toString('latin1') === '%PDF-' ? 'application/pdf' : inicio[0] === 0xff && inicio[1] === 0xd8 ? 'image/jpeg' : '';
+        if (!tipo) return json({ message: 'Envie o comprovativo em fotografia (JPG ou PNG) ou em PDF.', status: 400 }, 400);
+        this.comprovativos.push({ encomenda: e.order_number, nome: corpo.name, tipo, referencia: texto(corpo.reference) });
+        Object.assign(e, { payment_status: 'awaiting_confirmation', payment_reference: texto(corpo.reference) || e.payment_reference, proof_at: new Date().toISOString(), proof_type: tipo });
+        return json({ ok: true, order_number: e.order_number, payment_status: e.payment_status });
+      }
       case 'POST /track/live': {
         const e = this.#procurar(corpo);
         return e
@@ -407,7 +419,8 @@ export class LojaFalsa {
     const pagaAntes = ['transfer', 'p2p'].includes(metodo?.type);
     return {
       payment_method_name: e.payment_method_name, payment_upfront: pagaAntes,
-      payment_reference_present: !!e.payment_reference, payment_automatic: false,
+      payment_reference_present: !!e.payment_reference, payment_automatic: false, payment_method_type: metodo?.type || '',
+      reported_reference: e.payment_reference, reported_proof_at: e.proof_at || '', reported_proof_type: e.proof_type || '',
       ...(pagaAntes ? { payment_instructions: metodo.instructions, payment_account_info: metodo.account_info, payment_link: '' } : {}),
       order_number: e.order_number, status: e.status, delivery_status: e.delivery_status,
       total: e.total, customer_name: e.customer_name, phone: e.phone,

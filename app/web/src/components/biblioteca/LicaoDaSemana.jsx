@@ -32,25 +32,23 @@ export default function LicaoDaSemana({ comPlano = true }) {
   const baixar = async () => { try { await descarregar(await licaoComoLivro(chaveDaLicao(trimestre.id, licao.id))); } catch { setFalhou(true); } };
   return (
     <section aria-labelledby="licao-da-semana" className="overflow-hidden rounded-2xl border border-editorial-filete bg-editorial-papel">
-      <div className="flex gap-4 p-4 sm:gap-6 sm:p-5">
-        {trimestre.cover && <img src={trimestre.cover} alt="" loading="lazy" onError={(e) => { e.currentTarget.hidden = true; }} className="h-32 w-22 shrink-0 self-start rounded-md object-cover shadow-md sm:h-44 sm:w-30" />}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h2 id="licao-da-semana" className="text-sm font-semibold text-editorial-ouro-texto">Lição da Escola Sabatina</h2>
-            <select
-              value={edicao} aria-label="Edição da lição" onChange={(e) => { guardarEdicao(e.target.value); setEdicao(e.target.value); }}
-              className="h-9 max-w-full rounded-md border border-editorial-filete bg-editorial-papel px-2 text-xs text-editorial-tinta"
-            >
-              {EDICOES.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
-            </select>
-          </div>
+      <div className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-4 p-4 sm:grid-rows-[auto_1fr] sm:gap-x-6 sm:gap-y-3 sm:p-5">
+        {trimestre.cover && <img src={trimestre.cover} alt="" loading="lazy" onError={(e) => { e.currentTarget.hidden = true; }} className="h-32 w-22 self-start rounded-md object-cover shadow-md sm:row-span-2 sm:h-44 sm:w-30" />}
+        <div className="col-start-2 min-w-0 sm:pr-40">
+          <h2 id="licao-da-semana" className="text-sm font-semibold text-editorial-ouro-texto">Lição da Escola Sabatina</h2>
           <p className="mt-1 font-serif text-xl font-semibold leading-tight text-editorial-tinta sm:text-2xl">{licao.title}</p>
           <p className="mt-1 text-sm text-editorial-tinta-suave">Lição {Number(licao.id)} · {dataCurta(licao.de)} a {dataCurta(licao.ate)} · {trimestre.title}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button asChild className="bg-editorial-petroleo text-white hover:bg-editorial-petroleo/90"><Link to={`/ler/${chaveDaLicao(trimestre.id, licao.id)}`}><BookOpen className="h-4 w-4" aria-hidden="true" /> Ler</Link></Button>
-            <Button type="button" variant="outline" onClick={baixar} disabled={aBaixar} className="border-editorial-filete bg-editorial-papel"><Download className="h-4 w-4" aria-hidden="true" /> PDF</Button>
-            {comPlano && <Button asChild variant="ghost"><Link to="/leitura?licao=1"><CalendarClock className="h-4 w-4" aria-hidden="true" /> Planear</Link></Button>}
-          </div>
+          <select
+            value={edicao} aria-label="Edição da lição" onChange={(e) => { guardarEdicao(e.target.value); setEdicao(e.target.value); }}
+            className="mt-2 h-9 max-w-full rounded-md border border-editorial-filete bg-editorial-papel px-2 text-xs text-editorial-tinta sm:absolute sm:right-5 sm:top-5 sm:mt-0 sm:max-w-36"
+          >
+            {EDICOES.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
+          </select>
+        </div>
+        <div className="col-span-2 flex gap-2 *:grow sm:col-span-1 sm:col-start-2 sm:*:grow-0">
+          <Button asChild className="bg-editorial-petroleo text-white hover:bg-editorial-petroleo/90"><Link to={`/ler/${chaveDaLicao(trimestre.id, licao.id)}`}><BookOpen className="h-4 w-4" aria-hidden="true" /> Ler</Link></Button>
+          <Button type="button" variant="outline" onClick={baixar} disabled={aBaixar} className="border-editorial-filete bg-editorial-papel"><Download className="h-4 w-4" aria-hidden="true" /> PDF</Button>
+          {comPlano && <Button asChild variant="ghost"><Link to="/leitura?licao=1"><CalendarClock className="h-4 w-4" aria-hidden="true" /> Planear</Link></Button>}
         </div>
       </div>
       <details className="border-t border-editorial-filete">

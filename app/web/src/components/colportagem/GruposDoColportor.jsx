@@ -11,6 +11,7 @@ import {
 import { duracao } from '@/lib/colporteurMissoes';
 import { kz } from '@/lib/colporteurCommission';
 import { NativeSelect, Pill } from '@/components/admin/igreja/registryUi';
+import { Numero } from './LivrosProprios';
 
 const dm = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}` : '');
 
@@ -68,11 +69,11 @@ export default function GruposDoColportor({ me, onConversa }) {
     <div className="space-y-5">
       {campanhas.length > 0 && (
         <section className="space-y-2">
-          <p className="font-semibold">Campanhas</p>
+          <h2 className="px-1 text-sm font-semibold">Campanhas</h2>
           {campanhas.map((c) => {
             const falta = diasParaAcabar(c);
             return (
-              <div key={c.id} className="rounded-xl border border-border p-3">
+              <div key={c.id} className="rounded-2xl border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-2 font-medium"><Flag className="h-4 w-4 text-primary" />{c.nome}</p>
                   <Pill tone={estadoDaCampanha(c) === 'a decorrer' ? 'green' : 'blue'}>{estadoDaCampanha(c)}</Pill>
@@ -89,7 +90,7 @@ export default function GruposDoColportor({ me, onConversa }) {
       )}
 
       <section className="space-y-3">
-        <p className="font-semibold">Os seus grupos</p>
+        <h2 className="px-1 text-sm font-semibold">Os seus grupos</h2>
         {meus.length === 0 && <p className="text-sm text-muted-foreground">Ainda não está em nenhum grupo. A missão ou a livraria juntam-no a um, ou o líder de um grupo.</p>}
         {meus.map((g) => {
           const campanha = daCampanha(g.campanha_id);
@@ -97,18 +98,16 @@ export default function GruposDoColportor({ me, onConversa }) {
           const p = progressoDoGrupo(g, campanha, n);
           const livres = (colegas || []).filter((c) => !g.membros.some((m) => m.id === c.id));
           return (
-            <article key={g.id} className="rounded-2xl border border-border p-4">
+            <article key={g.id} className="rounded-2xl border border-border bg-card p-4">
               <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h3 className="font-semibold">{g.nome}{g.sou_lider && <Pill tone="amber">é o líder</Pill>}</h3>
+                  <h3 className="flex flex-wrap items-center gap-2 font-semibold">{g.nome}{g.sou_lider && <Pill tone="amber">é o líder</Pill>}</h3>
                   <p className="text-xs text-muted-foreground">{campanha ? campanha.nome : 'Grupo sem campanha'} · {p.membros} {p.membros === 1 ? 'colportor' : 'colportores'}</p>
                 </div>
                 {g.conversa_id && <Button size="sm" variant="outline" onClick={() => onConversa?.(g.conversa_id)}><MessageCircle className="h-4 w-4" />Conversa</Button>}
               </header>
-              <div className="mb-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-                {[['Horas', p.horas], ['Visitas', p.visitas], ['Estudos', p.estudos], ['Vendas', kz(p.vendas)]].map(([l, v]) => (
-                  <div key={l} className="rounded-lg bg-muted/50 p-2"><p className="text-[11px] text-muted-foreground">{l}</p><p className="font-bold tabular-nums">{v}</p></div>
-                ))}
+              <div className="mb-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+                {[['Horas', p.horas], ['Visitas', p.visitas], ['Estudos', p.estudos], ['Vendas', kz(p.vendas)]].map(([l, v]) => <Numero key={l} rotulo={l} valor={v} />)}
               </div>
               {p.percentagem != null && <BarraDeProgresso valor={p.percentagem} rotulo={`${p.percentagem}% da meta do grupo (${p.metaHoras} h)`} />}
               <ol className="mt-3 divide-y divide-border text-sm">
@@ -128,10 +127,11 @@ export default function GruposDoColportor({ me, onConversa }) {
                   </li>
                 ))}
               </ol>
-              {g.sou_lider && (
+              {g.sou_lider && colegas !== null && !livres.length && <p className="mt-3 text-xs text-muted-foreground">Todos os colegas já estão no grupo.</p>}
+              {g.sou_lider && (colegas === null || livres.length > 0) && (
                 <div className="mt-3 flex gap-2">
                   <NativeSelect value={novo[g.id] || ''} onChange={(v) => setNovo({ ...novo, [g.id]: v })} className="min-w-0 flex-1" aria-label={`Colega para o grupo ${g.nome}`}>
-                    <option value="">{colegas === null ? 'A carregar os colegas…' : livres.length ? '— juntar um colega —' : 'Todos os colegas já estão no grupo'}</option>
+                    <option value="">{colegas === null ? 'A carregar os colegas…' : '— juntar um colega —'}</option>
                     {livres.map((c) => <option key={c.id} value={c.id}>{c.full_name} · {c.code}</option>)}
                   </NativeSelect>
                   <Button size="sm" disabled={!novo[g.id]} onClick={() => mudar(g, novo[g.id], true)}><UserPlus className="h-4 w-4" />Juntar</Button>

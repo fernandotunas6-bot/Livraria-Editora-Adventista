@@ -143,7 +143,7 @@ export default function Vendas({ balcao, me, onIr }) {
       )}
       {dias.map((d) => (
         <section key={d.dia} aria-label={nomeDoDia(d.dia)}>
-          <div className="mb-1.5 flex items-baseline justify-between px-1 text-sm"><h3 className="text-sm font-semibold">{nomeDoDia(d.dia)}</h3><span className="text-muted-foreground tabular-nums">{kz(d.total)}</span></div>
+          <div className="mb-1.5 flex items-baseline justify-between px-1 text-sm"><h2 className="text-sm font-semibold">{nomeDoDia(d.dia)}</h2><span className="text-muted-foreground tabular-nums">{kz(d.total)}</span></div>
           <Lista>
             {d.vendas.map((v) => (
               <li key={v.id}>

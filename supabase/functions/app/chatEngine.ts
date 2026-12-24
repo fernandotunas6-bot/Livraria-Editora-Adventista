@@ -474,8 +474,9 @@ export function ruleReply(ctx: ChatContext): EngineReply {
 
     case "payment_problem":
       out.reply = (order ? `${describeOrder(order)} ` : "")
-        + "Um problema com um pagamento tem de ser visto pela nossa equipa, que confere a referência ou o comprovativo."
+        + "Um problema com um pagamento tem de ser visto pela nossa equipa, que confere o comprovativo com o que entrou na conta. Se pagou por transferência e ainda não o enviou, envie-o em Rastrear encomenda."
         + (loggedIn ? " Posso passar-lhe já esta conversa." : ` ${guestHandoffText(k)}`);
+      out.links = [LINKS.track];
       out.offer_handoff = true;
       out.handoff_reason = "sensitive";
       break;

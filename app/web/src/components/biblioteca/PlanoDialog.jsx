@@ -120,7 +120,7 @@ export default function PlanoDialog({ aberto, onFechar, inicial, trimestre = nul
           {tipo === 'livro' && (livro ? (
             <div className="flex items-center gap-3 rounded-lg border border-editorial-filete p-3">
               <CapaTipografica livro={livro} mini className="w-9 shrink-0" />
-              <p className="min-w-0 flex-1 text-sm"><span className="line-clamp-2 block font-semibold text-editorial-tinta">{livro.title}</span>{lidas > 0 && <span className="text-xs text-editorial-tinta-suave">Continua a partir da página {lidas + 1}</span>}</p>
+              <p className="min-w-0 flex-1 text-sm"><span className="line-clamp-2 font-semibold text-editorial-tinta">{livro.title}</span>{lidas > 0 && <span className="text-xs text-editorial-tinta-suave">Continua a partir da página {lidas + 1}</span>}</p>
               <Button type="button" variant="ghost" size="icon" aria-label="Escolher outro livro" onClick={() => setLivro(null)}><X className="h-4 w-4" aria-hidden="true" /></Button>
             </div>
           ) : <EscolherLivro estante={estante} onEscolher={escolher} />)}

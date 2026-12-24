@@ -153,7 +153,7 @@ function OrderCard({ order, covers, user, settings, upfront, onCancel, onAdjust,
         <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
           {['to_pay', 'payment_failed'].includes(stage.key) && order.order_number && (
             <Button asChild size="sm" className="h-9 sm:h-8">
-              <Link to="/track" state={trackState}><CreditCard className="h-3.5 w-3.5" aria-hidden="true" />Pagar e indicar a referência</Link>
+              <Link to="/track" state={trackState}><CreditCard className="h-3.5 w-3.5" aria-hidden="true" />Pagar e enviar o comprovativo</Link>
             </Button>
           )}
           {!finished && order.order_number && (

@@ -79,7 +79,7 @@ export function termsSections(settings = {}) {
       blocks: [
         { list: [
           'Aceitamos os métodos activos no momento da compra, que dependem do que encomenda e de como a recebe. Podem incluir transferência bancária, Multicaixa Express, pagamento na entrega e pagamento no balcão da loja.',
-          '**Um pagamento só fica confirmado pelo serviço de pagamentos ou pela nossa equipa.** Indicar uma referência ou enviar um comprovativo ajuda-nos a encontrá-lo, mas não confirma o pagamento: a encomenda fica a aguardar até o verificarmos.',
+          '**Um pagamento só fica confirmado pelo serviço de pagamentos ou pela nossa equipa.** Quem paga por transferência envia-nos o comprovativo: ajuda-nos a encontrar o valor, mas não confirma o pagamento. A encomenda fica a aguardar até verificarmos que o valor entrou na conta.',
           'O site não guarda dados de cartão bancário.',
           'Se pagar a mais ou em duplicado, devolvemos a diferença.',
           '**Vales da casa.** São descontos pessoais, um por compra, com a compra mínima e a validade que cada um indica. Não se trocam por dinheiro nem se passam a outra pessoa, e podem ser anulados se forem conseguidos com contas ou compras falsas. As regras completas estão nas [Políticas de venda](/shipping-returns#vales).',

@@ -170,7 +170,8 @@ export default function LivroPage() {
                   {livro.author && <p className="mt-2 text-lg text-editorial-tinta-suave"><Link to={`/biblioteca?q=${encodeURIComponent(livro.author)}`} className="hover:text-editorial-petroleo hover:underline">{livro.author}</Link></p>}
                   <p className="mt-1 text-sm text-editorial-tinta-suave">{[pormenores(livro, formatFileSize(livro.file_size)), livro.language !== 'pt' && linguaDe(livro.language).nome].filter(Boolean).join(' · ')}</p>
 
-                  <div className="mt-5 flex flex-wrap gap-2">
+                  {/* No telemóvel, «Ler» ocupa a linha toda e os outros dividem a de baixo. */}
+                  <div className="mt-5 flex flex-wrap gap-2 *:grow *:first:basis-full sm:*:grow-0 sm:*:first:basis-auto">
                     {livro.can_download ? (
                       <Button asChild size="lg" className="bg-editorial-petroleo text-white hover:bg-editorial-petroleo/90">
                         <Link to={caminhoDoLeitor(livro)}>{leSeAqui(livro) ? <BookOpen className="h-4 w-4" aria-hidden="true" /> : <ExternalLink className="h-4 w-4" aria-hidden="true" />} {paginaDeVolta ? `Continuar na página ${paginaDeVolta}` : 'Ler'}</Link>

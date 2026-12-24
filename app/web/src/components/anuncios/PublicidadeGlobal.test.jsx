@@ -45,11 +45,11 @@ const render = async (pathname) => {
 const $ = (s) => host.querySelector(s);
 
 describe('PublicidadeGlobal', () => {
-  it('não aparece no painel, na entrada, no checkout nem no sucesso', () => {
-    for (const p of ['/admin', '/painel', '/gestao', '/login', '/checkout', '/success', '/kangest/abrir', '/colportor/verificar/CPT-1', '/recibo/ab']) {
+  it('não aparece no painel, na entrada, no checkout, no sucesso nem no leitor', () => {
+    for (const p of ['/admin', '/painel', '/gestao', '/login', '/checkout', '/success', '/kangest/abrir', '/colportor/verificar/CPT-1', '/recibo/ab', '/ler/caminho-a-cristo']) {
       expect(publicidadeEscondida(p), p).toBe(true);
     }
-    for (const p of ['/', '/shop', '/product/x', '/lojas']) expect(publicidadeEscondida(p), p).toBe(false);
+    for (const p of ['/', '/shop', '/product/x', '/lojas', '/biblioteca']) expect(publicidadeEscondida(p), p).toBe(false);
   });
 
   it('as laterais levam anúncios diferentes de cada lado', async () => {

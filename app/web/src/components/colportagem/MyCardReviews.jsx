@@ -3,6 +3,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { BadgeCheck, FileText, Star } from '@/icones';
+import Capa from '@/components/Capa';
 import { Button } from '@/components/ui/button';
 import { usePapel } from '@/hooks/usePapel';
 import { cartaoComImagens } from '@/lib/cartaoDoColportor';
@@ -33,7 +34,7 @@ export default function MyCardReviews({ me, comAvaliacoes = true }) {
     <div className="grid gap-4 sm:grid-cols-2">
       {activo && (
         <div className="rounded-2xl border border-border p-5">
-          <h3 className="mb-2 flex items-center gap-2 font-semibold"><BadgeCheck className="h-4 w-4" />O meu cartão</h3>
+          <h3 className="mb-2 flex items-center gap-2 text-base font-semibold"><BadgeCheck className="h-4 w-4" />O meu cartão</h3>
           <p className="mb-3 text-sm text-muted-foreground">
             O cartão de identificação, com o seu código, a categoria, a igreja e um QR que qualquer pessoa pode usar para confirmar que é colportor
             da Livraria. Imprima, recorte e plastifique. Se o perder, peça à equipa um novo: o antigo deixa de ser válido.
@@ -42,7 +43,7 @@ export default function MyCardReviews({ me, comAvaliacoes = true }) {
         </div>
       )}
       {comAvaliacoes && <div className="rounded-2xl border border-border p-5">
-        <h3 className="mb-2 flex items-center gap-2 font-semibold"><Star className="h-4 w-4" />Avaliações dos clientes</h3>
+        <h3 className="mb-2 flex items-center gap-2 text-base font-semibold"><Star className="h-4 w-4" />Avaliações dos clientes</h3>
         {!reviews ? <p className="text-sm text-muted-foreground">A carregar…</p> : reviews.count ? (
           <>
             <p className="mb-2 flex items-center gap-2"><Estrelas value={reviews.avg} /><span className="font-semibold">{ratingText(reviews.avg, reviews.count)}</span></p>
@@ -57,13 +58,11 @@ export default function MyCardReviews({ me, comAvaliacoes = true }) {
       </div>}
       {books.length > 0 && (
         <div className="rounded-2xl border border-border p-5 sm:col-span-2">
-          <h3 className="mb-3 font-semibold">Os livros que mais vendeu este ano</h3>
+          <h3 className="mb-3 text-base font-semibold">Os livros que mais vendeu este ano</h3>
           <ul className="grid gap-2 sm:grid-cols-3">
             {books.map((b) => (
               <li key={b.book_id} className="flex items-center gap-3 rounded-lg border border-border p-2">
-                <span className="grid h-14 w-10 shrink-0 place-items-center overflow-hidden rounded bg-muted">
-                  {b.cover ? <img src={b.cover} alt="" loading="lazy" className="h-full w-full object-contain" /> : null}
-                </span>
+                <Capa src={b.cover} produto={b} className="h-14 w-10 shrink-0 rounded-md bg-muted object-cover" />
                 <span className="min-w-0 text-sm">
                   <span className="line-clamp-2 font-medium">{b.title}</span>
                   <span className="block text-muted-foreground">{Number(b.qty).toLocaleString('pt-AO')} un. · {ratingText(b.rating_avg, b.rating_count)}</span>

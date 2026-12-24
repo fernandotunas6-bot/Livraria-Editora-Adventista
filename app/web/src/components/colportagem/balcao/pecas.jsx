@@ -72,14 +72,6 @@ export const Lista = ({ children, className, ...props }) => (
   <ul className={cn('divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card', className)} {...props}>{children}</ul>
 );
 
-export function Capa({ src, className }) {
-  return (
-    <span className={cn('grid h-14 w-10 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground', className)}>
-      {src ? <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" /> : <BookOpen className="h-4 w-4" aria-hidden="true" />}
-    </span>
-  );
-}
-
 export function Quantidade({ valor, onMudar, max = 1000, min = 0, nome }) {
   return (
     <span className="flex shrink-0 items-center gap-1">

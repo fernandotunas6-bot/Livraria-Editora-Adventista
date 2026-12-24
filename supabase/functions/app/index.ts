@@ -107,6 +107,7 @@ import {
   SHIPPING_METHODS, cleanPaymentReference, isPaidUpfront, isPngSignature, paymentAllowedForShipping,
   saleChannelFrom, settingNumber, shippingPhrase, successPath, unconfirmedOrdersToCancel, unpaidOrdersToCancel,
 } from "./checkoutRules.ts";
+import { MAX_PROOF_BODY, proofKey, proofKind, proofName, proofPath, readProof } from "./comprovativo.ts";
 import {
   type PaymentAction, type PaymentResult, customerNoticeFor, deliveryNeedsPayment, kz as kwanza, outstanding, parseAmount,
   staffNoteFor, trackPaymentSummary, unpaidLimitReached,
@@ -2015,14 +2016,14 @@ route("POST", "/track", publica("só com o número e o email ou telefone da enco
   const order = await findOrderByContact(orderNumber, contact);
   if (!order) throw new HttpError(404, CONTACT_NOT_FOUND);
   // Como pagar, para quem paga depois de encomendar (transferência, Multicaixa): são os dados
-  // públicos que o checkout já mostra. A página usa-os para pedir a referência do pagamento.
+  // públicos que o checkout já mostra. A página usa-os para pedir o comprovativo.
   const { data: method } = await db.from("payment_methods")
     .select("name, type, instructions, account_info, payment_link, gateway_provider").eq("code", order.payment_method_code || "").maybeSingle();
   const payLater = isPaidUpfront(method?.type) && !["paid", "refunded"].includes(order.payment_status) && order.status !== "cancelled";
   // O que o cliente precisa de saber do pagamento: quanto falta, o que indicou e, se a equipa não
   // o encontrou, porquê (pagamentos registados, migração pagamentos_registados).
   const { data: payRows } = await db.from("order_payments")
-    .select("kind, status, source, reference, decision_reason, created, decided_at").eq("order_id", order.id).limit(50);
+    .select("kind, status, source, reference, decision_reason, created, decided_at, proof_type, proof_at").eq("order_id", order.id).limit(50);
   // A factura do KanGest (e a nota de crédito, se foi reembolsada): o número e o QR da AGT (docs/KANGEST.md).
   const { data: docsKanGest } = await db.from("kangest_fila").select("accao, resultado")
     .eq("order_id", order.id).in("accao", ["fr", "nc"]).eq("estado", "feito");
@@ -2038,6 +2039,7 @@ route("POST", "/track", publica("só com o número e o email ou telefone da enco
     nota_credito: docKanGest("nc"),
     payment_method_name: order.payment_method_name || method?.name || "",
     payment_upfront: isPaidUpfront(method?.type),
+    payment_method_type: method?.type || "",
     payment_reference_present: !!order.payment_reference,
     // Confirmado pelo gateway: a página não pede a referência, diz que a confirmação é automática.
     payment_automatic: !!String(method?.gateway_provider || "").trim(),
@@ -2128,56 +2130,103 @@ route("POST", "/track/destination", publica("só com o número e o email da enco
 });
 
 /**
- * O cliente indica a referência do pagamento (transferência, Multicaixa Express) depois de
- * encomendar. Antes pedia-se no checkout, o que obrigava a pagar sem número de encomenda e sem
- * saber se havia stock. Identifica-se como no rastreio: número da encomenda e email, ou número e
- * telefone. A encomenda fica "a aguardar confirmação" e a
- * equipa é avisada; quem confirma o pagamento é a equipa, no painel.
+ * A encomenda que o cliente diz ter pago, identificada como no rastreio (número da encomenda e email, ou número e telefone),
+ * e o método dela. Só nas que se pagam antes do envio e ainda não estão pagas. Com gateway, quem confirma é o gateway
+ * (webhook): o que o cliente escrevesse daria à equipa uma confirmação a fazer à mão.
  */
-route("POST", "/order/payment-reference", publica("só com o número da encomenda e o email ou o telefone dela; limite de pedidos"), async ({ body, ip }) => {
-  if (!await checkRateLimit("payment-reference", ip, 10)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
+async function orderAwaitingPayment(body: Row) {
   const orderNumber = String(body.orderNumber || "").trim().slice(0, 60);
   const contact = orderContact(body);
-  const reference = cleanPaymentReference(body.reference);
   if (!orderNumber || !contact) throw bad(CONTACT_REQUIRED);
-  if (reference.length < 4) throw bad("Indique a referência do pagamento (pelo menos 4 caracteres).");
-
   const order = await findOrderByContact(orderNumber, contact);
   if (!order) throw new HttpError(404, CONTACT_NOT_FOUND);
   if (order.status === "cancelled" || order.delivery_status === "cancelled") throw bad("Esta encomenda foi cancelada.");
   if (["paid", "refunded"].includes(order.payment_status)) throw bad("O pagamento desta encomenda já foi confirmado.");
   const { data: method } = await db.from("payment_methods").select("name, type, gateway_provider").eq("code", order.payment_method_code || "").maybeSingle();
-  if (!isPaidUpfront(method?.type)) throw bad("Esta encomenda paga-se na entrega ou no balcão: não precisa de referência.");
-  // Com gateway, quem confirma é o gateway (webhook): uma referência escrita pelo cliente não
-  // serve para nada e daria à equipa uma confirmação a fazer à mão.
+  if (!isPaidUpfront(method?.type)) throw bad("Esta encomenda paga-se na entrega ou no balcão: não precisa de indicar o pagamento.");
   if (String(method?.gateway_provider || "").trim()) {
-    throw bad(`O pagamento por ${method?.name || "este método"} é confirmado automaticamente: não precisa de indicar a referência.`);
+    throw bad(`O pagamento por ${method?.name || "este método"} é confirmado automaticamente: não precisa de o indicar.`);
   }
+  return { order, methodName: String(method?.name || "pagamento") };
+}
 
-  // Fica registado como "indicado" (order_payments): a encomenda passa a "a aguardar
-  // confirmação". A mesma referência outra vez não cria outra; uma nova substitui a anterior,
-  // que fica rejeitada com o motivo. A base de dados devolve as outras encomendas com a mesma
-  // referência, para a equipa ver antes de confirmar.
-  const result = await paymentRpc("order_payment_report", { p_order_id: order.id, p_reference: reference }, null);
-  const ref = order.order_number || order.id;
-  if (!result.repeated) {
-    await addTimeline(order.id, timelineEvent(
-      order.delivery_status || "received", "Pagamento indicado pelo cliente", `Referência: ${reference}`, "",
-    ));
-    const dup = result.duplicates?.length
-      ? ` Atenção: a mesma referência aparece em ${result.duplicates.map((d) => d.order_number).join(", ")}.`
-      : "";
-    // Vai para a equipa de pagamentos (sem equipas, para quem gere encomendas), com prioridade.
-    await notifyDuty({
-      duty: "payment", storeId: null, kind: "payment_reported", severity: "high", orderId: order.id,
-      title: `Pagamento indicado na encomenda ${ref}`,
-      body: `${order.customer_name || "O cliente"} indicou a referência ${reference} (${method?.name || "pagamento"}, ${kwanza(outstanding(order))}). Confirme no painel com o valor que entrou.${dup}`,
-    });
-    runAfterResponse("Avisos à equipa (pagamento indicado)", () => dispatchStaffNotifications());
+/**
+ * O pagamento fica "indicado" (order_payments) e a encomenda "a aguardar confirmação": o passo na linha do tempo, e a equipa
+ * de pagamentos (sem equipas, quem gere encomendas) avisada com prioridade. A base de dados devolve as outras encomendas com
+ * a mesma referência ou o mesmo documento, para a equipa ver antes de confirmar.
+ */
+async function announceReportedPayment(order: Row, methodName: string, result: PaymentResult & Row, proof: string) {
+  const reference = String(result.reference || "");
+  await addTimeline(order.id, timelineEvent(
+    order.delivery_status || "received", proof ? "Comprovativo enviado pelo cliente" : "Pagamento indicado pelo cliente",
+    reference ? `Referência: ${reference}` : "", "",
+  ));
+  const others = (rows: PaymentResult["duplicates"], what: string) => rows?.length
+    ? ` Atenção: ${what} aparece em ${rows.map((d) => d.order_number).join(", ")}.` : "";
+  await notifyDuty({
+    duty: "payment", storeId: null, kind: "payment_reported", severity: "high", orderId: order.id,
+    title: `${proof ? "Comprovativo" : "Pagamento indicado"} na encomenda ${order.order_number || order.id}`,
+    body: `${order.customer_name || "O cliente"} ${proof ? `enviou o comprovativo (${proof})${reference ? `, referência ${reference}` : ""}` : `indicou a referência ${reference}`}`
+      + ` · ${methodName}, ${kwanza(outstanding(order))}. Confirme no painel com o valor que entrou.`
+      + others(result.duplicates, "a mesma referência") + others(result.proof_duplicates, "o mesmo comprovativo"),
+  });
+  runAfterResponse("Avisos à equipa (pagamento indicado)", () => dispatchStaffNotifications());
+}
+
+/**
+ * O cliente envia o comprovativo da transferência: uma fotografia ou o PDF do banco, com a referência se a quiser escrever.
+ * O ficheiro confere-se pelo conteúdo (comprovativo.ts), fica num balde privado que só a equipa das encomendas e dos
+ * pagamentos lê, e não confirma nada: quem confirma é a equipa, com o valor que entrou na conta.
+ */
+route("POST", "/order/payment-proof", publica("só com o número da encomenda e o email ou o telefone dela; ficheiro conferido pelo conteúdo, até 5 MB; limite de pedidos"), async ({ body, ip }) => {
+  if (!await checkRateLimit("payment-proof", ip, 6)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
+  const { order, methodName } = await orderAwaitingPayment(body);
+  const file = readProof(body.file);
+  if (typeof file === "string") throw bad(file);
+  const path = proofPath(order.id, file.extension, crypto.randomUUID());
+  const { error } = await db.storage.from("comprovativos").upload(path, file.bytes, { contentType: file.type, upsert: false });
+  if (error) {
+    console.error("Comprovativo:", error.message);
+    throw new HttpError(503, "Não foi possível guardar o comprovativo agora. Tente outra vez dentro de instantes.");
   }
+  const discard = async () => {
+    const { error: left } = await db.storage.from("comprovativos").remove([path]);
+    if (left) console.error("Comprovativo por apagar:", left.message);
+  };
+  const result = await paymentRpc("order_payment_report", {
+    p_order_id: order.id, p_reference: cleanPaymentReference(body.reference),
+    p_proof: { path, name: proofName(body.name, file.extension), type: file.type, size: file.bytes.length, key: await proofKey(file.bytes) },
+  }, null).catch(async (err) => {
+    // Só uma recusa garante que não ficou registado. Numa falha de rede pode ter ficado, e apagar o ficheiro deixaria a
+    // equipa com um comprovativo que não abre.
+    if (err instanceof HttpError) await discard();
+    throw err;
+  });
+  if (result.repeated) await discard();
+  if (!result.repeated) await announceReportedPayment(order, methodName, result, proofKind(file.type));
   return json({
     ok: true,
-    order_number: ref,
+    order_number: order.order_number || order.id,
+    payment_status: result.payment_status || "awaiting_confirmation",
+    message: "Recebemos o comprovativo. A equipa confirma o pagamento e avisa-o.",
+  });
+});
+
+/**
+ * O cliente indica só a referência do pagamento (Multicaixa Express, e as transferências de quem tem aberta uma versão
+ * anterior do site ou da app). Antes pedia-se no checkout, o que obrigava a pagar sem número de encomenda e sem saber se havia
+ * stock. A mesma referência outra vez não cria outro pagamento; uma nova substitui a anterior, que fica rejeitada com o motivo.
+ */
+route("POST", "/order/payment-reference", publica("só com o número da encomenda e o email ou o telefone dela; limite de pedidos"), async ({ body, ip }) => {
+  if (!await checkRateLimit("payment-reference", ip, 10)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
+  const reference = cleanPaymentReference(body.reference);
+  if (reference.length < 4) throw bad("Indique a referência do pagamento (pelo menos 4 caracteres).");
+  const { order, methodName } = await orderAwaitingPayment(body);
+  const result = await paymentRpc("order_payment_report", { p_order_id: order.id, p_reference: reference }, null);
+  if (!result.repeated) await announceReportedPayment(order, methodName, { ...result, reference }, "");
+  return json({
+    ok: true,
+    order_number: order.order_number || order.id,
     payment_status: result.payment_status || "awaiting_confirmation",
     message: "Recebemos a referência. A equipa confirma o pagamento e avisa-o.",
   });
@@ -3033,7 +3082,7 @@ route("GET", "/messaging/status", publica("só se o WhatsApp, o email, o push e 
 // a partir da encomenda. O texto enviado pelo browser é ignorado, para que ninguém use o número
 // oficial da loja para mandar mensagens escritas por si.
 // `payLaterUrl`: endereço do rastreio, quando a encomenda é paga antes do envio (transferência,
-// Multicaixa) e ainda não foi paga — o recibo diz como pagar e onde indicar a referência.
+// Multicaixa) e ainda não foi paga — o recibo diz como pagar e onde enviar o comprovativo.
 function buildReceiptText(order: Row, siteName: string, paymentLink = "", payLaterUrl = "") {
   const lines = [
     `🧾 *Recibo — ${siteName}*`, `Nº: ${order.order_number || ""}`, "",
@@ -3048,7 +3097,7 @@ function buildReceiptText(order: Row, siteName: string, paymentLink = "", payLat
   if (paymentLabel(order)) lines.push(`Pagamento: ${paymentLabel(order)}`);
   if (paymentLink) lines.push(`Link de pagamento: ${paymentLink}`);
   if (payLaterUrl) {
-    lines.push("", `Para pagar: use o número ${order.order_number || ""} no descritivo e indique a referência em ${payLaterUrl}`);
+    lines.push("", `Para pagar: use o número ${order.order_number || ""} no descritivo e envie o comprovativo em ${payLaterUrl}`);
   }
   lines.push("", "Obrigado pela sua compra! 📚");
   return lines.join("\n");
@@ -3081,7 +3130,7 @@ route("POST", "/whatsapp/receipt", publica("só com o número e o email ou telef
   const legenda = [
     `*${recibo.titulo} ${order.order_number || ""}* — ${settings?.site_name || "Livraria Adventista"}`, `Total: ${fmtMoneyKz(order.total)}`,
     paymentLink ? `Pagar: ${paymentLink}` : "",
-    payLaterUrl ? `Para pagar: use o número ${order.order_number || ""} no descritivo e indique a referência em ${payLaterUrl}` : "",
+    payLaterUrl ? `Para pagar: use o número ${order.order_number || ""} no descritivo e envie o comprovativo em ${payLaterUrl}` : "",
   ].filter(Boolean).join("\n");
   const documento = await sendWhatsAppDocument(phone, recibo, legenda, config, meta);
   const result = documento.ok && !config.use_template ? documento
@@ -8333,6 +8382,8 @@ route("POST", "/admin/support/suggest-reply", permissao("manage_orders"), async 
 const UNEXPECTED_ERROR = "Ocorreu um erro inesperado. Tente novamente dentro de momentos.";
 // 1 MB: folga sobre a assinatura da confirmação de entrega (600 KB) e o checkout (200 KB).
 const MAX_BODY_BYTES = 1_000_000;
+/** As rotas que recebem um ficheiro no corpo; as outras ficam no limite de sempre. */
+const MAX_BODY_OF: Record<string, number> = { "POST /order/payment-proof": MAX_PROOF_BODY };
 
 // ===================================================================================================================
 // API v1 (KANGEST ONE, fase C; contrato em docs/api/openapi.json, conferido por apiV1.test.ts)
@@ -8778,12 +8829,13 @@ Deno.serve(async (req) => {
     let body: Row = {};
     let rawBody = "";
     if (req.method === "POST") {
-      // O maior pedido legítimo é a confirmação de entrega (assinatura até 600 KB). Sem tecto,
-      // um corpo de dezenas de MB era lido e analisado inteiro antes de qualquer validação.
+      // Fora o comprovativo da transferência, o maior pedido legítimo é a confirmação de entrega (assinatura até
+      // 600 KB). Sem tecto, um corpo de dezenas de MB era lido e analisado inteiro antes de qualquer validação.
+      const limit = MAX_BODY_OF[`${req.method} ${path}`] || MAX_BODY_BYTES;
       const declared = Number(req.headers.get("content-length") || 0);
-      if (declared > MAX_BODY_BYTES) throw new HttpError(413, "Pedido demasiado grande.");
+      if (declared > limit) throw new HttpError(413, "Pedido demasiado grande.");
       const raw = await req.text();
-      if (raw.length > MAX_BODY_BYTES) throw new HttpError(413, "Pedido demasiado grande.");
+      if (raw.length > limit) throw new HttpError(413, "Pedido demasiado grande.");
       rawBody = raw;
       try {
         const parsed = raw ? JSON.parse(raw) : {};

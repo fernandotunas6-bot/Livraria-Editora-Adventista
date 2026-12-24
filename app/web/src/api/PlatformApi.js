@@ -183,6 +183,26 @@ export async function reportPaymentReference({ orderNumber, email = '', phone = 
   return data;
 }
 
+/**
+ * O comprovativo da transferência, em fotografia ou PDF (`file`: em base64, já reduzido por lib/comprovativo.js). Identifica a
+ * encomenda como acima; a referência é opcional.
+ */
+export async function enviarComprovativo({ orderNumber, email = '', phone = '', reference = '', file, name = '' }) {
+  let res;
+  try {
+    res = await fetch(`${APP_API_URL}/order/payment-proof`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderNumber, email, phone, reference, file, name }),
+    });
+  } catch {
+    throw new Error('Não foi possível enviar o comprovativo. Verifique a ligação e tente outra vez.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || 'Não foi possível enviar o comprovativo. Tente outra vez.');
+  return data;
+}
+
 /** O cabeçalho da sessão, quando há (a Edge Function identifica a conta por ele). */
 async function sessionHeaders() {
   const { data: { session } = {} } = await supabase.auth.getSession().catch(() => ({ data: {} }));
@@ -312,6 +332,13 @@ export async function getOrderPayments(orderId) {
   const { data, error } = await supabase.rpc('order_payments_overview', { p_order_id: orderId });
   if (error) throw new Error(error.message);
   return data;
+}
+
+/** O endereço temporário (10 minutos) do comprovativo que o cliente enviou: balde privado, só para quem vê os pagamentos. */
+export async function abrirComprovativo(caminho) {
+  const { data, error } = await supabase.storage.from('comprovativos').createSignedUrl(caminho, 600);
+  if (error || !data?.signedUrl) throw new Error('Não foi possível abrir o comprovativo.');
+  return data.signedUrl;
 }
 
 /** Relatório de pagamentos e caixa (datas AAAA-MM-DD, em Luanda). */

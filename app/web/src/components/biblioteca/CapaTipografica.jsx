@@ -36,8 +36,8 @@ export default function CapaTipografica({ livro, className = 'w-full', mini = fa
             <span className="absolute inset-0 flex flex-col text-[13cqw]">
               <span className="flex min-h-0 flex-1 flex-col px-[10%] pb-[6%] pl-[14%] pt-[11%]">
                 <span className="mb-[7%] block h-px w-[34%] shrink-0 bg-[#e2c27d]" />
-                <span className={`block font-serif font-semibold leading-[1.16] ${letra} line-clamp-5 text-balance wrap-break-word`}>{titulo}</span>
-                <span className="mt-auto line-clamp-2 block pt-[4%] text-[0.46em] leading-tight text-white/75">{livro.author || livro.collection}</span>
+                <span className={`font-serif font-semibold leading-[1.16] ${letra} line-clamp-5 text-balance wrap-break-word`}>{titulo}</span>
+                <span className="mt-auto line-clamp-2 pt-[4%] text-[0.46em] leading-tight text-white/75">{livro.author || livro.collection}</span>
               </span>
               {pdf && <span className="grid h-[33%] shrink-0 place-items-center bg-white"><IconePdf className="h-[19cqw]" /></span>}
             </span>

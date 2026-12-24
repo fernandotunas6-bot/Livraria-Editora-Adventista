@@ -263,7 +263,7 @@ test('levantamento na loja: sem morada, com a loja escolhida e o pagamento no ba
   await expect(page.getByRole('heading', { name: 'Estado do levantamento' })).toBeVisible();
 });
 
-test('transferência: a encomenda fica registada, por pagar, com as instruções à vista', async ({ page, loja }) => {
+test('transferência: a encomenda fica registada, por pagar, e o cliente envia o comprovativo', async ({ page, loja }) => {
   await comprarLivro(page, 'livro-caminho');
   const c = carrinho(page);
   await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
@@ -272,15 +272,17 @@ test('transferência: a encomenda fica registada, por pagar, com as instruções
   await preencherMorada(page);
   await c.getByRole('radio', { name: /Transferência bancária/ }).click();
   await expect(c.getByText(/Paga depois de confirmar/)).toBeVisible();
-  // Já transferiu antes de encomendar: a referência segue como pista para a equipa.
-  await c.getByLabel(/Referência do pagamento/).fill('TRF-2026-0042');
+  // Numa transferência não se pede a referência: envia-se o comprovativo, na página seguinte.
+  await expect(c.getByText(/onde enviar o comprovativo/)).toBeVisible();
+  await expect(c.getByLabel(/Referência do pagamento/)).toHaveCount(0);
   await c.getByRole('button', { name: /Confirmar Compra/ }).click();
 
   // Não é "Compra Confirmada": falta a equipa ver o dinheiro, e a página diz como se paga.
   await expect(page.getByRole('heading', { level: 1, name: 'Encomenda Registada!' })).toBeVisible();
   await expect(page.getByText('AO06 0000 0000 0000 0000 0000 0').first()).toBeVisible();
-  expect(loja.pedidosCheckout[0]).toMatchObject({ paymentMethodCode: 'transferencia', paymentReference: 'TRF-2026-0042' });
-  expect(loja.encomendas[0]).toMatchObject({ payment_method: 'transferencia', payment_status: 'awaiting_confirmation' });
+  expect(loja.pedidosCheckout[0]).toMatchObject({ paymentMethodCode: 'transferencia' });
+  const [encomenda] = loja.encomendas;
+  expect(encomenda).toMatchObject({ payment_method: 'transferencia', payment_status: 'pending' });
 
   // O documento que se guarda é uma nota de encomenda em PDF (recibo só depois de pago) e diz o
   // estado que o servidor devolveu, não um "Pendente" fixo.
@@ -291,8 +293,37 @@ test('transferência: a encomenda fica registada, por pagar, com as instruções
   expect(ficheiro.suggestedFilename()).toBe(`Nota de encomenda ${loja.encomendas[0].order_number}.pdf`);
   const nota = textoDoPdf(await readFile(await ficheiro.path()));
   expect(nota).toContain('Nota de encomenda');
-  expect(nota).toContain('A aguardar confirmação');
-  expect(nota).toContain(loja.encomendas[0].order_number);
+  expect(nota).toContain('Por pagar');
+  expect(nota).toContain(encomenda.order_number);
+
+  // Um ficheiro que não é fotografia nem PDF não chega a sair do aparelho.
+  const caixa = page.getByRole('region', { name: /Como pagar|Pagamento/ });
+  const ficheiro2 = caixa.getByLabel('Fotografia ou PDF do comprovativo');
+  await ficheiro2.setInputFiles({ name: 'talao.txt', mimeType: 'text/plain', buffer: Buffer.from('olá') });
+  await expect(caixa.getByRole('alert')).toHaveText('Envie uma fotografia (JPG ou PNG) ou um PDF.');
+
+  await ficheiro2.setInputFiles({ name: 'transferência BAI.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF') });
+  await expect(caixa.getByText('transferência BAI.pdf')).toBeVisible();
+  await caixa.getByLabel('N.º da transferência (opcional)').fill('TRF-2026-0042');
+  await caixa.getByRole('button', { name: 'Enviar comprovativo' }).click();
+  await expect(caixa.getByRole('status')).toContainText('Comprovativo recebido');
+  expect(loja.comprovativos).toEqual([{ encomenda: encomenda.order_number, nome: 'transferência BAI.pdf', tipo: 'application/pdf', referencia: 'TRF-2026-0042' }]);
+  expect(encomenda.payment_status).toBe('awaiting_confirmation');
+
+  // Recarregar não volta a pedir o que já enviou, e o rastreio também o sabe.
+  await page.reload();
+  await expect(caixa.getByRole('status')).toContainText('Comprovativo recebido');
+  await page.goto(`/track?encomenda=${encomenda.order_number}`);
+  await page.locator('#rastreio-contacto').fill(CLIENTE.email); // no computador, o rodapé tem um campo com o mesmo nome
+  await page.locator('#rastreio-contacto').press('Enter');
+  await expect(caixa.getByRole('status')).toContainText('Comprovativo recebido');
+
+  // A fotografia do talão vai reduzida, em JPEG, e troca a anterior.
+  await caixa.getByRole('button', { name: 'Enviar outro comprovativo' }).click();
+  await ficheiro2.setInputFiles('public/icons/icon-512.png');
+  await caixa.getByRole('button', { name: 'Enviar comprovativo' }).click();
+  await expect(caixa.getByRole('status')).toContainText('Comprovativo recebido');
+  expect(loja.comprovativos[1]).toMatchObject({ tipo: 'image/jpeg', nome: 'icon-512.png' });
 });
 
 test('a localização partilhada no checkout chega ao servidor, com a precisão', async ({ page, context, loja }) => {

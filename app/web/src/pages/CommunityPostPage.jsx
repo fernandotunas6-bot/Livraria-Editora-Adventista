@@ -118,7 +118,7 @@ export default function CommunityPostPage() {
                           {r.book_cover && <img src={r.book_cover} alt="" loading="lazy" className="h-16 w-11 shrink-0 rounded object-cover shadow-xs" />}
                           <span className="min-w-0">
                             <span className="block text-xs font-semibold uppercase tracking-wide text-editorial-ouro-texto">{postKind(r.kind).label}</span>
-                            <span className="mt-1 line-clamp-3 block text-sm text-editorial-tinta">{r.body}</span>
+                            <span className="mt-1 line-clamp-3 text-sm text-editorial-tinta">{r.body}</span>
                             <span className="mt-2 block text-xs text-editorial-tinta-suave">{r.author_name} · {relativeTime(r.created)} · {plural(r.replies_count || 0, 'resposta', 'respostas')}</span>
                           </span>
                         </Link>

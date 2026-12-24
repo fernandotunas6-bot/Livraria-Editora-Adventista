@@ -247,11 +247,11 @@ describe("orderCreatedLetter", () => {
     expect(l.doc.secondaryCta?.url).toContain("/track");
   });
 
-  it("transferência sem link: pede o pagamento com o número e leva a indicar a referência", () => {
+  it("transferência sem link: pede o pagamento com o número e leva a enviar o comprovativo", () => {
     const l = orderCreatedLetter(brandLoja, ORDER, "", { payLater: true });
     expect(l.doc.subtitle).toBe("Falta só o pagamento para a prepararmos.");
-    expect(l.doc.cta?.label).toBe("Indicar o pagamento");
-    expect(l.doc.cta?.url).toContain("/track");
+    expect(l.doc.cta?.label).toBe("Enviar o comprovativo");
+    expect(l.doc.cta?.url).toContain("/track?encomenda=LA-2026-0042");
     expect(l.doc.notes?.[0]).toContain("LA-2026-0042");
     expect(l.doc.notes?.[0]).toContain("Rastrear encomenda");
   });
@@ -925,11 +925,11 @@ describe("pagamentos registados", () => {
     expect(text).toContain("5.500,00");
   });
 
-  it("não encontrado leva o motivo e o caminho para outra referência", () => {
+  it("não encontrado leva o motivo e o caminho para enviar outro comprovativo", () => {
     const l = paymentRejectedLetter(brand, ORDER, "Não aparece no extracto do BAI");
     const { text } = emailDocument(brand, l.doc);
     expect(text).toContain("Não aparece no extracto do BAI");
-    expect(l.doc.cta?.label).toBe("Indicar outra referência");
+    expect(l.doc.cta?.label).toBe("Enviar o comprovativo");
   });
 
   it("reembolso de uma parte não diz que devolveu o valor todo", () => {

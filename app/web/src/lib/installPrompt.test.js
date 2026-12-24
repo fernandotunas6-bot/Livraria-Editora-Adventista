@@ -15,8 +15,8 @@ describe('installPromptCoversHero', () => {
 });
 
 describe('installPromptAllowed', () => {
-  it('nunca na ficha do livro, no fim da compra nem nos ecrãs de tarefa', () => {
-    for (const p of ['/product/x', '/success', '/admin', '/login', '/reset-password']) expect(installPromptAllowed(p), p).toBe(false);
+  it('nunca na ficha do livro, no fim da compra, no leitor nem nos ecrãs de tarefa', () => {
+    for (const p of ['/ler/caminho-a-cristo', '/product/x', '/success', '/admin', '/login', '/reset-password']) expect(installPromptAllowed(p), p).toBe(false);
     for (const p of ['/', '/shop', '/colecoes', '/about', '/track']) expect(installPromptAllowed(p), p).toBe(true);
   });
 });

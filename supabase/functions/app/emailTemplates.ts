@@ -56,6 +56,11 @@ const isDigitalOrder = (order: Row) => String(order.shipping_method || "") === "
 
 /** Link de rastreio da encomenda. `/track` pede o número e o email, por isso é seguro. */
 const trackUrl = (siteUrl: string) => (siteUrl ? `${siteUrl.replace(/\/$/, "")}/track` : "");
+/** O rastreio já com o número da encomenda preenchido: só falta o email ou o telefone da compra. */
+const trackOrderUrl = (siteUrl: string, order: Row) => {
+  const url = trackUrl(siteUrl);
+  return url && order.order_number ? `${url}?encomenda=${encodeURIComponent(String(order.order_number))}` : url;
+};
 const ordersUrl = (siteUrl: string) => (siteUrl ? `${siteUrl.replace(/\/$/, "")}/profile?tab=orders` : "");
 
 /** Valores dos marcadores comuns a todas as mensagens de conta. */
@@ -397,11 +402,11 @@ export function orderCreatedLetter(brand: Brand, order: Row, paymentLink = "", o
     const reference = String(order.payment_reference || "").trim();
     notes.unshift(reference
       ? `Recebemos a referência ${reference}. Confirmamos o pagamento e avisamo-lo.`
-      : `Pague com o número ${orderRef(order)} no descritivo e indique a referência do pagamento em Rastrear encomenda. ${digital
+      : `Pague com o número ${orderRef(order)} no descritivo e envie-nos o comprovativo (fotografia ou PDF) em Rastrear encomenda. ${digital
         ? "A edição digital abre na sua biblioteca quando o pagamento for confirmado."
         : "Preparamos a encomenda quando o pagamento for confirmado."}`);
   }
-  const indicar = track ? { label: "Indicar o pagamento", url: track } : undefined;
+  const indicar = track ? { label: "Enviar o comprovativo", url: trackOrderUrl(brand.siteUrl, order) } : undefined;
   const acompanhar = track ? { label: "Acompanhar a encomenda", url: track } : undefined;
   return {
     key: paid ? "order_paid" : "order_unpaid",
@@ -532,7 +537,7 @@ export function paymentPartialLetter(brand: Brand, order: Row): Letter {
       subtitle: `Faltam ${money(due)} para completar a encomenda.`,
       lead: [
         `Olá${firstName(order.customer_name) ? `, ${firstName(order.customer_name)}` : ""}! Já recebemos ${money(order.amount_paid)} da encomenda ${orderRef(order)}.`,
-        `Para a prepararmos, falta pagar ${money(due)}. Use o número da encomenda no descritivo e indique a referência na página da encomenda.`,
+        `Para a prepararmos, falta pagar ${money(due)}. Use o número da encomenda no descritivo e envie-nos o comprovativo na página da encomenda.`,
       ],
       detailsTitle: "Pagamento",
       details: [
@@ -540,38 +545,38 @@ export function paymentPartialLetter(brand: Brand, order: Row): Letter {
         { label: "Recebido", value: money(order.amount_paid) },
         { label: "Em falta", value: money(due) },
       ],
-      cta: trackUrl(brand.siteUrl) ? { label: "Indicar a referência", url: trackUrl(brand.siteUrl) } : undefined,
+      cta: trackUrl(brand.siteUrl) ? { label: "Enviar o comprovativo", url: trackOrderUrl(brand.siteUrl, order) } : undefined,
       reason: REASON_ORDER,
     },
   };
 }
 
 /**
- * A equipa não encontrou o pagamento que o cliente indicou. Leva o motivo, para o cliente saber
- * o que corrigir, e o caminho para indicar outra referência.
+ * A equipa não conseguiu confirmar o pagamento que o cliente indicou (não entrou, ou falta o comprovativo). Leva o motivo,
+ * para o cliente saber o que corrigir, e o caminho para enviar outro.
  */
 export function paymentRejectedLetter(brand: Brand, order: Row, reason = ""): Letter {
   const why = String(reason || "").trim();
   return {
     key: "payment_rejected",
     vars: orderVars(brand, order),
-    subject: `Não encontrámos o pagamento — ${orderRef(order)}`,
+    subject: `Não confirmámos o pagamento — ${orderRef(order)}`,
     doc: {
       symbol: "!",
       tone: "warning",
-      title: "Não encontrámos o seu pagamento",
-      subtitle: "Verifique a referência e indique-a outra vez.",
+      title: "Ainda não confirmámos o seu pagamento",
+      subtitle: "Envie-nos o comprovativo outra vez.",
       lead: [
-        `Olá${firstName(order.customer_name) ? `, ${firstName(order.customer_name)}` : ""}. Procurámos o pagamento da encomenda ${orderRef(order)} e não o encontrámos.`,
+        `Olá${firstName(order.customer_name) ? `, ${firstName(order.customer_name)}` : ""}. Verificámos o pagamento da encomenda ${orderRef(order)} e não o conseguimos confirmar.`,
         why ? `Motivo: ${why}` : "",
-        "Se já pagou, indique a referência certa (ou o número do comprovativo) na página da encomenda. Se ainda não pagou, os livros continuam reservados até ao fim do prazo.",
+        "Se já pagou, envie o comprovativo (fotografia ou PDF do banco) na página da encomenda. Se ainda não pagou, os livros continuam reservados até ao fim do prazo.",
       ].filter(Boolean),
       detailsTitle: "Encomenda",
       details: [
         { label: "Encomenda", value: orderRef(order) },
         { label: "Valor a pagar", value: money(stillDue(order) || order.total) },
       ],
-      cta: trackUrl(brand.siteUrl) ? { label: "Indicar outra referência", url: trackUrl(brand.siteUrl) } : undefined,
+      cta: trackUrl(brand.siteUrl) ? { label: "Enviar o comprovativo", url: trackOrderUrl(brand.siteUrl, order) } : undefined,
       reason: REASON_ORDER,
     },
   };

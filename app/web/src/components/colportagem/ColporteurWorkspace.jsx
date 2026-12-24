@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookMarked, BookOpen, FileText, Loader2, PackagePlus } from '@/icones';
+import { BookMarked, BookOpen, Copy, FileText, Loader2, PackagePlus } from '@/icones';
 import { useSearchParams } from 'react-router-dom';
 import SeccaoSegura from '@/components/SeccaoSegura';
 import { Button } from '@/components/ui/button';
@@ -45,7 +45,7 @@ import ConversasColportagem from './ConversasColportagem';
 import Levantamentos from './Levantamentos';
 import { contarPorLer } from '@/lib/fontesDasConversas';
 import { carregarLivrosProprios, disponiveisNoRelatorio } from '@/lib/livrosProprios';
-import { ResumoDosProprios } from './LivrosProprios';
+import { Numero, ResumoDosProprios } from './LivrosProprios';
 import RelatoriosPorMes from './RelatoriosPorMes';
 import PontuacaoDoColportor, { CartaoDosPontos } from './Pontuacao';
 
@@ -304,9 +304,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
         )}
 
         {tab === 'trabalho' && (
-          <Cartao>
-            <TrabalhoDoColportor me={me} onSessoes={setSessoes} />
-          </Cartao>
+          <TrabalhoDoColportor me={me} onSessoes={setSessoes} />
         )}
 
         {tab === 'relatorio' && (
@@ -345,9 +343,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
         )}
 
         {tab === 'grupos' && (
-          <Cartao>
-            <GruposDoColportor me={me} onConversa={abrirConversa} />
-          </Cartao>
+          <GruposDoColportor me={me} onConversa={abrirConversa} />
         )}
 
         {tab === 'conversas' && (
@@ -362,16 +358,14 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
         )}
 
         {tab === 'entregas' && (
-          <Cartao>
-            <ColporteurDeliveries onChanged={load} />
-          </Cartao>
+          <ColporteurDeliveries onChanged={load} />
         )}
 
         {tab === 'livros' && (
           <div className="space-y-4">
             <section className="rounded-2xl border border-border bg-card p-4" aria-labelledby="livros-consignacao" data-livros-consignacao>
               <div className="mb-2 flex items-baseline justify-between gap-2">
-                <h3 id="livros-consignacao" className="flex items-center gap-2 text-base font-semibold"><BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />À consignação</h3>
+                <h2 id="livros-consignacao" className="flex items-center gap-2 text-base font-semibold"><BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />À consignação</h2>
                 <span className="text-xs text-muted-foreground tabular-nums">{livrosNaMao} livros · {kz(ov.in_hand_value)}</span>
               </div>
               <p className="mb-2 text-xs text-muted-foreground">Da livraria: paga-os quando os vende, ou devolve-os.</p>
@@ -392,7 +386,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
               )}
               {ops.documents.length > 0 && (
                 <>
-                  <h4 className="mb-2 mt-4 text-sm font-semibold">Guias</h4>
+                  <h3 className="mb-2 mt-4 text-sm font-semibold">Guias</h3>
                   <ul className="space-y-1 text-sm">
                     {ops.documents.map((d) => (
                       <li key={d.id} className="flex items-center justify-between gap-2">
@@ -406,7 +400,7 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
             </section>
             <section className="rounded-2xl border border-border bg-card p-4" aria-labelledby="livros-proprios">
               <div className="mb-2 flex items-baseline justify-between gap-2">
-                <h3 id="livros-proprios" className="flex items-center gap-2 text-base font-semibold"><BookMarked className="h-4 w-4 text-primary" aria-hidden="true" />Livros próprios</h3>
+                <h2 id="livros-proprios" className="flex items-center gap-2 text-base font-semibold"><BookMarked className="h-4 w-4 text-primary" aria-hidden="true" />Livros próprios</h2>
                 {proprios && <span className="text-xs text-muted-foreground tabular-nums">{propriosEmMao} em mão</span>}
               </div>
               <p className="mb-3 text-xs text-muted-foreground">Os que comprou à livraria com desconto: já são seus. Os vendidos contam quando a equipa valida o relatório.</p>
@@ -417,26 +411,28 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
         )}
 
         {tab === 'historico' && (
-          <Cartao>
-            <div className="mb-4 grid grid-cols-3 gap-2" data-ano-validado>
-              {[['Horas', `${Number(ov.year_hours || 0).toLocaleString('pt-AO')} h`], ['Vendas', kz(ov.year_sales)], ['Comissão', kz(ov.year_commission)]].map(([l, v]) => (
-                <div key={l} className="rounded-xl bg-muted/50 p-2.5">
-                  <p className="text-[11px] text-muted-foreground">{l}</p>
-                  <p className="break-words text-sm font-bold leading-tight tabular-nums">{v}</p>
-                </div>
-              ))}
+          <div className="space-y-4">
+            <div>
+              <div className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-border bg-border" data-ano-validado>
+                {[['Horas', `${Number(ov.year_hours || 0).toLocaleString('pt-AO')} h`], ['Vendas', kz(ov.year_sales)], ['Comissão', kz(ov.year_commission)]].map(([l, v]) => <Numero key={l} rotulo={l} valor={v} />)}
+              </div>
+              <p className="mt-1.5 px-1 text-xs text-muted-foreground">Este ano, nos relatórios validados pela livraria.</p>
             </div>
-            <p className="-mt-2 mb-3 text-[11px] text-muted-foreground">Este ano, nos relatórios validados pela livraria.</p>
             <RelatoriosPorMes
               reports={ops.reports} onAbrir={(semana) => irPara('relatorio', semana)}
               onAbrirPapel={(mes) => abrir(mesPapel({ colporteur: me, mes, livros: books, estados: Object.fromEntries(Object.entries(REPORT_STATUSES).map(([k, v]) => [k, v.label])) }))}
             />
-          </Cartao>
+          </div>
         )}
 
         {tab === 'site' && (
           <Cartao>
-            {siteSales.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há encomendas no site com o seu código. Partilhe o seu link de vendas: está no Início.</p> : (
+            {siteSales.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">Ainda não há encomendas no site com o seu código. Partilhe o seu link de vendas.</p>
+                {link && <Button size="sm" variant="outline" onClick={() => copiar(link)}><Copy className="h-4 w-4" />Copiar o link</Button>}
+              </div>
+            ) : (
               <ul className="divide-y divide-border text-sm">
                 {siteSales.map((s) => (
                   <li key={s.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -462,15 +458,25 @@ export default function ColporteurWorkspace({ me, perfil = null }) {
 
         {tab === 'conta' && (
           <Cartao>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="text-sm">{balance > 0 ? `Deve ${kz(balance)} à Livraria (livros à consignação e vendas por pagar).` : balance < 0 ? `A Livraria deve-lhe ${kz(-balance)}.` : 'Contas certas.'}</p>
+            <div className="mb-3 flex items-start justify-between gap-3 border-b border-border pb-3">
+              <div>
+                <p className="text-xs text-muted-foreground">{balance > 0 ? 'Deve à Livraria' : balance < 0 ? 'A Livraria deve-lhe' : 'Contas certas'}</p>
+                <p className="text-xl font-bold tabular-nums leading-tight">{kz(Math.abs(balance))}</p>
+                {balance > 0 && <p className="mt-0.5 text-xs text-muted-foreground">Livros à consignação e vendas por pagar.</p>}
+              </div>
               <Button size="sm" variant="outline" disabled={aAbrir} onClick={() => abrir(extractoPapel({ colporteur: me, entries: ops.ledger, inHand: ov.in_hand }))}><FileText className="h-4 w-4" />Extracto</Button>
             </div>
             <ul className="divide-y divide-border text-sm">
               {statement.map((e) => (
-                <li key={e.id} className="flex flex-wrap justify-between gap-2 py-2">
-                  <span>{e.entry_date} · {LEDGER_KINDS[e.kind]}{e.description ? ` · ${e.description}` : ''}</span>
-                  <span className="tabular-nums">{kz(e.amount)} <span className="text-muted-foreground">→ {kz(e.balance)}</span></span>
+                <li key={e.id} className="flex items-start justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="font-medium">{LEDGER_KINDS[e.kind] || e.kind}</span>
+                    <span className="block break-words text-xs text-muted-foreground">{[String(e.entry_date || '').split('-').reverse().join('/'), e.description].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <span className="shrink-0 text-right tabular-nums">
+                    <span className={cn('font-semibold', Number(e.amount) < 0 && 'text-emerald-700 dark:text-emerald-300')}>{Number(e.amount) < 0 ? '−' : '+'}{kz(Math.abs(Number(e.amount)))}</span>
+                    <span className="block text-xs text-muted-foreground">saldo {kz(e.balance)}</span>
+                  </span>
                 </li>
               ))}
               {!statement.length && <li className="py-2 text-muted-foreground">Sem movimentos.</li>}

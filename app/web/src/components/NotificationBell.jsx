@@ -82,7 +82,7 @@ function Assunto({ a, onOpen }) {
               {!lido && <span className="h-2 w-2 rounded-full bg-editorial-petroleo dark:bg-sky-400"><span className="sr-only">por ler</span></span>}
             </span>
           </span>
-          {n.body && <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-muted-foreground">{n.body}</span>}
+          {n.body && <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground">{n.body}</span>}
         </span>
       </Abrir>
       {quantos > 0 && (

@@ -43,7 +43,7 @@ export default function DescargaDialog({ livro, falta, onClose }) {
                 <Link to={`/product/${p.id}`} onClick={onClose} className="group block">
                   {p.image ? <img src={p.image} alt="" loading="lazy" className="aspect-2/3 w-full rounded-md object-cover shadow-sm" />
                     : <span className="grid aspect-2/3 w-full place-items-center rounded-md bg-editorial-tela"><BookOpen className="h-7 w-7 text-editorial-ouro" aria-hidden="true" /></span>}
-                  <span className="mt-1.5 line-clamp-2 block text-xs font-semibold leading-snug text-editorial-tinta group-hover:text-editorial-petroleo">{p.title}</span>
+                  <span className="mt-1.5 line-clamp-2 text-xs font-semibold leading-snug text-editorial-tinta group-hover:text-editorial-petroleo">{p.title}</span>
                   <span className="block text-xs text-editorial-tinta-suave">{p.variants?.[0]?.sale_price_formatted || p.variants?.[0]?.price_formatted}</span>
                 </Link>
               </li>

@@ -299,7 +299,7 @@ export default function Leitor({ livro, doc, paginaInicial = 1, voltar }) {
           {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
             <div key={n} data-pagina={n} ref={(el) => registar(el, n)}>
               {modo === 'texto'
-                ? <PaginaTexto n={n} perto={perto.has(n)} textos={textos} notas={notas} />
+                ? <PaginaTexto n={n} perto={perto.has(n)} doc={doc} textos={textos} notas={notas} />
                 : <PaginaPdf n={n} perto={perto.has(n)} doc={doc} largura={largura} proporcao={proporcao} />}
             </div>
           ))}

@@ -80,6 +80,8 @@ export type PaymentResult = {
   reason?: string;
   refund_amount?: number;
   duplicates?: { order_id: string; order_number: string; status: string }[];
+  /** As outras encomendas que trazem o mesmo comprovativo (migração comprovativo_da_transferencia). */
+  proof_duplicates?: { order_id: string; order_number: string; status: string }[];
 };
 
 export type PaymentAction = "report" | "record" | "confirm" | "reject" | "void" | "refund";
@@ -162,6 +164,9 @@ export function trackPaymentSummary(order: Row, payments: Row[]) {
     amount_refunded: num(order?.amount_refunded),
     outstanding: outstanding(order),
     reported_reference: reported && reported.source === "customer" ? String(reported.reference || "") : "",
+    // O comprovativo por verificar: quando chegou e se é fotografia ou PDF. O nome e o ficheiro só a equipa os vê.
+    reported_proof_at: reported?.proof_at ? String(reported.proof_at) : "",
+    reported_proof_type: reported?.proof_at ? String(reported.proof_type || "") : "",
     rejected_reference: order?.payment_status === "failed" && rejected ? String(rejected.reference || "") : "",
     rejected_reason: order?.payment_status === "failed" && rejected ? String(rejected.decision_reason || "") : "",
   };

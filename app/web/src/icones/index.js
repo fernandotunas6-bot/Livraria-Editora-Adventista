@@ -8,7 +8,6 @@ export { AlertCircle } from './desenhos/AlertCircle';
 export { AlertTriangle } from './desenhos/AlertTriangle';
 export { Apple } from './desenhos/Apple';
 export { ArrowDown } from './desenhos/ArrowDown';
-export { ArrowDownLeft } from './desenhos/ArrowDownLeft';
 export { ArrowDownRight } from './desenhos/ArrowDownRight';
 export { ArrowLeft } from './desenhos/ArrowLeft';
 export { ArrowLeftRight } from './desenhos/ArrowLeftRight';
