@@ -6,10 +6,10 @@ import { useEffect, useState } from 'react';
 import { useAnuncioDoEspaco, useAnunciosNaPagina } from '@/hooks/useAnuncios';
 import Anuncio from './Anuncio';
 
-/** Páginas sem publicidade: o painel, a entrada, o checkout, o sucesso, o KanGest e as de cancelar e confirmar. */
+/** Páginas sem publicidade: o painel, a entrada, o checkout, o sucesso, o KanGest, as de cancelar e confirmar, e o leitor da Biblioteca. */
 const ESCONDIDA = [
   /^\/admin/, /^\/painel/, /^\/gestao/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/checkout/, /^\/success/,
-  /^\/confirmar-encomenda/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/newsletter/, /^\/kangest/, /^\/colportor\/verificar/, /^\/recibo\//,
+  /^\/confirmar-encomenda/, /^\/unsubscribe/, /^\/cancelar-subscricao/, /^\/newsletter/, /^\/kangest/, /^\/colportor\/verificar/, /^\/recibo\//, /^\/ler\//,
 ];
 
 export function publicidadeEscondida(pathname) {

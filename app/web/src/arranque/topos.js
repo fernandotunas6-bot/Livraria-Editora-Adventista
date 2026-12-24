@@ -110,8 +110,8 @@ function cartao(livro, icones, noEcra) {
   const notas = [livro.kind === 'estudo' ? 'Estudo' : '', livro.year || ''].filter(Boolean).join(' · ');
   const estrelas = Number(livro.rating_count) > 0;
   return `<li class="min-w-0"><a class="group block rounded-lg" href="/biblioteca/${encodeURIComponent(livro.slug || livro.id)}">${capa(livro, 'w-full', noEcra ? 'fetchpriority="high"' : 'loading="lazy"')}`
-    + `<span class="mt-2.5 line-clamp-2 block text-sm font-semibold leading-snug text-editorial-tinta">${esc(livro.title)}</span>`
-    + `${livro.author ? `<span class="mt-0.5 line-clamp-1 block text-xs text-editorial-tinta-suave">${esc(livro.author)}</span>` : ''}`
+    + `<span class="mt-2.5 line-clamp-2 text-sm font-semibold leading-snug text-editorial-tinta">${esc(livro.title)}</span>`
+    + `${livro.author ? `<span class="mt-0.5 line-clamp-1 text-xs text-editorial-tinta-suave">${esc(livro.author)}</span>` : ''}`
     + `<span class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-editorial-tinta-suave">${notas ? `<span>${esc(notas)}</span>` : ''}`
     + `${estrelas ? `<span class="inline-flex items-center gap-1 tabular-nums">${svg(icones, 'Star', 'h-3.5 w-3.5 fill-current text-editorial-ouro')}<span>${Number(livro.rating).toFixed(1).replace('.', ',')}</span></span>` : ''}`
     + `${Number(livro.likes_count) > 0 ? `<span class="inline-flex items-center gap-1 tabular-nums">${svg(icones, 'Heart', 'h-3.5 w-3.5')}${Number(livro.likes_count)}</span>` : ''}</span></a></li>`;
@@ -126,8 +126,8 @@ function capa(livro, classe = 'mx-auto w-44 sm:w-full', pedido = 'fetchpriority=
   return `<span aria-hidden="true" class="@container relative block aspect-2/3 overflow-hidden rounded-md text-white shadow-md ring-1 ring-black/10 ${classe}" style="background-image:linear-gradient(155deg, ${clara}, ${escura});background-color:#fff">`
     + '<span class="absolute inset-y-0 left-[5%] w-px bg-white/20"></span><span class="absolute inset-y-0 left-0 w-[5%] bg-black/15"></span>'
     + '<span class="absolute inset-0 flex flex-col text-[13cqw]"><span class="flex min-h-0 flex-1 flex-col px-[10%] pb-[6%] pl-[14%] pt-[11%]"><span class="mb-[7%] block h-px w-[34%] shrink-0 bg-[#e2c27d]"></span>'
-    + `<span class="block font-serif font-semibold leading-[1.16] ${letraDoTitulo(titulo)} line-clamp-5 text-balance wrap-break-word">${esc(titulo)}</span>`
-    + `<span class="mt-auto line-clamp-2 block pt-[4%] text-[0.46em] leading-tight text-white/75">${esc(livro.author || livro.collection)}</span></span>`
+    + `<span class="font-serif font-semibold leading-[1.16] ${letraDoTitulo(titulo)} line-clamp-5 text-balance wrap-break-word">${esc(titulo)}</span>`
+    + `<span class="mt-auto line-clamp-2 pt-[4%] text-[0.46em] leading-tight text-white/75">${esc(livro.author || livro.collection)}</span></span>`
     + '<span class="grid h-[33%] shrink-0 place-items-center bg-white"><img src="/images/icones/pdf.svg" alt="" width="26" height="32" class="w-auto object-contain h-[19cqw]"></span></span>'
     + `${imagem ? `<img src="${esc(imagem)}" alt="" referrerpolicy="no-referrer" ${pedido} class="absolute inset-0 size-full object-cover object-top">` : ''}</span>`;
 }

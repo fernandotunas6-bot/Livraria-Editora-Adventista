@@ -11,7 +11,9 @@
 export const ENGAGE_SCROLL_PX = 600;
 export const ENGAGE_AFTER_MS = 20000;
 
-const HIDDEN = [/^\/product\//, /^\/success/, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/];
+const HIDDEN = [/^\/product\//, /^\/success/, /^\/admin/, /^\/painel/, /^\/login/, /^\/forgot-password/, /^\/reset-password/, /^\/unsubscribe/, /^\/cancelar-subscricao/,
+  // o leitor da Biblioteca ocupa o ecrã todo, com a barra das páginas no fundo
+  /^\/ler\//];
 
 export function installPromptAllowed(pathname = '/') {
   return !HIDDEN.some((re) => re.test(pathname));

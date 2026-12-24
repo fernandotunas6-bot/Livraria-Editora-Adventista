@@ -170,7 +170,7 @@ export default function ReaderProfilePage() {
                           {p.book_cover && <img src={p.book_cover} alt="" loading="lazy" className="h-16 w-11 shrink-0 rounded object-cover shadow-xs" />}
                           <span className="min-w-0">
                             <span className="block text-xs font-semibold uppercase tracking-wide text-editorial-ouro-texto">{postKind(p.kind).label}{p.book_title ? ` · ${p.book_title}` : ''}</span>
-                            <span className="mt-1 line-clamp-3 block text-[15px] text-editorial-tinta">{p.body}</span>
+                            <span className="mt-1 line-clamp-3 text-[15px] text-editorial-tinta">{p.body}</span>
                             <span className="mt-2 block text-xs text-editorial-tinta-suave">{relativeTime(p.created)} · {plural(p.likes_count || 0, 'gosto', 'gostos')} · {plural(p.replies_count || 0, 'resposta', 'respostas')}</span>
                           </span>
                         </Link>

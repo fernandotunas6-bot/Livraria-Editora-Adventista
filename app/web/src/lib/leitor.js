@@ -67,7 +67,7 @@ export function juntarLinhas(a, b) {
 }
 
 /**
- * Os parágrafos de uma página: `[{ tipo: 'titulo'|'texto'|'citacao', texto, continua }]`. `continua`: o parágrafo começou na
+ * Os parágrafos de uma página: `[{ tipo: 'titulo'|'texto'|'citacao'|'centrado', texto, continua }]`. `continua`: o parágrafo começou na
  * página anterior (não leva espaço nem recuo).
  */
 export function paragrafosDaPagina(items, medidas) {
@@ -84,7 +84,9 @@ export function paragrafosDaPagina(items, medidas) {
     const titulo = l.t.length < 160 && (l.h > letra * 1.4 || (l.h > letra * 1.14 && l.fim < medidas.largura * 0.84 && /^[\p{Lu}\d«“"]/u.test(l.t)));
     const recuo = l.x - esquerda;
     const citacao = !titulo && recuo > letra * 3.2 && (l.fim < medidas.largura * 0.86);
-    const tipo = titulo ? 'titulo' : citacao ? 'citacao' : 'texto';
+    // Uma linha curta a meio da página («Resumo», o ano da edição) não é uma citação.
+    const centrado = citacao && l.fim - l.x < medidas.largura * 0.45 && Math.abs((l.x + l.fim) / 2 - medidas.largura / 2) < medidas.largura * 0.02;
+    const tipo = titulo ? 'titulo' : centrado ? 'centrado' : citacao ? 'citacao' : 'texto';
     const salto = ultima ? ultima.y - l.y : 0;
     const atual = saida[saida.length - 1];
     const novo = !atual || atual.tipo !== tipo || ultima.pontinhos || salto > entrelinha * (tipo === 'titulo' ? 2.1 : 1.55) || salto < 0

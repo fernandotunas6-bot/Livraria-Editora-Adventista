@@ -37,6 +37,10 @@ describe('de uma página de PDF para parágrafos', () => {
     expect(p[2].texto).toMatch(/^Deus é amor.*corrido\.$/);
     expect(p[3].texto).toBe('“Os olhos de todos esperam em Ti.” Salmos 145:15.');
   });
+  it('uma linha curta a meio da página não é uma citação', () => {
+    const p = paragrafosDaPagina([linha('Resumo', 700, { x: M.largura / 2 - linha('Resumo', 0).width / 2 }), ...pagina.slice(4, 8)], M);
+    expect(p[0]).toMatchObject({ tipo: 'centrado', texto: 'Resumo' });
+  });
   it('sabe quando a página continua o parágrafo da anterior', () => {
     const p = paragrafosDaPagina([linha('nhos, a encher de música o ar, com seus alegres trinos; as flores de', 690), linha('delicados matizes, em sua perfeição, impregnando os ares de perfume.', 672)], M);
     expect(p[0].continua).toBe(true);

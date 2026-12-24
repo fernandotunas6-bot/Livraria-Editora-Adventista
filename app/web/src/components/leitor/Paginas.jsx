@@ -34,8 +34,60 @@ function comMarcas(texto, passagens) {
   return partes;
 }
 
+const LADO_DA_AMOSTRA = 32;
+/** A página desenhada está em branco? Vê-se numa cópia pequena: se a luz quase não varia, não tem nada para mostrar. */
+function emBranco(tela) {
+  const a = document.createElement('canvas');
+  a.width = LADO_DA_AMOSTRA;
+  a.height = LADO_DA_AMOSTRA;
+  const x = a.getContext('2d', { willReadFrequently: true });
+  x.drawImage(tela, 0, 0, LADO_DA_AMOSTRA, LADO_DA_AMOSTRA);
+  const { data } = x.getImageData(0, 0, LADO_DA_AMOSTRA, LADO_DA_AMOSTRA);
+  let min = 255;
+  let max = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const luz = (data[i] + data[i + 1] + data[i + 2]) / 3;
+    if (luz < min) min = luz;
+    if (luz > max) max = luz;
+  }
+  return max - min < 12;
+}
+
+/** Uma página sem texto no modo «Texto»: a capa ou uma imagem vê-se como é; uma página em branco não ocupa lugar. */
+function PaginaSemTexto({ n, doc }) {
+  const tela = useRef(null);
+  const [estado, setEstado] = useState('a-ver');
+  useEffect(() => {
+    let vivo = true;
+    let desenho = null;
+    (async () => {
+      try {
+        const pagina = await doc.getPage(n);
+        const c = tela.current;
+        if (!vivo || !c) return;
+        const vista = pagina.getViewport({ scale: 720 / pagina.getViewport({ scale: 1 }).width });
+        c.width = Math.floor(vista.width);
+        c.height = Math.floor(vista.height);
+        desenho = pagina.render({ canvas: c, viewport: vista });
+        await desenho.promise;
+        if (vivo) setEstado(emBranco(c) ? 'em-branco' : 'imagem');
+      } catch {
+        if (vivo) setEstado('em-branco');
+      }
+    })();
+    return () => { vivo = false; desenho?.cancel(); };
+  }, [n, doc]);
+  if (estado === 'em-branco') return null;
+  return (
+    <canvas
+      ref={tela} role="img" aria-label={`Página ${n}, sem texto`}
+      className={estado === 'imagem' ? 'mx-auto my-6 block h-auto w-full max-w-sm rounded-xs shadow-md ring-1 ring-black/10' : 'hidden'}
+    />
+  );
+}
+
 /** Uma página no modo «Texto»: parágrafos corridos, com a letra que a pessoa escolheu. */
-export function PaginaTexto({ n, perto, textos, notas, onPronta }) {
+export function PaginaTexto({ n, perto, doc, textos, notas, onPronta }) {
   const [paragrafos, setParagrafos] = useState(null);
   useEffect(() => {
     if (!perto || paragrafos) return undefined;
@@ -47,11 +99,12 @@ export function PaginaTexto({ n, perto, textos, notas, onPronta }) {
   if (!paragrafos) return <div className="min-h-[70vh]" aria-hidden="true" />;
   return (
     <div className="relative">
-      <span className="absolute -left-1 top-1 hidden -translate-x-full select-none pr-3 font-sans text-[11px] tabular-nums opacity-40 lg:block" aria-hidden="true">{n}</span>
-      {!paragrafos.length && n > 1 && <p className="py-6 text-center font-sans text-sm opacity-60">Esta página não tem texto. Veja-a no modo «Página».</p>}
+      <span className="absolute -left-1 top-1 hidden -translate-x-full select-none pr-3 font-sans text-[11px] tabular-nums opacity-40 lg:block lg:last:hidden" aria-hidden="true">{n}</span>
+      {!paragrafos.length && <PaginaSemTexto n={n} doc={doc} />}
       {paragrafos.map((p, i) => {
         if (p.tipo === 'titulo') return <h2 key={i} className="mb-[0.7em] mt-[1.6em] text-balance text-[1.35em] font-semibold leading-tight first:mt-[0.4em]">{comMarcas(p.texto, passagens)}</h2>;
         if (p.tipo === 'citacao') return <blockquote key={i} className="my-[0.8em] border-l-2 border-current/25 pl-[1em] opacity-90">{comMarcas(p.texto, passagens)}</blockquote>;
+        if (p.tipo === 'centrado') return <p key={i} className="my-[0.9em] text-center font-medium">{comMarcas(p.texto, passagens)}</p>;
         return <p key={i} className={p.continua ? 'mb-[0.75em]' : 'my-[0.75em]'}>{comMarcas(p.texto, passagens)}</p>;
       })}
     </div>

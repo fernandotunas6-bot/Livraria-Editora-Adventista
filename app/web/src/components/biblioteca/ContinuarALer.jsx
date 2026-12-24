@@ -21,7 +21,7 @@ export default function ContinuarALer({ estante, max = 3 }) {
               <Link to={caminhoDoLeitor(livro)} className="group flex items-center gap-4 rounded-xl border border-editorial-filete bg-editorial-papel p-3 hover:border-editorial-ouro/60">
                 <CapaTipografica livro={livro} mini className="w-11 shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-1 block text-sm font-semibold text-editorial-tinta group-hover:text-editorial-petroleo">{livro.title}</span>
+                  <span className="line-clamp-1 text-sm font-semibold text-editorial-tinta group-hover:text-editorial-petroleo">{livro.title}</span>
                   <span className="mt-0.5 block text-xs text-editorial-tinta-suave">Página {page}{total ? ` de ${total}` : ''}</span>
                   <span className="mt-2 block h-1 overflow-hidden rounded-full bg-editorial-filete" aria-hidden="true"><span className="block h-full rounded-full bg-editorial-petroleo" style={{ width: `${p}%` }} /></span>
                 </span>

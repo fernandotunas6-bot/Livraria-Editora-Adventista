@@ -49,4 +49,11 @@ describe('fontes do sistema', () => {
     }
     expect(problemas).toEqual([]);
   });
+
+  // `block` ganha ao `display` do `line-clamp`, e o corte em N linhas deixa de funcionar (os títulos da Biblioteca tinham sete).
+  it('um texto cortado em N linhas não leva também `block`', () => {
+    const maus = ficheiros(SRC).filter((p) => /\.jsx?$/.test(p)).flatMap((p) => [...readFileSync(p, 'utf8').matchAll(/"[^"\n]*"|'[^'\n]*'|`[^`\n]*`/g)]
+      .map((m) => m[0].slice(1, -1).split(/\s+/)).filter((c) => c.includes('block') && c.some((x) => /^line-clamp-\d$/.test(x))).map((c) => `${path.relative(SRC, p)}: ${c.join(' ')}`));
+    expect(maus).toEqual([]);
+  });
 });
