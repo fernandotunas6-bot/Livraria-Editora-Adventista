@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-const CACHE_NAME = 'livraria-v9';
+const CACHE_NAME = 'livraria-v10';
 // As imagens numa cache à parte e com tecto: cada capa vista ficava guardada para sempre, e num
 // telemóvel com pouco espaço a cache do site crescia sem fim (análise crítica de 2026-11-20).
 const IMAGE_CACHE = 'livraria-imagens-v1';
@@ -18,6 +18,17 @@ async function trimCache(name, max) {
   for (let i = 0; i < excess; i++) await cache.delete(keys[i]);
 }
 
+const eHtml = (r) => (r.headers.get('content-type') || '').includes('text/html');
+
+/**
+ * Um ficheiro de código. Nos segundos de uma publicação, o Pages já dava o HTML novo e respondia aos ficheiros ainda por chegar com o
+ * Início, para guardar um ano (2026-12-24): quando vem HTML, pede-se outra vez sem passar pela cache do navegador.
+ */
+async function buscarCodigo(pedido) {
+  const r = await fetch(pedido);
+  return r.ok && eHtml(r) ? fetch(new Request(pedido, { cache: 'reload' })) : r;
+}
+
 /**
  * O código que o HTML do Início e da Loja pede. Sem isto, quem visitou o site uma vez e o abre sem rede via «Algo correu mal»: esse
  * código chegou antes de este ficheiro tomar conta dos pedidos. Quase todo já está na cache do browser, e não se descarrega outra vez.
@@ -26,7 +37,10 @@ async function guardarCodigo(cache) {
   const paginas = await Promise.all(['/', '/shop'].map(async (p) => (await cache.match(p))?.text() || ''));
   const ficheiros = new Set(paginas.flatMap((html) => [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+\.(?:js|css))"/g)].map((m) => m[1])));
   // Um que falhe não impede os outros, nem a instalação.
-  await Promise.allSettled([...ficheiros].map((f) => cache.add(f)));
+  await Promise.allSettled([...ficheiros].map(async (f) => {
+    const r = await buscarCodigo(new Request(new URL(f, self.location.origin)));
+    if (r.ok && !eHtml(r)) await cache.put(f, r);
+  }));
 }
 
 self.addEventListener('install', (event) => {
@@ -179,11 +193,9 @@ self.addEventListener('fetch', (event) => {
   // mesmo nome, por isso a cache serve primeiro e não há nada a revalidar.
   if (url.origin === self.location.origin && /^\/assets\/.+-[A-Za-z0-9_-]{8}\./.test(url.pathname)) {
     event.respondWith(
-      caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
-        // Um ficheiro que já não existe (versão anterior) vem do Pages como o index.html, com
-        // 200: guardá-lo aqui servia HTML no lugar do JavaScript para sempre, sem rede.
-        const html = (response.headers.get('content-type') || '').includes('text/html');
-        if (response.ok && !html) {
+      caches.match(event.request).then((cached) => cached || buscarCodigo(event.request).then((response) => {
+        // HTML no lugar do código nunca se guarda: servia-se para sempre, sem rede.
+        if (response.ok && !eHtml(response)) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }

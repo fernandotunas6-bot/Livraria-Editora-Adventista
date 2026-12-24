@@ -2,38 +2,61 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 // Depois de cada publicação, os ficheiros do site com o hash antigo (/assets/Página-ab12cd34.js)
-// deixam de existir, e o Cloudflare Pages responde a esses endereços com o index.html (200,
-// text/html; verificado a 2026-11-07). Quem tinha o site aberto e mudava de página pedia o
-// ficheiro antigo, recebia "Failed to fetch dynamically imported module" e ficava no ecrã
-// "Algo correu mal" — com publicações várias vezes por dia, isto apanha clientes reais.
+// deixam de existir ao fim de 7 dias (scripts/assets-anteriores.mjs), e nos segundos da própria
+// publicação os novos podem ainda não ter chegado (visto a 2026-12-24). Quem mudava de página
+// nesse momento recebia "Failed to fetch dynamically imported module" e ficava no ecrã "Algo
+// correu mal" — com publicações várias vezes por dia, isto apanha clientes reais.
 //
-// O Vite avisa com o evento `vite:preloadError`. Recarrega-se a página uma vez, o que vai
-// buscar o index.html novo e os ficheiros da versão nova. Se voltar a falhar no minuto
-// seguinte (sem rede, por exemplo), deixa-se o erro seguir para o ecrã de erro em vez de
-// recarregar em ciclo — e sem `sessionStorage` (bloqueado) nunca se recarrega sozinho, pela
+// O Vite avisa com o evento `vite:preloadError`. Pede-se outra vez o ficheiro que falhou, sem a
+// cache do navegador (o Pages respondia com o Início e mandava guardá-lo um ano), e recarrega-se
+// a página: logo à primeira e, se voltar a falhar no mesmo minuto, mais uma vez passados 4
+// segundos. À terceira (sem rede, por exemplo) deixa-se o erro seguir para o ecrã de erro em vez
+// de recarregar em ciclo — e sem `sessionStorage` (bloqueado) nunca se recarrega sozinho, pela
 // mesma razão.
 
 const KEY = 'livraria:recarregou-por-versao-nova';
 const WINDOW_MS = 60_000;
+export const SEGUNDA_ESPERA_MS = 4_000;
 
-/** Pode recarregar agora? Não, se já o fez há menos de um minuto. */
-export function shouldReload(now, lastReloadAt) {
-  return !(lastReloadAt > 0 && now - lastReloadAt < WINDOW_MS);
+/** Quantas vezes já recarregou neste minuto, a partir do que está guardado («quando:vezes»). */
+export function vezesNoMinuto(now, guardado) {
+  const [quando, vezes = 1] = String(guardado || '').split(':').map(Number);
+  return quando > 0 && now - quando < WINDOW_MS ? vezes : 0;
 }
+
+/** O endereço do ficheiro que falhou, tirado da mensagem do navegador, ou `null`. */
+const ficheiroEmFalta = (mensagem) => /https?:\/\/\S+\/assets\/[\w.-]+/.exec(mensagem)?.[0] || null;
 
 export function installStaleChunkReload(win = window, now = () => Date.now()) {
   win.addEventListener('vite:preloadError', (event) => {
+    const mensagem = String(event.payload?.message || '');
     // A medição da velocidade não é precisa para nada do que a pessoa vê: se um bloqueador a recusar, a página fica como está.
-    if (/medicaoDaPagina/.test(String(event.payload?.message || ''))) return;
-    let last;
+    if (/medicaoDaPagina/.test(mensagem)) return;
+    // Sem a cache do navegador: a cópia que lá está pode ser o Início no lugar do código.
+    const buscarOutraVez = () => {
+      const endereco = ficheiroEmFalta(mensagem);
+      if (!endereco || !win.fetch) return null;
+      const limite = new Promise((r) => { win.setTimeout(r, 3_000); });
+      return Promise.race([win.fetch(endereco, { cache: 'reload' }).catch(() => {}), limite]);
+    };
+    let vezes;
     try {
-      last = Number(win.sessionStorage.getItem(KEY)) || 0;
-      if (!shouldReload(now(), last)) return;
-      win.sessionStorage.setItem(KEY, String(now()));
+      const guardado = win.sessionStorage.getItem(KEY);
+      vezes = vezesNoMinuto(now(), guardado);
+      if (vezes >= 2) {
+        buscarOutraVez(); // para o botão «Recarregar a página» do ecrã de erro resultar
+        return;
+      }
+      const quando = vezes ? String(guardado).split(':')[0] : now();
+      win.sessionStorage.setItem(KEY, `${quando}:${vezes + 1}`);
     } catch {
       return; // sem onde guardar que já recarregou: melhor o ecrã de erro do que um ciclo
     }
     event.preventDefault();
-    win.location.reload();
+    const recarregar = () => {
+      const pedido = buscarOutraVez();
+      if (pedido) pedido.then(() => win.location.reload()); else win.location.reload();
+    };
+    if (vezes) win.setTimeout(recarregar, SEGUNDA_ESPERA_MS); else recarregar();
   });
 }

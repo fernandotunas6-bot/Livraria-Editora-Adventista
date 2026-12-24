@@ -27,6 +27,9 @@ import { anunciosPublicos } from '@/lib/anunciosPublicos';
 import { temPublicidadeNoTopo } from '@/lib/paginasRapidas';
 import { eAppNativa, esconderArranque } from '@/lib/nativeApp';
 
+// O código chegou todo: o public/sw-register.js já não precisa de o ir buscar outra vez.
+window.__livrariaArrancou = true;
+
 // Na loja, uma política de scripts mais apertada do que a do `_headers` (sem os domínios da Google,
 // que só o painel usa), antes de qualquer outro script da página (lib/storeCsp.js).
 applyStoreScriptPolicy({ pathname: window.location.pathname, emGestao: EM_GESTAO });
@@ -37,7 +40,7 @@ applyStoreScriptPolicy({ pathname: window.location.pathname, emGestao: EM_GESTAO
 initFeatureFlags();
 
 // Depois de uma publicação, quem tinha o site aberto pede ficheiros que já não existem:
-// recarrega uma vez para a versão nova, em vez de cair em "Algo correu mal".
+// recarrega para a versão nova, em vez de cair em "Algo correu mal".
 installStaleChunkReload();
 
 // O pedido de instalação da app (Android) chega cedo, muitas vezes antes de o aviso «Instalar»

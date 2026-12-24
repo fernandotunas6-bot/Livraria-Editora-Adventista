@@ -40,3 +40,30 @@ if ('serviceWorker' in navigator) {
 		});
 	}
 }
+
+/**
+ * A página que não arrancou. Se, nos segundos de uma publicação, um dos ficheiros de código do HTML veio como página em vez de código, a
+ * aplicação nem começa e ficava «A carregar» para sempre. Aqui pedem-se outra vez sem a cache do navegador e recarrega-se, no máximo três
+ * vezes por minuto e cada vez com mais espera. Se vieram bem (ou não há rede), o problema é outro e não se mexe.
+ */
+window.addEventListener('load', async () => {
+	if (window.__livrariaArrancou) return;
+	const enderecos = [...document.querySelectorAll('script[type="module"][src], link[rel="modulepreload"], link[rel="stylesheet"]')]
+		.map((e) => e.src || e.href).filter((u) => u.startsWith(location.origin + '/assets/'));
+	const errado = (r) => !r.ok || (r.headers.get('content-type') || '').includes('text/html');
+	const estado = await Promise.all(enderecos.map((u) => fetch(u).then(errado, () => false)));
+	const maus = enderecos.filter((_, i) => estado[i]);
+	if (!maus.length) return;
+	let vezes;
+	try {
+		const [quando, n] = (sessionStorage.getItem('livraria:arranque-falhado') || '0:0').split(':').map(Number);
+		vezes = Date.now() - quando < 60000 ? n : 0;
+		if (vezes >= 3) return;
+		sessionStorage.setItem('livraria:arranque-falhado', Date.now() + ':' + (vezes + 1));
+	} catch (e) {
+		return; // sem onde guardar quantas vezes foi, recarregar podia ser um ciclo
+	}
+	setTimeout(() => {
+		Promise.allSettled(maus.map((u) => fetch(u, { cache: 'reload' }))).then(() => location.reload());
+	}, vezes * 3000);
+});
