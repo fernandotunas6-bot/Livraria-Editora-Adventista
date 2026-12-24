@@ -21,7 +21,7 @@ function Parte({ id, Icone, titulo, nota, accao = null, children }) {
     <section className="p-4 sm:p-6" aria-labelledby={`casa-${id}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={`casa-${id}`} className="flex items-center gap-2 text-base font-semibold"><Icone className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> {titulo}</h3>
+          <h2 id={`casa-${id}`} className="flex items-center gap-2 text-base font-semibold"><Icone className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> {titulo}</h2>
           {nota && <p className="mt-0.5 text-sm text-muted-foreground">{nota}</p>}
         </div>
         {accao}

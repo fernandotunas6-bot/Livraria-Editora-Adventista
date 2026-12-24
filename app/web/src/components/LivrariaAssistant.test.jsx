@@ -385,4 +385,15 @@ describe('LivrariaAssistant', () => {
     expect(pay.getAttribute('rel')).toContain('noopener');
     expect(text()).toContain('https://pagar.ao/ref/123. Dúvidas');
   });
+
+  it('no painel, o botão some nas conversas (tapava a caixa de resposta) e fica nas outras secções', async () => {
+    Object.assign(auth, { user: { id: 'u1' }, isAuthed: true, isAdmin: true });
+    await mount('/admin?tab=redes');
+    expect(host.querySelector('button')).toBeNull();
+    await act(async () => root.unmount());
+    host.remove();
+    await mount('/admin?tab=orders');
+    expect(host.querySelector('button')).not.toBeNull();
+    auth.isAdmin = false;
+  });
 });

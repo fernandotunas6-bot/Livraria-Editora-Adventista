@@ -139,7 +139,7 @@ function Momento({ m, recarregar }) {
 function Mensagens({ dados, recarregar }) {
   const grupo = (tipo, titulo, nota) => (
     <section aria-label={titulo}>
-      <h3 className="font-semibold">{titulo}</h3>
+      <h2 className="font-semibold">{titulo}</h2>
       <p className="mb-3 text-sm text-muted-foreground">{nota}</p>
       <ul className="divide-y rounded-xl border bg-card">{dados.momentos.filter((m) => m.tipo === tipo).map((m) => <Momento key={m.id} m={m} recarregar={recarregar} />)}</ul>
     </section>
@@ -171,7 +171,7 @@ function Repor({ dados, recarregar }) {
   return (
     <div className="space-y-8">
       <section>
-        <h3 className="font-semibold">O que os clientes recebem sempre</h3>
+        <h2 className="font-semibold">O que os clientes recebem sempre</h2>
         <p className="mb-3 text-sm text-muted-foreground">Serve para prever o que encomendar. Numa publicação que muda de edição, diga qual é a seguinte.</p>
         {dados.continuas.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Ainda ninguém combinou receber um livro sempre.</p> : (
           <ul className="divide-y rounded-xl border bg-card">
@@ -190,7 +190,7 @@ function Repor({ dados, recarregar }) {
       </section>
       {dados.seguidos.length > 0 && (
         <section>
-          <h3 className="font-semibold">O que mais seguem</h3>
+          <h2 className="font-semibold">O que mais seguem</h2>
           <ul className="mt-3 flex flex-wrap gap-2">{dados.seguidos.map((s) => <li key={`${s.tipo}${s.valor}`} className="rounded-full border bg-card px-3 py-1.5 text-sm">{s.valor} <span className="tabular-nums text-muted-foreground">{s.pessoas}</span></li>)}</ul>
         </section>
       )}

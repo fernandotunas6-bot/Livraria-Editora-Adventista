@@ -131,6 +131,9 @@ const id = (p) => String(p?.id || '');
 /** Desempate fixo: título e, em último, id. Garante ordem igual em cada render. */
 const tieBreak = (a, b) => title(a).localeCompare(title(b), 'pt') || id(a).localeCompare(id(b));
 
+/** Quem tem fotografia da capa passa à frente de quem ainda só tem a desenhada (lib/capaGerada.js). */
+export const capaPrimeiro = (a, b) => Number(!!b?.image) - Number(!!a?.image);
+
 const COMPARATORS = {
   'price-low': (a, b) => payablePriceInCents(a) - payablePriceInCents(b),
   'price-high': (a, b) => payablePriceInCents(b) - payablePriceInCents(a),
@@ -144,9 +147,11 @@ const COMPARATORS = {
     (Number(b?.sales_count) || 0) - (Number(a?.sales_count) || 0)
     || (Number(b?.views_count) || 0) - (Number(a?.views_count) || 0)
     || Number(!!b?.featured) - Number(!!a?.featured),
+  // Entre iguais, primeiro os que têm capa: a montra não abre com capas por fotografar.
   featured: (a, b) =>
     Number(!!b?.featured) - Number(!!a?.featured)
     || discountPercentOf(b) - discountPercentOf(a)
+    || capaPrimeiro(a, b)
     || arrivedAt(b) - arrivedAt(a),
 };
 

@@ -131,11 +131,11 @@ export default function AdminTopBar({
         <Button
           type="button" variant="outline" onClick={onOpenSearch}
           className="h-9 w-9 justify-center gap-2 px-0 text-muted-foreground sm:w-56 sm:justify-start sm:px-3"
-          aria-label="Procurar no painel"
+          aria-label="Procurar secção, encomenda…"
         >
           <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="hidden truncate text-sm font-normal sm:inline">Procurar secção, encomenda…</span>
-          <Kbd className="ml-auto hidden sm:inline-flex">{isMac() ? '⌘' : 'Ctrl'} K</Kbd>
+          <Kbd aria-hidden="true" className="ml-auto hidden shrink-0 whitespace-nowrap sm:inline-flex">{isMac() ? '⌘' : 'Ctrl'} K</Kbd>
         </Button>
         <LugarDasFerramentas />
         <Button asChild variant="ghost" size="icon" className="hidden h-9 w-9 text-muted-foreground sm:inline-flex" title="Ver a loja (abre noutro separador)">

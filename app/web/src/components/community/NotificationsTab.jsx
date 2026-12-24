@@ -79,11 +79,11 @@ export default function NotificationsTab({ userId }) {
       <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         <div className="border-b px-4 pb-3 pt-4 sm:px-5">
           <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h3 className="text-xl font-semibold leading-tight text-foreground">
+            <h2 className="text-xl font-semibold leading-tight text-foreground">
               Notificações <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">{unread ? `${unread} por ler` : 'tudo lido'}</span>
-            </h3>
+            </h2>
             {unread > 0 && (
-              <Button type="button" variant="ghost" size="sm" className="-mr-2 text-editorial-petroleo dark:text-sky-300" onClick={markAll} aria-label="Marcar tudo como lido">
+              <Button type="button" variant="ghost" size="sm" className="-mr-2 text-editorial-petroleo dark:text-sky-300" onClick={markAll} aria-label="Tudo lido: marcar tudo como lido">
                 <CheckCheck className="h-4 w-4" aria-hidden="true" /> <span className="sm:hidden">Tudo lido</span><span className="max-sm:hidden">Marcar tudo como lido</span>
               </Button>
             )}

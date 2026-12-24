@@ -17,6 +17,7 @@ import React, { forwardRef } from 'react';
  *
  * No telemóvel fica só o título: a barra do topo e a linha das secções já dizem onde se está, e o caminho e a descrição,
  * lidos uma vez, empurravam o trabalho de todos os dias para baixo.
+ * Os botões ficam ao lado do título se couberem; senão, passam para baixo dele.
  */
 const AdminSectionHeader = forwardRef(function AdminSectionHeader({ section, view = null, actions }, ref) {
   if (!section) return null;
@@ -24,7 +25,7 @@ const AdminSectionHeader = forwardRef(function AdminSectionHeader({ section, vie
   const title = view ? view.title || view.label : section.title;
   const description = view?.description || section.description;
   return (
-    <div className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6 sm:flex-nowrap sm:items-end">
       <div className="min-w-0">
         {eyebrow && (
           <p className="mb-1 hidden text-xs text-muted-foreground sm:block md:hidden">{eyebrow}</p>

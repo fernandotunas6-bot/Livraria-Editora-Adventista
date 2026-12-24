@@ -31,10 +31,13 @@ As regras de uso estão em `/shipping-returns#vales`:
 
 - um por compra, com conta, a partir da compra mínima e dentro da validade;
 - desconta no preço dos livros, nunca nos portes, e não faz perder a entrega grátis;
-- encomenda cancelada: o vale volta com pelo menos 15 dias; o que essa compra deu, se ainda não foi usado, anula-se.
+- encomenda cancelada: o vale volta com pelo menos 15 dias; o que essa compra deu, se ainda não foi usado, anula-se;
+- trocar um livro da encomenda: o livro novo leva o mesmo desconto, e a compra tem de continuar a chegar ao mínimo do vale
+  (`20261224124000_vale_na_troca.sql`).
 
-O desconto entra no preço de cada livro da encomenda (`items[].vale`), por isso o recibo, os relatórios e as devoluções ficam certos
-sem mais contas. A conta é feita no servidor (`private.vale_nos_itens`) e repetida no carrinho (`lib/vales.js`); os casos em
+O desconto entra no preço de cada livro da encomenda (`items[].vale`, por unidade), por isso os relatórios e as devoluções ficam
+certos sem mais contas. No recibo, na nota de encomenda e na mensagem do WhatsApp, cada livro volta ao seu preço e o vale tem a sua
+linha; no painel, a página da encomenda diz quanto já está descontado, e a folha das vendas tem a coluna no fim. A conta é feita no servidor (`private.vale_nos_itens`) e repetida no carrinho (`lib/vales.js`); os casos em
 `lib/vales.casos.json` provam que dão o mesmo.
 
 ## 3. As mensagens

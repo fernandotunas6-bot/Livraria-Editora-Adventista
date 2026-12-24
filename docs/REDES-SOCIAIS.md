@@ -48,7 +48,7 @@ A chave de acesso tem de ser de alguém que possa moderar a Página.
 - **24 horas:** a Meta só deixa responder à vontade nas 24 horas depois da última mensagem do cliente. Passado o prazo, o painel
   diz-o e não envia.
 - **Quem responde:** com a equipa na conversa, o assistente cala-se. **Devolver ao assistente** volta a ligá-lo.
-- **SAIR**, PARAR ou STOP desligam os avisos por WhatsApp dessa conta.
+- **SAIR**, PARAR ou STOP desligam os lembretes e sugestões por WhatsApp em todas as contas com aquele telefone.
 - Imagens e áudios passam logo à equipa: o assistente só lê texto.
 - As conversas apagam-se um ano depois da última mensagem. Um comentário apagado no Facebook sai também daqui.
 - O site não carrega código do Facebook: ninguém é seguido por visitar a livraria.

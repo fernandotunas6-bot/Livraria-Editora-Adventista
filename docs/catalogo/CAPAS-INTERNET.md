@@ -86,6 +86,9 @@ Como os nomes não mudaram, **a base de dados não muda** para as capas. O resto
 (não pisa o que alguém tenha corrigido no painel) e que se testou em PGlite sobre o esquema real,
 duas vezes seguidas, com o mesmo resultado.
 
+**Desde 2026-12-24** os produtos que não tinham fotografia deixaram de ter capa tipográfica (ver KIGEST.md): uma capa que se
+encontre agora grava-se na mesma pasta, e o endereço dela põe-se no produto, no painel ou numa migração.
+
 Quem já tinha visitado a loja vê a capa tipográfica mais uma vez: o service worker serve as
 imagens da cache e actualiza-as em segundo plano, por isso na visita seguinte já aparece a nova.
 

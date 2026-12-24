@@ -56,3 +56,7 @@ export function valesQueServem(vales, linhas, agora = Date.now()) {
   return (vales || []).filter((v) => new Date(v.valido_ate).getTime() > agora && subtotal >= cent(v.minimo || 0) && descontoDoVale(linhas, v.valor) > 0)
     .sort((a, b) => descontoDoVale(linhas, b.valor) - descontoDoVale(linhas, a.valor) || new Date(a.valido_ate) - new Date(b.valido_ate));
 }
+
+/** O que um vale descontou numa encomenda gravada, em Kz: o desconto está em cada linha (`vale`, por unidade). */
+export const valeDaEncomenda = (items) => (Array.isArray(items) ? items : [])
+  .reduce((s, i) => s + (Number(i.vale) || 0) * (Number(i.quantity) || 1), 0);

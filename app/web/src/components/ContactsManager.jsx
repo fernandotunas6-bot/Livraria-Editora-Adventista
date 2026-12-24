@@ -683,7 +683,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
                   <Input placeholder="Pesquisar nome, email ou telefone..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
                 </div>
                 <Select value={sourceFilter || 'all'} onValueChange={(v) => setSourceFilter(v === 'all' ? '' : v)}>
-                  <SelectTrigger className="w-40 h-9 text-xs"><Filter className="h-3 w-3 mr-1" /><SelectValue placeholder="Origem" /></SelectTrigger>
+                  <SelectTrigger aria-label="Origem dos contactos" className="w-40 h-9 text-xs"><Filter className="h-3 w-3 mr-1" /><SelectValue placeholder="Origem" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todas origens</SelectItem>
                     {Object.entries(SOURCE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
@@ -793,7 +793,7 @@ const ContactsManager = ({ googleToken = null, onOpenGmail = null }) => {
                     <div className="space-y-1">
                       <Label className="text-xs">Adicionar a grupo</Label>
                       <Select onValueChange={handleAddToGroup}>
-                        <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Seleccionar grupo..." /></SelectTrigger>
+                        <SelectTrigger aria-label="Juntar a um grupo" className="h-8 text-xs"><SelectValue placeholder="Seleccionar grupo..." /></SelectTrigger>
                         <SelectContent>
                           {groups.map((g) => <SelectItem key={g.id} value={g.id}>{g.name} ({(g.member_ids || []).length})</SelectItem>)}
                         </SelectContent>

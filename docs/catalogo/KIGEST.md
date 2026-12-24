@@ -170,6 +170,9 @@ que davam o mesmo título depois de corrigido («CORDERINNHO» e «CORDERINHO» 
   (2026-11-14: 109 já têm a capa verdadeira, encontrada na internet — [CAPAS-INTERNET.md](CAPAS-INTERNET.md).)
   O ficheiro de cada produto fica em `docs/catalogo/capas-kigest.json`, que é o que a migração
   lê: dois títulos diferentes podem dar o mesmo nome de ficheiro.
+  (2026-12-24: as 82 que ainda eram tipográficas saíram — `20261224125000_capas_provisorias.sql`. Um produto sem fotografia
+  fica **sem capa** na base de dados, e a loja e o KanGest desenham-lhe uma com a cor do tema: `lib/capaGerada.js`. Assim o
+  painel conta-o em «produtos sem capa» e o KanGest pode enviar a fotografia tirada ao balcão. Não voltar a correr o script.)
 
 E publicam-se. Entra à venda quem tem as quatro coisas: **preço acima de zero, capa, descrição e
 um nome que um cliente consiga ler.** Com isto o catálogo passou de 124 produtos à venda para

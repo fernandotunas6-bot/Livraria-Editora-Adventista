@@ -53,6 +53,12 @@ await receber('wamid.3', 'Estou à espera'); await receber('wamid.4', 'Está aí
 check('duas mensagens seguidas não fazem dois avisos por ler', (await sino(atende)).length === 2, await sino(atende));
 await receber('wamid.9', 'Olá', '27821234567', 'Sipho');
 check('um número sem conta fica sem conta', (await q(`select customer_id from public.redes_conversas where contacto = '27821234567'`))[0].customer_id === null);
+const casal = await pessoa('casal@exemplo.ao', 'João', 'member', null, '+244 923 111 222');
+await q(`insert into public.mensagens_preferencias (customer_id, whatsapp) values ($1, true)`, [maria]);
+check('SAIR desliga o WhatsApp em todas as contas com aquele telefone', (await servidor(`select public.redes_sair('244923111222') r`))[0].r === 2
+  && (await q(`select count(*)::int n from public.mensagens_preferencias where customer_id = any($1) and not whatsapp`, [[maria, casal]]))[0].n === 2);
+check('SAIR de um número sem conta não toca em ninguém', (await servidor(`select public.redes_sair('27821234567') r`))[0].r === 0);
+await recusa('um cliente não chama a função de sair', () => como(maria, `select public.redes_sair('244923111222')`), /permission denied/);
 
 check('quem atende vê as conversas', (await como(atende, 'select * from public.redes_conversas')).length === 2 && (await como(atende, 'select * from public.redes_mensagens')).length === 5);
 check('quem só trata do catálogo não vê', (await como(stock, 'select * from public.redes_conversas')).length === 0);

@@ -26,7 +26,7 @@ export default function NoFacebook({ bookId, url }) {
     <section className="mt-8 border-t border-border pt-6" aria-labelledby="no-facebook">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 id="no-facebook" className="flex items-center gap-2 text-base font-semibold"><Facebook className="h-5 w-5 text-primary" aria-hidden="true" /> No Facebook</h3>
+          <h2 id="no-facebook" className="flex items-center gap-2 text-base font-semibold"><Facebook className="h-5 w-5 text-primary" aria-hidden="true" /> No Facebook</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{publicacao ? 'Comente na publicação deste livro: a equipa também responde lá.' : 'Leve este livro aos seus amigos e conversem lá.'}</p>
         </div>
         <Button asChild variant="outline" className="min-h-11">

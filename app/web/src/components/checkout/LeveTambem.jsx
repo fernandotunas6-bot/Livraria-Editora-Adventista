@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { getProducts } from '@/api/EcommerceApi';
-import { capaGerada } from '@/lib/capaGerada';
+import Capa from '@/components/Capa';
 import { sugestoesDoCarrinho } from '@/lib/sugestoesDoCarrinho';
 import { useCart } from '@/hooks/useCart';
 import { useToast } from '@/hooks/use-toast';
@@ -48,13 +48,7 @@ export default function LeveTambem({ faltaParaPortesGratis = 0 }) {
           const v = produto.variants[0];
           return (
             <li key={produto.id} className="flex items-center gap-3 py-2.5">
-              <img
-                src={produto.image || capaGerada(produto)}
-                alt=""
-                loading="lazy"
-                className="h-14 w-10 shrink-0 rounded-md bg-muted object-cover"
-                onError={(e) => { e.target.onerror = null; e.target.src = capaGerada(produto); }}
-              />
+              <Capa src={produto.image} produto={produto} className="h-14 w-10 shrink-0 rounded-md bg-muted object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-sm leading-snug">{produto.title}</p>
                 <p className="text-xs">

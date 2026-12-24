@@ -6,7 +6,7 @@ import { getProducts, getProduct } from '@/api/EcommerceApi';
 import ProductRail from '@/components/home/ProductRail';
 import QuickViewModal from '@/components/QuickViewModal';
 import { buildShowcaseCategories, categoryShopLink } from '@/lib/catalogCategories';
-import { sortProducts } from '@/lib/productSort';
+import { capaPrimeiro, sortProducts } from '@/lib/productSort';
 
 /**
  * Faixas que não entram na página inicial: os destaques já têm a secção própria logo acima
@@ -97,7 +97,8 @@ export default function CatalogShowcase({ onCartOpen }) {
         id: 'novidades',
         title: 'Novidades',
         description: 'Os títulos mais recentes da livraria',
-        books: sortProducts(products, 'newest').slice(0, 12),
+        // os 24 últimos a chegar, com os que já têm fotografia à frente
+        books: sortProducts(products, 'newest').slice(0, 24).sort(capaPrimeiro).slice(0, 12),
         shopLink: '/shop?sort=newest',
       },
       ...buildShowcaseCategories(products)

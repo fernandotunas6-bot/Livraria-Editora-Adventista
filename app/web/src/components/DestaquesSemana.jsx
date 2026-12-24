@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ShoppingCart } from '@/icones';
 import { getFeaturedProducts, formatCurrency } from '@/api/EcommerceApi';
-import { capaGerada } from '@/lib/capaGerada';
+import Capa from '@/components/Capa';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/hooks/useCart';
@@ -28,7 +28,7 @@ function Destaque({ livro, onComprar }) {
         aria-hidden="true"
         className="block aspect-2/3 w-full self-start overflow-hidden rounded-xl bg-white/5 shadow-2xl ring-1 ring-white/10 sm:row-span-2"
       >
-        <img src={livro.image || capaGerada(livro)} alt="" className="h-full w-full object-cover" />
+        <Capa src={livro.image} produto={livro} loading="eager" className="h-full w-full object-cover" />
       </Link>
 
       <div className="min-w-0 self-center sm:self-end">

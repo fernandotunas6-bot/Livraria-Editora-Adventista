@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Search } from '@/icones';
 import { Input } from '@/components/ui/input';
 import { getProducts } from '@/api/EcommerceApi';
-import { capaGerada } from '@/lib/capaGerada';
+import Capa from '@/components/Capa';
 import { displayPrice } from '@/lib/productSort';
 import { buildProductSearchHaystack, matchesTokenizedSearch } from '@/lib/searchUtils';
 import { cidadeDaLoja } from '@/lib/stores';
@@ -79,7 +79,7 @@ export default function LivrosDaLoja({ loja, className }) {
             return (
               <li key={p.id} className="w-24 shrink-0 sm:w-auto">
                 <Link to={`/product/${p.id}`} className="group block">
-                  <img src={p.image || capaGerada(p)} alt="" loading="lazy" decoding="async" className="aspect-2/3 w-full rounded-md bg-muted object-cover shadow-xs" />
+                  <Capa src={p.image} produto={p} className="aspect-2/3 w-full rounded-md bg-muted object-cover shadow-xs" />
                   <span className="mt-1.5 line-clamp-2 text-xs font-medium leading-snug group-hover:text-primary">{p.title}</span>
                   <span className="text-xs tabular-nums text-muted-foreground">{[displayPrice(p).price, n && `${n} na loja`].filter(Boolean).join(' · ')}</span>
                 </Link>

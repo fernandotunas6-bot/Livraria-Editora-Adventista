@@ -7,6 +7,7 @@ import { Facebook, Instagram, Youtube, MapPin, ExternalLink, CheckCircle2, Packa
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import TurnstileWidget, { mensagemSemToken, useTurnstileToken } from '@/components/TurnstileWidget';
 import { formatCurrency, subscribeNewsletter } from '@/api/EcommerceApi';
@@ -127,6 +128,7 @@ function StoreMap({ store, embedKey, open, onOpen }) {
 
 const Footer = () => {
   const navigate = useNavigate();
+  const { isAuthed } = useAuth() || {};
   const [email, setEmail] = useState('');
   const [stores, setStores] = useState([]);
   const [payments, setPayments] = useState([]);
@@ -254,17 +256,17 @@ const Footer = () => {
 
           {columns.map((col) => (
             <div key={col.title}>
-              <h4 className="mb-3 text-base font-semibold text-background">{col.title}</h4>
+              <h2 className="mb-3 text-base font-semibold text-background">{col.title}</h2>
               <ul className="space-y-0.5">
                 {(col.links || []).filter((link) => !(NO_APP && link?.url === '/app')).map((link) => (
-                  <li key={link.label}><FooterLink link={link} /></li>
+                  <li key={link.label}><FooterLink link={isAuthed && link.url === '/login' ? { ...link, label: 'Abrir a conta', url: '/profile' } : link} /></li>
                 ))}
               </ul>
             </div>
           ))}
 
           <div className="col-span-2 lg:col-span-1">
-            <h4 className="mb-3 text-base font-semibold text-background">Novidades por email</h4>
+            <h2 className="mb-3 text-base font-semibold text-background">Novidades por email</h2>
             {subscribed ? (
               <div role="status" className="space-y-3 text-sm text-background/75">
                 <p className="flex items-center gap-2 font-medium text-background">
@@ -308,10 +310,10 @@ const Footer = () => {
             lojas e dos métodos de pagamento activos. */}
         <div className="mb-10 grid gap-8 border-t border-background/15 pt-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <h4 className="mb-2 flex items-center gap-2 text-base font-semibold text-background">
+            <h2 className="mb-2 flex items-center gap-2 text-base font-semibold text-background">
               <PackageSearch className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" />
               Rastrear a sua encomenda
-            </h4>
+            </h2>
             <p className="text-sm text-background/60 mb-4">
               Indique o número da encomenda e o email ou o telefone da compra.
             </p>
@@ -339,7 +341,7 @@ const Footer = () => {
           </div>
 
           <div className="lg:col-span-4">
-            <h4 className="mb-3 text-base font-semibold text-background">Como compra e recebe</h4>
+            <h2 className="mb-3 text-base font-semibold text-background">Como compra e recebe</h2>
             <ul className="space-y-3 text-sm text-background/70">
               <li className="flex gap-3">
                 <Truck className="h-4 w-4 mt-0.5 text-[#22d3ee] shrink-0" aria-hidden="true" />
@@ -376,10 +378,10 @@ const Footer = () => {
 
           {payments.length > 0 && (
             <div className="lg:col-span-3">
-              <h4 className="mb-3 flex items-center gap-2 text-base font-semibold text-background">
+              <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-background">
                 <CreditCard className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" />
                 Pagamentos aceites
-              </h4>
+              </h2>
               <ul className="flex flex-wrap gap-2">
                 {payments.map((m) => (
                   <li
@@ -397,11 +399,11 @@ const Footer = () => {
         {/* As lojas em texto: a morada, o horário e o mapa. As fotografias estão na página delas. */}
         {showStores && stores.length > 0 && (
           <div className="mb-8 border-t border-background/15 pt-8">
-            <h4 className="mb-4 flex items-center gap-2 text-base font-semibold text-background">
+            <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-background">
               <MapPin className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" />
               As nossas lojas
               <Link to="/lojas" className="-my-1.5 ml-auto inline-block py-1.5 font-sans text-sm font-normal text-[#22d3ee] hover:underline">Ver todas</Link>
-            </h4>
+            </h2>
             <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
               {stores.map((store) => (
                 <li key={store.id} className="text-sm text-background/70">

@@ -90,9 +90,9 @@ export default function AccountPrivacy({ user, isStaff, onDeleted }) {
 
   return (
     <section className="rounded-xl border bg-card p-6" aria-labelledby="privacy-title">
-      <h3 id="privacy-title" className="flex items-center gap-2 text-lg font-bold">
+      <h2 id="privacy-title" className="flex items-center gap-2 text-lg font-bold">
         <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" /> Os seus dados
-      </h3>
+      </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         O que a loja guarda sobre si, e porquê, está na <Link to="/privacidade" className="text-primary hover:underline">política de privacidade</Link>.
       </p>

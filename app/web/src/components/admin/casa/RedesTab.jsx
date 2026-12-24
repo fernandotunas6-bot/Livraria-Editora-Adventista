@@ -178,7 +178,7 @@ function Publicar() {
         <Button type="submit" disabled={ocupado || !livro || texto.trim().length < 3}>{ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Publicar na Página do Facebook</Button>
       </form>
       <section aria-label="Publicações">
-        <h3 className="mb-3 font-semibold">Publicações dos livros</h3>
+        <h2 className="mb-3 font-semibold">Publicações dos livros</h2>
         {!lista ? <AreaCarregando /> : lista.length === 0 ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{erro || 'Ainda não há publicações.'}</p> : (
           <ul className="divide-y rounded-xl border bg-card">
             {lista.map((p) => {

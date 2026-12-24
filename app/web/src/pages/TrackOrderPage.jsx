@@ -178,7 +178,7 @@ export default function TrackOrderPage() {
                 <User className="h-3.5 w-3.5" />
                 Sessão iniciada como <strong>{user.email}</strong>
                 {' · '}
-                <Link to="/profile?tab=orders" className="text-primary hover:underline">Ver todas as encomendas</Link>
+                <Link to="/profile?tab=orders" className="text-primary underline underline-offset-4">Ver todas as encomendas</Link>
               </p>
             )}
 
@@ -198,7 +198,7 @@ export default function TrackOrderPage() {
                   aria-describedby="rastreio-numero-onde"
                 />
                 <p id="rastreio-numero-onde" className="text-xs text-muted-foreground">
-                  Está na página de confirmação da compra e no recibo. Se comprou com a conta, também em <Link to="/profile?tab=orders" className="text-primary hover:underline">Minhas encomendas</Link>.
+                  Está na página de confirmação da compra e no recibo. Se comprou com a conta, também em <Link to="/profile?tab=orders" className="text-primary underline underline-offset-2">Minhas encomendas</Link>.
                 </p>
               </div>
               <div className="space-y-2">

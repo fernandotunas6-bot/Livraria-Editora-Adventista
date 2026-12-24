@@ -277,5 +277,34 @@ check('um momento desliga-se e muda de texto', aniv.ligado === false && aniv.tit
 const activo = (await como(marketing, `select * from public.vales_da_casa()`))[0];
 check('anular um vale', (await como(marketing, `select public.vale_anular($1) r`, [activo.id]))[0].r === true && (await como(marketing, `select public.vale_anular($1) r`, [activo.id]))[0].r === false);
 
+// --- trocar um livro numa encomenda com vale -----------------------------------------------------------------------------
+{
+  const troca = await pessoa('troca@exemplo.ao', 'Teresa');
+  const [T1, T2, T3] = [await livro('Trocas I', 6000, { genre: 'Trocas' }), await livro('Trocas II', 8000, { genre: 'Trocas' }), await livro('Trocas III', 900, { genre: 'Trocas' })];
+  await como(marketing, `select public.vale_oferecer('troca@exemplo.ao', 1000, 5000, 30, 'Obrigado.')`);
+  const [vt] = await vales(troca);
+  const enc = await encomendar(troca, [{ book_id: T1, quantity: 2 }], vt.id);
+  const ler = async () => (await q('select items, total, vale_valor from public.orders where id = $1', [enc.id]))[0];
+  let e = await ler();
+  check('duas unidades, 500 Kz de vale em cada', Number(e.total) === 11000 && Number(e.items[0].vale) === 500 && Number(e.vale_valor) === 1000, e);
+  const sug = await como(troca, 'select * from public.encomenda_sugestoes_troca($1, $2)', [enc.id, T1]);
+  check('a diferença mostrada é a dos preços, com o vale dos dois lados', Number(sug.find((s) => s.id === T2)?.diferenca) === 4000, sug);
+  check('não se sugere um livro que deixe a compra abaixo do mínimo do vale', !sug.some((s) => s.id === T3), sug);
+  const [{ r: feito }] = await como(troca, 'select public.encomenda_cliente_trocar($1, $2, $3) r', [enc.id, T1, T2]);
+  e = await ler();
+  check('na troca o vale fica: paga-se só a diferença que se viu', Number(feito.diferenca) === 4000 && Number(e.total) === 15000 && Number(e.items[0].price) === 7500 && Number(e.items[0].vale) === 500 && Number(e.vale_valor) === 1000, e);
+  await recusa('trocar por um que fique abaixo do mínimo, não', () => como(troca, 'select public.encomenda_cliente_trocar($1, $2, $3)', [enc.id, T2, T3]), /a partir de 5 000 Kz/);
+  // um livro barato não aguenta o desconto todo: o vale encolhe na encomenda e na conta
+  const T4 = await livro('Trocas IV', 301, { genre: 'Miúdos' });
+  const T5 = await livro('Trocas V', 3000, { genre: 'Miúdos' });
+  await como(marketing, `select public.vale_oferecer('troca@exemplo.ao', 1000, 0, 30, 'Outro.')`);
+  const v2 = (await vales(troca)).find((x) => x.estado === 'activo');
+  const enc2 = await encomendar(troca, [{ book_id: T5, quantity: 1 }], v2.id);
+  await como(troca, 'select public.encomenda_cliente_trocar($1, $2, $3)', [enc2.id, T5, T4]);
+  const [e2] = await q('select items, total, vale_valor from public.orders where id = $1', [enc2.id]);
+  const usado = (await vales(troca)).find((x) => x.id === v2.id);
+  check('um livro barato fica a 1 Kz e o vale conta só o que descontou', Number(e2.total) === 1 && Number(e2.vale_valor) === 300 && Number(usado.usado_valor) === 300, { e2, usado });
+}
+
 console.log(`cliente da casa: ${ok} ok, ${fail} falhas`);
 process.exit(fail ? 1 : 0);

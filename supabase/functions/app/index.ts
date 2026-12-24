@@ -7018,7 +7018,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
   if (!await checkRateLimit("account-export", auth.id, 3)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
   const email = normalizeEmail(auth.email || "");
   const listOr = <T>(p: PromiseLike<{ data: T[] | null; error: unknown }>) => Promise.resolve(p).then((r) => r.data || []).catch(() => []);
-  const ORDER_EXPORT_COLUMNS = "id, order_number, created, updated, status, payment_status, delivery_status, items, total, shipping_cost, "
+  const ORDER_EXPORT_COLUMNS = "id, order_number, created, updated, status, payment_status, delivery_status, items, total, vale_valor, shipping_cost, "
     + "amount_paid, amount_refunded, paid_at, payment_method_name, payment_reference, shipping_method, pickup_store, "
     + "customer_name, customer_email, phone, address, city, delivery_province, delivery_municipality, delivery_locality, "
     + "delivery_street, delivery_reference, delivery_address_full, delivery_relative_name, delivery_relative_phone, "
@@ -7968,8 +7968,11 @@ async function responderNaRede(conversa: Row, m: MensagemMeta) {
   const settings = await getSettings();
   const site = (emailBrand(settings).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
   if (pedeParaSair(m.texto)) {
-    if (conversa.customer_id) await db.from("mensagens_preferencias").upsert({ customer_id: conversa.customer_id, whatsapp: false, actualizado: nowISO() }, { onConflict: "customer_id" });
-    await enviarNaRede(conversa, "Está feito: não lhe mandamos mais avisos por aqui. Se precisar de nós, basta escrever.", "assistente", { meta: { intent: "sair" } });
+    if (conversa.canal === "whatsapp") {
+      const { error } = await db.rpc("redes_sair", { p_contacto: conversa.contacto });
+      if (error) throw error;
+    }
+    await enviarNaRede(conversa, "Está feito: não lhe mandamos mais sugestões nem lembretes por aqui. Só lhe escrevemos sobre encomendas que fizer. Se precisar de nós, basta escrever.", "assistente", { meta: { intent: "sair" } });
     return;
   }
   // Com a equipa, o assistente cala-se. Com o assistente desligado, tudo vai para a equipa.

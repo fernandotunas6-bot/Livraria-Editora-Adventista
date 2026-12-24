@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, X } from '@/icones';
 import { Button } from '@/components/ui/button';
-import { capaGerada } from '@/lib/capaGerada';
+import Capa from '@/components/Capa';
 import { clearRecentlyViewed, getRecentlyViewed, recentExcluding } from '@/lib/recentlyViewed';
 
 /**
@@ -57,14 +57,7 @@ export default function RecentlyViewed({ currentId = null, title = 'Vistos há p
                 className="surface-raise block overflow-hidden rounded-xl border border-border bg-card"
               >
                 <div className="aspect-3/4 overflow-hidden bg-muted">
-                  <img
-                    src={item.image || capaGerada(item)}
-                    alt={item.title}
-                    loading="lazy"
-                    decoding="async"
-                    className="media-zoom h-full w-full object-cover"
-                    onError={(e) => { e.target.onerror = null; e.target.src = capaGerada(item); }}
-                  />
+                  <Capa src={item.image} produto={item} alt={item.title} className="media-zoom h-full w-full object-cover" />
                 </div>
                 <div className="p-2">
                   <p className="line-clamp-2 text-xs font-semibold leading-snug">{item.title}</p>

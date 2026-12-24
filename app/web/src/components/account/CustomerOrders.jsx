@@ -5,16 +5,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  BookOpen, Check, CreditCard, Library, Loader2, Package, PencilLine, RotateCcw, ShoppingBag, Store, Truck, XCircle,
+  Check, CreditCard, Library, Loader2, Package, PencilLine, RotateCcw, ShoppingBag, Store, Truck, XCircle,
 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/useCart';
 import { avisoDaReposicao, juntarAoCarrinho } from '@/lib/repor';
 import CancelOrderDialog from '@/components/account/CancelOrderDialog';
 import AjustarEncomendaDialog from '@/components/account/AjustarEncomendaDialog';
+import Capa from '@/components/Capa';
 import { supabase, mediaUrl } from '@/lib/supabaseClient';
 import { normalizeImageUrl } from '@/lib/imageUrl';
 import { kwanza } from '@/lib/money';
+import { valeDaEncomenda } from '@/lib/vales';
 import { cn } from '@/lib/utils';
 import { orderItemTitle } from '@/lib/productTypes';
 import { formatOrderNumber, orderLocality, orderPaymentLabel, orderPickupStore } from '@/lib/orderUtils';
@@ -32,15 +34,15 @@ const dateLabel = (iso) => {
 function useCovers(orders) {
   const ids = useMemo(() => [...new Set(orders.flatMap((o) => (o.items || []).map((i) => i?.book_id).filter(Boolean)))].sort(), [orders]);
   const key = ids.join(',');
-  const [covers, setCovers] = useState({});
+  const [covers, setCovers] = useState(null); // null enquanto se lê: não mostra a capa desenhada antes da verdadeira
   useEffect(() => {
-    if (!ids.length) return undefined;
+    if (!ids.length) { setCovers({}); return undefined; }
     let alive = true;
-    supabase.from('stock_books').select('id, cover, cover_image').in('id', ids.slice(0, 200))
+    supabase.from('stock_books').select('id, title, author, genre, product_type, cover, cover_image').in('id', ids.slice(0, 200))
       .then(({ data }) => {
         if (!alive) return;
         setCovers(Object.fromEntries((data || []).map((b) => [
-          b.id, normalizeImageUrl(b.cover || (b.cover_image ? mediaUrl('stock_books', b.id, b.cover_image) : '')),
+          b.id, { ...b, imagem: normalizeImageUrl(b.cover || (b.cover_image ? mediaUrl('stock_books', b.id, b.cover_image) : '')) },
         ])));
       });
     return () => { alive = false; };
@@ -61,9 +63,7 @@ function Covers({ order, covers }) {
           className={cn('h-16 w-11 overflow-hidden rounded-md border-2 border-card bg-muted shadow-sm', i > 0 && 'hidden sm:block')}
           style={{ zIndex: shown.length - i }}
         >
-          {covers[item.book_id]
-            ? <img src={covers[item.book_id]} alt="" className="h-full w-full object-cover" loading="lazy" />
-            : <BookOpen className="m-auto mt-5 h-4 w-4 text-muted-foreground/50" />}
+          {covers && <Capa src={covers[item.book_id]?.imagem} produto={covers[item.book_id] || item} className="h-full w-full object-cover" />}
         </div>
       ))}
       {items.length > shown.length && (
@@ -104,6 +104,7 @@ function Progress({ order, stage }) {
 function OrderCard({ order, covers, user, settings, upfront, onCancel, onAdjust, onReorder, reordering }) {
   const stage = customerOrderStage(order, { upfront });
   const units = orderUnits(order);
+  const vale = valeDaEncomenda(order.items);
   const pickup = order.shipping_method === 'pickup';
   const digital = order.shipping_method === 'digital';
   const where = pickup ? orderPickupStore(order) : orderLocality(order, ', ');
@@ -134,6 +135,7 @@ function OrderCard({ order, covers, user, settings, upfront, onCancel, onAdjust,
               <li key={i} className="truncate">{item.quantity}× {orderItemTitle(item)}</li>
             ))}
             {(order.items || []).length > 3 && <li>e mais {(order.items || []).length - 3}…</li>}
+            {vale > 0 && <li className="text-primary">Poupou {kwanza(vale)} com um vale da casa</li>}
           </ul>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">

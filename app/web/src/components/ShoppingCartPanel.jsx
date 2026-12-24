@@ -10,7 +10,7 @@ import {
 } from '@/icones';
 import { useCart } from '@/hooks/useCart';
 import { useTecladoAberto } from '@/hooks/useTecladoAberto';
-import { capaGerada } from '@/lib/capaGerada';
+import Capa from '@/components/Capa';
 import { Button } from '@/components/ui/button';
 import StoreThumb from '@/components/StoreThumb';
 import { Input } from '@/components/ui/input';
@@ -577,7 +577,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
       const paymentMethodInfo = paymentMethods.find((m) => m.code === form.paymentMethod);
       const paymentLabel = paymentMethodInfo?.name || form.paymentMethod;
 
-      saveLastOrder({
+      const feita = {
         orderId,
         orderNumber,
         // Para a página de sucesso explicar como pagar e receber a referência depois.
@@ -611,15 +611,11 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
         createdAt: new Date().toISOString(),
         signatureSignedAt: new Date().toISOString(),
         checkoutSignature,
-      });
+      };
+      saveLastOrder(feita);
 
       if (isWhatsApp && waPhone && !waApiActive && !whatsapp_sent) {
-        openWhatsAppOrder(waPhone, {
-          cartItems,
-          form: { ...form, paymentMethod: paymentLabel },
-          totalFormatted: formatCurrency(total * 100),
-          orderNumber,
-        });
+        openWhatsAppOrder(waPhone, { ...feita, notes: form.notes.trim() });
       }
 
       clearCart();
@@ -789,12 +785,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     <ul className="divide-y divide-border">
                     {cartItems.map((item) => (
                       <li key={item.variant.id} className="flex gap-3 py-4 first:pt-0">
-                        <img
-                          src={item.product.image || capaGerada(item.product)}
-                          alt=""
-                          className="h-24 w-16 shrink-0 rounded-md bg-muted object-cover"
-                          onError={(e) => { e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="64" height="96" fill="%23e5e7eb"%3E%3Crect width="100%25" height="100%25"/%3E%3C/svg%3E'; }}
-                        />
+                        <Capa src={item.product.image} produto={item.product} className="h-24 w-16 shrink-0 rounded-md bg-muted object-cover" />
                         <div className="flex min-w-0 grow flex-col">
                           <div className="flex items-start gap-1">
                             <div className="min-w-0 flex-1">

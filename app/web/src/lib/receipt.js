@@ -6,6 +6,7 @@
 
 import { orderItemTitle } from '@/lib/productTypes';
 import { orderDeliveryAddress, orderPaymentLabel, orderPickupStore } from '@/lib/orderUtils';
+import { valeDaEncomenda } from '@/lib/vales';
 
 const SITE_NAME = 'Livraria Adventista';
 
@@ -91,7 +92,8 @@ export function receiptTitle(order) {
 
 /** Converte uma encomenda da base de dados no formato do recibo (para emitir no painel). */
 export function receiptFromOrder(o) {
-  const items = Array.isArray(o.items) ? o.items : [];
+  // O vale da casa está descontado no preço de cada livro (`vale`, por unidade): no recibo volta ao preço e tem a sua linha.
+  const items = (Array.isArray(o.items) ? o.items : []).map(({ vale, ...it }) => (vale > 0 ? { ...it, price: Number(it.price) + Number(vale) } : it));
   const subtotal = items.reduce((sum, it) => sum + (Number(it.price) || 0) * (Number(it.quantity) || 1), 0);
   return {
     orderId: o.id,
@@ -110,6 +112,7 @@ export function receiptFromOrder(o) {
     pickupStore: orderPickupStore(o),
     items,
     subtotal,
+    ...(valeDaEncomenda(o.items) > 0 ? { vale: valeDaEncomenda(o.items) } : {}),
     shippingCost: Number(o.shipping_cost) || 0,
     total: Number(o.total) || 0,
     paymentMethod: orderPaymentLabel(o),

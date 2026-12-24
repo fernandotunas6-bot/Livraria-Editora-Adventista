@@ -164,6 +164,28 @@ $$;
 revoke all on function public.redes_passar_a_equipa(uuid, text) from public, anon, authenticated;
 grant execute on function public.redes_passar_a_equipa(uuid, text) to service_role;
 
+-- «SAIR» no WhatsApp: desliga os avisos por ali em todas as contas com este telefone (um casal pode ter duas com o mesmo).
+create or replace function public.redes_sair(p_contacto text)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n integer;
+  v_tel text := right(regexp_replace(coalesce(p_contacto, ''), '\D', '', 'g'), 9);
+begin
+  if char_length(v_tel) <> 9 then return 0; end if;
+  insert into public.mensagens_preferencias (customer_id, whatsapp, actualizado)
+  select p.id, false, now() from public.profiles p where right(regexp_replace(coalesce(p.phone, ''), '\D', '', 'g'), 9) = v_tel
+  on conflict (customer_id) do update set whatsapp = false, actualizado = now();
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke all on function public.redes_sair(text) from public, anon, authenticated;
+grant execute on function public.redes_sair(text) to service_role;
+
 -- No painel: marcar como lida, ficar com a conversa, devolver ao assistente ou fechar.
 create or replace function public.redes_conversa_marcar(p_conversa uuid, p_estado text default null)
 returns void

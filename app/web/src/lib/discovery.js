@@ -28,7 +28,7 @@
 // (isso tem o seu lugar, "Vistos recentemente"), pôr à frente o que está esgotado, e repetir
 // o mesmo produto.
 
-import { arrivedAt, inStock, payablePriceInCents } from '@/lib/productSort';
+import { arrivedAt, capaPrimeiro, inStock, payablePriceInCents } from '@/lib/productSort';
 
 const norm = (s) => String(s || '').trim().toLowerCase();
 
@@ -166,7 +166,8 @@ export function scoreProduct(product, interest) {
  *
  * Primeiro o que se recomenda (disponível, com pontos, e que a pessoa ainda não viu nem
  * guardou), por pontos; depois os destaques disponíveis; depois o resto disponível, com os
- * que chegaram há menos tempo à frente; e por fim o que está esgotado. Cada produto uma vez.
+ * que já têm fotografia da capa e chegaram há menos tempo à frente; e por fim o que está esgotado.
+ * Cada produto uma vez.
  */
 export function discoveryOrder(products = [], interest = null) {
   const vistos = new Set();
@@ -195,6 +196,7 @@ export function discoveryOrder(products = [], interest = null) {
   return [...unicos].sort((a, b) =>
     rank(a) - rank(b)
     || (pontos.get(String(b.id)) || 0) - (pontos.get(String(a.id)) || 0)
+    || capaPrimeiro(a, b)
     || arrivedAt(b) - arrivedAt(a)
     || String(a.title || '').localeCompare(String(b.title || ''), 'pt'));
 }

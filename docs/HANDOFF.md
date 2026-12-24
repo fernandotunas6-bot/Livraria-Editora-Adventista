@@ -225,6 +225,26 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
 
+### Capas provisórias, vales na troca e acessibilidade (`claude/dazzling-fermat-ncxa4i`, 24/12)
+
+A pedido do dono («Continua perfeiçoando tudo»): uma volta a rever o que estava por publicar e a loja com os dados reais.
+
+- **Capas:** 82 ficheiros iguais, de moldura preta, faziam de capa aos produtos sem fotografia. Saíram
+  (`20261224125000_capas_provisorias.sql`): esses produtos ficam **sem capa**, e a loja, a conta e o assistente desenham uma
+  com a cor do tema e o desenho do tipo de produto (`lib/capaGerada.js`, peça `components/Capa.jsx`). No KanGest o mesmo desenho só
+  chega com a próxima versão do instalador. O painel passa
+  a contá-los em «produtos sem capa», e o KanGest já lhes pode enviar a fotografia tirada ao balcão.
+- **Ordem da montra:** em «Destaques», «Novidades» do Início e «Mais para si», entre iguais, quem tem fotografia passa à frente. A
+  página «Novidades» da loja continua só pela data de chegada.
+- **Vale numa troca de livro:** o cliente perdia o desconto do livro trocado (`20261224124000_vale_na_troca.sql`). O vale passou a
+  ver-se no recibo, na conta, no painel e na folha das vendas.
+- **Encomenda pelo WhatsApp:** a mensagem levava sempre «Luanda» no lugar da morada. Leva agora a morada certa ou a loja de
+  levantamento, os portes e o vale; é escrita a partir dos mesmos dados do recibo (`lib/whatsapp.js`).
+- **Painel no telemóvel:** «Actualizar» ao lado do título; o botão do atendimento não aparece em Atendimento nem em Redes sociais,
+  onde tapava a caixa de resposta.
+- **Acessibilidade:** as páginas foram vistas com o axe; sem falhas de contraste. Corrigiram-se títulos fora de ordem, botões cujo
+  nome não era o que se via, a página de entrar sem `<main>` e ligações no meio do texto sem sublinhado.
+
 ### Cliente da casa e ponte com o Facebook e o WhatsApp (`claude/dazzling-fermat-ncxa4i`, 24/12)
 
 A pedido do dono: serviços e políticas que façam o cliente voltar, mensagens que fluem e partilhar, comentar e conversar a partir das
