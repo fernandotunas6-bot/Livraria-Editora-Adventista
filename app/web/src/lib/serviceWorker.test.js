@@ -128,6 +128,16 @@ describe('service worker: um ficheiro de código que veio como página', () => {
     await vi.waitFor(() => expect(postos).toEqual([`${SITE}/assets/index-AbCd1234.js`]));
   });
 
+  it('se a rede da Cloudflare guardou a página, pede-o com outro endereço e guarda-o com o nome certo', async () => {
+    const enderecos = [];
+    responder = async (p) => { const u = String(p.url || p); enderecos.push(u); return u.includes('?r=') ? js() : html(); };
+    postos.length = 0;
+    expect(await (await pedir()).text()).toBe('export {}');
+    expect(enderecos).toHaveLength(3);
+    expect(enderecos[2]).toMatch(/^https:\/\/.+\/assets\/index-AbCd1234\.js\?r=\w+$/);
+    await vi.waitFor(() => expect(postos).toEqual([`${SITE}/assets/index-AbCd1234.js`]));
+  });
+
   it('se continua a vir como página, não a guarda', async () => {
     responder = async () => html();
     postos.length = 0;

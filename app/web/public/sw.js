@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-const CACHE_NAME = 'livraria-v10';
+const CACHE_NAME = 'livraria-v11';
 // As imagens numa cache à parte e com tecto: cada capa vista ficava guardada para sempre, e num
 // telemóvel com pouco espaço a cache do site crescia sem fim (análise crítica de 2026-11-20).
 const IMAGE_CACHE = 'livraria-imagens-v1';
@@ -22,11 +22,18 @@ const eHtml = (r) => (r.headers.get('content-type') || '').includes('text/html')
 
 /**
  * Um ficheiro de código. Nos segundos de uma publicação, o Pages já dava o HTML novo e respondia aos ficheiros ainda por chegar com o
- * Início, para guardar um ano (2026-12-24): quando vem HTML, pede-se outra vez sem passar pela cache do navegador.
+ * Início, para guardar um ano (2026-12-24): quando vem HTML, pede-se outra vez sem passar pela cache do navegador. Se continuar a vir,
+ * foi a rede da Cloudflare que o guardou: com outro endereço (`?r=…`), ela vai buscar o ficheiro certo ao Pages.
  */
 async function buscarCodigo(pedido) {
   const r = await fetch(pedido);
-  return r.ok && eHtml(r) ? fetch(new Request(pedido, { cache: 'reload' })) : r;
+  if (!r.ok || !eHtml(r)) return r;
+  const outra = await fetch(new Request(pedido, { cache: 'reload' }));
+  if (!outra.ok || !eHtml(outra)) return outra;
+  const url = new URL(pedido.url);
+  url.searchParams.set('r', Date.now().toString(36));
+  // Um script de módulo leva a política CORS do pedido original: um pedido novo, do mesmo site, chega.
+  return fetch(url.href, { credentials: 'same-origin' });
 }
 
 /**

@@ -28,16 +28,28 @@ export function vezesNoMinuto(now, guardado) {
 const ficheiroEmFalta = (mensagem) => /https?:\/\/\S+\/assets\/[\w.-]+/.exec(mensagem)?.[0] || null;
 
 export function installStaleChunkReload(win = window, now = () => Date.now()) {
+  // Uma página pede vários ficheiros, e cada um que falha avisa: recarregar resolve-os a todos, e conta uma vez só.
+  let aRecarregar = false;
   win.addEventListener('vite:preloadError', (event) => {
     const mensagem = String(event.payload?.message || '');
     // A medição da velocidade não é precisa para nada do que a pessoa vê: se um bloqueador a recusar, a página fica como está.
     if (/medicaoDaPagina/.test(mensagem)) return;
+    if (aRecarregar) {
+      event.preventDefault();
+      return;
+    }
     // Sem a cache do navegador: a cópia que lá está pode ser o Início no lugar do código.
     const buscarOutraVez = () => {
       const endereco = ficheiroEmFalta(mensagem);
       if (!endereco || !win.fetch) return null;
       const limite = new Promise((r) => { win.setTimeout(r, 3_000); });
       return Promise.race([win.fetch(endereco, { cache: 'reload' }).catch(() => {}), limite]);
+    };
+    // Se a cópia errada está na rede da Cloudflare, só o service worker a contorna (buscarCodigo, em public/sw.js): à segunda vez
+    // espera-se que acabe de se instalar.
+    const contornoPronto = () => {
+      const pronto = win.navigator?.serviceWorker?.ready;
+      return pronto ? Promise.race([pronto, new Promise((r) => { win.setTimeout(r, 6_000); })]) : null;
     };
     let vezes;
     try {
@@ -53,9 +65,10 @@ export function installStaleChunkReload(win = window, now = () => Date.now()) {
       return; // sem onde guardar que já recarregou: melhor o ecrã de erro do que um ciclo
     }
     event.preventDefault();
+    aRecarregar = true;
     const recarregar = () => {
-      const pedido = buscarOutraVez();
-      if (pedido) pedido.then(() => win.location.reload()); else win.location.reload();
+      const antes = [buscarOutraVez(), vezes ? contornoPronto() : null].filter(Boolean);
+      if (antes.length) Promise.all(antes).then(() => win.location.reload()); else win.location.reload();
     };
     if (vezes) win.setTimeout(recarregar, SEGUNDA_ESPERA_MS); else recarregar();
   });

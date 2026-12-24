@@ -92,6 +92,8 @@ function blocosDaLoja() {
 }
 const daLoja = blocosDaLoja();
 
+const SERIE = 'b';
+
 export default defineConfig(({ mode }) => ({
   // O CSP do `_headers` passa a aceitar só o projecto Supabase da loja (ver o script). A versão
   // de cada build vai para o código e para /version.json: é como a app aberta sabe que há uma
@@ -106,6 +108,8 @@ export default defineConfig(({ mode }) => ({
     port: 3000,
     host: true,
   },
+  // O do leitor de PDF, que se compila à parte.
+  worker: { rollupOptions: { output: { entryFileNames: `assets/[name]-[hash].${SERIE}.js` } } },
   build: {
     outDir: '../../dist/app/web',
     emptyOutDir: true,
@@ -114,6 +118,12 @@ export default defineConfig(({ mode }) => ({
     manifest: true,
     rollupOptions: {
       output: {
+        // A série no fim do nome. Um ficheiro que não mudou mantém o nome de uma versão para a outra, e com ele o que os servidores da
+        // Cloudflare guardaram, por um ano: a 2026-12-24 alguns tinham guardado a página inicial no lugar do código. Mudar a série dá
+        // nomes novos a tudo, e é o remédio quando não se pode limpar a cache lá (Caching → Configuration → Purge Everything).
+        entryFileNames: `assets/[name]-[hash].${SERIE}.js`,
+        chunkFileNames: `assets/[name]-[hash].${SERIE}.js`,
+        assetFileNames: `assets/[name]-[hash].${SERIE}[extname]`,
         // Blocos fixos só para o que TODAS as páginas usam — o React com o router e o Supabase.
         // Ficam com o mesmo nome entre deploys e o browser reaproveita-os. O Framer Motion saiu
         // daqui: os componentes usam `m` e o motor das animações chega depois, por import

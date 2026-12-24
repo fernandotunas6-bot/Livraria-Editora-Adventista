@@ -14,16 +14,17 @@ const ler = (f) => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf
 const SITE = 'https://loja';
 const resposta = (tipo, status = 200) => ({ ok: status < 400, headers: { get: () => tipo } });
 
-async function abrir({ arrancou = false, tipo = 'text/html', status = 200, storage = new Map() } = {}) {
+async function abrir({ arrancou = false, tipo = 'text/html', status = 200, storage = new Map(), navegador = {} } = {}) {
   const reload = vi.fn();
   const esperas = [];
   const fetch = vi.fn(async () => resposta(tipo, status));
   let aoCarregar;
   const contexto = {
-    navigator: {}, location: { origin: SITE, hostname: 'loja', reload }, Date, Promise, fetch,
+    navigator: navegador, location: { origin: SITE, hostname: 'loja', reload }, Date, Promise, fetch,
     document: { querySelectorAll: () => [{ src: `${SITE}/assets/index-AbCd1234.js` }, { href: 'https://outro/x.js' }] },
     sessionStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
-    setTimeout: (fn, ms) => { esperas.push(ms); fn(); },
+    // o limite de 6 s da espera pelo service worker não corre aqui: ou ele está pronto, ou não há
+    setTimeout: (fn, ms) => { if (ms === 6000 && navegador.serviceWorker) return; esperas.push(ms); fn(); },
   };
   contexto.window = { __livrariaArrancou: arrancou, addEventListener: (_, fn) => { aoCarregar = fn; } };
   vm.runInNewContext(ler('../../public/sw-register.js'), contexto);
@@ -49,6 +50,15 @@ describe('a página que não arrancou', () => {
     for (let i = 0; i < 3; i += 1) esperas.push(...(await abrir({ storage })).esperas);
     expect(esperas).toEqual([0, 3000, 6000]);
     expect((await abrir({ storage })).reload).not.toHaveBeenCalled();
+  });
+
+  it('antes de recarregar espera pelo service worker, que contorna a cópia errada da rede', async () => {
+    let instalar;
+    const serviceWorker = { ready: new Promise((r) => { instalar = r; }), register: async () => ({}), getRegistrations: async () => [] };
+    const { reload } = await abrir({ navegador: { serviceWorker } });
+    expect(reload).not.toHaveBeenCalled();
+    instalar();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
   it('se arrancou, ou se o código veio bem, não faz nada', async () => {
