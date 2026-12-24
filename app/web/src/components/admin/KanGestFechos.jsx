@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { guardarTexto } from '@/lib/enviarFicheiro';
 import { PAGINAS, imprimirElemento } from '@/lib/imprimirElemento';
 import KanGestFechoA4 from './KanGestFechoA4';
 import KanGestFechosResumo, { periodoDosFechos } from './KanGestFechosResumo';
@@ -72,14 +73,7 @@ export default function KanGestFechos({ lojas = [] }) {
 
   const nomeDoResumo = `Resumo dos fechos ${de || 'início'} a ${ate || 'hoje'}`;
   function descarregarCsv() {
-    const url = URL.createObjectURL(new Blob([csvDoResumo(resumo.res)], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${nomeDoResumo}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    guardarTexto(csvDoResumo(resumo.res), `${nomeDoResumo}.csv`);
   }
 
   return (

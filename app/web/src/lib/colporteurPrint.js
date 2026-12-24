@@ -2,35 +2,29 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 /**
- * Guias e extractos para imprimir (ou guardar em PDF pelo browser). Abre uma janela só com o
- * documento; o texto vem da base de dados e é escapado.
+ * Os papéis da colportagem: guias, extractos, relatórios, a folha semanal e o cartão. Cada função diz o que vai escrito, em
+ * blocos; quem o desenha em PDF é packages/pdf/papel.js e quem o abre, guarda ou envia é hooks/usePapel.js. Antes eram
+ * páginas para a janela de impressão do navegador, que a aplicação Android não tem.
  */
 import { LEDGER_KINDS, ledgerWithBalance } from '@/lib/colporteurReports';
 import qrcode from 'qrcode-generator';
-import { FONTE_TITULOS, estiloBaseImpressao } from '@/lib/fontes';
 import { CATEGORIES } from '@/lib/colporteurCommission';
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MARCA = 'Livraria Adventista';
 const kz = (v) => `${Number(v || 0).toLocaleString('pt-AO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kz`;
+const n = (v) => Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 });
+const dma = (w) => { const d = String(w || '').slice(0, 10); return d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '___/___/______'; };
+const dm = (w) => dma(w).slice(0, 5);
+const feitoA = () => `feito a ${new Date().toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' })}`;
+const num = (...ts) => ts.map((t) => ({ t, n: true }));
+const col = (...ts) => ts.map((t) => ({ t }));
 const KIND = { entrega: 'Guia de entrega à consignação', devolucao: 'Guia de devolução', compra: 'Guia de compra com desconto' };
-
-const STYLE = `body{color:#111;margin:32px;font-size:13px}
-h1{font-size:20px;margin:0 0 4px}p{margin:2px 0}table{width:100%;border-collapse:collapse;margin-top:16px}
-th,td{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left}th{font-size:11px;text-transform:uppercase;color:#555}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.tot td{font-weight:700;border-top:2px solid #111}
-.sig{display:flex;gap:48px;margin-top:56px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;text-align:center}
-.muted{color:#666}@media print{body{margin:12mm}}`;
 
 /**
  * O cabeçalho dos relatórios para a missão, como no modelo em papel do Departamento de Publicações («UNIÃO SUDOESTE DE
  * ANGOLA · MISSÃO CENTRO · DEPARTAMENTO DE PUBLICAÇÕES»). Sem missão, só o departamento.
  */
-export function cabecalhoMissaoHtml({ uniao = '', missao = '' } = {}) {
-  const linhas = [uniao, missao, 'Departamento de Publicações'].filter(Boolean);
-  return `<div style="text-align:center;margin-bottom:14px;line-height:1.35">${linhas
-    .map((l, i) => `<p style="margin:0;${i === linhas.length - 1 ? 'font-size:12px;letter-spacing:.06em' : 'font-weight:700;font-size:13px'}">${esc(String(l).toUpperCase())}</p>`)
-    .join('')}</div>`;
-}
+export const cabecalhoDaMissao = ({ uniao = '', missao = '' } = {}) => ({ tipo: 'missao', linhas: [uniao, missao, 'Departamento de Publicações'] });
 
 /** O texto do QR da folha semanal: «LIVRARIA-RELATORIO|CPT-0001|2026-11-30». */
 export const qrDaFolha = (code, semana) => `LIVRARIA-RELATORIO|${String(code || '').trim()}|${String(semana || '').slice(0, 10)}`;
@@ -41,126 +35,144 @@ export function lerQrDaFolha(texto) {
   return m ? { code: m[1], semana: m[2] } : null;
 }
 
-/** HTML de uma guia. */
-export function documentHtml({ doc, colporteur, brandName = 'Livraria Adventista' }) {
-  const purchase = doc.kind === 'compra';
-  const rows = (doc.lines || []).map((l) => `<tr><td>${esc(l.book_code)}</td><td>${esc(l.title)}</td><td class="n">${esc(l.qty)}</td>
-    <td class="n">${kz(l.unit_price)}</td>${purchase ? `<td class="n">${esc(l.pct)}%</td>` : ''}<td class="n">${kz(l.unit_price * l.qty)}</td></tr>`).join('');
-  const discount = purchase ? `<tr><td colspan="5">Desconto do colportor</td><td class="n">− ${kz(doc.discount_value)}</td></tr>` : '';
-  const totalLabel = doc.kind === 'devolucao' ? 'Total devolvido' : purchase ? 'Total a pagar' : 'Total entregue (a prestar contas)';
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>${esc(doc.number)}</title><style>${estiloBaseImpressao()}
-${STYLE}</style></head><body>
-  <h1>${esc(KIND[doc.kind] || 'Guia')} · ${esc(doc.number)}</h1>
-  <p class="muted">${esc(brandName)} · ${new Date(doc.created).toLocaleString('pt-AO')}</p>
-  <p><strong>Colportor:</strong> ${esc(colporteur?.code)} · ${esc(colporteur?.full_name)} · ${esc(colporteur?.phone)}</p>
-  ${doc.notes ? `<p><strong>Notas:</strong> ${esc(doc.notes)}</p>` : ''}
-  <table><thead><tr><th>Código</th><th>Título</th><th class="n">Qtd</th><th class="n">Preço de capa</th>${purchase ? '<th class="n">Desc.</th>' : ''}<th class="n">Valor</th></tr></thead>
-  <tbody>${rows}${discount}<tr class="tot"><td colspan="${purchase ? 5 : 4}">${totalLabel}</td><td class="n">${kz(Math.abs(doc.amount))}</td></tr></tbody></table>
-  <div class="sig"><div>Pela Livraria</div><div>O colportor</div></div>
-  </body></html>`;
+/** Desenha um QR com o canto de cima em x, y; os quadrados seguidos vão numa só barra, para o leitor não ver riscos. */
+export function desenharQr(pdf, texto, x, y, lado, cor = '#000000') {
+  const qr = qrcode(0, 'M');
+  qr.addData(String(texto || ''));
+  qr.make();
+  const total = qr.getModuleCount();
+  const m = lado / total;
+  for (let l = 0; l < total; l += 1) {
+    for (let c = 0; c < total; c += 1) {
+      if (!qr.isDark(l, c)) continue;
+      let fim = c;
+      while (fim + 1 < total && qr.isDark(l, fim + 1)) fim += 1;
+      pdf.rectangulo(x + c * m, y + l * m, (fim - c + 1) * m, m + 0.04, { cor });
+      c = fim;
+    }
+  }
 }
 
-/** HTML do extracto da conta corrente. */
-export function statementHtml({ colporteur, entries, inHand = [], brandName = 'Livraria Adventista' }) {
-  const withBalance = ledgerWithBalance(entries);
-  const rows = withBalance.map((e) => `<tr><td>${esc(e.entry_date)}</td><td>${esc(LEDGER_KINDS[e.kind] || e.kind)}</td>
-    <td>${esc(e.description)}${e.reference ? ` · ${esc(e.reference)}` : ''}</td><td class="n">${Number(e.amount) > 0 ? kz(e.amount) : ''}</td>
-    <td class="n">${Number(e.amount) < 0 ? kz(-e.amount) : ''}</td><td class="n">${kz(e.balance)}</td></tr>`).join('');
-  const last = withBalance.at(-1)?.balance || 0;
-  const hand = inHand.length ? `<h2 style="font-size:15px;margin-top:24px">Livros à consignação em mão</h2><table><thead><tr><th>Código</th><th>Título</th><th class="n">Qtd</th><th class="n">Valor</th></tr></thead><tbody>${
-    inHand.map((b) => `<tr><td>${esc(b.book_code)}</td><td>${esc(b.title)}</td><td class="n">${esc(b.qty)}</td><td class="n">${kz(b.qty * b.unit_price)}</td></tr>`).join('')}</tbody></table>` : '';
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Extracto ${esc(colporteur?.code)}</title><style>${estiloBaseImpressao()}
-${STYLE}</style></head><body>
-  <h1>Extracto de conta · ${esc(colporteur?.code)} · ${esc(colporteur?.full_name)}</h1>
-  <p class="muted">${esc(brandName)} · ${new Date().toLocaleString('pt-AO')}</p>
-  <table><thead><tr><th>Data</th><th>Movimento</th><th>Descrição</th><th class="n">Deve</th><th class="n">Haver</th><th class="n">Saldo</th></tr></thead><tbody>${rows}
-  <tr class="tot"><td colspan="5">${last > 0 ? 'O colportor deve à Livraria' : last < 0 ? 'A Livraria deve ao colportor' : 'Contas certas'}</td><td class="n">${kz(Math.abs(last))}</td></tr></tbody></table>
-  ${hand}
-  <div class="sig"><div>Pela Livraria</div><div>O colportor</div></div>
-  </body></html>`;
+/** Uma guia. */
+export function guiaPapel({ doc, colporteur }) {
+  const compra = doc.kind === 'compra';
+  return {
+    titulo: `${KIND[doc.kind] || 'Guia'} ${doc.number}`, ficheiro: `Guia ${doc.number}`, marca: MARCA, canto: new Date(doc.created).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }),
+    blocos: [
+      { tipo: 'titulo', texto: `${KIND[doc.kind] || 'Guia'} · ${doc.number}` },
+      { tipo: 'texto', rotulo: 'Colportor:', texto: [colporteur?.code, colporteur?.full_name, colporteur?.phone].filter(Boolean).join(' · ') },
+      doc.notes && { tipo: 'texto', rotulo: 'Notas:', texto: doc.notes },
+      {
+        tipo: 'tabela',
+        colunas: [...col('Código', 'Título'), ...num('Qtd', 'Preço de capa', ...(compra ? ['Desc.'] : []), 'Valor')],
+        linhas: (doc.lines || []).map((l) => [l.book_code, l.title, l.qty, kz(l.unit_price), ...(compra ? [`${l.pct}%`] : []), kz(l.unit_price * l.qty)]),
+        antes: compra ? [['', 'Desconto do colportor', '', '', '', `− ${kz(doc.discount_value)}`]] : [],
+        total: ['', doc.kind === 'devolucao' ? 'Total devolvido' : compra ? 'Total a pagar' : 'Total entregue (a prestar contas)', '', '', ...(compra ? [''] : []), kz(Math.abs(doc.amount))],
+      },
+      { tipo: 'assinaturas', nomes: ['Pela Livraria', 'O colportor'] },
+    ],
+  };
+}
+
+/** O extracto da conta corrente, com os livros em mão. */
+export function extractoPapel({ colporteur, entries, inHand = [] }) {
+  const linhas = ledgerWithBalance(entries);
+  const saldo = linhas.at(-1)?.balance || 0;
+  return {
+    titulo: `Extracto de conta ${colporteur?.code || ''}`, ficheiro: `Extracto ${colporteur?.code || ''}`, marca: MARCA, canto: feitoA(),
+    blocos: [
+      { tipo: 'titulo', texto: `Extracto de conta · ${[colporteur?.code, colporteur?.full_name].filter(Boolean).join(' · ')}` },
+      {
+        tipo: 'tabela', colunas: [...col('Data', 'Movimento', 'Descrição'), ...num('Deve', 'Haver', 'Saldo')], vazio: 'Sem movimentos.',
+        linhas: linhas.map((e) => [dma(e.entry_date), LEDGER_KINDS[e.kind] || e.kind, [e.description, e.reference].filter(Boolean).join(' · '),
+          Number(e.amount) > 0 ? kz(e.amount) : '', Number(e.amount) < 0 ? kz(-e.amount) : '', kz(e.balance)]),
+        total: ['', '', saldo > 0 ? 'O colportor deve à Livraria' : saldo < 0 ? 'A Livraria deve ao colportor' : 'Contas certas', '', '', kz(Math.abs(saldo))],
+      },
+      ...(inHand.length ? [
+        { tipo: 'subtitulo', texto: 'Livros à consignação em mão' },
+        { tipo: 'tabela', colunas: [...col('Código', 'Título'), ...num('Qtd', 'Valor')], linhas: inHand.map((b) => [b.book_code, b.title, b.qty, kz(b.qty * b.unit_price)]) },
+      ] : []),
+      { tipo: 'assinaturas', nomes: ['Pela Livraria', 'O colportor'] },
+    ],
+  };
 }
 
 /**
- * O relatório mensal da colportagem (ou de outro período do Resumo), para imprimir ou guardar em
- * PDF e mandar à Missão: uma linha por colportor, igreja, distrito, província, campo ou loja, com
- * as perguntas do relatório de Evangelismo pela Literatura, as vendas e as comissões, e os totais.
- * `rows` e `totals` são os de summarize(); `weeks` (opcional) é o número de semanas do mês.
+ * O relatório mensal da colportagem (ou de outro período do Resumo), para mandar à Missão: uma linha por colportor, igreja,
+ * distrito, província, campo ou loja, com as perguntas do relatório de Evangelismo pela Literatura, as vendas e as comissões,
+ * e os totais. `rows` e `totals` são os de summarize(); `weeks` (opcional) é o número de semanas do mês.
  */
-export function summaryHtml({ title, period, groupLabel, rows, totals, weeks = null, withSite = false, notes = [], brandName = 'Livraria Adventista', cabecalho = null, semDinheiro = false }) {
-  const n = (v) => Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 });
+export function resumoPapel({ title, period, groupLabel, rows, totals, weeks = null, withSite = false, notes = [], cabecalho = null, semDinheiro = false }) {
   const cols = [
     ['Relatórios', (r, total) => (weeks && !total && r.count === 1 ? `${n(r.reports)}/${weeks}` : n(r.reports))],
-    ['Horas', (r) => n(r.hours)],
-    ['Visitas', (r) => n(r.visits)],
-    ['Orações', (r) => n(r.prayers)],
-    ['Literatura', (r) => n(r.freeLiterature)],
-    ['Estudos', (r) => n(r.bibleStudies)],
-    ['Interessados', (r) => n(r.interests)],
-    ['Baptismos', (r) => n(r.baptisms)],
-    ['Vendas', (r) => kz(r.sales)],
+    ['Horas', (r) => n(r.hours)], ['Visitas', (r) => n(r.visits)], ['Orações', (r) => n(r.prayers)], ['Literatura', (r) => n(r.freeLiterature)],
+    ['Estudos', (r) => n(r.bibleStudies)], ['Interessados', (r) => n(r.interests)], ['Baptismos', (r) => n(r.baptisms)], ['Vendas', (r) => kz(r.sales)],
     ...(withSite ? [['No site', (r) => kz(r.site)]] : []),
     ...(semDinheiro ? [] : [['Comissão', (r) => kz(r.totalCommission ?? r.commission)]]),
   ];
-  const line = (r, total = false) => `<tr${total ? ' class="tot"' : ''}><td>${esc(total ? 'Total' : r.label)}</td>${cols.map(([, f]) => `<td class="n">${esc(f(r, total))}</td>`).join('')}</tr>`;
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>${esc(title)} · ${esc(period)}</title><style>${estiloBaseImpressao()}
-${STYLE}
-@page{size:A4 landscape}body{font-size:12px}th,td{padding:5px 4px}</style></head><body>
-  ${cabecalho ? cabecalhoMissaoHtml(cabecalho) : ''}
-  <h1>${esc(title)} · ${esc(period)}</h1>
-  <p class="muted">${esc(brandName)} · ${esc(groupLabel)} · impresso a ${new Date().toLocaleString('pt-AO')}</p>
-  <table><thead><tr><th>${esc(groupLabel)}</th>${cols.map(([h]) => `<th class="n">${esc(h)}</th>`).join('')}</tr></thead>
-  <tbody>${rows.map((r) => line(r)).join('')}${line(totals, true)}</tbody></table>
-  ${notes.map((t) => `<p class="muted" style="margin-top:8px">${esc(t)}</p>`).join('')}
-  <div class="sig">${cabecalho?.missao ? '<div>O Secretário da Missão</div><div>O Director de Publicações</div>' : '<div>Pela Livraria</div><div>Director de Publicações</div>'}</div>
-  </body></html>`;
+  const linha = (r, total = false) => [total ? 'Total' : r.label, ...cols.map(([, f]) => f(r, total))];
+  return {
+    titulo: `${title} · ${period}`, ficheiro: `${title} ${period}`, deitado: true, ...(cabecalho ? {} : { marca: MARCA, canto: feitoA() }),
+    blocos: [
+      cabecalho && cabecalhoDaMissao(cabecalho),
+      { tipo: 'titulo', texto: `${title} · ${period}` },
+      { tipo: 'texto', suave: true, texto: `${MARCA} · ${groupLabel} · ${feitoA()}` },
+      { tipo: 'tabela', colunas: [...col(groupLabel), ...num(...cols.map(([h]) => h))], linhas: rows.map((r) => linha(r)), total: linha(totals, true) },
+      ...notes.map((t) => ({ tipo: 'texto', suave: true, tamanho: 8, texto: t })),
+      { tipo: 'assinaturas', nomes: cabecalho?.missao ? ['O Secretário da Missão', 'O Director de Publicações'] : ['Pela Livraria', 'Director de Publicações'] },
+    ],
+  };
 }
+
+/** As experiências escritas nos relatórios, com a semana de cada uma. */
+const experiencias = (relatorios, data) => {
+  const com = relatorios.filter((r) => String(r.notes || '').trim());
+  return com.length ? [{ tipo: 'subtitulo', texto: 'Experiências' }, ...com.map((r) => ({ tipo: 'texto', rotulo: `${data(r.week_start)}:`, texto: r.notes }))] : [];
+};
+const ASSINAM_TRES = { tipo: 'assinaturas', nomes: ['O Colportor', 'O Pastor da Igreja', 'O Director de Publicações'] };
 
 /**
  * O relatório individual de um colportor num período (relatorioIndividual() em colporteurMissoes.js): os dados do
  * colportor, uma linha por semana com o estado e a confirmação da missão, os totais dos validados, as horas contadas no
  * telemóvel e as experiências; assinam o colportor, o pastor da igreja e o director de publicações da missão.
  */
-export function individualHtml({ colporteur, info = {}, periodo, linhas = [], totais = {}, porValidar = 0, horasContadas = null, estados = {}, brandName = 'Livraria Adventista', semDinheiro = false }) {
-  const n = (v) => Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 });
-  const semana = (w) => { const d = String(w).slice(0, 10); return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`; };
-  const linha = (r) => `<tr><td>${esc(semana(r.week_start))}</td><td class="n">${n(r.hours)}</td><td class="n">${n(r.visits)}</td><td class="n">${n(r.prayers)}</td>
-    <td class="n">${n(r.free_literature)}</td><td class="n">${n(r.bible_studies)}</td><td class="n">${n(r.interests)}</td><td class="n">${n(r.baptisms)}</td>
-    ${semDinheiro ? '' : `<td class="n">${r.status === 'validado' ? kz(r.sales_value) : '—'}</td>`}
-    <td>${esc(estados[r.status] || r.status)}${r.missao_confirmado_em ? ' · confirmado pela missão' : ''}</td></tr>`;
-  const experiencias = linhas.filter((r) => String(r.notes || '').trim());
-  const dados = [
-    ['Código', colporteur?.code], ['Categoria', info.categoria], ['Telefone', colporteur?.phone],
-    ['Igreja', info.igreja], ['Distrito', info.distrito], ['Missão', info.missao], ['Loja', info.loja], ['Início', colporteur?.start_date],
-  ].filter(([, v]) => v);
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório individual · ${esc(colporteur?.code)} · ${esc(periodo)}</title><style>${estiloBaseImpressao()}
-${STYLE}
-@page{size:A4}body{font-size:12px}th,td{padding:5px 4px}.dados{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 16px;margin-top:10px}
-.dados p span{color:#666;display:block;font-size:10px;text-transform:uppercase}</style></head><body>
-  ${cabecalhoMissaoHtml({ uniao: info.uniao, missao: info.missao })}
-  <h1>Relatório individual do colportor · ${esc(periodo)}</h1>
-  <p style="font-size:15px;font-weight:700">${esc(colporteur?.full_name)}</p>
-  <div class="dados">${dados.map(([l, v]) => `<p><span>${esc(l)}</span>${esc(v)}</p>`).join('')}</div>
-  <table><thead><tr><th>Semana</th><th class="n">Horas</th><th class="n">Visitas</th><th class="n">Orações</th><th class="n">Literatura</th><th class="n">Estudos</th><th class="n">Interessados</th><th class="n">Baptismos</th>${semDinheiro ? '' : '<th class="n">Vendas</th>'}<th>Estado</th></tr></thead>
-  <tbody>${linhas.length ? linhas.map(linha).join('') : `<tr><td colspan="${semDinheiro ? 9 : 10}" class="muted">Sem relatórios neste período.</td></tr>`}
-  <tr class="tot"><td>Total (${n(totais.relatorios)} validados)</td><td class="n">${n(totais.hours)}</td><td class="n">${n(totais.visits)}</td><td class="n">${n(totais.prayers)}</td>
-    <td class="n">${n(totais.free_literature)}</td><td class="n">${n(totais.bible_studies)}</td><td class="n">${n(totais.interests)}</td><td class="n">${n(totais.baptisms)}</td>${semDinheiro ? '' : `<td class="n">${kz(totais.sales_value)}</td>`}<td></td></tr></tbody></table>
-  ${porValidar ? `<p class="muted" style="margin-top:8px">${porValidar} ${porValidar === 1 ? 'relatório ainda não está validado e não conta' : 'relatórios ainda não estão validados e não contam'} nos totais.</p>` : ''}
-  ${horasContadas ? `<p class="muted" style="margin-top:4px">Horas contadas na aplicação no período: ${esc(horasContadas)}.</p>` : ''}
-  ${experiencias.length ? `<h2 style="font-size:14px;margin-top:20px">Experiências</h2>${experiencias.map((r) => `<p><strong>${esc(semana(r.week_start))}:</strong> ${esc(r.notes)}</p>`).join('')}` : ''}
-  <p class="muted" style="margin-top:10px">${esc(brandName)} · impresso a ${new Date().toLocaleString('pt-AO')}</p>
-  <div class="sig"><div>O Colportor</div><div>O Pastor da Igreja</div><div>O Director de Publicações</div></div>
-  </body></html>`;
+export function individualPapel({ colporteur, info = {}, periodo, linhas = [], totais = {}, porValidar = 0, horasContadas = null, estados = {}, semDinheiro = false }) {
+  return {
+    titulo: `Relatório individual · ${colporteur?.code || ''} · ${periodo}`, ficheiro: `Relatório ${colporteur?.code || ''} ${periodo}`,
+    blocos: [
+      cabecalhoDaMissao({ uniao: info.uniao, missao: info.missao }),
+      { tipo: 'titulo', texto: `Relatório individual do colportor · ${periodo}` },
+      { tipo: 'texto', texto: colporteur?.full_name, forte: true, tamanho: 11.5 },
+      {
+        tipo: 'campos', pares: [
+          ['Código', colporteur?.code], ['Categoria', info.categoria], ['Telefone', colporteur?.phone], ['Igreja', info.igreja],
+          ['Distrito', info.distrito], ['Missão', info.missao], ['Loja', info.loja], ['Início', colporteur?.start_date ? dma(colporteur.start_date) : ''],
+        ],
+      },
+      {
+        tipo: 'tabela', vazio: 'Sem relatórios neste período.',
+        colunas: [...col('Semana'), ...num('Horas', 'Visitas', 'Orações', 'Literatura', 'Estudos', 'Interessados', 'Baptismos', ...(semDinheiro ? [] : ['Vendas'])), ...col('Estado')],
+        linhas: linhas.map((r) => [dma(r.week_start), n(r.hours), n(r.visits), n(r.prayers), n(r.free_literature), n(r.bible_studies), n(r.interests), n(r.baptisms),
+          ...(semDinheiro ? [] : [r.status === 'validado' ? kz(r.sales_value) : '—']), `${estados[r.status] || r.status}${r.missao_confirmado_em ? ' · confirmado pela missão' : ''}`]),
+        total: [`Total (${n(totais.relatorios)} validados)`, n(totais.hours), n(totais.visits), n(totais.prayers), n(totais.free_literature), n(totais.bible_studies), n(totais.interests), n(totais.baptisms),
+          ...(semDinheiro ? [] : [kz(totais.sales_value)]), ''],
+      },
+      porValidar && { tipo: 'texto', suave: true, texto: `${porValidar} ${porValidar === 1 ? 'relatório ainda não está validado e não conta' : 'relatórios ainda não estão validados e não contam'} nos totais.` },
+      horasContadas && { tipo: 'texto', suave: true, texto: `Horas contadas na aplicação no período: ${horasContadas}.` },
+      ...experiencias(linhas, dma),
+      { tipo: 'texto', suave: true, tamanho: 8, texto: `${MARCA} · ${feitoA()}` },
+      ASSINAM_TRES,
+    ],
+  };
 }
 
 /**
- * O relatório do mês do colportor (a app, Relatórios → um mês → «Imprimir o mês»): `mes` é um grupo de
- * relatoriosPorMes() (lib/livrosProprios.js). Uma linha por semana, os totais, as vendas à consignação e as dos livros
- * próprios à parte, os livros vendidos e as experiências; assinam o colportor, o pastor e o director de publicações.
- * `livros` (o catálogo) dá o título das vendas ainda por validar, que a base de dados só preenche ao validar.
+ * O relatório do mês do colportor (a app, Relatórios → um mês): `mes` é um grupo de relatoriosPorMes()
+ * (lib/livrosProprios.js). Uma linha por semana, os totais, as vendas à consignação e as dos livros próprios à parte, os
+ * livros vendidos e as experiências; assinam o colportor, o pastor e o director de publicações. `livros` (o catálogo) dá o
+ * título das vendas ainda por validar, que a base de dados só preenche ao validar.
  */
-export function relatorioDoMesHtml({ colporteur, mes, livros = [], estados = {}, brandName = 'Livraria Adventista' }) {
-  const n = (v) => Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 });
-  const dm = (w) => { const d = String(w).slice(0, 10); return `${d.slice(8, 10)}/${d.slice(5, 7)}`; };
+export function mesPapel({ colporteur, mes, livros = [], estados = {} }) {
   const t = mes?.totais || {};
   const semanas = [...(mes?.relatorios || [])].sort((a, b) => String(a.week_start).localeCompare(String(b.week_start)));
   const titulo = new Map(livros.map((b) => [b.id, b.title]));
@@ -173,78 +185,95 @@ export function relatorioDoMesHtml({ colporteur, mes, livros = [], estados = {},
     }
   }
   const qtd = (r, lado) => (r.sales || []).filter((v) => (v.source === 'proprio') === (lado === 'proprios')).reduce((s, v) => s + (Number(v.qty) || 0), 0);
-  const linha = (r) => `<tr><td>${dm(r.week_start)}</td><td class="n">${n(r.hours)}</td><td class="n">${n(r.visits)}</td><td class="n">${n(r.prayers)}</td>
-    <td class="n">${n(r.bible_studies)}</td><td class="n">${n(r.interests)}</td><td class="n">${n(r.baptisms)}</td>
-    <td class="n">${n(qtd(r, 'consignacao'))}</td><td class="n">${n(qtd(r, 'proprios'))}</td><td>${esc(estados[r.status] || r.status)}</td></tr>`;
-  const experiencias = semanas.filter((r) => String(r.notes || '').trim());
+  const somar = (k) => semanas.reduce((s, r) => s + (Number(r[k]) || 0), 0);
   const lista = [...vendidos.values()].sort((a, b) => (b.consignacao + b.proprios) - (a.consignacao + a.proprios) || a.titulo.localeCompare(b.titulo, 'pt'));
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório do mês · ${esc(colporteur?.code)} · ${esc(mes?.nome)}</title><style>${estiloBaseImpressao()}
-${STYLE}
-@page{size:A4}body{font-size:12px}th,td{padding:5px 4px}.resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.resumo div{border:1px solid #ccc;border-radius:6px;padding:6px 8px}.resumo span{display:block;color:#666;font-size:10px;text-transform:uppercase}</style></head><body>
-  ${cabecalhoMissaoHtml()}
-  <h1>Relatório do mês · ${esc(mes?.nome)}</h1>
-  <p style="font-size:15px;font-weight:700">${esc(colporteur?.full_name)} · ${esc(colporteur?.code)}</p>
-  ${colporteur?.church?.name ? `<p>${esc(colporteur.church.name)}${colporteur.church.district ? ` · distrito de ${esc(colporteur.church.district)}` : ''}</p>` : ''}
-  <div class="resumo">
-    <div><span>Livros à consignação vendidos</span>${n(t.consignacao?.qtd)} · ${kz(t.consignacao?.valor)}</div>
-    <div><span>Livros próprios vendidos</span>${n(t.proprios?.qtd)} · ${kz(t.proprios?.valor)}</div>
-    <div><span>Comissão (relatórios validados)</span>${kz(t.comissao)}</div>
-  </div>
-  <table><thead><tr><th>Semana</th><th class="n">Horas</th><th class="n">Visitas</th><th class="n">Orações</th><th class="n">Estudos</th><th class="n">Interessados</th><th class="n">Baptismos</th><th class="n">Consignação</th><th class="n">Próprios</th><th>Estado</th></tr></thead>
-  <tbody>${semanas.length ? semanas.map(linha).join('') : '<tr><td colspan="10" class="muted">Sem relatórios neste mês.</td></tr>'}
-  <tr class="tot"><td>Total</td><td class="n">${n(t.horas)}</td><td class="n">${n(t.visitas)}</td><td class="n">${n(semanas.reduce((s, r) => s + (Number(r.prayers) || 0), 0))}</td>
-    <td class="n">${n(t.estudos)}</td><td class="n">${n(semanas.reduce((s, r) => s + (Number(r.interests) || 0), 0))}</td><td class="n">${n(t.baptismos)}</td>
-    <td class="n">${n(t.consignacao?.qtd)}</td><td class="n">${n(t.proprios?.qtd)}</td><td></td></tr></tbody></table>
-  ${t.porValidar ? `<p class="muted" style="margin-top:8px">${t.porValidar} ${t.porValidar === 1 ? 'relatório ainda está por validar: os valores dele ainda não contam' : 'relatórios ainda estão por validar: os valores deles ainda não contam'}.</p>` : ''}
-  ${lista.length ? `<h2 style="font-size:14px;margin-top:18px">Livros vendidos</h2>
-  <table><thead><tr><th>Título</th><th>Código</th><th class="n">À consignação</th><th class="n">Próprios</th></tr></thead>
-  <tbody>${lista.map((l) => `<tr><td>${esc(l.titulo)}</td><td>${esc(l.codigo)}</td><td class="n">${n(l.consignacao)}</td><td class="n">${n(l.proprios)}</td></tr>`).join('')}</tbody></table>` : ''}
-  ${experiencias.length ? `<h2 style="font-size:14px;margin-top:18px">Experiências</h2>${experiencias.map((r) => `<p><strong>${dm(r.week_start)}:</strong> ${esc(r.notes)}</p>`).join('')}` : ''}
-  <p class="muted" style="margin-top:10px">${esc(brandName)} · impresso a ${new Date().toLocaleString('pt-AO')}</p>
-  <div class="sig"><div>O Colportor</div><div>O Pastor da Igreja</div><div>O Director de Publicações</div></div>
-  </body></html>`;
+  const igreja = colporteur?.church;
+  return {
+    titulo: `Relatório do mês · ${colporteur?.code || ''} · ${mes?.nome || ''}`, ficheiro: `Relatório ${colporteur?.code || ''} ${mes?.nome || ''}`,
+    blocos: [
+      cabecalhoDaMissao(),
+      { tipo: 'titulo', texto: `Relatório do mês · ${mes?.nome || ''}` },
+      { tipo: 'texto', forte: true, tamanho: 11.5, texto: [colporteur?.full_name, colporteur?.code].filter(Boolean).join(' · ') },
+      igreja?.name && { tipo: 'texto', texto: `${igreja.name}${igreja.district ? ` · distrito de ${igreja.district}` : ''}` },
+      {
+        tipo: 'caixas', colunas: 3, itens: [
+          ['Livros à consignação vendidos', `${n(t.consignacao?.qtd)} · ${kz(t.consignacao?.valor)}`],
+          ['Livros próprios vendidos', `${n(t.proprios?.qtd)} · ${kz(t.proprios?.valor)}`],
+          ['Comissão (relatórios validados)', kz(t.comissao)],
+        ],
+      },
+      {
+        tipo: 'tabela', vazio: 'Sem relatórios neste mês.',
+        colunas: [...col('Semana'), ...num('Horas', 'Visitas', 'Orações', 'Estudos', 'Interessados', 'Baptismos', 'Consignação', 'Próprios'), ...col('Estado')],
+        linhas: semanas.map((r) => [dm(r.week_start), n(r.hours), n(r.visits), n(r.prayers), n(r.bible_studies), n(r.interests), n(r.baptisms), n(qtd(r, 'consignacao')), n(qtd(r, 'proprios')), estados[r.status] || r.status]),
+        total: ['Total', n(t.horas), n(t.visitas), n(somar('prayers')), n(t.estudos), n(somar('interests')), n(t.baptismos), n(t.consignacao?.qtd), n(t.proprios?.qtd), ''],
+      },
+      t.porValidar && { tipo: 'texto', suave: true, texto: `${t.porValidar} ${t.porValidar === 1 ? 'relatório ainda está por validar: os valores dele ainda não contam' : 'relatórios ainda estão por validar: os valores deles ainda não contam'}.` },
+      ...(lista.length ? [
+        { tipo: 'subtitulo', texto: 'Livros vendidos' },
+        { tipo: 'tabela', colunas: [...col('Título', 'Código'), ...num('À consignação', 'Próprios')], linhas: lista.map((l) => [l.titulo, l.codigo, n(l.consignacao), n(l.proprios)]) },
+      ] : []),
+      ...experiencias(semanas, dm),
+      { tipo: 'texto', suave: true, tamanho: 8, texto: `${MARCA} · ${feitoA()}` },
+      ASSINAM_TRES,
+    ],
+  };
 }
+
+/** Os rótulos das caixas da folha semanal. A leitura automática (lib/leituraDaFolha.js) procura-os na fotografia. */
+export const CAIXAS_DA_FOLHA = [
+  'Horas de trabalho', 'Casas / famílias visitadas', 'Orações feitas', 'Literatura oferecida', 'Inscrições em estudos bíblicos', 'Interessados para o pastor', 'Baptismos',
+];
 
 /**
  * A folha do relatório semanal em papel, para quem prefere escrever à mão: o colportor, a semana e um QR que a
  * aplicação lê ao fotografar a folha (liga a fotografia à semana certa). As caixas dos números são grandes e separadas,
- * para a leitura automática.
+ * para a leitura automática. Cabe tudo numa página: é uma só fotografia.
  */
-export function folhaSemanalHtml({ colporteur, semana, info = {}, brandName = 'Livraria Adventista' }) {
+export function folhaSemanalPapel({ colporteur, semana, info = {} }) {
   const d = String(semana || '').slice(0, 10);
   const fim = d ? new Date(Date.parse(`${d}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10) : '';
-  const dm = (x) => (x ? `${x.slice(8, 10)}/${x.slice(5, 7)}/${x.slice(0, 4)}` : '___/___/______');
-  const caixas = [
-    ['Horas de trabalho', 'horas'], ['Casas / famílias visitadas', 'visitas'], ['Orações feitas', 'oracoes'], ['Literatura oferecida', 'literatura'],
-    ['Inscrições em estudos bíblicos', 'estudos'], ['Interessados para o pastor', 'interessados'], ['Baptismos', 'baptismos'],
-  ];
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Relatório semanal · ${esc(colporteur?.code)} · ${esc(d)}</title><style>${estiloBaseImpressao()}
-${STYLE}
-@page{size:A4}body{font-size:12px}.topo{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-.qr svg{width:110px;height:110px}.caixas{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 20px;margin-top:14px}
-.caixa{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #bbb;border-radius:6px;padding:8px 10px}
-.caixa b{display:inline-block;width:90px;height:36px;border:2px solid #111;border-radius:4px}
-.linhas td{height:26px}</style></head><body>
-  ${cabecalhoMissaoHtml({ uniao: info.uniao, missao: info.missao })}
-  <div class="topo"><div>
-    <h1>Relatório semanal do colportor</h1>
-    <p style="font-size:15px;font-weight:700">${esc(colporteur?.full_name)} · ${esc(colporteur?.code)}</p>
-    <p>Semana de ${dm(d)} a ${dm(fim)}${info.igreja ? ` · ${esc(info.igreja)}` : ''}</p>
-    <p class="muted">Escreva os números dentro das caixas, com algarismos grandes. Depois fotografe a folha inteira na aplicação (Relatório → Fotografar a folha).</p>
-  </div><div class="qr">${qrSvg(qrDaFolha(colporteur?.code, d))}</div></div>
-  <div class="caixas">${caixas.map(([l, k]) => `<div class="caixa" data-campo="${k}"><span>${esc(l)}</span><b></b></div>`).join('')}</div>
-  <h2 style="font-size:14px;margin-top:18px">Livros vendidos</h2>
-  <table class="linhas"><thead><tr><th>Título</th><th class="n" style="width:80px">Quantidade</th><th style="width:140px">Consignação / próprio</th></tr></thead>
-  <tbody>${'<tr><td></td><td></td><td></td></tr>'.repeat(6)}</tbody></table>
-  <h2 style="font-size:14px;margin-top:18px">Interessados (estudos bíblicos, visita, oração)</h2>
-  <table class="linhas"><thead><tr><th>Nome</th><th style="width:130px">Telefone</th><th>Bairro / pedido</th></tr></thead>
-  <tbody>${'<tr><td></td><td></td><td></td></tr>'.repeat(4)}</tbody></table>
-  <h2 style="font-size:14px;margin-top:18px">Experiências da semana</h2>
-  <div style="border:1px solid #bbb;border-radius:6px;height:80px"></div>
-  <p class="muted" style="margin-top:8px">${esc(brandName)}</p>
-  <div class="sig"><div>O Colportor</div><div>O Pastor da Igreja</div></div>
-  </body></html>`;
+  const quando = `Semana de ${dma(d)} a ${dma(fim)}${info.igreja ? ` · ${info.igreja}` : ''}`;
+  const quem = [colporteur?.full_name, colporteur?.code].filter(Boolean).join(' · ');
+  const ajuda = ['Escreva os números dentro das caixas, com algarismos grandes. Depois fotografe', 'a folha inteira na aplicação (Relatório, «Fotografar a folha»).'];
+  const emBranco = (linhas, colunas) => Array.from({ length: linhas }, () => Array(colunas).fill(''));
+  const alturaDasCaixas = 34;
+  return {
+    titulo: `Relatório semanal · ${colporteur?.code || ''} · ${d}`, ficheiro: `Folha semanal ${colporteur?.code || ''} ${d}`,
+    blocos: [
+      cabecalhoDaMissao({ uniao: info.uniao, missao: info.missao }),
+      {
+        tipo: 'desenho', altura: 92, textos: ['Relatório semanal do colportor', quem, quando, ...ajuda, qrDaFolha(colporteur?.code, d)],
+        fazer(pdf, x, y, largura) {
+          pdf.texto(x, y + 14, 'Relatório semanal do colportor', { tamanho: 14.5, negrito: true });
+          pdf.texto(x, y + 32, quem, { tamanho: 11.5, negrito: true });
+          pdf.texto(x, y + 47, quando, { tamanho: 9.5 });
+          ajuda.forEach((t, i) => pdf.texto(x, y + 62 + i * 11, t, { tamanho: 8.5, cor: '#6b7280' }));
+          desenharQr(pdf, qrDaFolha(colporteur?.code, d), x + largura - 82, y, 82);
+        },
+      },
+      {
+        tipo: 'desenho', altura: Math.ceil(CAIXAS_DA_FOLHA.length / 2) * (alturaDasCaixas + 7) + 4, textos: CAIXAS_DA_FOLHA,
+        fazer(pdf, x, y, largura) {
+          const larg = (largura - 14) / 2;
+          CAIXAS_DA_FOLHA.forEach((rotulo, i) => {
+            const cx = x + (i % 2) * (larg + 14);
+            const cy = y + 6 + Math.floor(i / 2) * (alturaDasCaixas + 7);
+            pdf.rectangulo(cx, cy, larg, alturaDasCaixas, { contorno: '#b4b4b4', raio: 4 });
+            pdf.texto(cx + 8, cy + 20.5, rotulo, { tamanho: 9.5 });
+            pdf.rectangulo(cx + larg - 74, cy + 4, 68, alturaDasCaixas - 8, { contorno: '#111111', espessura: 1.5, raio: 3 });
+          });
+        },
+      },
+      { tipo: 'subtitulo', texto: 'Livros vendidos' },
+      { tipo: 'tabela', altura: 17.5, colunas: [{ t: 'Título', f: 6 }, { t: 'Quantidade', f: 1.6 }, { t: 'Consignação / próprio', f: 2.4 }], linhas: emBranco(6, 3) },
+      { tipo: 'subtitulo', texto: 'Interessados (estudos bíblicos, visita, oração)' },
+      { tipo: 'tabela', altura: 17.5, colunas: [{ t: 'Nome', f: 4 }, { t: 'Telefone', f: 2 }, { t: 'Bairro / pedido', f: 4 }], linhas: emBranco(4, 3) },
+      { tipo: 'subtitulo', texto: 'Experiências da semana' },
+      { tipo: 'desenho', altura: 58, fazer: (pdf, x, y, largura) => pdf.rectangulo(x, y + 4, largura, 52, { contorno: '#b4b4b4', raio: 4 }) },
+      { tipo: 'assinaturas', nomes: ['O Colportor', 'O Pastor da Igreja'] },
+    ],
+  };
 }
 
 /**
@@ -252,112 +281,101 @@ ${STYLE}
  * por pessoa (nome, telefone, bairro, pedido, quem a encontrou e quando). `groups` é o de
  * groupByDistrict() em colporteurInterests.js; `formatPhone` e `weekLabel` dão o texto.
  */
-export function interestsHtml({ groups, period, formatPhone, weekLabel, brandName = 'Livraria Adventista' }) {
-  const page = (g, i) => `<section${i ? ' style="break-before:page"' : ''}>
-  <h1>Interessados · ${esc(g.label)}</h1>
-  <p class="muted">${esc(brandName)} · Colportagem · ${esc(period)} · impresso a ${new Date().toLocaleString('pt-AO')}</p>
-  <p><strong>Pastor:</strong> ${g.pastor ? `${esc(g.pastor.label)}${g.pastor.phone ? ` · ${esc(formatPhone(g.pastor.phone))}` : ''}${g.pastor.titular ? '' : ' (associado)'}` : 'sem pastor no registo'}</p>
-  <table><thead><tr><th>Nome</th><th>Telefone</th><th>Bairro / local</th><th>Pedido</th><th>Colportor</th><th>Igreja</th><th>Semana</th></tr></thead><tbody>${
-    g.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(formatPhone(r.phone))}</td><td>${esc(r.place)}</td><td>${esc(r.request)}</td>
-    <td>${esc(r.colporteur ? `${r.colporteur.code} ${r.colporteur.name}` : '')}</td><td>${esc(r.churchLabel)}</td><td>${esc(weekLabel(r.weekStart))}</td></tr>`).join('')
-  }</tbody></table>
-  <p class="muted" style="margin-top:8px">${g.rows.length} ${g.rows.length === 1 ? 'pessoa' : 'pessoas'}. Para a igreja contactar e visitar.</p>
-  <div class="sig"><div>Pela Livraria</div><div>O pastor do distrito</div></div>
-  </section>`;
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Interessados · ${esc(period)}</title><style>${estiloBaseImpressao()}
-${STYLE}
-@page{size:A4 landscape}body{font-size:12px}th,td{padding:5px 4px}</style></head><body>
-  ${groups.length ? groups.map(page).join('') : `<h1>Interessados · ${esc(period)}</h1><p>Não há interessados neste período.</p>`}
-  </body></html>`;
+export function interessadosPapel({ groups, period, formatPhone, weekLabel }) {
+  const pastor = (p) => (p ? `${p.label}${p.phone ? ` · ${formatPhone(p.phone)}` : ''}${p.titular ? '' : ' (associado)'}` : 'sem pastor no registo');
+  return {
+    titulo: `Interessados · ${period}`, ficheiro: `Interessados ${period}`, marca: MARCA, canto: feitoA(),
+    blocos: groups.length ? groups.flatMap((g, i) => [
+      i > 0 && { tipo: 'pagina' },
+      { tipo: 'titulo', texto: `Interessados · ${g.label}` },
+      { tipo: 'texto', suave: true, texto: `${MARCA} · Colportagem · ${period}` },
+      { tipo: 'texto', rotulo: 'Pastor:', texto: pastor(g.pastor) },
+      {
+        tipo: 'tabela', colunas: col('Nome', 'Telefone', 'Bairro / local', 'Pedido', 'Colportor', 'Igreja', 'Semana'),
+        linhas: g.rows.map((r) => [r.name, formatPhone(r.phone), r.place, r.request, r.colporteur ? `${r.colporteur.code} ${r.colporteur.name}` : '', r.churchLabel, weekLabel(r.weekStart)]),
+      },
+      { tipo: 'texto', suave: true, texto: `${g.rows.length} ${g.rows.length === 1 ? 'pessoa' : 'pessoas'}. Para a igreja contactar e visitar.` },
+      { tipo: 'assinaturas', nomes: ['Pela Livraria', 'O pastor do distrito'] },
+    ]) : [{ tipo: 'titulo', texto: `Interessados · ${period}` }, { tipo: 'texto', texto: 'Não há interessados neste período.' }],
+  };
 }
 
-/** Abre a janela de impressão. Devolve false se o browser bloqueou a janela. */
-export function openPrint(html) {
-  const w = window.open('', '_blank', 'width=900,height=700');
-  if (!w) return false;
-  w.document.open();
-  w.document.write(html);
-  w.document.close();
-  w.focus();
-  // as imagens (a fotografia do cartão, o logótipo) carregam antes de imprimir, e no máximo 4 segundos
-  const imagens = Array.from(w.document.images || []).filter((img) => !img.complete);
-  const carregadas = Promise.all(imagens.map((img) => new Promise((pronta) => {
-    img.addEventListener('load', pronta, { once: true });
-    img.addEventListener('error', pronta, { once: true });
-  })));
-  Promise.race([carregadas, new Promise((pronta) => setTimeout(pronta, 4000))]).then(() => setTimeout(() => w.print(), 300));
-  return true;
-}
-
-/** O QR de um endereço, em SVG (para o cartão). */
-export function qrSvg(texto) {
-  const qr = qrcode(0, 'M');
-  qr.addData(String(texto || ''));
-  qr.make();
-  return qr.createSvgTag({ cellSize: 2, margin: 0, scalable: true });
-}
-
-const CARD_STYLE = `@page{size:auto;margin:12mm}
-body{margin:0;padding:12mm;color:#10233F;background:#fff}
-.par{display:flex;flex-wrap:wrap;gap:8mm}
-.card{width:85.6mm;height:54mm;border-radius:3.2mm;box-sizing:border-box;position:relative;overflow:hidden;border:0.3mm solid #C9D2DE;page-break-inside:avoid}
-.frente{background:linear-gradient(135deg,#FFFFFF 0%,#F2F5F9 62%,#E4ECF5 100%)}
-.frente .faixa{position:absolute;left:0;right:0;bottom:0;height:7mm;background:#10233F;color:#F2B705;font-size:2.1mm;font-weight:800;letter-spacing:.08em;white-space:nowrap;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between;padding:0 4mm}
-.frente .faixa span:last-child{color:#fff;letter-spacing:.04em}
-.logo{position:absolute;left:4mm;top:3.2mm;height:7.5mm}
-.foto{position:absolute;left:4mm;top:13mm;width:19mm;height:24mm;border:0.3mm dashed #9AA8BC;border-radius:1.5mm;display:grid;place-items:center;font-size:2.2mm;color:#7A8798;text-align:center;background:#fff}
-img.foto{display:block;object-fit:cover;border:0.3mm solid #C9D2DE;background:#E4ECF5}
-.dados{position:absolute;left:26.5mm;top:12.5mm;right:4mm}
-.dados .lab{font-size:1.9mm;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5E6A75;margin:0}
-.dados .nome{font-family:${FONTE_TITULOS};font-size:4.2mm;font-weight:700;line-height:1.1;margin:.4mm 0 1.6mm}
-.dados .linha{font-size:2.5mm;margin:0 0 1.2mm;line-height:1.25}
-.dados .cod{font-size:3.6mm;font-weight:800;letter-spacing:.04em;color:#10233F}
-.cat{display:inline-block;font-size:2.2mm;font-weight:800;padding:.5mm 1.8mm;border-radius:2mm;background:#E0679A;color:#fff;margin-left:1.5mm;vertical-align:.3mm}
-.verso{background:#10233F;color:#E9EEF5}
-.verso .qr{position:absolute;right:4mm;top:4mm;width:24mm;height:24mm;background:#fff;padding:1.4mm;border-radius:1.5mm}
-.verso .qr svg{width:100%;height:100%;display:block}
-.verso .txt{position:absolute;left:4mm;top:4mm;right:32.5mm;font-size:2.3mm;line-height:1.35;overflow-wrap:anywhere}
-.verso .txt b{color:#F2B705}
-.verso .chk{position:absolute;left:4mm;bottom:9mm;font-size:2.2mm;color:#AEB9C7}
-.verso .chk b{display:block;font-size:4.4mm;letter-spacing:.14em;color:#fff;font-family:ui-monospace,monospace;margin-top:.6mm}
-.verso .val{position:absolute;right:4mm;bottom:9mm;text-align:right;font-size:2.2mm;color:#AEB9C7}
-.verso .val b{display:block;font-size:3.2mm;color:#fff;margin-top:.6mm}
-.verso .ass{position:absolute;left:4mm;right:4mm;bottom:3mm;border-top:0.2mm solid #4A5F7D;padding-top:.8mm;font-size:1.9mm;color:#AEB9C7}
-.nota{margin-top:6mm;font-size:3mm;color:#5E6A75;max-width:180mm}
-@media print{body{padding:0}.nota{display:none}}`;
+const MM = 72 / 25.4;
+/** O lugar da fotografia no cartão, em milímetros: a imagem corta-se a esta medida antes de entrar (hooks/usePapel.js). */
+export const FOTO_DO_CARTAO = { largura: 19, altura: 24 };
 
 /**
  * O cartão de identificação do colportor (frente e verso, tamanho de cartão bancário, 85,6 × 54 mm),
- * para imprimir e plastificar. `card` vem de colporteur_card(); `verifyUrl` vai no QR.
+ * para imprimir e plastificar. `card` vem de colporteur_card(); `verifyUrl` vai no QR; `logo` e `foto` são imagens já lidas
+ * (packages/pdf, lerImagem) ou null: sem fotografia fica o lugar para a colar.
  */
-export function cardHtml(card, { verifyUrl, logoUrl = '/logo.png', brandName = 'Livraria e Editora Adventista' }) {
-  const validade = card.valid_until ? new Date(card.valid_until + 'T12:00:00').toLocaleDateString('pt-AO') : '—';
-  const igreja = [card.church || card.church_other, card.district, card.field].filter(Boolean).map(esc).join(' · ');
+export function cartaoPapel(card, { verifyUrl, logo = null, foto = null, brandName = 'Livraria e Editora Adventista' }) {
+  const validade = card.valid_until ? new Date(`${card.valid_until}T12:00:00`).toLocaleDateString('pt-AO') : '—';
+  const igreja = [card.church || card.church_other, card.district, card.field].filter(Boolean).join(' · ');
+  const loja = [card.store, card.province].filter(Boolean).join(' · ');
   const chk = String(card.card_check || '').replace(/(.{4})(.{4})/, '$1-$2');
-  return `<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Cartão ${esc(card.code)}</title>
-<style>${estiloBaseImpressao()}
-${CARD_STYLE}</style></head><body>
-<div class="par">
-  <div class="card frente">
-    <img class="logo" src="${esc(logoUrl)}" alt="">
-    ${card.photo ? `<img class="foto" src="${esc(card.photo)}" alt="">` : '<div class="foto">Fotografia<br>tipo passe</div>'}
-    <div class="dados">
-      <p class="lab">Colportor</p>
-      <p class="nome">${esc(card.full_name)}</p>
-      <p class="linha"><span class="cod">${esc(card.code)}</span><span class="cat">${esc(CATEGORIES[card.category]?.label || card.category)}</span></p>
-      <p class="linha">${igreja || '&nbsp;'}</p>
-      ${card.store || card.province ? `<p class="linha">${esc([card.store, card.province].filter(Boolean).join(' · '))}</p>` : ''}
-    </div>
-    <div class="faixa"><span>Evangelismo pela literatura</span><span>Válido até ${esc(validade)}</span></div>
-  </div>
-  <div class="card verso">
-    <div class="txt">Este cartão identifica um colportor da <b>${esc(brandName)}</b>. Para confirmar que é válido, aponte a câmara ao código ou abra <b>${esc(String(verifyUrl).replace(/^https?:\/\//, '').replace(/\/verificar\/.*$/, '/verificar'))}</b> e escreva os dois códigos do cartão.</div>
-    <div class="qr">${qrSvg(verifyUrl)}</div>
-    <div class="chk">Código de verificação<b>${esc(chk)}</b></div>
-    <div class="val">Válido até<b>${esc(validade)}</b></div>
-    <div class="ass">Assinatura do colportor</div>
-  </div>
-</div>
-<p class="nota">Imprima em papel de 200 g ou mais, recorte pelo contorno e plastifique. Se o cartão se perder, a equipa reemite-o no painel (Colportagem → ficha → Cartão): o código de verificação muda e o cartão antigo deixa de ser válido.</p>
-</body></html>`;
+  const categoria = CATEGORIES[card.category]?.label || card.category || '';
+  const onde = String(verifyUrl).replace(/^https?:\/\//, '').replace(/\/verificar\/.*$/, '/verificar');
+  const L = 85.6 * MM;
+  const A = 54 * MM;
+  const R = 3.2 * MM;
+  const NAVE = '#10233f';
+  return {
+    titulo: `Cartão ${card.code}`, ficheiro: `Cartão ${card.code}`,
+    blocos: [
+      {
+        tipo: 'desenho', altura: 2 * A + 9 * MM,
+        textos: ['Colportor', card.full_name, `${card.code} ${categoria}`, igreja, loja, `Válido até ${validade}`, foto ? '[fotografia]' : 'Fotografia tipo passe', onde, chk],
+        fazer(pdf, x0, y0) {
+          const p = (mm) => mm * MM;
+          // --- a frente ---
+          pdf.rectangulo(x0, y0, L, A, { cor: NAVE, raio: R });
+          const k = R * 0.4477;
+          const b = A - p(7);
+          pdf.caminho(`M0 ${b}L0 ${R}C0 ${k} ${k} 0 ${R} 0L${L - R} 0C${L - k} 0 ${L} ${k} ${L} ${R}L${L} ${b}Z`, x0, y0, 1, '#f3f6fa');
+          pdf.rectangulo(x0, y0, L, A, { contorno: '#c9d2de', raio: R });
+          if (logo) pdf.imagem(logo, x0 + p(4), y0 + p(3.2), (logo.largura / logo.altura) * p(7.5), p(7.5));
+          if (foto) pdf.imagem(foto, x0 + p(4), y0 + p(13), p(FOTO_DO_CARTAO.largura), p(FOTO_DO_CARTAO.altura));
+          else {
+            pdf.rectangulo(x0 + p(4), y0 + p(13), p(19), p(24), { cor: '#ffffff', contorno: '#9aa8bc', raio: p(1.5) });
+            pdf.texto(x0 + p(13.5), y0 + p(24.5), 'Fotografia', { tamanho: 6.2, cor: '#7a8798', alinhar: 'centro' });
+            pdf.texto(x0 + p(13.5), y0 + p(27.3), 'tipo passe', { tamanho: 6.2, cor: '#7a8798', alinhar: 'centro' });
+          }
+          const xd = x0 + p(26.5);
+          const larg = L - p(30.5);
+          let y = y0 + p(14.4);
+          pdf.texto(xd, y, 'COLPORTOR', { tamanho: 5.4, negrito: true, cor: '#5e6a75' });
+          y += p(4.2);
+          for (const l of pdf.partir(card.full_name, larg, 11.5, true).slice(0, 2)) { pdf.texto(xd, y, l, { tamanho: 11.5, negrito: true, cor: NAVE }); y += p(4.4); }
+          y += p(0.9);
+          const lc = pdf.texto(xd, y, card.code, { tamanho: 10, negrito: true, cor: NAVE });
+          if (categoria) {
+            const lt = pdf.largura(categoria, 6.2, true) + p(3.4);
+            pdf.rectangulo(xd + lc + p(1.5), y - p(2.6), lt, p(3.3), { cor: '#c2417a', raio: p(1.65) });
+            pdf.texto(xd + lc + p(1.5) + lt / 2, y - p(0.25), categoria, { tamanho: 6.2, negrito: true, cor: '#ffffff', alinhar: 'centro' });
+          }
+          y += p(4);
+          for (const t of [igreja, loja].filter(Boolean)) for (const l of pdf.partir(t, larg, 7).slice(0, 2)) { pdf.texto(xd, y, l, { tamanho: 7, cor: NAVE }); y += p(3); }
+          pdf.texto(x0 + p(4), y0 + A - p(2.7), 'EVANGELISMO PELA LITERATURA', { tamanho: 5.8, negrito: true, cor: '#f2b705' });
+          pdf.texto(x0 + L - p(4), y0 + A - p(2.7), `VÁLIDO ATÉ ${validade}`, { tamanho: 5.8, negrito: true, cor: '#ffffff', alinhar: 'direita' });
+
+          // --- o verso ---
+          const yv = y0 + A + p(8);
+          pdf.rectangulo(x0, yv, L, A, { cor: NAVE, raio: R });
+          let yt = yv + p(6);
+          const frase = `Este cartão identifica um colportor da ${brandName}. Para confirmar que é válido, aponte a câmara ao código ou abra ${onde} e escreva os dois códigos do cartão.`;
+          for (const l of pdf.partir(frase, L - p(38), 6.6)) { pdf.texto(x0 + p(4), yt, l, { tamanho: 6.6, cor: '#e9eef5' }); yt += p(3.15); }
+          pdf.rectangulo(x0 + L - p(28), yv + p(4), p(24), p(24), { cor: '#ffffff', raio: p(1.5) });
+          desenharQr(pdf, verifyUrl, x0 + L - p(26.4), yv + p(5.6), p(20.8));
+          pdf.texto(x0 + p(4), yv + A - p(14.6), 'Código de verificação', { tamanho: 6.2, cor: '#aeb9c7' });
+          pdf.texto(x0 + p(4), yv + A - p(10), chk, { tamanho: 12.5, negrito: true, cor: '#ffffff' });
+          pdf.texto(x0 + L - p(4), yv + A - p(14.6), 'Válido até', { tamanho: 6.2, cor: '#aeb9c7', alinhar: 'direita' });
+          pdf.texto(x0 + L - p(4), yv + A - p(10.4), validade, { tamanho: 9, negrito: true, cor: '#ffffff', alinhar: 'direita' });
+          pdf.linha(x0 + p(4), yv + A - p(5.6), x0 + L - p(4), yv + A - p(5.6), { cor: '#4a5f7d', espessura: 0.6 });
+          pdf.texto(x0 + p(4), yv + A - p(3), 'Assinatura do colportor', { tamanho: 5.4, cor: '#aeb9c7' });
+        },
+      },
+      { tipo: 'texto', suave: true, texto: 'Imprima em papel de 200 g ou mais, sem reduzir («tamanho real»), recorte pelo contorno e plastifique. Se o cartão se perder, a equipa reemite-o no painel (Colportagem, ficha do colportor, Cartão): o código de verificação muda e o cartão antigo deixa de ser válido.' },
+    ],
+  };
 }

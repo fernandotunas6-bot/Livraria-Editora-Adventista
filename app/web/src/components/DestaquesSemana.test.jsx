@@ -14,7 +14,6 @@ let livros = [];
 vi.mock('@/api/EcommerceApi', async (original) => ({ ...(await original()), getFeaturedProducts: async () => ({ products: livros }) }));
 vi.mock('@/hooks/useCart', () => ({ useCart: () => ({ addToCart }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock('@/components/QuickViewModal', () => ({ default: () => null }));
 
 const { default: DestaquesSemana } = await import('./DestaquesSemana');
 
@@ -86,7 +85,7 @@ describe('Destaques da semana', () => {
     await abrir();
     expect(host.textContent).toContain('Kz 1 500');
     expect(host.textContent).toContain('Um resumo.');
-    expect(host.querySelector('article a[href="/product/l1"]').textContent).toBe('Ver o livro');
+    expect(host.querySelector('article a[href="/product/l1"]:not([aria-hidden])').textContent).toBe('Ver o livro');
     await act(async () => botao('Comprar').click());
     expect(addToCart).toHaveBeenCalledTimes(1);
   });

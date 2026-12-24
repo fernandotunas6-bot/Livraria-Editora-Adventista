@@ -4,6 +4,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { textoDoPapel } from '../../../../../../packages/pdf/papel.js';
 
 // O relatório mensal no Resumo da colportagem: escolher o mês, as semanas que contam, as vendas
 // no site do mês, os relatórios por validar, a impressão e o Excel.
@@ -11,8 +12,8 @@ vi.setConfig({ testTimeout: 30000 });
 
 const api = vi.hoisted(() => ({ colporteurSitePeriod: vi.fn() }));
 vi.mock('@/lib/colporteurApi', async (importOriginal) => ({ ...(await importOriginal()), ...api }));
-const print = vi.hoisted(() => ({ openPrint: vi.fn(() => true) }));
-vi.mock('@/lib/colporteurPrint', async (importOriginal) => ({ ...(await importOriginal()), ...print }));
+const papel = vi.hoisted(() => ({ abrir: vi.fn() }));
+vi.mock('@/hooks/usePapel', () => ({ usePapel: () => ({ abrir: papel.abrir, aAbrir: false }) }));
 const registry = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
 vi.mock('@/lib/churchRegistryApi', async (importOriginal) => ({ ...(await importOriginal()), ...registry }));
 
@@ -102,8 +103,8 @@ describe('SummaryPanel: relatório mensal', () => {
     expect(el.textContent).toContain('as 4 semanas com a quinta-feira no mês (de 02/11 a 29/11)');
     expect(el.textContent).toContain('Horas · Novembro de 2026');
 
-    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent.includes('Imprimir')).click());
-    const html = print.openPrint.mock.calls[0][0];
+    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent === 'PDF').click());
+    const html = textoDoPapel(papel.abrir.mock.calls[0][0]);
     expect(html).toContain('Relatório da colportagem · Novembro de 2026');
     expect(html).toContain('2/4');
     expect(html).toContain('No site');

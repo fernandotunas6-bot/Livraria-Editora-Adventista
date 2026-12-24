@@ -6,7 +6,8 @@ import {
   ledgerWithBalance, missingReports, monthBounds, monthLabel, monthWeeks, previewCommission, recentWeeks, reportMonths, suggestCategory, summarize,
   weekEnd, weekLabel, weekMonth, weekStart,
 } from '@/lib/colporteurReports';
-import { documentHtml, statementHtml, summaryHtml } from '@/lib/colporteurPrint';
+import { extractoPapel, guiaPapel, resumoPapel } from '@/lib/colporteurPrint';
+import { textoDoPapel } from '../../../../packages/pdf/papel.js';
 
 describe('semanas', () => {
   it('a semana começa à segunda, como no Postgres', () => {
@@ -88,19 +89,21 @@ describe('previewCommission', () => {
 });
 
 describe('impressão', () => {
-  it('guia de compra com desconto e texto escapado', () => {
-    const html = documentHtml({
+  it('guia de compra com desconto', () => {
+    const html = textoDoPapel(guiaPapel({
       doc: { number: 'GUI-000007', kind: 'compra', created: '2026-11-06T10:00:00Z', notes: '<b>x</b>', amount: 3000, discount_value: 2000,
         lines: [{ book_code: 'COL-001', title: 'O Grande <Conflito>', qty: 5, unit_price: 1000, pct: 40 }] },
       colporteur: { code: 'CPT-0001', full_name: 'João', phone: '923000111' },
-    });
+    }));
     expect(html).toContain('GUI-000007');
-    expect(html).toContain('O Grande &lt;Conflito&gt;');
-    expect(html).not.toContain('<b>x</b>');
+    expect(html).toContain('COL-001 | O Grande <Conflito> | 5 |');
+    expect(html).toContain('| 40% |');
+    expect(html).toContain('Notas: <b>x</b>');
+    expect(html).toContain('Desconto do colportor');
     expect(html).toContain('Total a pagar');
   });
   it('extracto diz quem deve a quem', () => {
-    const html = statementHtml({ colporteur: { code: 'CPT-0001', full_name: 'João' }, entries: [{ id: 1, entry_date: '2026-11-01', kind: 'entrega', amount: 1000, description: 'GUI-1' }] });
+    const html = textoDoPapel(extractoPapel({ colporteur: { code: 'CPT-0001', full_name: 'João' }, entries: [{ id: 1, entry_date: '2026-11-01', kind: 'entrega', amount: 1000, description: 'GUI-1' }] }));
     expect(html).toContain('O colportor deve à Livraria');
   });
 });
@@ -196,16 +199,17 @@ describe('summarize num mês', () => {
     expect(rows.map((r) => [r.key, r.site, r.siteCommission, r.total, r.totalCommission])).toEqual([['a', 1500, 150, 13500, 3750], ['b', 8000, 800, 8000, 800]]);
     expect(totals).toMatchObject({ site: 9500, siteCommission: 950, total: 21500, commission: 3600, totalCommission: 4550 });
   });
-  it('a impressão do relatório mensal: semanas por colportor, totais e textos escapados', () => {
+  it('a impressão do relatório mensal: semanas por colportor e totais', () => {
     const { rows, totals } = summarize({ colporteurs: [...colporteurs, { id: 'c', code: 'CPT-0003', full_name: '<Carla>', status: 'activo' }], reports, where, from: weeks[0], to: weeks.at(-1), withSite: true, sitePeriod: [] });
-    const html = summaryHtml({ title: 'Relatório da colportagem', period: 'Novembro de 2026', groupLabel: 'Colportor', rows, totals, weeks: 4, withSite: true, notes: ['Contam só os <validados>.'] });
+    const papel = resumoPapel({ title: 'Relatório da colportagem', period: 'Novembro de 2026', groupLabel: 'Colportor', rows, totals, weeks: 4, withSite: true, notes: ['Contam só os validados.'] });
+    const html = textoDoPapel(papel);
     expect(html).toContain('Relatório da colportagem · Novembro de 2026');
-    expect(html).toContain('size:A4 landscape');
-    expect(html).toContain('>2/4<'); // Ana: 2 relatórios nas 4 semanas
-    expect(html).toContain('CPT-0003 &lt;Carla&gt;');
-    expect(html).toContain('Contam só os &lt;validados&gt;.');
-    expect(html).toMatch(/<tr class="tot"><td>Total<\/td><td class="n">2<\/td>/);
+    expect(papel.deitado).toBe(true);
+    expect(html).toContain('| 2/4 |'); // Ana: 2 relatórios nas 4 semanas
+    expect(html).toContain('CPT-0003 <Carla>');
+    expect(html).toContain('Contam só os validados.');
+    expect(html).toMatch(/^Total \| 2 \|/m);
     expect(html).toContain('No site');
-    expect(summaryHtml({ title: 'T', period: 'P', groupLabel: 'Igreja', rows, totals })).not.toContain('No site');
+    expect(textoDoPapel(resumoPapel({ title: 'T', period: 'P', groupLabel: 'Igreja', rows, totals }))).not.toContain('No site');
   });
 });

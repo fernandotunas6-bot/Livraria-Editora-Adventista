@@ -3,18 +3,18 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowDownLeft, ArrowUpRight, BookOpen, Download, HandCoins, Loader2, PackageCheck, PackageOpen, Printer, RefreshCw,
+  ArrowDownLeft, ArrowUpRight, BookOpen, Download, FileText, HandCoins, Loader2, PackageCheck, PackageOpen, RefreshCw,
   ShoppingBag, Wallet,
 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAuth } from '@/hooks/useAuth';
 import { downloadCsv } from '@/lib/churchRegistryApi';
-import { openPrint } from '@/lib/colporteurPrint';
+import { usePapel } from '@/hooks/usePapel';
 import { LEDGER_KINDS } from '@/lib/colporteurReports';
 import {
-  ENTREGA_ESTADOS, GUIA_TIPOS, PERIODOS, kzTexto, levantamentoHtml, linhasDoExcel, loadLevantamentos, periodo, periodoTexto,
-  saldoTexto,
+  ENTREGA_ESTADOS, GUIA_TIPOS, PERIODOS, kzTexto, levantamentoPapel, linhasDoExcel, loadLevantamentos, periodo, periodoTexto,
+  saldoTexto, livros,
 } from '@/lib/colporteurLevantamentos';
 import { accountTopic, subscribeSignal } from '@/lib/realtimeSignals';
 import { carregarLivrosProprios } from '@/lib/livrosProprios';
@@ -122,6 +122,7 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
 
   const t = dados?.totais || {};
   const d = dados?.dinheiro || {};
+  const { abrir, aAbrir } = usePapel();
   const exportar = () => {
     const { cab, linhas } = linhasDoExcel(dados);
     downloadCsv(`levantamentos-${dados?.colportor?.code || 'colportor'}`, cab, linhas);
@@ -143,8 +144,8 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
             <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={carregar} disabled={aCarregar} aria-label="Actualizar">
               <RefreshCw className={cn('h-4 w-4', aCarregar && 'animate-spin')} aria-hidden="true" />
             </Button>
-            <Button type="button" variant="outline" size="sm" disabled={!dados} onClick={() => openPrint(levantamentoHtml(dados))}>
-              <Printer className="h-4 w-4" aria-hidden="true" />Imprimir
+            <Button type="button" variant="outline" size="sm" disabled={!dados || aAbrir} onClick={() => abrir(levantamentoPapel(dados))}>
+              <FileText className="h-4 w-4" aria-hidden="true" />PDF
             </Button>
             <Button type="button" variant="outline" size="sm" disabled={!dados} onClick={exportar}>
               <Download className="h-4 w-4" aria-hidden="true" />Excel
@@ -162,10 +163,10 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
       {dados && (
         <>
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            <Kpi icon={PackageOpen} label="Levantados" value={`${t.levantados || 0} livros`} hint={kzTexto(d.levantado_valor)} data-kpi="levantados" />
-            <Kpi icon={ShoppingBag} label="Vendidos" value={`${t.vendidos || 0} livros`} hint="dos relatórios validados" tone="verde" data-kpi="vendidos" />
-            <Kpi icon={ArrowDownLeft} label="Devolvidos" value={`${t.devolvidos || 0} livros`} hint={kzTexto(d.devolvido_valor)} tone="ambar" data-kpi="devolvidos" />
-            <Kpi icon={BookOpen} label="Em mão agora" value={`${t.em_mao || 0} livros`} hint={kzTexto(t.valor_em_mao)} tone="ouro" data-kpi="em-mao" />
+            <Kpi icon={PackageOpen} label="Levantados" value={livros(t.levantados)} hint={kzTexto(d.levantado_valor)} data-kpi="levantados" />
+            <Kpi icon={ShoppingBag} label="Vendidos" value={livros(t.vendidos)} hint="dos relatórios validados" tone="verde" data-kpi="vendidos" />
+            <Kpi icon={ArrowDownLeft} label="Devolvidos" value={livros(t.devolvidos)} hint={kzTexto(d.devolvido_valor)} tone="ambar" data-kpi="devolvidos" />
+            <Kpi icon={BookOpen} label="Em mão agora" value={livros(t.em_mao)} hint={kzTexto(t.valor_em_mao)} tone="ouro" data-kpi="em-mao" />
             <Kpi icon={HandCoins} label="Dinheiro entregue" value={kzTexto(d.entregue)} hint={d.pago_ao_colportor ? `Pago ao colportor: ${kzTexto(d.pago_ao_colportor)}` : 'à livraria, no período'} tone="verde" data-kpi="entregue" />
             <Kpi icon={ArrowUpRight} label="Comissões" value={kzTexto(d.comissoes)} hint={d.portes ? `Portes: ${kzTexto(d.portes)}` : 'no período'} data-kpi="comissoes" />
             <Kpi icon={Wallet} label="Saldo" value={kzTexto(Math.abs(Number(d.saldo_fim || 0)))} hint={saldoTexto(d.saldo_fim)} tone={Number(d.saldo_fim) > 0 ? 'ambar' : 'verde'} data-kpi="saldo" />
@@ -208,7 +209,7 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
                   <li key={g.id} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">{g.number} <span className="font-normal text-muted-foreground">· {GUIA_TIPOS[g.kind] || g.kind}</span></p>
-                      <p className="text-xs text-muted-foreground">{dataCurta(g.created)}{g.store ? ` · ${g.store}` : ''} · {g.qtd} livros</p>
+                      <p className="text-xs text-muted-foreground">{dataCurta(g.created)}{g.store ? ` · ${g.store}` : ''} · {livros(g.qtd)}</p>
                     </div>
                     <p className={cn('shrink-0 text-sm font-bold tabular-nums', Number(g.amount) < 0 && 'text-emerald-700 dark:text-emerald-300')}>{kzTexto(g.amount)}</p>
                   </li>

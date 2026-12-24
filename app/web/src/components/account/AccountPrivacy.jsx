@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Download, Loader2, ShieldCheck, Trash2 } from '@/icones';
+import { guardarTexto } from '@/lib/enviarFicheiro';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,17 +46,7 @@ export function PessoasBloqueadas() {
 /** Nome do ficheiro: os-meus-dados-livraria-2026-11-08.json */
 export const exportFileName = (date = new Date()) => `os-meus-dados-livraria-${date.toISOString().slice(0, 10)}.json`;
 
-function saveJson(data, name) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+const saveJson = (data, name) => guardarTexto(JSON.stringify(data, null, 2), name, 'application/json');
 
 /**
  * Os direitos do cliente sobre os seus dados (Lei n.º 22/11), na própria conta: descarregar tudo o

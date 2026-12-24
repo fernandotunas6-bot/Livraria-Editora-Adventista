@@ -155,7 +155,7 @@ export default function TrackOrderPage() {
 
       <PageBannerSlider>
         <h1 className="mb-2 text-3xl font-bold leading-tight md:text-4xl/tight">Rastrear Encomenda</h1>
-        <p className="max-w-xl text-base text-white/85">Acompanhe a entrega ao domicílio em tempo real</p>
+        <p className="max-w-xl text-base text-white/85">Veja em que ponto está, com o número e o email ou telefone da compra</p>
       </PageBannerSlider>
 
       <main className="min-h-screen bg-muted/20 py-10">
@@ -204,7 +204,7 @@ export default function TrackOrderPage() {
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                 Rastrear
               </Button>
-              {error && <p className="text-sm text-destructive text-center">{error}</p>}
+              {error && <p className="text-center text-sm text-destructive" role="alert">{error}</p>}
             </form>
 
             {order && (

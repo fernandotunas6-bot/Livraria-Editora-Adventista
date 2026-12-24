@@ -28,6 +28,8 @@ import { sanitizeImageUrlForSave } from '@/lib/imageUrl';
 import { pbErrorMessage } from '@/lib/mediaSave';
 import { isUploadPending } from '@/lib/mediaUpload';
 import PhoneInput from '@/components/PhoneInput';
+import LigarEmail from '@/components/admin/LigarEmail';
+import { useAlturaDaBarra } from '@/hooks/useAlturaDaBarra';
 import { formatAngolaPhone, localDigits } from '@/lib/angolaPhone';
 import { clearSecret, loadSecretStatus, secretsForSave, withoutSecrets } from '@/lib/siteSecrets';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -389,12 +391,25 @@ export default function SettingsTab() {
     return { ...f, about_team: team };
   });
 
+  const barraGuardar = useAlturaDaBarra(12);
+
   // Alterações por gravar: compara com o estado carregado do servidor.
   const [baseline, setBaseline] = useState('');
   useEffect(() => {
     if (!loading) setBaseline(JSON.stringify(form));
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = !loading && (baseline !== JSON.stringify(form) || !!logoFile || !!faviconFile || logoRemoved || faviconRemoved);
+  /** Grava só estes campos, sem tocar no que está por gravar no resto do formulário (o assistente do email). */
+  const gravarSo = async (campos) => {
+    if (!recordId) throw new Error('Guarde primeiro as configurações da loja.');
+    await pb.collection('site_settings').update(recordId, campos);
+    // Os segredos não voltam ao formulário: ficam no estado «Definida».
+    const visiveis = withoutSecrets(campos);
+    setForm((f) => ({ ...f, ...visiveis }));
+    setBaseline((b) => (b ? JSON.stringify({ ...JSON.parse(b), ...visiveis }) : b));
+    setSecretStatus(await loadSecretStatus().catch(() => secretStatus));
+    await refresh().catch(() => {});
+  };
   const discard = () => {
     setLogoFile(null);
     setFaviconFile(null);
@@ -812,12 +827,15 @@ export default function SettingsTab() {
 
         <TabsContent value="messaging" className="space-y-6 max-w-xl">
           <div>
-            <h3 className="text-lg font-semibold flex items-center gap-2"><Mail className="h-4 w-4 text-primary" /> Email de confirmação de encomenda</h3>
+            <h3 className="text-lg font-semibold flex items-center gap-2"><Mail className="h-4 w-4 text-primary" /> Email da loja</h3>
             <p className="text-xs text-muted-foreground mt-1">
-              Confirmações de encomenda, avisos de cada passo, respostas da equipa aos clientes e alertas à equipa.
-              O servidor envia por API: Brevo (grátis, 300 por dia) ou Cloudflare (o domínio da loja já lá está; plano pago).
+              Confirmações de encomenda, avisos de cada passo, recibos, respostas da equipa aos clientes e alertas à equipa.
             </p>
           </div>
+          <LigarEmail remetente={form.smtp_from_email} nome={form.smtp_from_name} gravar={gravarSo} />
+          <details className="group rounded-xl border p-4" open={form.email_provider !== 'brevo' && (form.order_email_enabled || !!form.smtp_host)}>
+            <summary className="flex min-h-6 cursor-pointer items-center text-sm font-medium">Remetente e outros fornecedores</summary>
+            <div className="mt-4 space-y-6">
           <div className="flex items-center gap-3 p-3 rounded-lg border">
             <Switch checked={form.order_email_enabled} onCheckedChange={(v) => set('order_email_enabled', v)} aria-label="Activar email automático de confirmação" />
             <Label>Activar email automático de confirmação</Label>
@@ -864,12 +882,6 @@ export default function SettingsTab() {
           )}
           {form.email_provider === 'brevo' && (
             <div className="space-y-3 p-3 rounded-lg border bg-muted/20">
-              <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
-                <li>Crie conta grátis em <a href="https://www.brevo.com" target="_blank" rel="noreferrer" className="text-primary underline">brevo.com</a>.</li>
-                <li>Em <strong>Senders, domains &amp; dedicated IPs → Domains</strong>, adicione <strong>livrariaadventista.ao</strong> e copie os registos DNS (Brevo code, DKIM, DMARC) para o Cloudflare (DNS do domínio).</li>
-                <li>Em <strong>SMTP &amp; API → API keys</strong>, crie uma chave e cole-a aqui.</li>
-                <li>Use como remetente um endereço desse domínio (ex.: <em>loja@livrariaadventista.ao</em>) e carregue em <strong>Enviar teste</strong>.</li>
-              </ol>
               <SecretField {...secretProps('brevo_api_key', 'Chave da API Brevo')} placeholder="xkeysib-…" className="font-mono text-sm" />
             </div>
           )}
@@ -906,6 +918,21 @@ export default function SettingsTab() {
             As respostas dos clientes vão para o email de contacto ({form.contact_email || 'por preencher'}), que tem de receber correio
             (Cloudflare → Email Routing).
           </p>
+            </div>
+          </details>
+
+          {/* Estes não passam pelo servidor da loja: saem pelo Supabase, que tem a sua própria ligação ao correio. */}
+          <details className="rounded-xl border p-4">
+            <summary className="flex min-h-6 cursor-pointer items-center text-sm font-medium">Emails da conta: confirmar o registo e recuperar a palavra-passe</summary>
+            <div className="mt-3 space-y-2 text-sm text-muted-foreground">
+              <p>Saem pelo Supabase, que se liga à mesma conta da Brevo. Só precisa de o fazer uma vez:</p>
+              <ol className="list-decimal space-y-1.5 pl-5">
+                <li>Na Brevo, em <a href="https://app.brevo.com/settings/keys/smtp" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">SMTP</a>, crie uma chave SMTP. Não é a mesma de cima: começa por xsmtpsib-.</li>
+                <li>No Supabase, abra <a href="https://supabase.com/dashboard/project/_/auth/smtp" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">Authentication → SMTP Settings</a> e ligue «Enable custom SMTP».</li>
+                <li>Host <strong className="text-foreground">smtp-relay.brevo.com</strong>, porta <strong className="text-foreground">587</strong>, o utilizador que a Brevo mostra e a chave SMTP. Remetente: o mesmo de cima.</li>
+              </ol>
+            </div>
+          </details>
 
           <div className="border-t pt-6">
             <h3 className="text-lg font-semibold flex items-center gap-2"><Bell className="h-4 w-4 text-primary" /> Notificações Push (PWA)</h3>
@@ -1383,7 +1410,8 @@ export default function SettingsTab() {
         </div>
       </Tabs>
 
-      <div className={`sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-sm transition-colors ${dirty ? 'border-amber-400/60 bg-amber-50/95 dark:bg-amber-950/80' : 'border-border bg-background/95'}`}>
+      {/* No telemóvel só aparece quando há o que guardar: «Tudo gravado», sempre à frente, tapava o formulário. */}
+      <div ref={barraGuardar} className={`sticky bottom-3 z-30 flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-sm transition-colors sm:bottom-4 sm:flex ${dirty ? 'flex' : 'hidden'} ${dirty ? 'border-amber-400/60 bg-amber-50/95 dark:bg-amber-950/80' : 'border-border bg-background/95'}`}>
         <p className={`text-sm ${dirty ? 'text-amber-900 dark:text-amber-200 font-medium' : 'text-muted-foreground'}`}>
           {dirty ? 'Há alterações por gravar.' : 'Tudo gravado.'}
         </p>

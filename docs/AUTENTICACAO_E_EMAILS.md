@@ -2,7 +2,17 @@
 
 Estado em 2026-11-02. Complementa [ARQUITETURA.md](ARQUITETURA.md) e [HANDOFF.md](HANDOFF.md).
 
-## 00. Como pôr o email a sair (actualizado a 2026-11-07, domínio `.ao`)
+## 00. Como pôr o email a sair (actualizado a 2026-12-22, domínio `.ao`)
+
+**Desde 22/12 o painel guia o dono passo a passo**: Configurações → **Email, push e chat** → «Email da loja»
+(`components/admin/LigarEmail.jsx`). São cinco passos (chave, bloqueio por endereço, domínio, teste, ligar), e o servidor confirma cada
+um junto da Brevo e do DNS (`POST /admin/email/brevo`, `supabase/functions/app/brevoSetup.ts`): os registos DNS aparecem no painel para
+copiar, e vê-se quais já foram encontrados. Também avisa se ninguém recebe o correio de `contacto@` e se há dois SPF. O que se segue é o
+mesmo, à mão.
+
+**O bloqueio por endereço da Brevo:** 30 dias depois do primeiro uso da chave, a Brevo passa a recusar pedidos de endereços (IP) que não
+conhece, e os das Edge Functions mudam. O email parava sem aviso, com um 401 que parece «chave errada». Desliga-se em Settings →
+Security → Authorized IPs → linha «API keys» → Deactivate blocking.
 
 **Estado em produção (2026-11-07): nenhum email saiu até hoje.** Em `notification_logs` só há
 registos `skipped` ("Servidor SMTP não configurado"): `order_email_enabled` está desligado, o

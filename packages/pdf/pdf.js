@@ -143,6 +143,10 @@ export function criarPdf({ formato: papel = A4, titulo = '', autor = '', data = 
     novaPagina() { pagina = { ops: [], ligacoes: [], imagens: new Set() }; paginas.push(pagina); return doc; },
     irParaPagina(i) { pagina = paginas[i]; return doc; },
 
+    /** Para medir antes de desenhar, sem importar mais nada. */
+    largura: larguraDoTexto,
+    partir: partirTexto,
+
     /** Uma linha de texto com a base em `y`. `alinhar`: esquerda, direita (acaba em x) ou centro (à volta de x). */
     texto(x, y, texto, { tamanho = 10, negrito = false, cor = '#1a1a1a', alinhar = 'esquerda' } = {}) {
       const l = larguraDoTexto(texto, tamanho, negrito);

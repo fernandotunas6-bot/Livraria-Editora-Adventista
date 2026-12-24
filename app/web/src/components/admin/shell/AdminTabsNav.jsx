@@ -3,6 +3,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { centrarNaFila } from '@/lib/centrarNaFila';
 import AdminNavBadge from '@/components/admin/shell/AdminNavBadge';
 
 /**
@@ -27,11 +28,9 @@ export default function AdminTabsNav({ nav, active, onNavigate, compact = false 
     if (target) onNavigate(target);
   };
 
-  // A secção activa fica à vista na linha das secções (no telemóvel a linha desliza).
+  // A secção activa fica a meio da linha das secções (no telemóvel a linha desliza); os números que chegam depois alargam-na.
   const sectionsRef = useRef(null);
-  useEffect(() => {
-    sectionsRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [active]);
+  useEffect(() => { centrarNaFila(sectionsRef.current); }, [active, nav]);
 
   const groupTotal = (group) => group.items.reduce((n, i) => n + (i.badge?.count || 0), 0);
   const groupWarns = (group) => group.items.some((i) => i.badge?.tone === 'warning');
@@ -41,7 +40,7 @@ export default function AdminTabsNav({ nav, active, onNavigate, compact = false 
     <div className={cn('border-b border-border bg-background', compact && 'sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20')}>
       {!compact && (
         <nav aria-label="Grupos do painel" className="px-3 sm:px-4 lg:px-6">
-          <ul className="-mb-px flex gap-1 overflow-x-auto scrollbar-none">
+          <ul className="relative -mb-px flex gap-1 overflow-x-auto scrollbar-none">
             {nav.map((group) => {
               const isActive = group.id === activeGroup?.id;
               const total = groupTotal(group);
@@ -70,7 +69,9 @@ export default function AdminTabsNav({ nav, active, onNavigate, compact = false 
           aria-label={`Secções de ${activeGroup.label || 'Início'}`}
           className={cn('px-3 sm:px-4 lg:px-6', !compact && 'border-t border-border bg-muted/40')}
         >
-          <ul ref={sectionsRef} className="flex gap-1.5 overflow-x-auto py-2 scrollbar-none">
+          {/* `relative`: o texto só para leitores de ecrã dos números é absoluto, e sem isto escapava ao corte da fila e
+              alargava a página inteira, que passava a arrastar-se de lado no telemóvel. */}
+          <ul ref={sectionsRef} className="relative flex gap-1.5 overflow-x-auto py-2 scrollbar-none">
             {activeGroup.items.map((item) => {
               const isActive = item.id === active;
               const Icon = item.icon;

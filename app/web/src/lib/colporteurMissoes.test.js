@@ -3,7 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { duracao, esperaPelaMissao, estadoDaMissao, missaoDoColportor, relatorioIndividual, semanaDaSessao, somaDasSessoes } from './colporteurMissoes';
-import { folhaSemanalHtml, individualHtml, lerQrDaFolha, qrDaFolha, summaryHtml } from './colporteurPrint';
+import { CAMPOS_DA_FOLHA } from './leituraDaFolha';
+import { folhaSemanalPapel, individualPapel, lerQrDaFolha, qrDaFolha, resumoPapel } from './colporteurPrint';
+import { papelPdf, textoDoPapel } from '../../../../packages/pdf/papel.js';
 
 const idx = {
   churchesById: new Map([
@@ -88,21 +90,20 @@ describe('o relatório individual', () => {
   });
   it('o HTML escapa o texto e leva o cabeçalho da missão e as assinaturas', () => {
     const r = relatorioIndividual({ reports, colporteurId: 'a' });
-    const html = individualHtml({
+    const html = textoDoPapel(individualPapel({
       colporteur: { code: 'CPT-0001', full_name: 'Ana <script>' }, periodo: 'Novembro de 2026', ...r,
       info: { missao: 'Missão Centro', uniao: 'União Sudoeste de Angola', igreja: 'Central' },
-    });
-    expect(html).toContain('Ana &lt;script&gt;');
-    expect(html).not.toContain('<script>');
+    }));
+    expect(html).toContain('Ana <script>'); // num PDF é só texto
     expect(html).toContain('MISSÃO CENTRO');
     expect(html).toContain('UNIÃO SUDOESTE DE ANGOLA');
     expect(html).toContain('DEPARTAMENTO DE PUBLICAÇÕES');
     expect(html).toContain('O Director de Publicações');
     expect(html).toContain('Boa semana');
-    expect(individualHtml({ colporteur: {}, periodo: 'x', semDinheiro: true, ...r })).not.toContain('Vendas');
+    expect(textoDoPapel(individualPapel({ colporteur: {}, periodo: 'x', semDinheiro: true, ...r }))).not.toContain('Vendas');
   });
   it('o resumo da missão sem a comissão', () => {
-    const html = summaryHtml({ title: 'Relatório geral', period: 'Nov', groupLabel: 'Colportor', rows: [], totals: {}, cabecalho: { missao: 'Missão Sul' }, semDinheiro: true });
+    const html = textoDoPapel(resumoPapel({ title: 'Relatório geral', period: 'Nov', groupLabel: 'Colportor', rows: [], totals: {}, cabecalho: { missao: 'Missão Sul' }, semDinheiro: true }));
     expect(html).toContain('MISSÃO SUL');
     expect(html).not.toContain('Comissão');
     expect(html).toContain('O Secretário da Missão');
@@ -117,10 +118,14 @@ describe('a folha semanal em papel', () => {
     expect(lerQrDaFolha('LIVRARIA-RELATORIO|CPT-1|2026-11-30|mais')).toBeNull();
   });
   it('a folha tem as caixas dos números e o QR', () => {
-    const html = folhaSemanalHtml({ colporteur: { code: 'CPT-0001', full_name: 'Ana' }, semana: '2026-11-30', info: { missao: 'Missão Centro' } });
-    expect(html).toContain('Semana de 30/11/2026 a 06/12/2026');
-    expect(html).toContain('data-campo="horas"');
-    expect(html).toContain('data-campo="baptismos"');
-    expect(html).toContain('<svg');
+    const folha = folhaSemanalPapel({ colporteur: { code: 'CPT-0001', full_name: 'Ana' }, semana: '2026-11-30', info: { uniao: 'União Sudoeste de Angola', missao: 'Missão Centro', igreja: 'IASD Central do Huambo' } });
+    const t = textoDoPapel(folha);
+    expect(t).toContain('Semana de 30/11/2026 a 06/12/2026 · IASD Central do Huambo');
+    expect(t).toContain('LIVRARIA-RELATORIO|CPT-0001|2026-11-30');
+    // a leitura automática procura estes rótulos na fotografia (lib/leituraDaFolha.js)
+    const semAcentos = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    for (const { rotulo, palavras } of CAMPOS_DA_FOLHA) expect(palavras.some((p) => semAcentos.includes(p)), rotulo).toBe(true);
+    // é uma só fotografia: tem de caber tudo numa página
+    expect(String.fromCharCode(...papelPdf(folha))).toContain('/Count 1');
   });
 });

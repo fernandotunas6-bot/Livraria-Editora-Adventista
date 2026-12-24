@@ -56,25 +56,13 @@ describe('ProductCard (grelha)', () => {
     expect(el.textContent).not.toMatch(/−\d+%/);
   });
 
-  it('com rato, a capa e o título abrem a página do livro; ao toque, a visualização rápida', () => {
-    const antes = window.matchMedia;
-    const clicar = (comRato) => {
-      window.matchMedia = (q) => ({ matches: comRato && /hover: hover/.test(q), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
-      const onQuickView = vi.fn();
-      const el = mount({ product: livro(), onQuickView });
-      act(() => el.querySelector('h3').click());
-      const vezes = onQuickView.mock.calls.length;
-      act(() => root.unmount());
-      root = null;
-      el.remove();
-      return vezes;
-    };
-    try {
-      expect(clicar(true)).toBe(0);
-      expect(clicar(false)).toBe(1);
-    } finally {
-      window.matchMedia = antes;
-    }
+  it('a capa e o título abrem a página do livro; a visualização rápida é só no botão dela', () => {
+    const onQuickView = vi.fn();
+    const el = mount({ product: livro(), onQuickView });
+    act(() => el.querySelector('h3').click());
+    expect(onQuickView).not.toHaveBeenCalled();
+    act(() => [...el.querySelectorAll('button')].find((b) => /^Visualização rápida/.test(b.getAttribute('aria-label') || '')).click());
+    expect(onQuickView).toHaveBeenCalledTimes(1);
   });
 
   it('desconto só com promoção real, e o preço antigo riscado', () => {

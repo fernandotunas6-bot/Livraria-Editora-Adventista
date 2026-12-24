@@ -30,6 +30,10 @@ import { useLocation, useNavigationType } from 'react-router-dom';
  * A área do colportor também não remonta quando só muda a vista (`?tab=…`), mesmo por um link ou pelo «voltar»: lê tudo do
  * endereço, e remontar recarregava os livros, o balcão e as conversas a cada toque, e perdia a venda a meio.
  *
+ * O painel (`/admin`) também não: a secção, a vista, os filtros e a encomenda aberta lêem-se do endereço. Cada mudança de
+ * secção, cada encomenda aberta e cada «voltar» voltavam a descarregar todas as encomendas e o catálogo inteiro, o que com
+ * dados móveis eram vários segundos de espera, e a lista recomeçava do princípio.
+ *
  * A Biblioteca também não: os filtros estão todos no endereço, e a barra da pesquisa não pode perder o foco.
  *
  * Nem as mensagens da comunidade: a lista e a conversa aberta (`/comunidade/mensagens/:id`) são uma página só, e no
@@ -38,7 +42,7 @@ import { useLocation, useNavigationType } from 'react-router-dom';
  * Um `<Navigate replace>` para outro caminho (por exemplo `/loja` → `/shop`) muda o caminho,
  * por isso continua a remontar.
  */
-const SO_MUDA_A_VISTA = /^\/(colportor|biblioteca)\/?$/;
+const SO_MUDA_A_VISTA = /^\/(colportor|biblioteca|admin)\/?$/;
 const MENSAGENS = /^\/comunidade\/mensagens(\/|$)/;
 const pagina = (pathname) => (MENSAGENS.test(pathname) ? '/comunidade/mensagens' : pathname);
 

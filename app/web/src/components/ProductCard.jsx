@@ -13,6 +13,7 @@ import { useCart } from '@/hooks/useCart';
 import { useToast } from '@/hooks/use-toast';
 import { useWishlist } from '@/hooks/useWishlist';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { prefetchProduct } from '@/api/EcommerceApi';
 import { shareBookOnWhatsApp } from '@/lib/whatsapp';
 import QuickViewModal from '@/components/QuickViewModal';
 import { BotaoDoAviso, podePedirAviso } from '@/components/AviseMeQuandoChegar.jsx';
@@ -83,13 +84,6 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
     if (waPhone) shareBookOnWhatsApp(product, waPhone);
   };
 
-  // Com rato, a capa e o título abrem a página do livro: a visualização rápida tem o seu próprio botão, que aparece por
-  // cima da capa. Num ecrã de toque esse botão não existe, e tocar no cartão abre-a.
-  const abrirCartao = (e) => {
-    if (typeof window !== 'undefined' && window.matchMedia?.('(hover: hover) and (min-width: 640px)')?.matches) return;
-    handleQuickView(e);
-  };
-
   const handleQuickView = (e) => {
     if (onQuickView) {
       e.preventDefault();
@@ -97,6 +91,10 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
       onQuickView(product);
     }
   };
+  // A capa e o título abrem sempre a página do livro; a visualização rápida tem o seu próprio botão, por cima da capa.
+  // Ao toque, ela enchia o ecrã e o «voltar» do telemóvel saía da loja em vez de a fechar.
+  // A leitura do livro começa com o dedo (ou o botão do rato) em baixo, em paralelo com o código da página.
+  const adiantar = () => prefetchProduct(product.id);
 
   const isList = viewMode === 'list';
 
@@ -159,7 +157,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
     <div className={`group h-full flex ${isList ? 'flex-row gap-4' : 'flex-col'}`}>
       <div className={`bg-card rounded-xl overflow-hidden surface-raise border border-border h-full flex flex-1 ${isList ? 'flex-row' : 'flex-col'}`}>
           <div className={`relative overflow-hidden bg-muted shrink-0 ${isList ? 'w-28 h-36' : 'aspect-2/3 sm:aspect-3/4'}`}>
-            <Link to={`/product/${product.id}`} onClick={handleQuickView} className="block h-full">
+            <Link to={`/product/${product.id}`} onPointerDown={adiantar} className="block h-full">
             <img
               src={product.image || capaGerada(product)}
               alt={product.title}
@@ -216,7 +214,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
           {!isList && cardActions}
           <div className={`p-4 flex flex-col grow ${isList ? 'justify-center' : ''}`}>
             {isList && cardActions}
-            <Link to={`/product/${product.id}`} onClick={handleQuickView} className="flex flex-col grow">
+            <Link to={`/product/${product.id}`} onPointerDown={adiantar} className="flex flex-col grow">
               {product.book_code && <code className="text-[10px] text-brand-ink font-mono mb-1">{product.book_code}</code>}
               <h3 className="font-semibold text-foreground mb-0.5 line-clamp-2 group-hover:text-primary transition-colors">
                 {product.title}
@@ -290,7 +288,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
     <div className="group h-full">
       <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card surface-raise transition-shadow duration-base hover:shadow-md">
         <div className="relative aspect-2/3 shrink-0 overflow-hidden bg-muted">
-          <Link to={`/product/${product.id}`} onClick={abrirCartao} className="block h-full" tabIndex={-1} aria-hidden="true">
+          <Link to={`/product/${product.id}`} onPointerDown={adiantar} className="block h-full" tabIndex={-1} aria-hidden="true">
             <img
               src={product.image || capaGerada(product)}
               alt=""
@@ -368,7 +366,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
             linha tem altura reservada (título em duas, autor numa, disponibilidade numa), para
             que os preços e os botões fiquem alinhados em toda a fila, com ou sem subtítulo.
             O código interno (LIV-…) fica na página do livro e na pesquisa. */}
-        <Link to={`/product/${product.id}`} onClick={abrirCartao} className="flex flex-1 flex-col px-2.5 pt-2 sm:px-3 sm:pt-2.5">
+        <Link to={`/product/${product.id}`} onPointerDown={adiantar} className="flex flex-1 flex-col px-2.5 pt-2 sm:px-3 sm:pt-2.5">
           <h3 className="line-clamp-2 min-h-[2.75em] text-[13px] font-medium leading-snug text-foreground transition-colors font-[inherit] group-hover:text-primary sm:text-sm/5">
             {product.title}
           </h3>

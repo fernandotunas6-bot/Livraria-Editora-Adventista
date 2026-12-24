@@ -8,6 +8,7 @@ import {
 import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { guardarTexto } from '@/lib/enviarFicheiro';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -52,13 +53,7 @@ function downloadCsv(rows, filename) {
       orders_total: Number(r.orders_total || 0).toFixed(2).replace('.', ',') };
     lines.push(cols.map(([k]) => esc(row[k])).join(';'));
   });
-  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  guardarTexto('\uFEFF' + lines.join('\n'), filename);
 }
 
 const STATUS_FILTERS = {

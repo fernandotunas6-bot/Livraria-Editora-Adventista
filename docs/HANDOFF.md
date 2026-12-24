@@ -16,7 +16,7 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   - `vigia-de-fora.yml` confere o site, a cópia semanal e o ensaio do restauro, e avisa quando algo pára.
 - **À mão, à ordem do dono:** o APK (Actions → «App Android»), a app iOS (`ios.yml`) e cada versão do
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
-- **Último deploy (23/12):** o #299 está em produção (site, migrações e Edge Function), e o **KanGest Livraria** e o
+- **Último deploy (23/12):** o #301 está em produção (site; migrações e Edge Function, o #300), e o **KanGest Livraria** e o
   **KanGest Escolas** estão na **1.4.19** (Releases `kangest-livraria-v1.4.19-b340` e `kangest-escolas-v1.4.19-b341`, em ensaio
   por falta dos segredos da AGT).
 
@@ -90,6 +90,72 @@ app Android, para todas as comunicações. O detalhe está em [CONVERSAS.md](CON
   conversas; o aviso de uma resposta da livraria abre a conversa; quem recebe uma resposta na sala é avisado; a caixa de escrever
   cresce; a procura não faz caso dos acentos; «Mensagens» no menu da conta. A equipa responde com imagens no Atendimento, os
   rascunhos ficam no aparelho, e abrir uma conversa pede menos dados.
+
+### Painel da equipa mais rápido e claro no telemóvel (`claude/comprar-no-telemovel`, 22/12)
+
+A quarta área. Percorreram-se as 95 secções e vistas do painel num ecrã de 390 px.
+
+- **O painel já não recarrega tudo a cada passo** (`hooks/useRouteRemountKey.js`). Mudar de secção, abrir uma encomenda e «voltar»
+  remontavam a página e voltavam a descarregar todas as encomendas e o catálogo. Ao voltar de uma encomenda, a lista fica onde estava.
+  Os dados continuam a actualizar-se pelos sinais em tempo real e pela consulta periódica.
+- **Encomendas:** uma linha compacta (`encomenda/LinhaDaEncomenda.jsx`), 30 de cada vez, e a procura encontra o telefone sem espaços e o
+  nome sem acentos (`lib/procurarEncomendas.js`). Na página da encomenda, «Escrever no WhatsApp».
+- **Nada fora do ecrã:** a página arrastava-se de lado em todo o grupo Relatórios (o texto para leitores de ecrã dos números escapava ao
+  corte da fila) e nos Métodos de pagamento, onde «Editar» e «Eliminar» nem se viam.
+- **Mais trabalho à vista:** no telemóvel saem o caminho e a descrição de cada secção, as Configurações escolhem-se numa lista, a
+  barra «Guardar» só aparece quando há o que guardar, e os botões flutuantes deixam de a tapar (`hooks/useAlturaDaBarra.js`).
+- **Início:** avisa quando o email da loja está desligado e sugere o segundo passo ao administrador que só tem a palavra-passe
+  (`lib/sistemaAttention.js`). **A regra não mudou:** os dois passos continuam opcionais, como o dono decidiu a 30/11; a sugestão adia-se
+  por 30 dias. Para obrigar, há o interruptor em Utilizadores.
+
+### Ligar o email da loja pelo painel (`claude/comprar-no-telemovel`, 22/12)
+
+A terceira área. O email precisa da conta Brevo do dono, por isso o que se fez foi o caminho até lá: um assistente em Configurações →
+Email, push e chat, com os registos DNS para copiar e cada passo confirmado pelo servidor. [AUTENTICACAO_E_EMAILS.md](AUTENTICACAO_E_EMAILS.md),
+«Como pôr o email a sair». **Falta o dono:** criar a conta, colar a chave no painel, criar os registos no Cloudflare e ligar.
+
+### Avisar o cliente, conta no telemóvel e relatórios em PDF (`claude/refinar-loja-e-conta`, 23/12)
+
+O dono pediu «Continua refinar». Sem migrações e sem mexer na Edge Function.
+
+- **Avisar o cliente (página da encomenda):** a mensagem do ponto em que a encomenda está, já escrita, para enviar pelo WhatsApp de
+  quem trata dela (`lib/avisarCliente.js`, `admin/encomenda/AvisarCliente.jsx`): pronta a levantar e onde, a caminho, quanto falta
+  pagar, e a ligação para o rastreio só com o número. Com o email opcional (e a loja sem email ligado), quem dava só o telefone não
+  sabia que os livros estavam prontos. Quem abre o aviso fica no histórico (`encomenda_anotar`), para dois colegas não avisarem o
+  mesmo cliente. Não se sabe se a mensagem foi mesmo enviada: diz-se «Aviso aberto por…».
+- **Levantamentos no painel:** o próximo passo diz «À espera do cliente», e não «Acompanhe a entrega».
+- **Conta do cliente no telemóvel:** «Segurança e privacidade» saía da margem; os botões de cada encomenda cabem dois por linha.
+- **Relatórios de vendas em PDF** (`painel-vendas/relatorio-pdf.js`, com `packages/pdf/papel.js`): o de cada livraria e o de todas
+  são um ficheiro, em vez de uma janela para imprimir, que no telemóvel ficava bloqueada. Saiu `imprimirJanela` e o que só ela usava.
+- **Uma secção que falha não leva a página** (`components/SeccaoSegura.jsx`): no painel, na conta e na área do colportor, o menu e as
+  outras secções continuam. E as falhas que o React apanha passam a contar em «Saúde do site» (`reportarErro`): em produção não
+  chegam à `window`, por isso «Algo correu mal» não aparecia lá.
+
+### Comprar no telemóvel (`claude/comprar-no-telemovel`, 22 e 23/12)
+
+A segunda das quatro áreas. O #299 saiu entretanto com o mesmo percurso refeito (ver «Comprar com menos passos»), e ao juntar ficou
+essa versão, com o rastreio e o contacto dela (`orderContact.ts`, `lib/orderContact.js`). Daqui acrescentou-se só o que lhe faltava:
+
+- **Mais espaço para escrever:** com o teclado aberto o rodapé do carrinho recolhe-se (`hooks/useTecladoAberto.js`), e no telemóvel o
+  WhatsApp passou do rodapé para o fim do formulário.
+- **O «+244» que o campo do telefone põe ao tocar** sai se a pessoa não escrever mais nada (`PhoneInput.jsx`): num contacto opcional
+  dava «telefone inválido» e impedia a compra.
+- **Levantamento:** fica escolhido o pagamento do balcão, e a página de sucesso já não promete a entrega «na sua morada»
+  (`lib/proximosPassos.js`); mostra também onde se levanta e como se paga.
+- **Tocar num livro abre a página dele** no telemóvel; a visualização rápida fica para o computador (`lib/ecraPequeno.js`).
+
+### Os papéis do colportor em PDF (`claude/papeis-em-pdf`, 22/12)
+
+Pedido do dono: «ainda vamos refinar, melhorar outras áreas importantes» (escolheu quatro; esta é a primeira). Antes abriam uma
+janela para imprimir, que na aplicação Android não abre.
+
+- **Que papéis:** guias, extracto, relatório geral, individual e do mês, folha semanal, interessados, levantamentos e cartão.
+- **Como se faz:** `packages/pdf/papel.js` desenha qualquer papel a partir de blocos (título, texto, campos, caixas, tabela,
+  assinaturas); `lib/colporteurPrint.js` e `lib/colporteurLevantamentos.js` só dizem o que lá vai. O HTML para imprimir saiu.
+- **Como se abre:** `hooks/usePapel.js`. No telemóvel e na app (1.2.0 ou mais nova), a folha de partilha; no computador, um
+  separador com o PDF, ou a transferência se o navegador bloquear a janela.
+- **Excel e CSV:** passam todos por `guardarTexto` (`lib/enviarFicheiro.js`), porque a app também ignorava essas transferências.
+- **Ficou de fora:** o Painel de Vendas (`painel-vendas/exportar.js`) e os documentos do KanGest no painel ainda imprimem pela janela.
 
 ### O recibo segue em PDF (`claude/recibo-em-pdf`, 22/12)
 
@@ -171,8 +237,8 @@ A pedido do dono: políticas de venda claras e o visual das páginas de venda. *
 - **As regras onde se compra:** a página do livro e o botão de confirmar dizem os portes, quando chega, como se paga e
   quantos dias há para devolver. As perguntas frequentes têm mais cinco respostas, e o assistente sabe as mesmas.
 - **Início:** os «Destaques da semana» mostram dois livros por vista no computador e um no telemóvel.
-- **Cartões dos livros:** um só botão. Com rato, a capa e o título abrem a página do livro; ao toque, a visualização
-  rápida.
+- **Cartões dos livros:** um só botão. A capa e o título abrem a página do livro; a visualização rápida tem o seu
+  próprio botão.
 - **Loja:** a última fila fica completa (25 livros por página com cinco colunas; `porPaginaCompleto`).
 - **Publicidade:** o cartão flutuante não repete um anúncio que já está na página, e a página de um livro não se
   anuncia a si própria.

@@ -20,7 +20,7 @@ const QUEM = { equipa: 'equipa', cliente: 'cliente', sistema: 'automático', age
  * viu e os que ninguém viu, os pagamentos, os pedidos de ajuda, as transferências e o KanGest. `versao` muda quando a
  * página faz alguma coisa, para a linha do tempo se ler outra vez.
  */
-export default function HistoricoEncomenda({ orderId, versao = 0, podeAnotar = false, onErro }) {
+export default function HistoricoEncomenda({ orderId, versao = 0, podeAnotar = false, onErro, onLinhas }) {
   const [linhas, setLinhas] = useState(null);
   const [falhou, setFalhou] = useState('');
   const [filtro, setFiltro] = useState('tudo');
@@ -29,13 +29,15 @@ export default function HistoricoEncomenda({ orderId, versao = 0, podeAnotar = f
 
   const carregar = useCallback(async () => {
     try {
-      setLinhas(await historicoDaEncomenda(orderId));
+      const lidas = await historicoDaEncomenda(orderId);
+      setLinhas(lidas);
+      onLinhas?.(lidas);
       setFalhou('');
     } catch (e) {
       setFalhou(e.message || 'Não foi possível ler o histórico.');
       setLinhas([]);
     }
-  }, [orderId]);
+  }, [orderId, onLinhas]);
   useEffect(() => { carregar(); }, [carregar, versao]);
 
   const grupos = useMemo(() => agruparPorDia(filtrarHistorico(linhas || [], filtro)), [linhas, filtro]);

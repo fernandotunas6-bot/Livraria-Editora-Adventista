@@ -215,6 +215,8 @@ export class Servidor {
       colporteur_pedidos: [],
       colporteur_work_sessions: [],
     };
+    /** As tabelas de `tabelas` em que gravar por `id` muda a linha e a devolve. As outras respondem `[]` (loja falsa). */
+    this.gravaveis = new Set();
     /** Rotas da Edge Function `app`: «MÉTODO /caminho» → resposta, ou (corpo) => resposta. */
     this.rotas = {
       'POST /contact-message': { ok: true, message: 'Recebemos a sua mensagem. Respondemos em breve.' },
@@ -292,7 +294,9 @@ export class Servidor {
       const nome = url.pathname.slice('/rest/v1/'.length).split('/')[0];
       if (metodo !== 'GET') {
         this.pedidos.push({ tipo: 'tabela', nome, metodo, corpo: corpo ?? {}, url: url.href });
-        return route.fallback();
+        const id = url.searchParams.get('id')?.replace(/^eq\./, '');
+        const linha = metodo === 'PATCH' && this.gravaveis.has(nome) && this.tabelas[nome].find((l) => l.id === id);
+        return linha ? json([Object.assign(linha, corpo)]) : route.fallback();
       }
       if (!(nome in this.tabelas)) return route.fallback();
       const linhas = this.tabelas[nome];

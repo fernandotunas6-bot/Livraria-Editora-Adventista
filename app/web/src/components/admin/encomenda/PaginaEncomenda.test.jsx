@@ -22,6 +22,7 @@ const api = {
   anotarEncomenda: vi.fn(async () => {}),
 };
 vi.mock('@/lib/encomendaPagina', async (original) => ({ ...(await original()), ...api }));
+vi.mock('@/api/PlatformApi', () => ({ getPaymentMethods: async () => ({ methods: [{ code: 'transferencia', type: 'transfer' }] }) }));
 const acknowledgeOrder = vi.fn(async () => ({}));
 vi.mock('@/lib/opsApi', () => ({ acknowledgeOrder: (...a) => acknowledgeOrder(...a) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -80,6 +81,19 @@ describe('a página da encomenda', () => {
     expect(t).toContain('Próximo passo: A Livraria Adventista — Bié ainda não tem KanGest');
     expect(t).toContain('Automática (pela loja e pela função)');
     expect(t).toContain('Ninguém');
+  });
+
+  it('avisa o cliente pelo WhatsApp com a mensagem do passo, e deixa escrito quem avisou', async () => {
+    await mount({ order: { ...encomenda, customer_email: '', shipping_method: 'pickup', pickup_store: 'Loja do Huambo', delivery_status: 'shipped' } });
+    const cartao = host.querySelector('[data-avisar-cliente]');
+    expect(cartao.textContent).toContain('Avisar o cliente: pronta a levantar');
+    expect(cartao.textContent).toContain('Não deu email');
+    const ligacao = cartao.querySelector('a');
+    expect(ligacao.href).toContain('https://wa.me/244929329830?text=');
+    expect(decodeURIComponent(ligacao.href)).toContain('Já a pode levantar em: Loja do Huambo');
+    ligacao.addEventListener('click', (e) => e.preventDefault());
+    await act(async () => { ligacao.click(); });
+    expect(api.anotarEncomenda).toHaveBeenCalledWith('o1', 'Aviso ao cliente pelo WhatsApp: Pronta a levantar.');
   });
 
   it('o histórico com o motivo, e quem foi avisado e não viu', async () => {

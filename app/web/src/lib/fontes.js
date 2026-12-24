@@ -11,9 +11,8 @@
  * Mais nenhum. As mesmas pilhas estão em index.css (@theme: --font-sans e --font-serif, que dão as
  * classes font-sans e font-serif do Tailwind) e em painel-vendas/painel.css (--font e --serif).
  *
- * Fora das páginas (canvas dos vídeos e das imagens, janelas de impressão) a fonte não vem
- * sozinha: o canvas desenha com a de recurso se a Inter ainda não carregou, e uma janela nova não
- * herda as @font-face da página. Para isso: carregarFontes() e fontesParaImpressao().
+ * Fora das páginas (canvas dos vídeos e das imagens) a fonte não vem sozinha: o canvas desenha com a de recurso se a
+ * Inter ainda não carregou. Para isso há carregarFontes(). Os PDF usam a Helvetica do leitor (packages/pdf/pdf.js).
  */
 
 /** Os nomes das famílias nas @font-face do @fontsource-variable. */
@@ -45,42 +44,4 @@ export async function carregarFontes(limite = 2500) {
   } catch {
     return false;
   }
-}
-
-/** Os url(...) de um bloco de CSS, resolvidos a partir de `base` (uma janela nova não tem a base da folha). */
-export function urlsAbsolutos(css, base) {
-  return String(css).replace(/url\((["']?)([^)"']+)\1\)/g, (m, q, u) => {
-    try { return `url("${new URL(u, base).href}")`; } catch { return m; }
-  });
-}
-
-/**
- * As regras @font-face da Inter e da Source Serif 4 desta página, com os URLs absolutos, para pôr no
- * <style> de uma janela de impressão (guias, extractos, recibos, relatórios em PDF). '' se não
- * houver (testes, folhas de outro domínio).
- */
-export function fontesParaImpressao() {
-  if (typeof document === 'undefined') return '';
-  const regras = [];
-  for (const folha of Array.from(document.styleSheets || [])) {
-    let lista;
-    try { lista = folha.cssRules; } catch { continue; } // folha de outro domínio
-    const base = folha.href || document.baseURI;
-    const ver = (rs) => {
-      for (const r of Array.from(rs || [])) {
-        if (r.cssRules && r.type !== 5) ver(r.cssRules); // @media, @supports, @layer
-        if (r.type !== 5 && !(r.constructor && r.constructor.name === 'CSSFontFaceRule')) continue;
-        const familia = String(r.style?.getPropertyValue('font-family') || '').replace(/["']/g, '').trim();
-        if (familia !== FAMILIA_TEXTO && familia !== FAMILIA_TITULOS) continue;
-        regras.push(urlsAbsolutos(r.cssText, base));
-      }
-    };
-    ver(lista);
-  }
-  return regras.join('\n');
-}
-
-/** O CSS base de uma janela de impressão: as @font-face e o corpo em Inter. */
-export function estiloBaseImpressao() {
-  return `${fontesParaImpressao()}\nbody{font-family:${FONTE_TEXTO}}h1,h2,h3{font-family:${FONTE_TITULOS}}`;
 }

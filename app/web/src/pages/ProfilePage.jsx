@@ -41,6 +41,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import SeccaoSegura from '@/components/SeccaoSegura';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import UserAvatar from '@/components/UserAvatar';
 import { getUserDisplayName } from '@/lib/userUtils';
@@ -557,6 +558,7 @@ const ProfilePage = () => {
               </aside>
 
               <div className="min-w-0">
+              <SeccaoSegura>
               <TabsContent value="orders">
                 {/* O que precisa de si primeiro, e as encomendas logo a seguir. No modo colportor não há loja. */}
                 {!modoColportor && (
@@ -685,7 +687,7 @@ const ProfilePage = () => {
               </TabsContent>
 
               <TabsContent value="security">
-                <div className="grid items-start gap-6 lg:grid-cols-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
                   {/* A verificação em dois passos à frente e a toda a largura: a activação precisa de espaço para o QR. */}
                   <MfaSettings isStaff={canAccessAdmin} className="lg:col-span-2" />
                   <div className="space-y-6">
@@ -719,7 +721,7 @@ const ProfilePage = () => {
                         Perdeu um telemóvel ou entrou num computador que não é seu? Termine a sessão em todos os aparelhos.
                         Nos outros, a sessão fecha no máximo dentro de uma hora.
                       </p>
-                      <Button type="button" variant="outline" onClick={handleLogoutEverywhere} disabled={endingSessions}>
+                      <Button type="button" variant="outline" className="h-auto min-h-10 whitespace-normal" onClick={handleLogoutEverywhere} disabled={endingSessions}>
                         {endingSessions ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
                         Terminar sessão em todos os aparelhos
                       </Button>
@@ -815,6 +817,7 @@ const ProfilePage = () => {
                   <ContactsManager />
                 </TabsContent>
               )}
+              </SeccaoSegura>
               </div>
             </Tabs>
           </motion.div>

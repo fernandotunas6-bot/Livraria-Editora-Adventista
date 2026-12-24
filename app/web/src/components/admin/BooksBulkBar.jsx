@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { Loader2, Eye, EyeOff, Star, StarOff, Percent, BadgeX, Download, X, Shapes } from '@/icones';
 import pb from '@/lib/dataClient';
 import { useToast } from '@/hooks/use-toast';
+import { guardarTexto } from '@/lib/enviarFicheiro';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,13 +52,7 @@ function exportCsv(books) {
     };
     lines.push(cols.map(([k]) => esc(row[k])).join(';'));
   });
-  const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `produtos-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  guardarTexto('\uFEFF' + lines.join('\n'), `produtos-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 /** Barra de acções em massa para os livros seleccionados no catálogo do painel. */

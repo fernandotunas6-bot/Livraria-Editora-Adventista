@@ -9,7 +9,6 @@ import { capaGerada } from '@/lib/capaGerada';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/hooks/useCart';
-import QuickViewModal from '@/components/QuickViewModal';
 import { MOTION } from '@/lib/motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { needsVariantChoice, variantNames } from '@/lib/productTypes';
@@ -18,19 +17,19 @@ import { useSwipe } from '@/hooks/useSwipe';
 import { ECRA_MEDIO, useConsultaDeEcra } from '@/hooks/useConsultaDeEcra';
 
 /** Um livro em destaque: a capa ao lado do título; o resumo, o preço e os botões por baixo no telemóvel, ao lado no resto. */
-function Destaque({ livro, onVer, onComprar }) {
+function Destaque({ livro, onComprar }) {
   const resumo = livro.description?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const variante = livro.variants?.[0];
   return (
     <article className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:grid-rows-[1fr_auto] sm:gap-x-8 sm:gap-y-3">
-      <button
-        type="button"
-        onClick={onVer}
+      <Link
+        to={`/product/${livro.id}`}
+        tabIndex={-1}
+        aria-hidden="true"
         className="block aspect-2/3 w-full self-start overflow-hidden rounded-xl bg-white/5 shadow-2xl ring-1 ring-white/10 sm:row-span-2"
-        aria-label={`Ver ${livro.title}`}
       >
         <img src={livro.image || capaGerada(livro)} alt="" className="h-full w-full object-cover" />
-      </button>
+      </Link>
 
       <div className="min-w-0 self-center sm:self-end">
         {livro.type?.value && <p className="text-sm text-[#22d3ee]">{livro.type.value}</p>}
@@ -76,7 +75,6 @@ export default function DestaquesSemana({ onCartOpen }) {
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [quickView, setQuickView] = useState(null);
   const timerRef = useRef(null);
   // Dois livros lado a lado no computador, um no telemóvel e no tablet.
   const porVista = useConsultaDeEcra(ECRA_MEDIO) ? 2 : 1;
@@ -160,7 +158,6 @@ export default function DestaquesSemana({ onCartOpen }) {
   const seta = 'grid h-11 w-11 place-items-center rounded-full border border-white/15 text-white transition-colors hover:bg-white/10';
 
   return (
-    <>
     <section
       className="relative bg-slate-950 py-10 text-white md:py-14"
       aria-label="Destaques da semana"
@@ -199,20 +196,12 @@ export default function DestaquesSemana({ onCartOpen }) {
               className="col-start-1 row-start-1 grid min-w-0 content-start gap-12 lg:grid-cols-2"
             >
               {vistas[vista].map((livro) => (
-                <Destaque key={livro.id} livro={livro} onVer={() => setQuickView(livro)} onComprar={() => comprar(livro)} />
+                <Destaque key={livro.id} livro={livro} onComprar={() => comprar(livro)} />
               ))}
             </motion.div>
           </AnimatePresence>
         </div>
       </div>
     </section>
-
-    <QuickViewModal
-      product={quickView}
-      open={!!quickView}
-      onClose={() => setQuickView(null)}
-      onCartOpen={onCartOpen}
-    />
-    </>
   );
 }

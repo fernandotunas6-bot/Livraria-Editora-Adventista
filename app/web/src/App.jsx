@@ -14,6 +14,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { LazyMotion, MotionConfig } from 'framer-motion';
 import ScrollToTop from '@/components/ScrollToTop.jsx';
 import { isFloatingHidden } from '@/lib/floatingButtons';
+import { reportarErro } from '@/lib/telemetry';
 import { BookLoader } from '@/components/ui/book-loader';
 import MfaGate from '@/components/MfaGate.jsx';
 import StaffMfaGate from '@/components/StaffMfaGate.jsx';
@@ -157,6 +158,7 @@ class RouteErrorBoundaryView extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('RouteErrorBoundary caught an error:', error, errorInfo);
+    reportarErro(error, 'página');
   }
 
   render() {
@@ -255,6 +257,7 @@ class ExtrasSemDerrubarAPagina extends React.Component {
 
   componentDidCatch(error) {
     console.error('Um extra da página falhou e ficou de fora:', error);
+    reportarErro(error, 'extra da página');
   }
 
   render() {

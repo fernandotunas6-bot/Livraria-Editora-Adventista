@@ -27,7 +27,8 @@ const ScrollToTop = () => {
   // topo já faz de atalho para cima).
   const community = /^\/comunidade(\/|$)/.test(pathname);
   // Na conta e na área do colportor, as listas são curtas e a barra de baixo já ocupa o telemóvel: sem mais um botão por cima.
-  const conta = /^\/(profile|colportor)(\/|$)/.test(pathname);
+  // No painel tapava os interruptores e os botões da direita de cada linha.
+  const conta = /^\/(profile|colportor|admin)(\/|$)/.test(pathname);
   return <FloatingScrollTop mode="window" threshold={300} className={cn((community || conta) && 'max-md:hidden', locked && 'hidden')} />;
 };
 

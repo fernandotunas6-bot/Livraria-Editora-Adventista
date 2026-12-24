@@ -3,6 +3,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { centrarNaFila } from '@/lib/centrarNaFila';
 import { ADMIN_SECTIONS, agruparVistas, badgeLabel, somarNumeros } from '@/lib/adminSections';
 
 /**
@@ -99,9 +100,7 @@ function ViewBadge({ badge, active }) {
 export function AdminViewNav({ state, badges = {}, variant = 'tabs', className }) {
   const listRef = useRef(null);
   const active = state?.view;
-  useEffect(() => {
-    listRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [active]);
+  useEffect(() => { centrarNaFila(listRef.current); }, [active]);
   if (!state?.localNav || !state.views || state.views.length < 2) return null;
 
   const label = `Vistas de ${state.sectionLabel || 'secção'}`;
@@ -128,8 +127,22 @@ export function AdminViewNav({ state, badges = {}, variant = 'tabs', className }
   };
 
   if (variant === 'aside') {
+    // No telemóvel, a coluna dos grupos ocupava o primeiro ecrã inteiro antes do conteúdo: aí é uma lista de escolha do
+    // próprio telemóvel, com os mesmos grupos.
     return (
-      <nav aria-label={label} ref={listRef} className={cn('space-y-3 rounded-xl border border-border bg-background p-2 lg:sticky lg:top-24', className)}>
+      <>
+      <select
+        aria-label={label}
+        value={active || ''}
+        onChange={(e) => state.setView(e.target.value)}
+        className="mb-4 h-11 w-full rounded-lg border border-input bg-background px-3 text-base font-medium text-foreground lg:hidden"
+      >
+        {agruparVistas(state.views).map((group) => {
+          const itens = group.items.map((v) => <option key={v.id} value={v.id}>{v.label}</option>);
+          return group.label ? <optgroup key={group.label} label={group.label}>{itens}</optgroup> : itens;
+        })}
+      </select>
+      <nav aria-label={label} ref={listRef} className={cn('hidden space-y-3 rounded-xl border border-border bg-background p-2 lg:sticky lg:top-24 lg:block', className)}>
         {agruparVistas(state.views).map((group) => (
           <div key={group.label || group.items[0].id}>
             {group.label && <p className="px-2 pb-1 pt-1 text-xs font-semibold text-muted-foreground">{group.label}</p>}
@@ -143,6 +156,7 @@ export function AdminViewNav({ state, badges = {}, variant = 'tabs', className }
           </div>
         ))}
       </nav>
+      </>
     );
   }
 
@@ -153,7 +167,7 @@ export function AdminViewNav({ state, badges = {}, variant = 'tabs', className }
   return (
     <nav aria-label={label} className={cn('mb-4', className)}>
       {comGrupos && (
-        <ul className="flex max-w-full gap-5 overflow-x-auto border-b border-border scrollbar-none" data-grupos-de-vistas>
+        <ul className="relative flex max-w-full gap-5 overflow-x-auto border-b border-border scrollbar-none" data-grupos-de-vistas>
           {grupos.map((g) => {
             const on = g === aberto;
             const uma = g.items.length === 1;
