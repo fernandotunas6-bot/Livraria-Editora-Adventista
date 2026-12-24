@@ -12,6 +12,9 @@ import {
   Search, Package, MapPin, CheckCircle2, Circle, Loader2, Phone, Users, Calendar, User, XCircle, Library,
 } from '@/icones';
 import CancelOrderDialog from '@/components/account/CancelOrderDialog';
+import AsMinhasEncomendas from '@/components/ajuda/AsMinhasEncomendas';
+import PrecisaDeAjuda from '@/components/ajuda/PrecisaDeAjuda';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
 import { customerOrderStage } from '@/lib/customerOrders';
 import { trackOrder } from '@/api/PlatformApi';
 import { contactoDaCompra, faltaNoContacto } from '@/lib/orderContact';
@@ -123,6 +126,14 @@ export default function TrackOrderPage() {
     runTrack(orderNumber.trim(), contactoDaCompra(contact), { clear: true });
   };
 
+  // Uma das encomendas da conta: o número preenche o campo e procura-se com o email da sessão.
+  const escolher = (numero) => {
+    setOrderNumber(numero);
+    setContact(user.email);
+    setContactError('');
+    runTrack(numero, contactoDaCompra(user.email), { clear: true });
+  };
+
   // Depois de cancelar, a encomenda volta a ser lida (estado, histórico e o botão).
   const refresh = async () => {
     try {
@@ -158,9 +169,10 @@ export default function TrackOrderPage() {
         <p className="max-w-xl text-base text-white/85">Veja em que ponto está, com o número e o email ou telefone da compra</p>
       </PageBannerSlider>
 
-      <main className="min-h-screen bg-muted/20 py-10">
-        <div className="container-custom max-w-2xl">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+      <main className="min-h-[50vh] bg-muted/20 py-10">
+        {/* No computador, a encomenda à esquerda e o que ajuda a encontrá-la ao lado: a coluna única deixava metade do ecrã vazio. */}
+        <div className="container-custom grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
+          <motion.div className="min-w-0" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
             {isAuthed && user?.email && (
               <p className="text-xs text-center text-muted-foreground mb-4 flex items-center justify-center gap-1">
                 <User className="h-3.5 w-3.5" />
@@ -170,7 +182,7 @@ export default function TrackOrderPage() {
               </p>
             )}
 
-            <form onSubmit={handleTrack} className="bg-card border rounded-2xl p-6 mb-8 space-y-4">
+            <form onSubmit={handleTrack} className={`bg-card border rounded-2xl p-6 space-y-4 ${order ? 'mb-8' : ''}`}>
               <div className="space-y-2">
                 <Label htmlFor="rastreio-numero">Número da Encomenda</Label>
                 <Input
@@ -183,7 +195,11 @@ export default function TrackOrderPage() {
                   placeholder={`${settings?.order_number_prefix || 'ENC-'}XXXXXXXXX`}
                   required
                   className="font-mono"
+                  aria-describedby="rastreio-numero-onde"
                 />
+                <p id="rastreio-numero-onde" className="text-xs text-muted-foreground">
+                  Está na página de confirmação da compra e no recibo. Se comprou com a conta, também em <Link to="/profile?tab=orders" className="text-primary hover:underline">Minhas encomendas</Link>.
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="rastreio-contacto">Email ou telefone da compra</Label>
@@ -428,6 +444,11 @@ export default function TrackOrderPage() {
               </motion.div>
             )}
           </motion.div>
+          <aside className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:self-start" aria-label="Ajuda com a encomenda">
+            <AsMinhasEncomendas actual={order?.order_number} onEscolher={escolher} />
+            <PrecisaDeAjuda pathname="/track" titulo="Precisa de ajuda?" />
+            {!order && <EspacoAnuncio posicao="coluna" className="" />}
+          </aside>
         </div>
       </main>
       <Footer />

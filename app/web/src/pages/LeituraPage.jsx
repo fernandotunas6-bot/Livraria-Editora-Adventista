@@ -22,7 +22,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useEstante } from '@/hooks/useEstante';
 import { useToast } from '@/hooks/use-toast';
-import { abrirLivro, caminhoDoLeitor } from '@/lib/biblioteca';
+import { abrirLivro, caminhoDoLeitor, listarLivros } from '@/lib/biblioteca';
 import { apagarPlano, carregarPlanos, criarPlano, enderecoDoCalendario, marcarLeitura, mudarPlano } from '@/lib/leitura';
 import { chaveDaLicao, lerEdicao, licaoDaSemana, paraIso } from '@/lib/licaoSabatina';
 import { copyText } from '@/lib/nativeShare';
@@ -132,6 +132,29 @@ function NoCalendario() {
           <p className="mt-3 text-xs text-editorial-tinta-suave">O endereço é só seu: quem o tiver vê os seus planos. <button type="button" className="font-semibold text-editorial-petroleo hover:underline" onClick={() => preparar(true)} disabled={aPedir}><RefreshCw className="mr-1 inline h-3 w-3" aria-hidden="true" />Trocar o endereço</button></p>
         </>
       )}
+    </section>
+  );
+}
+
+/** Livros da Biblioteca para quem ainda não tem um plano: a página tinha só o cartão, e nada por onde começar. */
+function ParaComecar({ licao }) {
+  const [livros, setLivros] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    listarLivros({ tipo: 'livro', lingua: 'pt' }, { limite: 8 }).then((r) => { if (vivo) setLivros(r.livros); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  if (!livros.length) return null;
+  return (
+    <section aria-labelledby="para-comecar">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 id="para-comecar" className="text-xl font-semibold text-editorial-tinta">Livros para começar</h2>
+        <p className="flex flex-wrap gap-x-5 text-sm font-semibold text-editorial-petroleo">
+          {licao && <Link to={licao} className="inline-flex min-h-11 items-center hover:underline sm:min-h-0">A lição desta semana</Link>}
+          <Link to="/biblioteca" className="inline-flex min-h-11 items-center hover:underline sm:min-h-0">Toda a Biblioteca</Link>
+        </p>
+      </div>
+      <ul className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-8">{livros.map((l) => <CartaoDoLivro key={l.id} livro={l} />)}</ul>
     </section>
   );
 }
@@ -255,6 +278,7 @@ export default function LeituraPage() {
               <div className="min-w-0 space-y-6"><CalendarioDeLeitura planos={planos} hoje={hoje} /><NoCalendario /></div>
             </div>
           )}
+          {((ready && !isAuthed) || planos?.length === 0) && <ParaComecar licao={linkDaLicao} />}
           <ContinuarALer estante={estante} max={6} />
           {guardados.length > 0 && <section aria-labelledby="guardados"><h2 id="guardados" className="mb-4 text-xl font-semibold text-editorial-tinta">Guardados</h2><ul className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-8">{guardados.slice(0, 16).map((r) => <CartaoDoLivro key={r.livro.id} livro={r.livro} />)}</ul></section>}
           {lidos.length > 0 && <section aria-labelledby="lidos"><h2 id="lidos" className="mb-4 text-xl font-semibold text-editorial-tinta">Já lidos</h2><ul className="grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-8">{lidos.slice(0, 16).map((r) => <CartaoDoLivro key={r.livro.id} livro={r.livro} />)}</ul></section>}

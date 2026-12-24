@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 /**
- * A publicidade da livraria no site (docs/PUBLICIDADE.md; migração 20261130150000). Aqui ficam as regras, sem React:
+ * A publicidade da livraria no site (docs/PUBLICIDADE.md; migrações 20261130150000 e 20261224090000). Aqui ficam as regras, sem React:
  * os modelos, os estilos de cores, as posições, os modelos prontos, a escolha do anúncio de cada espaço e as contas
  * do preço. Os desenhos estão em components/anuncios/Anuncio.jsx.
  */
@@ -88,16 +88,43 @@ export const ESTILOS = {
   },
 };
 
-/** Os espaços do site. `formato`: o desenho que o espaço pede (uma banda larga, uma coluna, um cartão). */
+/**
+ * Os espaços do site, por página (`grupo`, no painel). `formato`: o desenho que o espaço pede.
+ * - «bloco»: a banda grande do início;
+ * - «compacto»: um cartão numa coluna, ou uma banda fina quando há largura (não empurra os livros para baixo);
+ * - «lateral» e «flutuante»: a coluna das margens e o cartão no canto.
+ */
 export const POSICOES = {
-  'inicio-topo': { nome: 'Início, por baixo do slider', formato: 'bloco' },
-  'inicio-meio': { nome: 'Início, entre os destaques e o catálogo', formato: 'bloco' },
-  'inicio-fim': { nome: 'Início, antes do rodapé', formato: 'bloco' },
-  'loja-topo': { nome: 'Loja, por cima dos livros', formato: 'bloco' },
-  produto: { nome: 'Página do livro, por baixo da descrição', formato: 'bloco' },
-  lateral: { nome: 'As laterais vazias dos ecrãs largos', formato: 'lateral' },
-  flutuante: { nome: 'Cartão flutuante no canto do ecrã', formato: 'flutuante' },
+  'inicio-topo': { nome: 'Por baixo do slider', formato: 'bloco', grupo: 'Início' },
+  'inicio-meio': { nome: 'Entre os destaques e o catálogo', formato: 'bloco', grupo: 'Início' },
+  'inicio-descoberta': { nome: 'Antes de «Mais para si»', formato: 'compacto', grupo: 'Início' },
+  'inicio-fim': { nome: 'Antes do rodapé', formato: 'bloco', grupo: 'Início' },
+  'loja-topo': { nome: 'Por cima dos livros', formato: 'compacto', grupo: 'Loja' },
+  'loja-meio': { nome: 'Entre os livros', formato: 'compacto', grupo: 'Loja' },
+  produto: { nome: 'Página do livro, por baixo da descrição', formato: 'compacto', grupo: 'Loja' },
+  biblioteca: { nome: 'Biblioteca, a seguir às áreas', formato: 'compacto', grupo: 'Outras páginas' },
+  coluna: { nome: 'Lojas, coleções, Comunidade, ajuda e políticas', formato: 'compacto', grupo: 'Outras páginas' },
+  lateral: { nome: 'As margens vazias dos ecrãs largos', formato: 'lateral', grupo: 'Em todas as páginas' },
+  flutuante: { nome: 'Cartão flutuante no canto do ecrã', formato: 'flutuante', grupo: 'Em todas as páginas' },
 };
+
+/** O nome de um espaço com a página («Início: antes do rodapé»), para as listas do painel. */
+export function nomeDoEspaco(id) {
+  const p = POSICOES[id];
+  if (!p) return id;
+  return ['Início', 'Loja'].includes(p.grupo) ? `${p.grupo}: ${p.nome.charAt(0).toLowerCase()}${p.nome.slice(1)}` : p.nome;
+}
+
+/** Os espaços agrupados pela página, pela ordem de POSICOES: [[grupo, [[id, espaço], …]], …]. */
+export function espacosPorGrupo() {
+  const grupos = new Map();
+  for (const par of Object.entries(POSICOES)) {
+    const { grupo } = par[1];
+    if (!grupos.has(grupo)) grupos.set(grupo, []);
+    grupos.get(grupo).push(par);
+  }
+  return [...grupos.entries()];
+}
 
 /** O que se pode escrever no `link`: um caminho do site («/loja») ou um endereço https. O resto fica de fora. */
 export function linkSeguro(link) {
@@ -148,33 +175,43 @@ function sorteio(texto) {
 
 /**
  * O anúncio de um espaço: entre os que lá podem aparecer, os de mais prioridade; entre esses, um que roda com a
- * `semente` (o dia e a visita), para não ser sempre o mesmo. `excluir`: ids já mostrados nesta página.
+ * `semente` (o dia e a visita), para não ser sempre o mesmo. `excluir`: ids já mostrados nesta página. As sugestões
+ * automáticas têm menos prioridade do que qualquer anúncio da equipa e rodam também com a `pagina`: cada página sugere
+ * uma coisa diferente.
  */
-export function escolherAnuncio(lista, posicao, { semente = '', excluir = [], semLivro = '' } = {}) {
+export function escolherAnuncio(lista, posicao, { semente = '', excluir = [], semLivro = '', pagina = '' } = {}) {
   // `semLivro`: a página de um livro não anuncia esse mesmo livro
-  const eDoLivro = (a) => semLivro && a.modelo === 'livro' && String(a.conteudo?.livro?.id ?? '') === String(semLivro);
-  const ali = (lista || []).filter((a) => a?.posicoes?.includes(posicao) && !excluir.includes(a.id) && !eDoLivro(a));
+  const livroDe = (a) => (a?.modelo === 'livro' ? String(a.conteudo?.livro?.id ?? '') : '');
+  // a promoção automática de um livro que a equipa já anunciou nesta página não o repete
+  const livrosFora = new Set([semLivro && String(semLivro), ...(lista || []).filter((a) => excluir.includes(a?.id)).map(livroDe)].filter(Boolean));
+  const ali = (lista || []).filter((a) => a?.posicoes?.includes(posicao) && !excluir.includes(a.id) && !(livroDe(a) && livrosFora.has(livroDe(a))));
   if (!ali.length) return null;
   const topo = Math.max(...ali.map((a) => Number(a.prioridade) || 0));
   const candidatos = ali.filter((a) => (Number(a.prioridade) || 0) === topo);
-  return candidatos[Math.floor(sorteio(`${semente}|${posicao}`) * candidatos.length)] || candidatos[0];
+  const chave = candidatos[0].automatico ? `${semente}|${posicao}|${pagina}` : `${semente}|${posicao}`;
+  return candidatos[Math.floor(sorteio(chave) * candidatos.length)] || candidatos[0];
 }
 
-/** Os espaços que ficam por cima de cada um, na mesma página (o início tem três). */
-const ESPACOS_ACIMA = { 'inicio-meio': ['inicio-topo'], 'inicio-fim': ['inicio-topo', 'inicio-meio'] };
+/** Os espaços que ficam por cima de cada um, na mesma página. */
+const ESPACOS_ACIMA = {
+  'inicio-meio': ['inicio-topo'],
+  'inicio-descoberta': ['inicio-topo', 'inicio-meio'],
+  'inicio-fim': ['inicio-topo', 'inicio-meio', 'inicio-descoberta'],
+  'loja-meio': ['loja-topo'],
+};
 
 /**
  * O anúncio de um espaço sem repetir o dos espaços de cima da mesma página. Cada espaço refaz a escolha dos de cima
  * (para a mesma semente, é sempre a mesma), sem precisar de saber o que os outros mostram. Um anúncio marcado nos
- * três espaços do início aparece só no primeiro; os de baixo levam outro, ou ficam vazios.
+ * espaços do início aparece só no primeiro; os de baixo levam outro, ou ficam vazios.
  */
-export function anuncioDoEspaco(lista, posicao, { semente = '', excluir = [], semLivro = '' } = {}) {
+export function anuncioDoEspaco(lista, posicao, { excluir = [], ...resto } = {}) {
   const ja = [...excluir];
   for (const acima of ESPACOS_ACIMA[posicao] || []) {
-    const a = escolherAnuncio(lista, acima, { semente, excluir: ja, semLivro });
+    const a = escolherAnuncio(lista, acima, { ...resto, excluir: ja });
     if (a) ja.push(a.id);
   }
-  return escolherAnuncio(lista, posicao, { semente, excluir: ja, semLivro });
+  return escolherAnuncio(lista, posicao, { ...resto, excluir: ja });
 }
 
 /** O estado de um anúncio no painel: 'activo', 'agendado', 'terminado', 'desligado' ou 'sem-espaco'. */

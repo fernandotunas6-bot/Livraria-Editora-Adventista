@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { anuncioDoEspaco } from '@/lib/anuncios';
 import { anunciosJaLidos, anunciosPublicos } from '@/lib/anunciosPublicos';
+import { ESPACOS_COM_SUGESTOES, sugestoesDeServicos } from '@/lib/sugestoesDaLivraria';
+import { useSiteSettings } from '@/hooks/useSiteSettings';
 
 const CHAVE_VISITA = 'livraria_anuncios_visita';
 
@@ -67,14 +69,16 @@ export function useAnuncios() {
 /**
  * O anúncio de um espaço (`posicao`), ou `null`. Não repete o dos espaços de cima da mesma página; `excluir`: outros ids
  * que já estão na página (a lateral direita não repete a esquerda); `semLivro`: o livro da página, que não se anuncia a si
- * próprio.
+ * próprio; `pagina`: o endereço, para as sugestões automáticas não proporem a própria página e variarem entre elas.
  */
-export function useAnuncioDoEspaco(posicao, excluir = [], semLivro = '') {
+export function useAnuncioDoEspaco(posicao, excluir = [], semLivro = '', pagina = '') {
   const lista = useAnuncios();
+  const comSugestoes = useSiteSettings()?.settings?.ads_suggestions !== false && ESPACOS_COM_SUGESTOES.includes(posicao);
   const [semente] = useState(() => sementeDaVisita());
   const chaveExcluir = excluir.join(',');
-  return useMemo(
-    () => (lista ? anuncioDoEspaco(lista, posicao, { semente, excluir: chaveExcluir ? chaveExcluir.split(',') : [], semLivro }) : null),
-    [lista, posicao, semente, chaveExcluir, semLivro],
-  );
+  return useMemo(() => {
+    if (!lista) return null;
+    const todos = comSugestoes ? [...lista, ...sugestoesDeServicos(pagina)] : lista.filter((a) => !a?.automatico);
+    return anuncioDoEspaco(todos, posicao, { semente, excluir: chaveExcluir ? chaveExcluir.split(',') : [], semLivro, pagina });
+  }, [lista, comSugestoes, posicao, semente, chaveExcluir, semLivro, pagina]);
 }

@@ -34,4 +34,14 @@ export const FAQ_SECTIONS = [
   },
 ];
 
+/** Onde se faz o que a resposta diz: a página das perguntas põe a ligação a seguir ao texto. */
+export const FAQ_LINKS = {
+  'Quanto tempo demora a entrega?': { to: '/shipping-returns#entrega', label: 'Ver os prazos e os custos' },
+  'Posso acompanhar a minha encomenda?': { to: '/track', label: 'Rastrear encomenda' },
+  'Posso cancelar uma encomenda?': { to: '/track', label: 'Abrir a encomenda' },
+  'Qual é a política de devolução?': { to: '/shipping-returns#devolver', label: 'Ver como se devolve' },
+  'Como inicio uma devolução?': { to: '/contact', label: 'Falar connosco' },
+  'Que métodos de pagamento aceitam?': { to: '/shipping-returns#pagamento', label: 'Ver como se paga' },
+};
+
 export const FAQ_QUICK_REPLIES = FAQ_SECTIONS.flatMap((s) => s.questions);

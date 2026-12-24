@@ -1,6 +1,8 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ESTILOS, MODELOS, MODELOS_PRONTOS, POSICOES, anuncioDoEspaco, destinoDoAnuncio, escolherAnuncio, estadoDoAnuncio, kz, linkSeguro, precoDoLivro,
@@ -121,8 +123,11 @@ describe('o painel', () => {
   });
 
   it('os espaços e os estilos batem com a migração', () => {
-    // a mesma lista do check da tabela anuncios (20261130150000)
-    expect(Object.keys(POSICOES).sort()).toEqual(['flutuante', 'inicio-fim', 'inicio-meio', 'inicio-topo', 'lateral', 'loja-topo', 'produto']);
+    // a mesma lista do check da tabela anuncios (20261224090000)
+    const sql = readFileSync(resolve(process.cwd(), '../../supabase/migrations/20261224090000_publicidade_nos_espacos_vazios.sql'), 'utf8');
+    const lista = sql.match(/anuncios_posicoes_check[^;]*?array\s*\[([^\]]+)\]/i)[1].match(/'([^']+)'/g).map((x) => x.slice(1, -1));
+    expect(Object.keys(POSICOES).sort()).toEqual([...lista].sort());
+    expect(Object.keys(POSICOES)).toHaveLength(11);
     expect(Object.keys(ESTILOS).sort()).toEqual(['coral', 'esmeralda', 'marca', 'noite', 'oceano', 'ouro', 'vinho']);
     expect(Object.keys(MODELOS).sort()).toEqual(['app', 'campanha', 'faixa', 'livro', 'rosto']);
   });

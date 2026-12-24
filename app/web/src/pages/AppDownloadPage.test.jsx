@@ -162,7 +162,7 @@ describe('PainelDeDownload', () => {
     el = await render(<PainelDeDownload settings={{}} aparelho="android" />);
     expect(el.querySelector('[data-instalar-web]')).toBeNull();
     expect(el.querySelector('[data-app="android"] [data-app-web-clientes]')).toBeNull();
-    expect(el.querySelector('[data-a-chegar="ios"]').textContent).toContain('Abra esta página no iPhone ou iPad');
+    expect(el.querySelector('[data-a-chegar="ios"]').textContent).toContain('Abra esta página no Safari do iPhone ou iPad');
   });
 
   it('uma ligação que não é https não chega a botão', async () => {

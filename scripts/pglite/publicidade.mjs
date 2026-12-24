@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-// Cenários da migração 20261130150000_publicidade_da_livraria, com as migrações reais:
+// Cenários das migrações 20261130150000_publicidade_da_livraria e 20261224090000_publicidade_nos_espacos_vazios:
 //   PGLITE_MODULE=… node scripts/pglite/publicidade.mjs supabase/migrations
 // Instruções em base.mjs e em docs/PUBLICIDADE.md.
 import { freshDb } from './base.mjs';
@@ -127,6 +127,43 @@ check('quem gere a publicidade carrega as imagens', (await envia(marketing, `anu
 await raises('um cliente não', () => envia(cliente, `anuncios/${faixa.id}/x.jpg`), /row-level security|permission/);
 await raises('a equipa do catálogo também não', () => envia(catalogo, `anuncios/${faixa.id}/y.jpg`), /row-level security|permission/);
 check('a pasta dos colportores continua com a regra deles', (await envia(contaA, `colporteurs/${colp.id}/eu.jpg`)).length === 1);
+
+// 7. Os espaços novos e as sugestões automáticas (migração 20261224090000) --------------------------------------------
+const [naColuna] = await novo(marketing, { nome: 'Na coluna', modelo: 'faixa', posicoes: ['inicio-descoberta', 'loja-meio', 'biblioteca', 'coluna'] });
+check('os espaços novos aceitam-se', !!naColuna?.id);
+await q(`insert into public.stock_books (id, title, author, price, sale_price, stock, cover, active) values
+  ('promo-1', 'Metade do preço', 'Autora', 2000, 1000, 5, '/images/capas/p1.webp', true),
+  ('promo-2', 'Desconto pequeno', 'Autor', 1000, 900, 5, '/images/capas/p2.webp', true),
+  ('sem-stock', 'Esgotado', 'Autor', 1000, 100, 0, '/images/capas/p3.webp', true),
+  ('sem-capa', 'Sem capa', 'Autor', 1000, 100, 5, '', true),
+  ('mais-caro', 'Promoção mais cara do que o preço', 'Autor', 1000, 1500, 5, '/images/capas/p4.webp', true),
+  ('guardado', 'Fora de venda', 'Autor', 1000, 100, 5, '/images/capas/p5.webp', false),
+  ('acabou', 'Promoção que acabou', 'Autor', 1000, 100, 5, '/images/capas/p6.webp', true),
+  ('por-vir', 'Promoção por começar', 'Autor', 1000, 100, 5, '/images/capas/p7.webp', true)`);
+await q(`update public.stock_books set sale_ends_at = now() - interval '1 hour' where id = 'acabou'`);
+await q(`update public.stock_books set sale_starts_at = now() + interval '1 day' where id = 'por-vir'`);
+const automaticas = async () => (await publicos()).filter((a) => a.automatico);
+let auto = await automaticas();
+check('as promoções verdadeiras saem como sugestões, a de maior desconto primeiro',
+  JSON.stringify(auto.filter((a) => /promo-\d$/.test(a.id)).map((a) => a.id)) === JSON.stringify(['promocao-promo-1', 'promocao-promo-2']), auto.map((a) => a.id));
+check('sem os esgotados, os sem capa, os que saíram de venda, as «promoções» mais caras nem as fora das datas',
+  !auto.some((a) => /sem-stock|sem-capa|mais-caro|guardado|acabou|por-vir/.test(a.id)), auto.map((a) => a.id));
+check('só nos espaços novos, e sempre atrás dos anúncios da equipa', auto.every((a) => a.prioridade < -100
+  && a.posicoes.every((p) => ['inicio-descoberta', 'loja-meio', 'biblioteca', 'coluna'].includes(p))));
+await q(`update public.stock_books set sale_ends_at = now() - interval '1 hour' where id = 'livro-1'`);
+check('o anúncio de um livro perde o preço promocional quando a promoção acaba',
+  (await publicos()).find((a) => a.id === livro.id)?.conteudo?.livro?.sale_price === null);
+await q(`update public.stock_books set sale_ends_at = null where id = 'livro-1'`);
+const todos = await publicos();
+check('os da equipa vêm primeiro', todos.findIndex((a) => a.automatico) > todos.findIndex((a) => a.id === naColuna.id));
+await raises('um cliente não mexe nas sugestões', () => as(cliente, `select public.publicidade_sugestoes(false)`), /Marketing/);
+await raises('um anónimo também não', () => anon(`select public.publicidade_sugestoes(false)`), /permission/);
+const [{ n: nSettings }] = await q(`select count(*)::int as n from public.site_settings`);
+if (!nSettings) await q(`insert into public.site_settings (site_name) values ('Livraria')`);
+check('a equipa do marketing lê o estado', (await as(marketing, `select public.publicidade_sugestoes() as v`))[0].v === true);
+check('e desliga-as', (await as(marketing, `select public.publicidade_sugestoes(false) as v`))[0].v === false);
+check('desligadas, só ficam os anúncios da equipa', (await automaticas()).length === 0 && (await ids()).includes(naColuna.id));
+check('e volta a ligá-las', (await as(marketing, `select public.publicidade_sugestoes(true) as v`))[0].v === true && (await automaticas()).length >= 2);
 
 console.log(`publicidade: ${ok} ok, ${fail} falhas`);
 process.exit(fail ? 1 : 0);

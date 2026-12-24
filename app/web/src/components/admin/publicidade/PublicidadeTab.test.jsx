@@ -14,7 +14,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let anuncios = [];
 const gravarAnuncio = vi.fn(async (a) => ({ ...a, id: a.id || 'novo' }));
 const apagarAnuncio = vi.fn(async () => {});
+let sugestoes = true;
+const sugestoesAutomaticas = vi.fn(async (ligar = null) => {
+  if (sugestoes instanceof Error) throw sugestoes;
+  if (ligar !== null) sugestoes = ligar;
+  return sugestoes;
+});
 vi.mock('@/lib/anunciosApi', () => ({
+  sugestoesAutomaticas: (...a) => sugestoesAutomaticas(...a),
   listarAnuncios: async () => anuncios,
   gravarAnuncio,
   apagarAnuncio,
@@ -36,6 +43,8 @@ let host;
 let root;
 beforeEach(() => {
   anuncios = [];
+  sugestoes = true;
+  sugestoesAutomaticas.mockClear();
   gravarAnuncio.mockClear();
   toast.mockClear();
   host = document.createElement('div');
@@ -100,11 +109,56 @@ describe('PublicidadeTab', () => {
     const linha = document.querySelector('[data-anuncio-linha]');
     expect(linha.textContent).toContain('Feira');
     expect(linha.textContent).toContain('No ar');
-    expect(linha.textContent).toContain('Início, por baixo do slider');
+    expect(linha.textContent).toContain('Início: por baixo do slider');
     expect(linha.textContent).toContain('7 cliques');
     await act(async () => linha.querySelector('[role="switch"]').click());
     await espera();
     expect(gravarAnuncio).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1', activo: false }));
+  });
+
+  it('quem ocupa cada espaço: o anúncio, a sugestão automática ou nada; o vazio abre um anúncio para ele', async () => {
+    anuncios = [
+      { id: 'a1', nome: 'Feira', modelo: 'faixa', estilo: 'vinho', conteudo: { titulo: 'Feira do livro' }, posicoes: ['inicio-topo', 'coluna'], prioridade: 0, inicio: null, fim: null, activo: true, cliques: 0 },
+      { id: 'a2', nome: 'Desligado', modelo: 'faixa', estilo: 'vinho', conteudo: { titulo: 'x' }, posicoes: ['loja-topo'], prioridade: 0, inicio: null, fim: null, activo: false, cliques: 0 },
+    ];
+    await render();
+    const espaco = (id) => document.querySelector(`[data-espaco="${id}"]`);
+    expect(document.querySelectorAll('[data-espaco]')).toHaveLength(11);
+    expect(espaco('inicio-topo').textContent).toContain('Feira');
+    expect(espaco('coluna').textContent).toContain('Feira');
+    // um anúncio desligado não ocupa o espaço, e nos espaços antigos não há sugestões
+    expect(espaco('loja-topo').textContent).toContain('Vazio');
+    expect(espaco('loja-meio').textContent).toContain('Sugestão automática');
+    await act(async () => espaco('loja-topo').querySelector('button').click());
+    await espera();
+    await act(async () => [...document.querySelectorAll('[data-galeria-modelos] button')].find((b) => b.textContent.includes('Campanha do mês')).click());
+    await espera();
+    await act(async () => botao('Criar o anúncio').click());
+    await espera();
+    expect(gravarAnuncio.mock.calls[0][0].posicoes).toEqual(['loja-topo']);
+  });
+
+  it('o interruptor das sugestões automáticas grava, e volta atrás se a base recusar', async () => {
+    await render();
+    const interruptor = () => document.querySelector('[role="switch"][aria-label="Sugestões automáticas"]');
+    expect(interruptor().getAttribute('aria-checked')).toBe('true');
+    await act(async () => interruptor().click());
+    await espera();
+    expect(sugestoesAutomaticas).toHaveBeenLastCalledWith(false);
+    expect(interruptor().getAttribute('aria-checked')).toBe('false');
+    expect(document.querySelector('[data-espaco="coluna"]').textContent).toContain('Vazio');
+    sugestoes = new Error('Sem permissão');
+    await act(async () => interruptor().click());
+    await espera();
+    expect(interruptor().getAttribute('aria-checked')).toBe('false');
+    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ variant: 'destructive' }));
+  });
+
+  it('sem a migração das sugestões, o interruptor não aparece', async () => {
+    sugestoes = new Error('falta a migração');
+    await render();
+    expect(document.querySelector('[data-espacos]')).not.toBeNull();
+    expect(document.querySelector('[aria-label="Sugestões automáticas"]')).toBeNull();
   });
 
   it('as datas vão e voltam do campo do formulário', () => {

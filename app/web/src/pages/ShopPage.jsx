@@ -36,6 +36,9 @@ import { porPaginaCompleto, shopDensityClass } from '@/lib/productGrid';
 import { ECRA_LARGO, useConsultaDeEcra } from '@/hooks/useConsultaDeEcra';
 import { DEFAULT_SORT, canGroupByType, groupByType, normalizeSort } from '@/lib/productSort';
 
+/** A publicidade entre os livros: duas filas de cinco no computador, cinco de duas no telemóvel, e a banda. */
+const BANDA_ENTRE_OS_LIVROS = { depois: 10, elemento: <EspacoAnuncio posicao="loja-meio" className="col-span-full" /> };
+
 const ShopPage = () => {
   const { settings } = useSiteSettings();
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -400,6 +403,8 @@ const ShopPage = () => {
               >
                 <ProductsList
                   products={displayProducts}
+                  // só no catálogo inteiro e na primeira página: quem filtrou ou procurou quer só os resultados
+                  intercalar={aVerTudo && currentPage === 1 ? BANDA_ENTRE_OS_LIVROS : null}
                   isLoading={isLoading}
                   skeletonCount={perPage}
                   onCartOpen={handleCartOpen}

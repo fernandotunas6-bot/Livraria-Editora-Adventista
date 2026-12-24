@@ -14,11 +14,12 @@ import { Pill } from '@/components/admin/igreja/registryUi';
 import Anuncio, { capaDoLivro } from '@/components/anuncios/Anuncio';
 import { useToast } from '@/hooks/use-toast';
 import {
-  CAMPOS, ESTADOS, ESTILOS, MODELOS, MODELOS_PRONTOS, POSICOES, estadoDoAnuncio, kz, previsaoDoAnuncio, validarAnuncio,
+  CAMPOS, ESTADOS, ESTILOS, MODELOS, MODELOS_PRONTOS, espacosPorGrupo, estadoDoAnuncio, kz, nomeDoEspaco, previsaoDoAnuncio, validarAnuncio,
 } from '@/lib/anuncios';
 import {
-  apagarAnuncio, carregarImagemAnuncio, colportoresParaPublicidade, gravarAnuncio, listarAnuncios, procurarLivros,
+  apagarAnuncio, carregarImagemAnuncio, colportoresParaPublicidade, gravarAnuncio, listarAnuncios, procurarLivros, sugestoesAutomaticas,
 } from '@/lib/anunciosApi';
+import { ESPACOS_COM_SUGESTOES } from '@/lib/sugestoesDaLivraria';
 import { supabase } from '@/lib/supabaseClient';
 import { cn } from '@/lib/utils';
 
@@ -118,7 +119,7 @@ function Galeria({ onEscolher }) {
             <p className="font-semibold">{m.nome}</p>
             <p className="text-sm text-muted-foreground">{MODELOS[m.modelo].descricao}</p>
             <p className="text-xs text-muted-foreground">
-              {ESTILOS[m.estilo].nome} · {m.posicoes.map((p) => POSICOES[p].nome).join(' · ')}
+              {ESTILOS[m.estilo].nome} · {m.posicoes.map(nomeDoEspaco).join(' · ')}
             </p>
           </div>
         </button>
@@ -292,9 +293,11 @@ function EscolherRosto({ anuncio, colportor, onColportor, onImagem, pasta }) {
 }
 
 const FORMATOS_PREVISAO = [
-  { id: 'bloco', nome: 'Banda larga' },
+  { id: 'bloco', nome: 'Banda grande' },
+  { id: 'banda', nome: 'Banda fina' },
+  { id: 'coluna', nome: 'Cartão na coluna' },
   { id: 'telemovel', nome: 'No telemóvel' },
-  { id: 'lateral', nome: 'Coluna lateral' },
+  { id: 'lateral', nome: 'Margem' },
   { id: 'flutuante', nome: 'Cartão flutuante' },
 ];
 
@@ -318,6 +321,8 @@ function Previsao({ anuncio }) {
       </div>
       <div className="overflow-hidden rounded-2xl border border-border bg-muted/30 p-3" data-previsao={formato}>
         {formato === 'bloco' && <Miniatura anuncio={anuncio} largura={1200} />}
+        {formato === 'banda' && <Miniatura anuncio={anuncio} formato="compacto" largura={900} />}
+        {formato === 'coluna' && <div className="mx-auto w-72 max-w-full"><Anuncio anuncio={anuncio} formato="compacto" /></div>}
         {formato === 'telemovel' && (
           <div className="mx-auto w-fit overflow-hidden rounded-[1.6rem] border-[6px] border-neutral-900"><Miniatura anuncio={anuncio} escala={0.77} largura={390} /></div>
         )}
@@ -461,13 +466,18 @@ function Editor({ inicial, livroInicial, colportorInicial, onFechar, onGravado }
 
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">Onde aparece</legend>
-              {Object.entries(POSICOES).map(([id, p]) => (
-                <label key={id} className="flex items-start gap-2 text-sm">
-                  <input type="checkbox" className="mt-1" checked={a.posicoes.includes(id)} onChange={() => alternarPosicao(id)} />
-                  <span>{p.nome}</span>
-                </label>
+              {espacosPorGrupo().map(([grupo, espacos]) => (
+                <div key={grupo} role="group" aria-label={grupo} className="space-y-1.5 border-t border-border pt-2 first-of-type:border-t-0 first-of-type:pt-0">
+                  <p className="text-xs font-medium text-muted-foreground">{grupo}</p>
+                  {espacos.map(([id, p]) => (
+                    <label key={id} className="flex items-start gap-2 text-sm">
+                      <input type="checkbox" className="mt-1" checked={a.posicoes.includes(id)} onChange={() => alternarPosicao(id)} />
+                      <span>{p.nome}</span>
+                    </label>
+                  ))}
+                </div>
               ))}
-              <p className="text-xs text-muted-foreground">As laterais só aparecem em ecrãs largos (1760 px ou mais); o cartão flutuante, só no computador e no tablet.</p>
+              <p className="text-xs text-muted-foreground">As margens só aparecem em ecrãs largos (1760 px ou mais); o cartão flutuante, só no computador e no tablet.</p>
             </fieldset>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -512,6 +522,64 @@ function Editor({ inicial, livroInicial, colportorInicial, onFechar, onGravado }
   );
 }
 
+/**
+ * Quem ocupa cada espaço do site, por página: os anúncios que estão no ar, as sugestões automáticas ou nada. Um espaço
+ * por ocupar abre um anúncio novo já marcado para ele. O interruptor liga e desliga as sugestões.
+ */
+function OsEspacos({ lista, sugestoes, onSugestoes, onNovo, onAbrir }) {
+  const noAr = lista.filter((a) => estadoDoAnuncio(a) === 'activo');
+  return (
+    <section className="rounded-2xl border border-border bg-card p-4 sm:p-5" aria-labelledby="publicidade-espacos" data-espacos="">
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+        <h2 id="publicidade-espacos" className="font-semibold">Quem ocupa cada espaço</h2>
+        {sugestoes !== null && (
+          <label className="flex max-w-lg items-start gap-3 text-sm">
+            <Switch checked={sugestoes} onCheckedChange={onSugestoes} aria-label="Sugestões automáticas" />
+            <span>
+              <span className="font-medium">Sugestões automáticas</span>
+              <span className="block text-xs text-muted-foreground">Num espaço sem anúncio, uma promoção do catálogo ou um serviço da livraria.</span>
+            </span>
+          </label>
+        )}
+      </div>
+      <div className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
+        {espacosPorGrupo().map(([grupo, espacos]) => (
+          <div key={grupo}>
+            <p className="text-xs font-medium text-muted-foreground">{grupo}</p>
+            <ul className="mt-1 divide-y divide-border">
+              {espacos.map(([id, p]) => {
+                const anuncios = noAr.filter((a) => a.posicoes.includes(id));
+                const automatico = !anuncios.length && sugestoes && ESPACOS_COM_SUGESTOES.includes(id);
+                return (
+                  <li key={id} className="flex items-start justify-between gap-3 py-2 text-sm" data-espaco={id}>
+                    <span className="min-w-0">
+                      <span className="block">{p.nome}</span>
+                      {anuncios.length > 0 ? (
+                        <span className="block text-xs">
+                          {anuncios.map((a, i) => (
+                            <React.Fragment key={a.id}>{i > 0 && ', '}<button type="button" className="font-medium text-primary hover:underline" onClick={() => onAbrir(a)}>{a.nome}</button></React.Fragment>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="block text-xs text-muted-foreground">{automatico ? 'Sugestão automática' : 'Vazio'}</span>
+                      )}
+                    </span>
+                    {anuncios.length === 0 && (
+                      <button type="button" onClick={() => onNovo(id)} aria-label={`Pôr um anúncio em ${nomeDoEspaco(id)}`} className="grid size-8 shrink-0 place-items-center rounded-full text-primary hover:bg-muted">
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** Os livros e os colportores dos anúncios da lista, para as pré-visualizações (um pedido de cada). */
 async function dadosDasPrevisoes(lista) {
   const livros = [...new Set(lista.map((a) => a.conteudo?.produto_id).filter(Boolean))];
@@ -534,6 +602,8 @@ export default function PublicidadeTab() {
   const [galeria, setGaleria] = useState(false);
   const [editar, setEditar] = useState(null);
   const [apagar, setApagar] = useState(null);
+  // null: ainda não se sabe, ou a base ainda não tem as sugestões (não se mostra o interruptor)
+  const [sugestoes, setSugestoes] = useState(null);
 
   const carregar = useCallback(async () => {
     try {
@@ -547,6 +617,21 @@ export default function PublicidadeTab() {
     }
   }, []);
   useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => {
+    let vivo = true;
+    sugestoesAutomaticas().then((v) => { if (vivo) setSugestoes(v); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  const mudarSugestoes = async (ligar) => {
+    setSugestoes(ligar);
+    try {
+      setSugestoes(await sugestoesAutomaticas(ligar));
+      toast({ title: ligar ? 'Sugestões automáticas ligadas.' : 'Sugestões automáticas desligadas.', description: 'No site, pode levar até 5 minutos.' });
+    } catch (e) {
+      setSugestoes(!ligar);
+      toast({ title: 'Não foi possível', description: e.message, variant: 'destructive' });
+    }
+  };
 
   const abrir = (anuncio) => setEditar({
     anuncio,
@@ -554,8 +639,10 @@ export default function PublicidadeTab() {
     colportor: dados.colportores.get(anuncio.conteudo?.colportor_id) || null,
   });
   const escolherModelo = (pronto) => {
+    const novo = novoAPartirDe(pronto);
+    if (typeof galeria === 'string') novo.posicoes = [galeria];
     setGaleria(false);
-    setEditar({ anuncio: novoAPartirDe(pronto), livro: null, colportor: null });
+    setEditar({ anuncio: novo, livro: null, colportor: null });
   };
   const alternar = async (a) => {
     try {
@@ -581,12 +668,12 @@ export default function PublicidadeTab() {
     <div className="space-y-6" data-publicidade-painel="">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Os anúncios da livraria nos espaços do site: entre as secções do início, por cima da loja, na página dos livros,
-          nas laterais dos ecrãs largos e num cartão flutuante. Escolha um modelo pronto e troque só o que quiser.
+          Escolha um modelo pronto, troque só o que quiser e diga em que espaços do site aparece.
         </p>
         <Button onClick={() => setGaleria(true)}><Plus className="h-4 w-4" aria-hidden="true" />Novo anúncio</Button>
       </div>
       {erro && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{erro}</p>}
+      {lista && !erro && <OsEspacos lista={lista} sugestoes={sugestoes} onSugestoes={mudarSugestoes} onNovo={setGaleria} onAbrir={abrir} />}
 
       {lista === null ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />A carregar…</p>
@@ -608,7 +695,7 @@ export default function PublicidadeTab() {
                 <div className="min-w-0 space-y-1.5">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">{a.nome} <Pill tone={estado.tom}>{estado.nome}</Pill></p>
                   <p className="text-sm text-muted-foreground">{MODELOS[a.modelo]?.nome} · {ESTILOS[a.estilo]?.nome}</p>
-                  <p className="flex flex-wrap gap-1">{a.posicoes.map((p) => <Pill key={p}>{POSICOES[p]?.nome || p}</Pill>)}</p>
+                  <p className="flex flex-wrap gap-1">{a.posicoes.map((p) => <Pill key={p}>{nomeDoEspaco(p)}</Pill>)}</p>
                   <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1"><MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />{a.cliques} clique{a.cliques === 1 ? '' : 's'}</span>
                     {a.inicio && <span>desde {new Date(a.inicio).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' })}</span>}
@@ -637,11 +724,11 @@ export default function PublicidadeTab() {
       )}
 
       {galeria && (
-        <Dialog open onOpenChange={setGaleria}>
+        <Dialog open onOpenChange={() => setGaleria(false)}>
           <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
             <DialogHeader className="text-left">
               <DialogTitle>Escolha um modelo pronto</DialogTitle>
-              <DialogDescription>Depois troca o livro, a fotografia, os textos e as cores.</DialogDescription>
+              <DialogDescription>{typeof galeria === 'string' ? `Para «${nomeDoEspaco(galeria)}». ` : ''}Depois troca o livro, a fotografia, os textos e as cores.</DialogDescription>
             </DialogHeader>
             <Galeria onEscolher={escolherModelo} />
           </DialogContent>

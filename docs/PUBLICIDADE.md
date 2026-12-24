@@ -10,12 +10,15 @@ com os livros, a colportagem, a aplicação e as campanhas da própria livraria.
 1. Carregue em **Novo anúncio** e escolha um **modelo pronto**. Quando ainda não há anúncios, a galeria já aparece
    na página.
 2. Troque só o que quiser: o livro, a fotografia, os textos, as cores, os espaços onde aparece e as datas.
-3. À direita, veja como fica em cada formato: **Banda larga**, **No telemóvel**, **Coluna lateral** e **Cartão
-   flutuante**.
+3. À direita, veja como fica em cada formato: **Banda grande**, **Banda fina**, **Cartão na coluna**, **No telemóvel**,
+   **Margem** e **Cartão flutuante**.
 4. Carregue em **Criar o anúncio**. O site pode levar até 5 minutos a mostrá-lo.
 
 Na lista, cada anúncio tem **Editar**, **Duplicar** (a cópia fica desligada) e **Apagar**, e um interruptor para o
 ligar ou desligar sem o apagar.
+
+Por cima da lista, **Quem ocupa cada espaço** mostra, por página, o anúncio que está em cada espaço, **Sugestão
+automática** ou **Vazio**. O **+** de um espaço por ocupar abre um anúncio novo já marcado para ele.
 
 ### Os modelos prontos
 
@@ -80,26 +83,47 @@ As imagens carregadas são reduzidas no próprio computador antes de subir:
 
 ## 2. Os espaços do site
 
-| Espaço | Onde | Formato |
+| Página | Espaço | Formato |
 |---|---|---|
-| Início, por baixo do slider | Página inicial | Banda larga |
-| Início, entre os destaques e o catálogo | Página inicial | Banda larga |
-| Início, antes do rodapé | Página inicial | Banda larga |
-| Loja, por cima dos livros | Loja e categorias | Banda larga |
-| Página do livro, por baixo da descrição | Cada livro | Banda larga |
-| As laterais vazias dos ecrãs largos | Todas as páginas públicas | Coluna lateral |
-| Cartão flutuante no canto do ecrã | Todas as páginas públicas | Cartão flutuante |
+| Início | Por baixo do slider | Banda grande |
+| Início | Entre os destaques e o catálogo | Banda grande |
+| Início | Antes de «Mais para si» | Banda fina |
+| Início | Antes do rodapé | Banda grande |
+| Loja | Por cima dos livros | Banda fina |
+| Loja | Entre os livros (depois dos primeiros 10) | Banda fina |
+| Página do livro | Por baixo da descrição | Banda fina |
+| Biblioteca | A seguir às áreas | Banda fina |
+| Lojas, coleções, Comunidade, perguntas, rastreio e novidades | Nas colunas e nas grelhas com espaço livre | Cartão ou banda fina |
+| Todas as páginas públicas | As margens vazias dos ecrãs largos | Coluna lateral |
+| Todas as páginas públicas | O canto do ecrã | Cartão flutuante |
 
-- **Espaços vazios:** um espaço sem anúncio não ocupa lugar na página.
-- **Banda larga:** adapta-se à largura. No telemóvel, a capa fica ao lado do título; o texto, o preço e o botão ficam por baixo.
-- **As laterais:**
+- **Banda grande:** adapta-se à largura. No telemóvel, a capa fica ao lado do título; o texto, o preço e o botão ficam por baixo.
+- **Banda fina ou cartão:** é o mesmo desenho, que segue o espaço. Numa coluna ou no telemóvel é um cartão; com largura, uma
+  banda baixa que não empurra os livros para o fundo.
+- **Entre os livros da loja:** só no catálogo inteiro, na primeira página. Quem filtrou ou procurou vê só os resultados.
+- **Nas coleções:** a publicidade ocupa as células que sobram na última fila.
+
+### Sugestões automáticas
+
+Os quatro espaços novos (antes de «Mais para si», entre os livros, Biblioteca e colunas) nunca ficam vazios. Sem um anúncio
+da equipa, mostram uma de duas coisas:
+
+- **uma promoção do catálogo:** até 12 livros à venda, com stock, capa e um preço promocional em vigor mais baixo do que o
+  normal;
+- **um serviço da livraria:** a Biblioteca, os planos de leitura, as lojas, a colportagem ou a Comunidade.
+
+Um anúncio da equipa passa sempre à frente, mesmo com a prioridade −100. As sugestões mudam de página para página, não
+propõem a página onde já se está e não contam cliques. Ligam-se e desligam-se em **Publicidade → Sugestões automáticas**.
+Os outros espaços, sem anúncio, não ocupam lugar na página.
+
+- **As margens:**
   - só aparecem em ecrãs com 1760 px de largura ou mais, onde as margens estão vazias;
   - cada lado mostra um anúncio diferente;
   - com um só anúncio, só aparece a lateral esquerda.
 - **O cartão flutuante:**
   - aparece no canto de baixo 9 segundos depois de a página abrir, e só no computador e no tablet;
   - fechado, não volta durante essa visita;
-  - não repete um anúncio que já esteja num espaço da mesma página (no Início, na loja ou na página do livro).
+  - não repete um anúncio que já esteja num espaço da mesma página; as margens também não.
 - **A página de um livro** não anuncia esse mesmo livro.
 - **Páginas sem publicidade:**
   - o painel, a entrada e a recuperação da palavra-passe;
@@ -119,7 +143,7 @@ As imagens carregadas são reduzidas no próprio computador antes de subir:
   - cada visitante vê o mesmo anúncio durante a visita, e não um diferente a cada página;
   - noutra visita ou no dia seguinte, pode ver outro.
 - **Sem repetições na mesma página:**
-  - um anúncio marcado nos três espaços do início aparece só no primeiro;
+  - um anúncio marcado em vários espaços do início (ou nos dois da loja) aparece só no primeiro;
   - os espaços de baixo mostram outro ou ficam vazios.
 - **O estado na lista:**
   - **No ar**;
@@ -154,6 +178,11 @@ Cada clique no botão conta para o número de **cliques** da lista. Não se guar
     - devolve no máximo 50 anúncios em vigor;
     - junta o livro actual e o colportor (primeiro nome, fotografia e província);
     - deixa de fora o anúncio cujo livro saiu de venda ou cujo colportor retirou a autorização.
+  - **Migração `20261224090000_publicidade_nos_espacos_vazios`:**
+    - os quatro espaços novos;
+    - as promoções automáticas dentro da `anuncios_publicos()`, com `automatico: true` e a prioridade −1000;
+    - `site_settings.ads_suggestions` e a RPC `publicidade_sugestoes(ligar)` do interruptor;
+    - o preço promocional de um livro só segue dentro das datas da promoção.
   - **`anuncio_clique(id)`:** soma um clique a um anúncio ligado.
   - **Imagens:**
     - ficam em `media/anuncios/<id do anúncio>/`;
@@ -163,8 +192,9 @@ Cada clique no botão conta para o número de **cliques** da lista. Não se guar
     (`escolherAnuncio`, `anuncioDoEspaco`), as ligações seguras, a validação e os modelos prontos.
   - `lib/anunciosApi.js`: as chamadas à base. Os anúncios públicos guardam-se 5 minutos e uma falha nunca parte a
     página.
+  - `lib/sugestoesDaLivraria.js`: os serviços que se sugerem e os espaços que aceitam sugestões. Só páginas que existem.
   - `components/anuncios/`:
-    - `Anuncio.jsx`: os desenhos nos três formatos (banda, lateral, flutuante);
+    - `Anuncio.jsx`: os desenhos nos quatro formatos (banda, compacto, lateral, flutuante);
     - `EspacoAnuncio.jsx`: um espaço numa página;
     - `PublicidadeGlobal.jsx`: as laterais e o cartão flutuante.
   - `hooks/useAnuncios.js`: a semente da visita, o anúncio de cada espaço e os anúncios que já estão na página
@@ -172,12 +202,12 @@ Cada clique no botão conta para o número de **cliques** da lista. Não se guar
   - `components/admin/publicidade/PublicidadeTab.jsx`: o painel.
   - `index.css`: as animações (auroras, flutuar, girar, brilho), com `prefers-reduced-motion`.
 - **Um espaço novo:**
-  1. Acrescentá-lo a `POSICOES` em `lib/anuncios.js`.
+  1. Acrescentá-lo a `POSICOES` em `lib/anuncios.js`, com o formato e o grupo do painel.
   2. Acrescentá-lo ao `check` da coluna `posicoes`, numa migração nova.
   3. Pôr `<EspacoAnuncio posicao="…" />` na página.
   4. Se ficar por baixo de outro espaço da mesma página, acrescentá-lo a `ESPACOS_ACIMA`.
 - **Testes:**
-  - `lib/anuncios.test.js`;
+  - `lib/anuncios.test.js` e `lib/sugestoesDaLivraria.test.js`;
   - `components/anuncios/Anuncio.test.jsx` e `PublicidadeGlobal.test.jsx`;
   - `components/admin/publicidade/PublicidadeTab.test.jsx`;
   - o cenário `scripts/pglite/publicidade.mjs`, que corre no CI.

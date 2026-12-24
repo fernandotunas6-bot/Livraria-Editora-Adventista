@@ -1828,6 +1828,9 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     push_enabled: !!rec.push_enabled,
     vapid_public_key: rec.vapid_public_key || "",
     chat_enabled: orTrue(rec.chat_enabled),
+    // Os espaços de publicidade sem anúncio mostram uma promoção ou um serviço da livraria (migração
+    // publicidade_nos_espacos_vazios); antes dela, ligado.
+    ads_suggestions: orTrue(rec.ads_suggestions),
   });
 });
 

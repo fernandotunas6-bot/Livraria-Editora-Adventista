@@ -2,6 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect, memo } from 'react';
+import { cn } from '@/lib/utils';
 import { Link, useNavigate } from 'react-router-dom';
 import { displayPrice } from '@/lib/productSort';
 import { capaGerada } from '@/lib/capaGerada';
@@ -446,7 +447,12 @@ const gridItemVariants = {
 const MemoProductCard = memo(ProductCard);
 export default MemoProductCard;
 
-export function ProductGrid({ products, isLoading, onCartOpen, viewMode = 'grid', onQuickView }) {
+/**
+ * A grelha dos cartões. `intercalar` ({ depois, elemento }): uma banda à largura toda depois desse número de cartões (a
+ * publicidade da loja). A grelha é densa: os cartões seguintes enchem a fila que a banda deixasse a meio, com qualquer
+ * número de colunas.
+ */
+export function ProductGrid({ products, isLoading, onCartOpen, viewMode = 'grid', onQuickView, intercalar = null }) {
   const [quickView, setQuickView] = useState(null);
   const handleQuickView = onQuickView || setQuickView;
 
@@ -466,12 +472,15 @@ export function ProductGrid({ products, isLoading, onCartOpen, viewMode = 'grid'
         variants={gridContainerVariants}
         initial="hidden"
         animate="show"
-        className={viewMode === 'list' ? 'product-grid grid grid-cols-1 gap-6' : PRODUCT_GRID_CLASS}
+        className={cn(viewMode === 'list' ? 'product-grid grid grid-cols-1 gap-6' : PRODUCT_GRID_CLASS, intercalar && 'grid-flow-row-dense')}
       >
         {products.map((product, index) => (
-          <motion.div key={product.id} variants={gridItemVariants}>
-            <MemoProductCard product={product} onCartOpen={onCartOpen} index={index} viewMode={viewMode} onQuickView={handleQuickView} />
-          </motion.div>
+          <React.Fragment key={product.id}>
+            {intercalar && index === intercalar.depois && intercalar.elemento}
+            <motion.div variants={gridItemVariants}>
+              <MemoProductCard product={product} onCartOpen={onCartOpen} index={index} viewMode={viewMode} onQuickView={handleQuickView} />
+            </motion.div>
+          </React.Fragment>
         ))}
       </motion.div>
       {!onQuickView && (

@@ -40,11 +40,13 @@ const DO_CENTRO = 'calc(50% - 872px)';
 
 /**
  * As laterais vazias dos ecrãs largos (a partir de 1760 px, onde o contentor de 1280 px deixa espaço dos dois lados):
- * uma coluna de cada lado, com anúncios diferentes quando há dois.
+ * uma coluna de cada lado, com anúncios diferentes quando há dois. Não repetem um anúncio que já esteja na página.
  */
 function Laterais({ semLivro }) {
-  const esquerda = useAnuncioDoEspaco('lateral', [], semLivro);
-  const direita = useAnuncioDoEspaco('lateral', esquerda ? [esquerda.id] : [], semLivro);
+  // o que já está num espaço da página não se repete ao lado dela
+  const naPagina = useAnunciosNaPagina();
+  const esquerda = useAnuncioDoEspaco('lateral', naPagina, semLivro);
+  const direita = useAnuncioDoEspaco('lateral', esquerda ? [...naPagina, esquerda.id] : naPagina, semLivro);
   if (!esquerda) return null;
   return (
     <>

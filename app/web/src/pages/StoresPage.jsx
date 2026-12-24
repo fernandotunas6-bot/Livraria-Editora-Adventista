@@ -19,6 +19,10 @@ import { ANGOLA_PROVINCES_2024 } from '@/lib/angolaGeo';
 import PageBannerSlider, { SHOP_BANNER_IMAGES } from '@/components/PageBannerSlider';
 import StoreThumb from '@/components/StoreThumb';
 import StoreGallery from '@/components/StoreGallery';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
+import ComoLevantar from '@/components/lojas/ComoLevantar';
+import EstadoDaLoja from '@/components/lojas/EstadoDaLoja';
+import LivrosDaLoja from '@/components/lojas/LivrosDaLoja';
 import useLocalizacaoAoVivo from '@/hooks/useLocalizacaoAoVivo';
 import { formatarDistancia, ordenarPorDistancia, precisaoLegivel } from '@/lib/localizacao';
 import { jsonLdString, storeJsonLd } from '@/lib/structuredData';
@@ -231,6 +235,7 @@ export default function StoresPage() {
                               <h2 className="text-base md:text-lg/7 font-semibold leading-snug">{s.name}</h2>
                               <p className="text-sm text-muted-foreground flex items-start gap-1 mt-1"><MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0" />{s.address}</p>
                               {s.hours && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Clock className="h-3.5 w-3.5 shrink-0" />{horarioEmLinha(s.hours)}</p>}
+                              <EstadoDaLoja horario={s.hours} className="mt-1" />
                               {s.service_provinces?.length > 0 && (
                                 <p className="text-xs text-muted-foreground flex items-start gap-1 mt-1">
                                   <PackageCheck className="h-3.5 w-3.5 mt-0.5 shrink-0" />
@@ -269,6 +274,7 @@ export default function StoresPage() {
                               {!duasColunas && fotos.length > 0 && (
                                 <StoreGallery photos={fotos} storeName={s.name} className="border-t border-border pt-4" />
                               )}
+                              {!duasColunas && <LivrosDaLoja loja={s} className="border-t border-border pt-4" />}
                             </div>
                           )}
                         </article>
@@ -281,7 +287,7 @@ export default function StoresPage() {
                 {/* Numa coluna só, o painel aparece apenas quando há mapa: sem ele, o cartão da
                     loja já tem a morada, «Como chegar» e as fotografias, e o painel repetia-os. */}
                 {(duasColunas || embed) && (
-                  <div className="lg:sticky lg:top-28 space-y-4">
+                  <div className="space-y-4">
                     {/* Sem mapa, o cartão da loja escolhida já tem a morada e «Como chegar»: aqui ficam só as fotografias. */}
                     {(embed || fotos.length === 0) && (
                     <div className="rounded-2xl border border-border bg-background overflow-hidden">
@@ -325,6 +331,14 @@ export default function StoresPage() {
                         titulo={embed ? undefined : selected.name}
                         className="rounded-2xl border border-border bg-background p-4"
                       />
+                    )}
+                    {/* Ao lado da lista havia só as fotografias, e metade da página vazia. */}
+                    {duasColunas && selected && (
+                      <>
+                        <LivrosDaLoja loja={selected} className="rounded-2xl border border-border bg-background p-5" />
+                        {selected.pickup_enabled && <ComoLevantar className="rounded-2xl border border-border bg-background p-5" />}
+                        <EspacoAnuncio posicao="coluna" className="" />
+                      </>
                     )}
                   </div>
                 )}

@@ -1,10 +1,10 @@
 # Passagem de trabalho — Livraria Adventista
 
-Estado em 2026-12-23. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
+Estado em 2026-12-24. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
 estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o projecto como estava nessa altura
 (ramos, bloqueios e passos que entretanto foram resolvidos).
 
-## Estado em 2026-12-23
+## Estado em 2026-12-24
 
 - **`main`:** o último trabalho entrou com o #299 (telemóvel, catálogo, compra e KanGest 1.4.19); antes dele, o recibo em PDF (#298), os
   valores em Kz (#297) e as conversas da comunidade (#294 a #296). Cada sessão trabalha no seu ramo
@@ -224,6 +224,23 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
 - **KanGest:** a ajuda passou para a barra de cima (o botão no canto tapava os totais; quem o quiser liga-o nas
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
+
+### Publicidade nos espaços vazios e serviços nas páginas de ajuda (`claude/dazzling-fermat-ncxa4i`, 24/12)
+
+A pedido do dono: refinar os serviços do site, colocar melhor a publicidade e dar uso aos espaços vazios.
+
+- **Publicidade:** quatro espaços novos (`inicio-descoberta`, `loja-meio`, `biblioteca`, `coluna`), 11 ao todo. Quando a equipa não
+  tem anúncio para eles, entram sugestões da própria livraria (planos de leitura, comunidade, lojas, Biblioteca). Um anúncio da
+  equipa ganha sempre, e as sugestões desligam-se em Publicidade. A migração é a `20261224090000_publicidade_nos_espacos_vazios`; o
+  resto está em [PUBLICIDADE.md](PUBLICIDADE.md).
+- **Promoções automáticas:** só dentro das datas da promoção do livro (antes contava só o preço).
+- **Lojas:** aberta ou fechada agora, com os feriados (`lib/horarioDaLoja.js`), os livros que cada uma tem e como levantar.
+- **Contacto:** as lojas verdadeiras, com telefone, WhatsApp e mapa, e o assunto num toque. Saíram o horário e a morada de Luanda
+  que estavam escritos no código.
+- **Rastrear, Perguntas, Colecções, Leitura e App:** as minhas encomendas ao lado da procura, pesquisa nas perguntas, livros para
+  começar um plano e géneros nas colecções.
+- **Testes nesta máquina:** o Playwright precisa de `LC_ALL=C.UTF-8`; sem isso, os ficheiros com acentos saem com o nome
+  «download» e o teste do relatório do mês falha. No GitHub já é assim.
 
 ### Políticas de venda e páginas de venda mais limpas (`claude/dazzling-fermat-ncxa4i`, 23/12)
 

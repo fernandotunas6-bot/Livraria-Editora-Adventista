@@ -10,6 +10,7 @@ import ShoppingCart from '@/components/ShoppingCart.jsx';
 import PageBannerSlider from '@/components/PageBannerSlider';
 import { pageTitle } from '@/lib/brand';
 import { inlineParts } from '@/lib/privacyPolicy';
+import PrecisaDeAjuda from '@/components/ajuda/PrecisaDeAjuda';
 
 function Inline({ text }) {
   return inlineParts(text).map((part, i) => {
@@ -88,7 +89,7 @@ function Bloco({ bloco }) {
  */
 export default function LegalDocument({ title, subtitle, description, updated, sections, topo = null, children = null }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const { hash } = useLocation();
+  const { hash, pathname } = useLocation();
 
   // /privacidade#comunidade (o link da comunidade): o site volta ao topo a cada mudança de
   // página, por isso a secção só se mostra depois disso.
@@ -115,16 +116,20 @@ export default function LegalDocument({ title, subtitle, description, updated, s
 
       <main className="section-spacing bg-background">
         {topo && <div className="container-custom mb-8 max-w-5xl md:mb-12">{topo}</div>}
-        <div className="container-custom grid max-w-5xl gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="container-custom grid max-w-5xl gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12">
           {/* No telemóvel, recolhido: aberto, o índice ocupava o ecrã inteiro antes do texto. */}
           <details className="min-w-0 rounded-lg border border-border lg:hidden">
             <summary className="cursor-pointer px-3 py-3 text-sm font-semibold text-foreground">Nesta página ({sections.length} secções)</summary>
             <nav aria-label="Nesta página" className="px-1 pb-2"><SectionIndex sections={sections} /></nav>
           </details>
-          <nav aria-label="Nesta página" className="hidden min-w-0 lg:sticky lg:top-24 lg:block lg:self-start">
-            <p className="rotulo mb-2 text-muted-foreground">Nesta página</p>
-            <SectionIndex sections={sections} />
-          </nav>
+          <div className="hidden min-w-0 space-y-6 lg:sticky lg:top-24 lg:block lg:self-start">
+            <nav aria-label="Nesta página">
+              <p className="rotulo mb-2 text-muted-foreground">Nesta página</p>
+              <SectionIndex sections={sections} />
+            </nav>
+            {/* Com um índice comprido (os termos), a coluna já não tem espaço vazio e o cartão ficava fora do ecrã. */}
+            {sections.length <= 8 && <PrecisaDeAjuda pathname={pathname} titulo="Precisa de ajuda?" />}
+          </div>
 
           <article className="min-w-0 space-y-10 text-[15px] leading-relaxed text-foreground/85">
             {sections.map((s) => (
