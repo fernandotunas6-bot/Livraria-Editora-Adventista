@@ -12,6 +12,7 @@ import {
 import SaudeEcossistema from '@/components/admin/SaudeEcossistema';
 import { AreaCarregando } from '@/components/ui/carregando';
 import { AccoesDaSeccao, BotaoActualizar } from '@/components/admin/shell/FerramentasDoTopo';
+import TabelaEmCartoes from '@/components/ui/tabela-em-cartoes';
 
 const RATING_STYLE = {
   good: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
@@ -216,8 +217,7 @@ export default function SiteHealthTab() {
             <span>
               Medido nos telemóveis e computadores de quem visita a loja. Cada número é o <strong>p75</strong>: três em cada
               quatro visitas foram tão rápidas ou mais. Verde está bem, âmbar precisa de melhorar, vermelho está mal (os
-              limites da Google). Passe o rato por cima para ver a mediana e quantas medições há, e carregue num número para
-              ver o que pesa: o elemento e onde vai o tempo.
+              limites da Google). Carregue num número para ver o que pesa: o elemento e onde vai o tempo.
             </span>
           </p>
           <p className="mt-1 pl-6">Sem dados pessoais; guarda-se 30 dias.</p>
@@ -261,7 +261,7 @@ export default function SiteHealthTab() {
               </p>
             ) : (
               <div className="overflow-x-auto rounded-xl border bg-card">
-                <table className="w-full min-w-[640px] text-sm">
+                <TabelaEmCartoes className="sm:min-w-[640px]">
                   <caption className="sr-only">p75 de cada métrica por página, {device === 'mobile' ? 'no telemóvel' : 'no computador'}</caption>
                   <thead className="bg-muted/40 text-xs text-muted-foreground">
                     <tr>
@@ -294,7 +294,7 @@ export default function SiteHealthTab() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </TabelaEmCartoes>
               </div>
             )}
             {causa && (

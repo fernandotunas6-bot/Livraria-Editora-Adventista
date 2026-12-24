@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, FileText, Loader2, Printer, ReceiptText, Search } from '@/icones';
+import { ChevronLeft, ChevronRight, FileText, Loader2, Printer, Search } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -19,6 +19,7 @@ import KanGestDividas from './KanGestDividas';
 import KanGestFinanceiro from './KanGestFinanceiro';
 import { AdminViewNav, useSectionView } from './shell/AdminViewNav';
 import { AreaCarregando } from '@/components/ui/carregando';
+import TabelaEmCartoes from '@/components/ui/tabela-em-cartoes';
 
 const FORMATO_KEY = 'kangest-documentos:formato';
 const hojeISO = () => new Date().toISOString().slice(0, 10);
@@ -80,13 +81,10 @@ function ListaDeDocumentos({ lojas }) {
 
   return (
     <section className="space-y-4">
-      <div>
-        <h2 className="flex items-center gap-2 text-lg font-semibold"><ReceiptText className="h-5 w-5" aria-hidden="true" /> Documentos das lojas</h2>
-        <p className="text-sm text-muted-foreground">
-          As facturas, os recibos e as notas que as lojas emitiram no KanGest, como saíram da impressora: o talão ou o A4.
-          Daqui imprime-se a 2.ª via. Os documentos não se alteram: corrigem-se com uma nota de crédito no KanGest.
-        </p>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        As facturas, os recibos e as notas emitidos no KanGest. Daqui imprime-se a 2.ª via; para corrigir um documento, emite-se uma
+        nota de crédito no KanGest.
+      </p>
 
       <form
         className="flex flex-wrap items-end gap-2"
@@ -129,7 +127,7 @@ function ListaDeDocumentos({ lojas }) {
       {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
 
       <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[640px] text-sm">
+        <TabelaEmCartoes className="sm:min-w-[640px]">
           <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">Data</th>
@@ -164,7 +162,7 @@ function ListaDeDocumentos({ lojas }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelaEmCartoes>
         {!docs.length && !aCarregar && !erro && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
             Nenhum documento neste período. Os documentos chegam quando o KanGest da loja está ligado ao site.

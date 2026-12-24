@@ -63,7 +63,7 @@ function Paisagem({ tema }) {
   return (
     <figure className="space-y-1" onMouseEnter={mexer} onMouseLeave={parar}>
       <canvas ref={ref} width={1280} height={720} className="aspect-video w-full rounded-lg border border-border" role="img" aria-label={`Paisagem: ${NOMES_TEMAS[tema]}`} />
-      <figcaption className="text-xs text-muted-foreground">{NOMES_TEMAS[tema]} · passe o rato para ver o movimento</figcaption>
+      <figcaption className="text-xs text-muted-foreground">{NOMES_TEMAS[tema]}<span className="hidden pointer-fine:inline"> · passe o rato para ver o movimento</span></figcaption>
     </figure>
   );
 }

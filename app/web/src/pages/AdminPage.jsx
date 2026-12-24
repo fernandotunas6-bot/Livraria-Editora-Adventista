@@ -51,6 +51,7 @@ import { useInfiniteList } from '@/hooks/useInfiniteList';
 import { encomendaCorresponde } from '@/lib/procurarEncomendas';
 import SeccaoSegura from '@/components/SeccaoSegura';
 import SeccaoExpansivel from '@/components/admin/shell/SeccaoExpansivel';
+import Indicadores from '@/components/admin/Indicadores';
 
 const CollectionsTab = lazy(() => import('@/components/admin/CollectionsTab'));
 const SlidesTab = lazy(() => import('@/components/admin/SlidesTab'));
@@ -550,13 +551,14 @@ const AdminPage = () => {
   // resumo diário (lib/payments.js · moneySummary); o resto das encomendas activas é por receber.
   const money = moneySummary(orders);
 
+  // Carregar num indicador mostra a lista correspondente (o mesmo critério do filtro).
+  const doFiltro = (filtro) => ({ chave: filtro, activo: filtro !== 'all' && bookFilter === filtro, onEscolher: () => setBookFilter(filtro) });
   const bookMetrics = [
-    // `filter`: carregar no indicador mostra a lista correspondente (o mesmo critério do filtro).
-    { label: 'Produtos no catálogo', value: books.length, icon: PackageSearch, filter: 'all' },
-    { label: 'Com stock', value: books.filter((book) => Number(book.stock) > 0).length, icon: ShoppingBag },
-    { label: 'Em destaque', value: books.filter((book) => book.featured).length, icon: Star, filter: 'featured' },
-    { label: 'Sem capa', value: books.filter((book) => !hasCover(book)).length, icon: Image, filter: 'no_cover' },
-    { label: 'Sem descrição', value: books.filter((book) => !hasDescription(book)).length, icon: AlertTriangle, filter: 'no_description' },
+    { ...doFiltro('all'), rotulo: 'Produtos no catálogo', valor: books.length, icone: PackageSearch },
+    { chave: 'stock', rotulo: 'Com stock', valor: books.filter((book) => Number(book.stock) > 0).length, icone: ShoppingBag },
+    { ...doFiltro('featured'), rotulo: 'Em destaque', valor: books.filter((book) => book.featured).length, icone: Star },
+    { ...doFiltro('no_cover'), rotulo: 'Sem capa', valor: books.filter((book) => !hasCover(book)).length, icone: Image },
+    { ...doFiltro('no_description'), rotulo: 'Sem descrição', valor: books.filter((book) => !hasDescription(book)).length, icone: AlertTriangle },
   ];
 
   // O que pede acção, ao lado do nome da secção (não totais): encomendas por confirmar, stock
@@ -963,31 +965,7 @@ const AdminPage = () => {
                       );
                     })}
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6" aria-label="Estatísticas do catálogo">
-                    {bookMetrics.map(({ label, value, icon: Icon, filter }) => {
-                      const body = (
-                        <>
-                          <Icon className="h-4 w-4 text-muted-foreground mb-2" aria-hidden="true" />
-                          <p className="text-2xl font-bold">{value}</p>
-                          <p className="text-xs text-muted-foreground">{label}</p>
-                        </>
-                      );
-                      if (!filter) return <div key={label} className="rounded-xl border bg-card p-4">{body}</div>;
-                      const active = bookFilter === filter;
-                      return (
-                        <button
-                          key={label}
-                          type="button"
-                          onClick={() => setBookFilter(filter)}
-                          aria-pressed={active}
-                          title={`Mostrar: ${label.toLowerCase()}`}
-                          className={`rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${active && filter !== 'all' ? 'border-primary ring-1 ring-primary' : ''}`}
-                        >
-                          {body}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <Indicadores rotulo="Estatísticas do catálogo" itens={bookMetrics} className="mb-4 sm:mb-6" />
                   <div className="flex flex-col sm:flex-row gap-3 mb-4">
                     <div className="relative flex-1">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -1020,31 +998,33 @@ const AdminPage = () => {
                     onDone={() => { setSelectedBookIds([]); loadAll(); }}
                   />
                   <div className="bg-card border rounded-xl overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/50 text-left">
-                        <tr>
-                          <th className="pl-4 w-8">
+                    {/* No telemóvel cada produto é um cartão: a capa, o nome, o preço e o stock, sem andar para o lado. */}
+                    <table className="w-full text-sm max-sm:block">
+                      <thead className="bg-muted/50 text-left max-sm:block">
+                        <tr className="max-sm:flex max-sm:items-center max-sm:px-3 max-sm:py-2">
+                          <th className="w-8 pl-4 max-sm:flex max-sm:w-auto max-sm:items-center max-sm:gap-3 max-sm:pl-0">
                             <Checkbox
                               aria-label="Seleccionar todos os produtos visíveis na lista"
                               checked={filteredBooks.length > 0 && filteredBooks.every((b) => selectedBookIds.includes(b.id))}
                               onCheckedChange={(v) => setSelectedBookIds(v ? filteredBooks.map((b) => b.id) : [])}
                             />
+                            <span className="text-xs font-normal text-muted-foreground sm:hidden" aria-hidden="true">Seleccionar todos</span>
                           </th>
-                          <th className="p-4 w-14" />
-                          <th className="p-4">Código</th>
-                          <th className="p-4">Nome</th>
+                          <th className="w-14 p-4 max-sm:hidden" />
+                          <th className="p-4 max-sm:hidden">Código</th>
+                          <th className="p-4 max-sm:hidden">Nome</th>
                           <th className="p-4 hidden lg:table-cell">Autor / Marca</th>
                           <th className="p-4 hidden md:table-cell">Categoria</th>
-                          <th className="p-4">Preço</th>
-                          <th className="p-4">Stock</th>
+                          <th className="p-4 max-sm:hidden">Preço</th>
+                          <th className="p-4 max-sm:hidden">Stock</th>
                           <th className="p-4 hidden sm:table-cell">Destaque</th>
-                          <th className="p-4 text-right">Ações</th>
+                          <th className="p-4 text-right max-sm:hidden">Ações</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y">
+                      <tbody className="divide-y max-sm:block">
                         {books.length === 0 && (
-                          <tr>
-                            <td colSpan={10} className="p-12 text-center text-muted-foreground">
+                          <tr className="max-sm:block">
+                            <td colSpan={10} className="p-12 max-sm:block text-center text-muted-foreground">
                               <PackageSearch className="h-10 w-10 mx-auto mb-3 opacity-40" />
                               <p className="font-medium">Nenhum produto no catálogo</p>
                               <p className="text-sm mt-1">Clique em Adicionar e escolha o tipo de produto.</p>
@@ -1052,20 +1032,20 @@ const AdminPage = () => {
                           </tr>
                         )}
                         {books.length > 0 && filteredBooks.length === 0 && (
-                          <tr>
-                            <td colSpan={10} className="p-10 text-center text-muted-foreground">Nenhum produto corresponde à pesquisa.</td>
+                          <tr className="max-sm:block">
+                            <td colSpan={10} className="p-10 text-center max-sm:block text-muted-foreground">Nenhum produto corresponde à pesquisa.</td>
                           </tr>
                         )}
                         {filteredBooks.slice(0, linhasVisiveis).map((b) => (
-                          <tr key={b.id} className={`hover:bg-muted/30 ${selectedBookIds.includes(b.id) ? 'bg-marca/5' : ''}`}>
-                            <td className="pl-4">
+                          <tr key={b.id} className={`hover:bg-muted/30 max-sm:grid max-sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] max-sm:items-center max-sm:gap-x-3 max-sm:p-3 ${selectedBookIds.includes(b.id) ? 'bg-marca/5' : ''}`}>
+                            <td className="pl-4 max-sm:row-span-3 max-sm:pl-0">
                               <Checkbox
                                 aria-label={`Seleccionar ${b.title}`}
                                 checked={selectedBookIds.includes(b.id)}
                                 onCheckedChange={(v) => setSelectedBookIds((prev) => (v ? [...prev, b.id] : prev.filter((id) => id !== b.id)))}
                               />
                             </td>
-                            <td className="p-4">
+                            <td className="p-4 max-sm:row-span-3 max-sm:self-start max-sm:p-0">
                               <div className="h-12 w-9 rounded overflow-hidden bg-muted border shrink-0">
                                 {b.cover ? (
                                   <img src={b.cover} alt="" width={36} height={48} loading="lazy" decoding="async" className="h-full w-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
@@ -1074,14 +1054,14 @@ const AdminPage = () => {
                                 )}
                               </div>
                             </td>
-                            <td className="p-4">
+                            <td className="p-4 max-sm:col-start-3 max-sm:row-start-3 max-sm:p-0">
                               <code className="text-xs font-mono text-primary">{b.book_code || '—'}</code>
                               {b.sku && b.sku !== b.book_code && (
                                 <span className="block text-[10px] text-muted-foreground font-mono">{b.sku}</span>
                               )}
                             </td>
-                            <td className="p-4 font-medium max-w-[180px]">
-                              <span className="block truncate">{b.title}</span>
+                            <td className="p-4 font-medium max-sm:col-span-2 max-sm:col-start-3 max-sm:row-start-1 max-sm:p-0 sm:max-w-[180px]">
+                              <span className="line-clamp-2 sm:line-clamp-1">{b.title}</span>
                               {(b.product_type || 'livro') !== 'livro' && (
                                 <span className="inline-block mt-0.5 mr-1 text-[10px] font-semibold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{productTypeLabel(b.product_type)}</span>
                               )}
@@ -1115,7 +1095,7 @@ const AdminPage = () => {
                             </td>
                             <td className="p-4 text-muted-foreground hidden lg:table-cell">{b.author}</td>
                             <td className="p-4 text-muted-foreground hidden md:table-cell">{b.genre}</td>
-                            <td className="p-4 whitespace-nowrap">
+                            <td className="whitespace-nowrap p-4 max-sm:col-start-3 max-sm:row-start-2 max-sm:p-0 max-sm:font-medium">
                               {isSaleActive(b) ? (
                                 <>
                                   <span className="text-rose-600 font-medium">{kwanza(b.sale_price)}</span>
@@ -1128,7 +1108,8 @@ const AdminPage = () => {
                                 </>
                               )}
                             </td>
-                            <td className="p-4">
+                            <td className="p-4 max-sm:col-start-4 max-sm:row-start-2 max-sm:p-0 max-sm:text-right">
+                              <span className="text-xs text-muted-foreground sm:hidden">Stock </span>
                               <span className={Number(b.stock) <= 5 ? 'text-red-600 font-medium' : ''}>{b.stock}</span>
                               {(b.stock_alert || b.stock_low) && (
                                 <span className="ml-1 inline-flex items-center text-[10px] text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">
@@ -1149,7 +1130,7 @@ const AdminPage = () => {
                                 <Star className={`h-4 w-4 ${b.featured ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground'}`} />
                               </Button>
                             </td>
-                            <td className="p-4 text-right whitespace-nowrap">
+                            <td className="whitespace-nowrap p-4 text-right max-sm:col-start-4 max-sm:row-start-3 max-sm:-mr-2 max-sm:p-0">
                               <Button variant="ghost" size="icon" onClick={() => openEditBook(b)} disabled={!canManageCatalog} title="Editar" aria-label={`Editar ${b.title}`}><Pencil className="h-4 w-4" aria-hidden="true" /></Button>
                               <Button variant="ghost" size="icon" onClick={() => openDuplicateBook(b)} disabled={!canManageCatalog} title="Duplicar" aria-label={`Duplicar ${b.title}`}><Copy className="h-4 w-4" aria-hidden="true" /></Button>
                               <Button variant="ghost" size="icon" onClick={() => handleDeleteBook(b)} disabled={!canManageCatalog} title="Eliminar" aria-label={`Eliminar ${b.title}`}><Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" /></Button>
@@ -1157,8 +1138,8 @@ const AdminPage = () => {
                           </tr>
                         ))}
                         {filteredBooks.length > linhasVisiveis && (
-                          <tr>
-                            <td colSpan={10} className="p-4 text-center">
+                          <tr className="max-sm:block">
+                            <td colSpan={10} className="p-4 text-center max-sm:block">
                               <span className="mr-3 text-sm text-muted-foreground">
                                 A mostrar {linhasVisiveis} de {filteredBooks.length}.
                               </span>

@@ -11,6 +11,7 @@ import { kangestFicha, kangestFichas } from '@/api/PlatformApi';
 import { data, kz } from '@/lib/kangestRecibo';
 import { AdminViewNav, useSectionView } from './shell/AdminViewNav';
 import { DocumentoDoKanGest } from './KanGestDocumentos';
+import TabelaEmCartoes from '@/components/ui/tabela-em-cartoes';
 
 const TIPO_DA_VISTA = { clientes: 'entidade', artigos: 'artigo', utilizadores: 'utilizador' };
 const PERFIS = { ADMIN: 'Administrador', GESTOR: 'Gestor', CAIXA: 'Caixa' };
@@ -109,7 +110,7 @@ function ListaDeFichas({ tipo }) {
       {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
 
       <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[560px] text-sm">
+        <TabelaEmCartoes className="sm:min-w-[560px]">
           <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">{tipo === 'artigo' ? 'Artigo' : 'Nome'}</th>
@@ -148,7 +149,7 @@ function ListaDeFichas({ tipo }) {
               );
             })}
           </tbody>
-        </table>
+        </TabelaEmCartoes>
         {!fichas.length && !aCarregar && !erro && (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">Nenhuma ficha. As fichas chegam quando o KanGest da loja está ligado ao site.</p>
         )}

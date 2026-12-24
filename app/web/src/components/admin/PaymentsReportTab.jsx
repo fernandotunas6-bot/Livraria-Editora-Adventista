@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Download, Loader2, RefreshCw, Wallet, Zap } from '@/icones';
+import { AlertTriangle, ChevronDown, ChevronUp, Download, Loader2, RefreshCw, Zap } from '@/icones';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { exportPaymentMovements } from '@/lib/orderExport';
 import { CHANNEL_LABELS } from '@/lib/payments';
 import OrderPaymentsPanel from '@/components/admin/OrderPaymentsPanel';
+import TabelaEmCartoes from '@/components/ui/tabela-em-cartoes';
 
 const kz = (n) => `Kz ${Number(n || 0).toLocaleString('pt-AO', { minimumFractionDigits: 2 })}`;
 // Datas em Luanda (UTC+1), como a base de dados conta os dias.
@@ -135,8 +136,7 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
     <div className="space-y-6">
       <div className="flex flex-wrap justify-between items-end gap-3">
         <div>
-          <h3 className="text-xl font-bold flex items-center gap-2"><Wallet className="h-5 w-5 text-primary" aria-hidden="true" /> Pagamentos e caixa</h3>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground">
             Recebido é o dinheiro que entrou, na data em que entrou. Confirma o gateway, automaticamente, ou quem tem &quot;Confirmar pagamentos&quot;.
           </p>
         </div>
@@ -182,7 +182,7 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
 
       {report && (
         <>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
             <Card title="Recebido no período" value={kz(received.net)} tone="text-primary"
               hint={`${received.count || 0} pagamento(s) · reembolsos ${kz(received.refunds)}`} />
             <Card title="Automático (gateway)" icon={Zap} value={kz(received.automatic)} hint={`Manual (equipa): ${kz(received.manual)}`} />
@@ -314,7 +314,7 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
             </h4>
             {events.length ? (
               <div className="overflow-x-auto mt-2">
-                <table className="w-full text-sm min-w-[560px]">
+                <TabelaEmCartoes className="sm:min-w-[560px]">
                   <thead><tr className="text-xs text-muted-foreground text-left"><th className="font-normal pb-1">Quando</th><th className="font-normal pb-1">Encomenda</th><th className="font-normal pb-1">Transacção</th><th className="font-normal pb-1 text-right">Valor</th><th className="font-normal pb-1">Resultado</th></tr></thead>
                   <tbody>
                     {events.map((e) => (
@@ -330,7 +330,7 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </TabelaEmCartoes>
               </div>
             ) : (
               <p className="text-sm text-muted-foreground mt-2">

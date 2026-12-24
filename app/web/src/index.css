@@ -1059,3 +1059,52 @@
     radial-gradient(44% 40% at 26% 72%, rgb(255 255 255 / 0.1), transparent 70%);
   animation: kangest-aurora 16s ease-in-out infinite alternate;
 }
+
+/* No telemóvel, uma tabela lê-se em cartões (components/ui/tabela-em-cartoes.jsx): o nome da linha em cima e, por baixo, cada
+   valor com o nome da coluna. Andar para o lado escondia o preço, o saldo e os botões. */
+@media (max-width: 639px) {
+  .tabela-em-cartoes,
+  .tabela-em-cartoes tbody {
+    display: block;
+    min-width: 0;
+  }
+  .tabela-em-cartoes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tabela-em-cartoes tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.875rem;
+    padding: 0.75rem;
+  }
+  .tabela-em-cartoes tbody :is(td, th) {
+    max-width: 100%;
+    padding: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .tabela-em-cartoes tbody :is([data-titulo], [colspan]) {
+    flex: 1 1 100%;
+    order: -1;
+  }
+  .tabela-em-cartoes tbody [data-vazia] {
+    display: none;
+  }
+  .tabela-em-cartoes tbody [data-rotulo]::before {
+    content: attr(data-rotulo) ' ';
+    margin-right: 0.125rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--color-muted-foreground);
+  }
+  /* A última coluna sem nome são os botões da linha: à direita. */
+  .tabela-em-cartoes tbody [data-accoes] {
+    margin-block: -0.375rem;
+    margin-left: auto;
+  }
+}

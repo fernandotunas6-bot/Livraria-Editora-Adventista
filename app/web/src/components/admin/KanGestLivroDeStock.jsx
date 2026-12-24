@@ -6,6 +6,7 @@ import { AlertTriangle, BookCheck, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { Carregando } from '@/components/ui/carregando';
 import { supabase } from '@/lib/supabaseClient';
+import TabelaEmCartoes from '@/components/ui/tabela-em-cartoes';
 
 const num = (v) => Number(v || 0).toLocaleString('pt-PT', { maximumFractionDigits: 0 });
 
@@ -69,7 +70,7 @@ export default function KanGestLivroDeStock() {
       </p>
       {estado.lojas.length > 0 && (
         <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full min-w-[640px] text-sm">
+          <TabelaEmCartoes className="sm:min-w-[640px]">
             <caption className="sr-only">Conferência do livro de stock com as fotografias dos postos, por loja</caption>
             <thead className="bg-muted/40 text-xs text-muted-foreground">
               <tr>
@@ -99,7 +100,7 @@ export default function KanGestLivroDeStock() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelaEmCartoes>
         </div>
       )}
     </section>

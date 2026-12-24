@@ -11,6 +11,7 @@ import {
 } from '@/lib/opsApi';
 import { SeccaoCarregando } from '@/components/ui/carregando';
 import { AccoesDaSeccao } from '@/components/admin/shell/FerramentasDoTopo';
+import TabelaEmCartoes from '@/components/ui/tabela-em-cartoes';
 
 const EMPTY_TEAM = {
   name: '', store_id: '', duties: [], escalation_minutes: 30, notify_email: true, notify_whatsapp: false, notify_push: true, active: true,
@@ -353,7 +354,7 @@ export default function OpsTeamsPanel({ canEdit = false }) {
         {routingError && <p className="text-sm text-muted-foreground">{routingError}</p>}
         {routing && (
           <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[640px] text-sm">
+            <TabelaEmCartoes className="sm:min-w-[640px]" titulo={1}>
               <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
                 <tr><th className="p-2">Onde</th><th className="p-2">Assunto</th><th className="p-2">Recebe</th><th className="p-2">Se ninguém assumir</th></tr>
               </thead>
@@ -367,7 +368,7 @@ export default function OpsTeamsPanel({ canEdit = false }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelaEmCartoes>
             <p className="border-t p-2 text-xs text-muted-foreground">
               WhatsApp {routing.whatsapp_configured ? 'configurado' : 'por configurar (Integrações)'} · push {routing.push_enabled ? 'activo' : 'desactivado (Configurações)'}.
               Os avisos aparecem sempre no painel, com som, para quem tem o painel aberto.

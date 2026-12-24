@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { codigoSugerido, codigoValido, lojaComOMesmoNome, soLetras } from '@/lib/lojasCodigos';
 import { kangestPostos } from '@/api/PlatformApi';
 import KanGestDaLoja from '@/components/admin/KanGestDaLoja';
+import Indicadores from '@/components/admin/Indicadores';
 import { SeccaoCarregando } from '@/components/ui/carregando';
 import { AccoesDaSeccao } from '@/components/admin/shell/FerramentasDoTopo';
 
@@ -361,26 +362,16 @@ export default function StoresTab() {
         </Button>
       </AccoesDaSeccao>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        {[
-          { key: 'all', label: 'Lojas', value: stats.total, icon: Store },
-          { key: 'active', label: 'Visíveis no site', value: stats.active, icon: MapPin },
-          { key: 'pickup', label: 'Aceitam levantamento', value: stats.pickup, icon: PackageCheck },
-          { key: 'nogps', label: 'Sem GPS', value: stats.noGps, icon: AlertTriangle, warn: stats.noGps > 0 },
-          { key: 'nofotos', label: 'Sem fotografias', value: stats.noFotos, icon: Camera, warn: stats.noFotos > 0 },
-        ].map(({ key, label, value, icon: Icon, warn }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setStatus(status === key ? 'all' : key)}
-            className={`text-left rounded-xl border p-4 transition-colors ${status === key ? 'border-marca bg-marca/5' : 'border-border bg-card hover:border-marca/40'}`}
-          >
-            <Icon className={`h-4 w-4 mb-2 ${warn ? 'text-amber-600' : 'text-primary'}`} />
-            <p className="text-2xl font-bold tabular-nums">{value}</p>
-            <p className="text-xs text-muted-foreground">{label}</p>
-          </button>
-        ))}
-      </div>
+      <Indicadores
+        rotulo="Lojas por estado"
+        itens={[
+          { chave: 'all', rotulo: 'Lojas', valor: stats.total, icone: Store },
+          { chave: 'active', rotulo: 'Visíveis no site', valor: stats.active, icone: MapPin },
+          { chave: 'pickup', rotulo: 'Aceitam levantamento', valor: stats.pickup, icone: PackageCheck },
+          { chave: 'nogps', rotulo: 'Sem GPS', valor: stats.noGps, icone: AlertTriangle, aviso: stats.noGps > 0 },
+          { chave: 'nofotos', rotulo: 'Sem fotografias', valor: stats.noFotos, icone: Camera, aviso: stats.noFotos > 0 },
+        ].map((i) => ({ ...i, activo: i.chave !== 'all' && status === i.chave, onEscolher: () => setStatus(status === i.chave ? 'all' : i.chave) }))}
+      />
 
       {temZonas && (zonas.repetidas.length > 0 || zonas.semLoja.length > 0) && (
         <div className="space-y-1 rounded-xl border border-border bg-muted/30 p-3 text-xs">

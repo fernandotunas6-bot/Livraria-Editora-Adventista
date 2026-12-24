@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { SeccaoCarregando } from '@/components/ui/carregando';
+import TabelaEmCartoes from '@/components/ui/tabela-em-cartoes';
 
 // Peças comuns aos separadores do registo da Igreja. Os selects são nativos: as listas têm
 // dezenas de distritos e pastores, e no telemóvel o select do sistema é o mais fácil de usar.
@@ -51,7 +52,7 @@ export function DataTable({ head, children, empty = 'Nada para mostrar.', count 
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full min-w-[640px] text-sm">
+      <TabelaEmCartoes className="sm:min-w-[640px]">
         <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
           <tr>{head.map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
         </thead>
@@ -60,7 +61,7 @@ export function DataTable({ head, children, empty = 'Nada para mostrar.', count 
             <tr><td colSpan={head.length} className="px-3 py-10 text-center text-muted-foreground">{empty}</td></tr>
           )}
         </tbody>
-      </table>
+      </TabelaEmCartoes>
       {typeof count === 'number' && rows.length > 0 && (
         <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">{count} {count === 1 ? 'registo' : 'registos'}</p>
       )}

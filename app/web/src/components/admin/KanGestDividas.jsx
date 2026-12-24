@@ -6,6 +6,7 @@ import { Loader2 } from '@/icones';
 import { Badge } from '@/components/ui/badge';
 import { relatorioDividas } from '@/api/PlatformApi';
 import { data, kz } from '@/lib/kangestRecibo';
+import TabelaEmCartoes from '@/components/ui/tabela-em-cartoes';
 
 // as dívidas vêm em kwanzas (dividas_por_loja); o formato do KanGest está em cêntimos
 const kzDe = (v) => kz(Math.round(Number(v || 0) * 100));
@@ -71,7 +72,7 @@ export default function KanGestDividas({ lojas = [] }) {
             ))}
           </div>
           <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full min-w-[600px] text-sm">
+            <TabelaEmCartoes className="sm:min-w-[600px]">
               <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">Documento</th>
@@ -95,7 +96,7 @@ export default function KanGestDividas({ lojas = [] }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelaEmCartoes>
             {!ordenadas.length && !erro && <p className="px-3 py-6 text-center text-sm text-muted-foreground">Não há dívidas por receber.</p>}
           </div>
         </>

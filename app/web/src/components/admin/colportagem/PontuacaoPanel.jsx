@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import {
   ComoSeGanham, Estrelas, FichaDaPontuacao, PeriodoDaPontuacao, useClassificacao,
 } from '@/components/colportagem/Pontuacao';
+import TabelaEmCartoes from '@/components/ui/tabela-em-cartoes';
 
 /** O que vai para o Excel: uma linha por colportor, com os pontos de cada categoria. */
 export function linhasDaPontuacao(dados) {
@@ -146,7 +147,7 @@ export default function PontuacaoPanel({ soMissao = false }) {
       </div>
 
       <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
-        <table className="w-full min-w-[46rem] text-sm" data-tabela-pontuacao>
+        <TabelaEmCartoes className="sm:min-w-[46rem]" data-tabela-pontuacao>
           <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-semibold">Lugar</th>
@@ -171,7 +172,7 @@ export default function PontuacaoPanel({ soMissao = false }) {
             ))}
             {!lista.length && <tr><td colSpan={4 + CATEGORIAS.length} className="px-3 py-6 text-center text-muted-foreground">Ainda não há colportores activos com código.</td></tr>}
           </tbody>
-        </table>
+        </TabelaEmCartoes>
       </div>
 
       <ComoSeGanham dados={dados} />

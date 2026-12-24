@@ -1,7 +1,7 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Loader2, Plus, Search, MoreHorizontal, Eye, Pencil, KeyRound, Ban, CheckCircle2, Trash2, UserPlus, Users, UserCheck, ShoppingBag, ShieldAlert, Copy, MessageCircle, ChevronLeft, ChevronRight, Download, LogOut, ShieldOff,
 } from '@/icones';
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { rotularTabela } from '@/components/ui/tabela-em-cartoes';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -116,6 +117,9 @@ export default function UsersModule() {
     setPage(1);
   }
   const [data, setData] = useState({ items: [], total: 0, summary: {} });
+  // No telemóvel, cada conta lê-se num cartão (components/ui/tabela-em-cartoes.jsx).
+  const tabela = useRef(null);
+  useLayoutEffect(() => { rotularTabela(tabela.current); });
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [exporting, setExporting] = useState(false);
@@ -413,7 +417,7 @@ export default function UsersModule() {
       )}
 
       <div className="rounded-xl border bg-card overflow-x-auto">
-        <Table>
+        <Table ref={tabela} className="tabela-em-cartoes">
           <TableHeader>
             <TableRow>
               <TableHead>Pessoa</TableHead>
@@ -437,7 +441,7 @@ export default function UsersModule() {
               return (
                 <TableRow key={key} className="cursor-pointer" onClick={() => setDetail(u)}>
                   <TableCell>
-                    <div className="flex items-center gap-3 min-w-[200px]">
+                    <div className="flex items-center gap-3 sm:min-w-[200px]">
                       <PersonAvatar person={u} />
                       <div className="min-w-0">
                         <div className="flex min-w-0 items-center gap-2">
