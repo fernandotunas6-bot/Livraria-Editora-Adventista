@@ -2,15 +2,20 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it, vi } from 'vitest';
-import { installStaleChunkReload, shouldReload } from './staleChunkReload';
+import { SEGUNDA_ESPERA_MS, installStaleChunkReload, vezesNoMinuto } from './staleChunkReload';
 
-function fakeWindow({ storage = new Map(), blocked = false } = {}) {
+const FICHEIRO = 'https://loja/assets/LerPage-rg2jX97e.js';
+
+function fakeWindow({ storage = new Map(), blocked = false, fetch } = {}) {
   const listeners = {};
+  const esperas = [];
   return {
+    fetch, esperas,
     reload: vi.fn(),
+    setTimeout: (fn, ms) => { esperas.push({ fn, ms }); },
     addEventListener: (type, fn) => { listeners[type] = fn; },
-    fire(type) {
-      const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    fire(type, payload) {
+      const event = { payload, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
       listeners[type]?.(event);
       return event;
     },
@@ -22,18 +27,17 @@ function fakeWindow({ storage = new Map(), blocked = false } = {}) {
   };
 }
 
-describe('shouldReload', () => {
-  it('recarrega se nunca recarregou ou se já passou mais de um minuto', () => {
-    expect(shouldReload(100_000, 0)).toBe(true);
-    expect(shouldReload(200_000, 100_000)).toBe(true);
-  });
-  it('não recarrega duas vezes no mesmo minuto', () => {
-    expect(shouldReload(130_000, 100_000)).toBe(false);
+describe('vezesNoMinuto', () => {
+  it('conta as do último minuto, e o que uma versão antiga guardou (só a hora) vale uma', () => {
+    expect(vezesNoMinuto(100_000, null)).toBe(0);
+    expect(vezesNoMinuto(130_000, '100000:2')).toBe(2);
+    expect(vezesNoMinuto(130_000, '100000')).toBe(1);
+    expect(vezesNoMinuto(200_000, '100000:2')).toBe(0);
   });
 });
 
 describe('installStaleChunkReload', () => {
-  it('ficheiro da versão antiga em falta: recarrega uma vez e engole o erro', () => {
+  it('ficheiro da versão antiga em falta: recarrega logo e engole o erro', () => {
     const win = fakeWindow();
     installStaleChunkReload(win, () => 1_000_000);
     const event = win.fire('vite:preloadError');
@@ -41,16 +45,42 @@ describe('installStaleChunkReload', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it('falha outra vez logo a seguir: não entra em ciclo, deixa o erro aparecer', () => {
+  it('antes de recarregar, pede o ficheiro sem a cache do navegador (podia lá estar o Início no lugar do código)', async () => {
+    const fetch = vi.fn(() => Promise.resolve());
+    const win = fakeWindow({ fetch });
+    installStaleChunkReload(win, () => 1_000_000);
+    win.fire('vite:preloadError', new Error(`Failed to fetch dynamically imported module: ${FICHEIRO}`));
+    expect(fetch).toHaveBeenCalledWith(FICHEIRO, { cache: 'reload' });
+    await vi.waitFor(() => expect(win.reload).toHaveBeenCalledTimes(1));
+  });
+
+  it('falha outra vez logo a seguir: espera e tenta mais uma; à terceira não entra em ciclo, deixa o erro aparecer', () => {
     const storage = new Map();
     let t = 1_000_000;
     const win = fakeWindow({ storage });
     installStaleChunkReload(win, () => t);
     win.fire('vite:preloadError');
     t += 5_000;
-    const second = win.fire('vite:preloadError');
+    const segunda = win.fire('vite:preloadError');
     expect(win.reload).toHaveBeenCalledTimes(1);
-    expect(second.defaultPrevented).toBe(false);
+    expect(segunda.defaultPrevented).toBe(true);
+    expect(win.esperas[0].ms).toBe(SEGUNDA_ESPERA_MS);
+    win.esperas[0].fn();
+    expect(win.reload).toHaveBeenCalledTimes(2);
+    t += 6_000;
+    const terceira = win.fire('vite:preloadError');
+    expect(win.reload).toHaveBeenCalledTimes(2);
+    expect(terceira.defaultPrevented).toBe(false);
+  });
+
+  it('à terceira não recarrega, mas pede o ficheiro outra vez: o botão «Recarregar a página» já resulta', () => {
+    const fetch = vi.fn(() => Promise.resolve());
+    const win = fakeWindow({ fetch, storage: new Map([['livraria:recarregou-por-versao-nova', '999000:2']]) });
+    installStaleChunkReload(win, () => 1_000_000);
+    const event = win.fire('vite:preloadError', new Error(`Failed to fetch dynamically imported module: ${FICHEIRO}`));
+    expect(event.defaultPrevented).toBe(false);
+    expect(fetch).toHaveBeenCalledWith(FICHEIRO, { cache: 'reload' });
+    expect(win.reload).not.toHaveBeenCalled();
   });
 
   it('sem sessionStorage (bloqueado), nunca recarrega sozinho', () => {
@@ -62,10 +92,10 @@ describe('installStaleChunkReload', () => {
   });
 
   it('se só falhou o ficheiro da medição (um bloqueador de anúncios), a página fica como está', () => {
-    const ouvintes = {};
-    const win = { ...fakeWindow(), addEventListener: (tipo, fn) => { ouvintes[tipo] = fn; } };
+    const win = fakeWindow();
     installStaleChunkReload(win, () => 1_000_000);
-    ouvintes['vite:preloadError']({ payload: new Error('Failed to fetch dynamically imported module: https://loja/assets/medicaoDaPagina-a.js'), preventDefault() {} });
+    const event = win.fire('vite:preloadError', new Error('Failed to fetch dynamically imported module: https://loja/assets/medicaoDaPagina-a.js'));
     expect(win.reload).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
   });
 });
