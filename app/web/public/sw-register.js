@@ -45,6 +45,9 @@ if ('serviceWorker' in navigator) {
  * A página que não arrancou. Se, nos segundos de uma publicação, um dos ficheiros de código do HTML veio como página em vez de código, a
  * aplicação nem começa e ficava «A carregar» para sempre. Aqui pedem-se outra vez sem a cache do navegador e recarrega-se, no máximo três
  * vezes por minuto e cada vez com mais espera. Se vieram bem (ou não há rede), o problema é outro e não se mexe.
+ *
+ * Quando o ficheiro errado ficou guardado na rede da Cloudflare, pedi-lo outra vez traz o mesmo: quem o contorna é o service worker
+ * (buscarCodigo, em sw.js). Numa primeira visita ele ainda está a instalar-se: espera-se por ele, até 6 segundos, antes de recarregar.
  */
 window.addEventListener('load', async () => {
 	if (window.__livrariaArrancou) return;
@@ -64,6 +67,10 @@ window.addEventListener('load', async () => {
 		return; // sem onde guardar quantas vezes foi, recarregar podia ser um ciclo
 	}
 	setTimeout(() => {
-		Promise.allSettled(maus.map((u) => fetch(u, { cache: 'reload' }))).then(() => location.reload());
+		const instalado = navigator.serviceWorker?.ready;
+		Promise.allSettled([
+			...maus.map((u) => fetch(u, { cache: 'reload' })),
+			instalado && Promise.race([instalado, new Promise((r) => { setTimeout(r, 6000); })]),
+		]).then(() => location.reload());
 	}, vezes * 3000);
 });

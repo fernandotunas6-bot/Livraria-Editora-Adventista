@@ -18,10 +18,13 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
 - **Último deploy (24/12):** o #302 está em produção (site, migrações `20261224090000`…`20261224125000` e Edge Function). Nos segundos
   da publicação, o Pages já dava o HTML novo e respondia aos ficheiros de `/assets/` ainda por chegar com o Início (200) e o
-  `Cache-Control` de um ano: a Cloudflare e o navegador guardavam HTML no lugar do código, e a página dava «Algo correu mal». Corrigido
-  com `app/web/public/assets/404.html` (o que falta responde 404 e não se guarda), o `sw.js` v10, o `sw-register.js` (a página que não
-  arrancou) e o `lib/staleChunkReload.js`. **Nos três minutos a seguir a uma publicação não se abre o site para o verificar**; se
-  acontecer outra vez, a cura imediata é Cloudflare → Caching → Configuration → Purge Everything (o token desta sessão não a tem).
+  `Cache-Control` de um ano: a Cloudflare e o navegador guardavam HTML no lugar do código, e a página dava «Algo correu mal». O #303
+  acabou com a causa: `app/web/public/assets/404.html` (o que falta responde 404 e não se guarda) e a recuperação no navegador
+  (`sw.js`, `sw-register.js`, `lib/staleChunkReload.js`). Ficaram as cópias erradas já guardadas nos servidores da Cloudflare, porque um
+  ficheiro que não muda mantém o nome: a `SERIE` no `vite.config.js` põe-se no fim de todos os nomes, e mudá-la dá nomes novos a
+  tudo; e o service worker pede um ficheiro errado com outro endereço (`?r=…`), que passa ao lado da cópia guardada. **Nos três minutos
+  a seguir a uma publicação não se abre o site para o verificar.** Sem mudar código, a cura é Cloudflare → Caching → Configuration →
+  Purge Everything (o token desta sessão não a tem).
 - O **KanGest Livraria** e o
   **KanGest Escolas** estão na **1.4.19** (Releases `kangest-livraria-v1.4.19-b340` e `kangest-escolas-v1.4.19-b341`, em ensaio
   por falta dos segredos da AGT).

@@ -54,23 +54,47 @@ describe('installStaleChunkReload', () => {
     await vi.waitFor(() => expect(win.reload).toHaveBeenCalledTimes(1));
   });
 
-  it('falha outra vez logo a seguir: espera e tenta mais uma; à terceira não entra em ciclo, deixa o erro aparecer', () => {
+  it('dois ficheiros que falham na mesma página contam uma vez, e recarrega-se uma vez', () => {
+    const storage = new Map();
+    const win = fakeWindow({ storage });
+    installStaleChunkReload(win, () => 1_000_000);
+    win.fire('vite:preloadError');
+    expect(win.fire('vite:preloadError').defaultPrevented).toBe(true);
+    expect(win.reload).toHaveBeenCalledTimes(1);
+    expect(storage.get('livraria:recarregou-por-versao-nova')).toBe('1000000:1');
+  });
+
+  it('falha outra vez depois de recarregar: espera e tenta mais uma; à terceira não entra em ciclo, deixa o erro aparecer', () => {
     const storage = new Map();
     let t = 1_000_000;
-    const win = fakeWindow({ storage });
-    installStaleChunkReload(win, () => t);
-    win.fire('vite:preloadError');
+    // cada vez que se recarrega, a página é outra
+    const abrir = () => { const win = fakeWindow({ storage }); installStaleChunkReload(win, () => t); return win; };
+    const primeira = abrir();
+    primeira.fire('vite:preloadError');
+    expect(primeira.reload).toHaveBeenCalledTimes(1);
     t += 5_000;
-    const segunda = win.fire('vite:preloadError');
-    expect(win.reload).toHaveBeenCalledTimes(1);
-    expect(segunda.defaultPrevented).toBe(true);
-    expect(win.esperas[0].ms).toBe(SEGUNDA_ESPERA_MS);
-    win.esperas[0].fn();
-    expect(win.reload).toHaveBeenCalledTimes(2);
+    const segunda = abrir();
+    expect(segunda.fire('vite:preloadError').defaultPrevented).toBe(true);
+    expect(segunda.reload).not.toHaveBeenCalled();
+    expect(segunda.esperas[0].ms).toBe(SEGUNDA_ESPERA_MS);
+    segunda.esperas[0].fn();
+    expect(segunda.reload).toHaveBeenCalledTimes(1);
     t += 6_000;
-    const terceira = win.fire('vite:preloadError');
-    expect(win.reload).toHaveBeenCalledTimes(2);
-    expect(terceira.defaultPrevented).toBe(false);
+    const terceira = abrir();
+    expect(terceira.fire('vite:preloadError').defaultPrevented).toBe(false);
+    expect(terceira.reload).not.toHaveBeenCalled();
+  });
+
+  it('à segunda vez espera também pelo service worker, que contorna a cópia errada da rede', async () => {
+    let instalar;
+    const win = fakeWindow({ storage: new Map([['livraria:recarregou-por-versao-nova', '999000:1']]) });
+    win.navigator = { serviceWorker: { ready: new Promise((r) => { instalar = r; }) } };
+    installStaleChunkReload(win, () => 1_000_000);
+    win.fire('vite:preloadError');
+    win.esperas[0].fn();
+    expect(win.reload).not.toHaveBeenCalled();
+    instalar();
+    await vi.waitFor(() => expect(win.reload).toHaveBeenCalledTimes(1));
   });
 
   it('à terceira não recarrega, mas pede o ficheiro outra vez: o botão «Recarregar a página» já resulta', () => {
