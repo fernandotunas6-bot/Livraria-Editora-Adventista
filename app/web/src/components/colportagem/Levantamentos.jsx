@@ -2,10 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ArrowDownLeft, ArrowUpRight, BookOpen, Download, FileText, HandCoins, Loader2, PackageCheck, PackageOpen, RefreshCw,
-  ShoppingBag, Wallet,
-} from '@/icones';
+import { Download, FileText, Loader2, RefreshCw } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { usePerguntaActual } from '@/hooks/usePerguntaActual';
 import { useAuth } from '@/hooks/useAuth';
@@ -18,7 +15,7 @@ import {
 } from '@/lib/colporteurLevantamentos';
 import { accountTopic, subscribeSignal } from '@/lib/realtimeSignals';
 import { carregarLivrosProprios } from '@/lib/livrosProprios';
-import { ResumoDosProprios } from './LivrosProprios';
+import { Numero, ResumoDosProprios } from './LivrosProprios';
 import { cn } from '@/lib/utils';
 
 const dataCurta = (v) => {
@@ -38,7 +35,7 @@ export function PeriodoChips({ value, onChange }) {
           aria-checked={value === p.id}
           onClick={() => onChange(p.id)}
           className={cn('shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-            value === p.id ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-muted-foreground hover:text-foreground')}
+            value === p.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground')}
         >
           {p.label}
         </button>
@@ -47,28 +44,9 @@ export function PeriodoChips({ value, onChange }) {
   );
 }
 
-function Kpi({ icon: Icon, label, value, hint, tone = 'default', ...rest }) {
-  const tones = {
-    default: 'text-editorial-petroleo bg-sky-50 dark:bg-sky-950/40 dark:text-sky-300',
-    ouro: 'text-editorial-ouro-texto bg-editorial-tela dark:bg-amber-950/40 dark:text-amber-200',
-    verde: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300',
-    ambar: 'text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300',
-  };
-  return (
-    <div className="rounded-2xl border bg-card p-3.5 shadow-sm" {...rest}>
-      <div className="flex items-center gap-2">
-        <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', tones[tone])}><Icon className="h-4 w-4" aria-hidden="true" /></span>
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
-      </div>
-      <p className="mt-2 text-xl font-bold tabular-nums leading-tight text-foreground">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
-
 function Seccao({ titulo, contagem, children, vazio }) {
   return (
-    <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+    <section className="overflow-hidden rounded-2xl border bg-card">
       <h3 className="flex items-center justify-between border-b px-4 py-3 text-sm font-bold">
         {titulo}
         {contagem > 0 && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">{contagem}</span>}
@@ -130,11 +108,10 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
 
   return (
     <div className={cn('space-y-4', className)} data-levantamentos>
-      <div className="rounded-2xl border bg-gradient-to-br from-editorial-tela via-editorial-papel to-transparent p-4 shadow-sm dark:from-muted/40 dark:via-card">
+      <div className="rounded-2xl border bg-card p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-editorial-ouro-texto dark:text-amber-200">Relatório de levantamentos</p>
-            <h2 className="font-serif text-xl font-semibold leading-tight">{titulo}</h2>
+            <h2 className="text-lg font-semibold leading-tight">{titulo}</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {dados?.colportor ? `${dados.colportor.code} · ${dados.colportor.name}${dados.colportor.store ? ` · ${dados.colportor.store}` : ''} · ` : ''}
               {periodoTexto(dados?.periodo || periodo(periodoId))}
@@ -162,15 +139,15 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
 
       {dados && (
         <>
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            <Kpi icon={PackageOpen} label="Levantados" value={livros(t.levantados)} hint={kzTexto(d.levantado_valor)} data-kpi="levantados" />
-            <Kpi icon={ShoppingBag} label="Vendidos" value={livros(t.vendidos)} hint="dos relatórios validados" tone="verde" data-kpi="vendidos" />
-            <Kpi icon={ArrowDownLeft} label="Devolvidos" value={livros(t.devolvidos)} hint={kzTexto(d.devolvido_valor)} tone="ambar" data-kpi="devolvidos" />
-            <Kpi icon={BookOpen} label="Em mão agora" value={livros(t.em_mao)} hint={kzTexto(t.valor_em_mao)} tone="ouro" data-kpi="em-mao" />
-            <Kpi icon={HandCoins} label="Dinheiro entregue" value={kzTexto(d.entregue)} hint={d.pago_ao_colportor ? `Pago ao colportor: ${kzTexto(d.pago_ao_colportor)}` : 'à livraria, no período'} tone="verde" data-kpi="entregue" />
-            <Kpi icon={ArrowUpRight} label="Comissões" value={kzTexto(d.comissoes)} hint={d.portes ? `Portes: ${kzTexto(d.portes)}` : 'no período'} data-kpi="comissoes" />
-            <Kpi icon={Wallet} label="Saldo" value={kzTexto(Math.abs(Number(d.saldo_fim || 0)))} hint={saldoTexto(d.saldo_fim)} tone={Number(d.saldo_fim) > 0 ? 'ambar' : 'verde'} data-kpi="saldo" />
-            <Kpi icon={PackageCheck} label="Encomendas levantadas" value={t.encomendas || 0} hint="do site, na loja" data-kpi="encomendas" />
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-4">
+            <Numero rotulo="Levantados" valor={livros(t.levantados)} dica={kzTexto(d.levantado_valor)} data-kpi="levantados" />
+            <Numero rotulo="Vendidos" valor={livros(t.vendidos)} dica="nos relatórios validados" data-kpi="vendidos" />
+            <Numero rotulo="Devolvidos" valor={livros(t.devolvidos)} dica={kzTexto(d.devolvido_valor)} data-kpi="devolvidos" />
+            <Numero rotulo="Em mão agora" valor={livros(t.em_mao)} dica={kzTexto(t.valor_em_mao)} data-kpi="em-mao" />
+            <Numero rotulo="Dinheiro entregue" valor={kzTexto(d.entregue)} dica={d.pago_ao_colportor ? `Pago ao colportor: ${kzTexto(d.pago_ao_colportor)}` : 'à livraria, no período'} data-kpi="entregue" />
+            <Numero rotulo="Comissões" valor={kzTexto(d.comissoes)} dica={d.portes ? `Portes: ${kzTexto(d.portes)}` : 'no período'} data-kpi="comissoes" />
+            <Numero rotulo="Saldo" valor={kzTexto(Math.abs(Number(d.saldo_fim || 0)))} dica={Number(d.saldo_fim) > 0 ? 'Deve à Livraria' : Number(d.saldo_fim) < 0 ? 'A Livraria deve' : 'Contas certas'} data-kpi="saldo" />
+            <Numero rotulo="Encomendas do site" valor={t.encomendas || 0} dica="levantadas na loja" data-kpi="encomendas" />
           </div>
 
           <Seccao titulo="Livros" contagem={dados.livros.length} vazio="Sem livros neste período.">
@@ -193,7 +170,7 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
           </Seccao>
 
           {proprios && (
-            <section className="overflow-hidden rounded-2xl border bg-card shadow-sm" data-levantamentos-proprios>
+            <section className="overflow-hidden rounded-2xl border bg-card" data-levantamentos-proprios>
               <h3 className="flex items-center justify-between border-b px-4 py-3 text-sm font-bold">
                 Livros próprios
                 <span className="text-[11px] font-normal text-muted-foreground">comprados à livraria · desde o início</span>
@@ -222,7 +199,7 @@ export default function Levantamentos({ colporteurId = null, titulo = 'Levantame
                   <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">{LEDGER_KINDS[m.kind] || m.kind}</p>
-                      <p className="truncate text-xs text-muted-foreground">{dataCurta(m.entry_date)}{m.description ? ` · ${m.description}` : ''}{m.reference ? ` · ${m.reference}` : ''}</p>
+                      <p className="truncate text-xs text-muted-foreground">{[dataCurta(m.entry_date), m.description, m.reference].filter(Boolean).join(' · ')}</p>
                     </div>
                     <p className={cn('shrink-0 text-sm font-bold tabular-nums', Number(m.amount) < 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-foreground')}>
                       {Number(m.amount) < 0 ? '−' : '+'}{kzTexto(Math.abs(Number(m.amount)))}

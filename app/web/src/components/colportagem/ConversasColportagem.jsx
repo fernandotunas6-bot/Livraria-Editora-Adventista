@@ -110,7 +110,7 @@ const Mensagem = memo(function Mensagem({ m, tipo, destaque, equipa, em, onRespo
         )}
         {m.anexo?.caminho && <FotografiaDaMensagem anexo={m.anexo} minha={m.minha} onAbrir={(f) => onAbrirFoto({ ...f, created: m.created })} />}
         {corpo.trim() && <p className="max-w-none whitespace-pre-wrap break-words"><Texto valor={corpo} /></p>}
-        <p className={cn('mt-0.5 flex max-w-none items-center justify-end gap-1 text-[10px]', m.minha ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
+        <p className={cn('mt-0.5 flex max-w-none items-center justify-end gap-1 text-[10px]', m.minha ? 'text-primary-foreground/90' : 'text-muted-foreground')}>
           {horaDaMensagem(m.created)}
           {estado && (
             <span className="inline-flex" title={texto} data-estado={estado}>

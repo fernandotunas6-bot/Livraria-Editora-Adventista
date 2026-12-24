@@ -65,12 +65,14 @@ export function limparRegras(regras) {
 export const CATEGORIAS = [
   { id: 'vendas', rotulo: 'Vendas', explica: (d) => `${kz(d.valor)} vendidos` },
   { id: 'horas', rotulo: 'Horas', explica: (d) => `${num(d.valor)} h nos relatórios validados` },
-  { id: 'trabalho', rotulo: 'Trabalho missionário', explica: (d) => `${num(d.visitas)} visitas · ${num(d.estudos)} estudos · ${num(d.interessados)} interessados · ${num(d.baptismos)} baptismos` },
-  { id: 'disciplina', rotulo: 'Disciplina', explica: (d) => `${num(d.a_tempo)} relatórios a tempo · ${kz(d.pagamentos)} entregues · ${num(d.entregas)} entregas` },
+  { id: 'trabalho', rotulo: 'Trabalho missionário', explica: (d) => [um(d.visitas, 'visita'), um(d.estudos, 'estudo'), um(d.interessados, 'interessado'), um(d.baptismos, 'baptismo')].join(' · ') },
+  { id: 'disciplina', rotulo: 'Disciplina', explica: (d) => `${um(d.a_tempo, 'relatório')} a tempo · ${kz(d.pagamentos)} entregues · ${um(d.entregas, 'entrega')}` },
   { id: 'avaliacoes', rotulo: 'Avaliações dos clientes', explica: (d) => `${num(d.cinco)} de 5 estrelas · ${num(d.quatro)} de 4` },
 ];
 
 function num(v) { return Number(v || 0).toLocaleString('pt-AO', { maximumFractionDigits: 1 }); }
+/** «1 visita», «30 visitas». */
+function um(v, nome) { return `${num(v)} ${nome}${Number(v) === 1 ? '' : 's'}`; }
 function kz(v) { return `${Math.round(Number(v || 0)).toLocaleString('pt-AO')} Kz`; }
 
 /** As estrelas (0 a 5) e quanto falta para a próxima: { estrelas, proxima, faltam } (proxima null nas 5). */
@@ -102,6 +104,7 @@ export const INSIGNIAS = {
   avaliacao: { nome: 'Avaliação dos clientes', meta: (m) => (m === 1 ? 'Média de 4,5 em 5 avaliações' : 'Média de 4,8 em 20 avaliações') },
 };
 const UNIDADE = { horas: 'horas', estudos: 'estudos', baptismos: 'baptismos', pontual: 'relatórios a tempo', entregas: 'entregas', anos: 'anos' };
+const UNIDADE_1 = { horas: 'hora', estudos: 'estudo', baptismos: 'baptismo', pontual: 'relatório a tempo', entregas: 'entrega', anos: 'ano' };
 const NIVEIS = ['Bronze', 'Prata', 'Ouro', 'Diamante'];
 export const nomeDoNivel = (n) => NIVEIS[Math.max(0, Math.min(NIVEIS.length, Number(n) || 0) - 1)] || '';
 
@@ -138,7 +141,7 @@ export function progressoDasInsignias(vida, metas = {}, insignias = {}) {
     const proxima = lista[nivel] ?? null;
     return {
       familia, nome: INSIGNIAS[familia].nome, nivel, valor, proxima,
-      texto: proxima === null ? 'Completa' : (familia === 'vendas' ? `${kz(valor)} de ${kz(proxima)}` : `${num(valor)} de ${num(proxima)} ${UNIDADE[familia]}`),
+      texto: proxima === null ? 'Completa' : (familia === 'vendas' ? `${kz(valor)} de ${kz(proxima)}` : `${num(valor)} de ${num(proxima)} ${(proxima === 1 ? UNIDADE_1 : UNIDADE)[familia]}`),
       percentagem: proxima === null ? 100 : Math.min(100, Math.round((valor / proxima) * 100)),
     };
   });

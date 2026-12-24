@@ -772,7 +772,7 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
                 </p>
                 {message.anexo?.caminho && <FotografiaDaMensagem anexo={message.anexo} minha={mine} onAbrir={(foto) => setViewing({ ...foto, created: message.created_at })} />}
                 {!(message.anexo && message.body === 'Fotografia') && <p className="whitespace-pre-wrap wrap-break-word">{message.body}</p>}
-                <time className={`mt-1 block text-[10px] ${mine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`} dateTime={message.created_at}>
+                <time className={`mt-1 block text-[10px] ${mine ? 'text-primary-foreground/90' : 'text-muted-foreground'}`} dateTime={message.created_at}>
                   {when}
                 </time>
               </div>

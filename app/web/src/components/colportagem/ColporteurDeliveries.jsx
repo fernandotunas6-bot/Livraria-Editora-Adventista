@@ -179,7 +179,7 @@ export default function ColporteurDeliveries({ onChanged }) {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-border p-3 space-y-3" aria-label="Disponibilidade e localização">
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Disponibilidade e localização">
         <label className="flex items-center justify-between gap-3 text-sm">
           <span>
             <span className="font-medium">Aceito fazer entregas</span>
@@ -202,7 +202,7 @@ export default function ColporteurDeliveries({ onChanged }) {
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2 text-sm" data-pausa-entregas="">
-            <span className="text-muted-foreground">Não pode agora? Pausa nas entregas:</span>
+            <span className="basis-full text-muted-foreground sm:basis-auto">Não pode agora? Pausa nas entregas:</span>
             {PAUSAS.map((p) => (
               <Button key={p.id} size="sm" variant="outline" disabled={!!busy}
                 onClick={() => run('pausa', () => pauseDeliveries(fimDaPausa(p.id)), (r) => mensagemDaPausa(r, when))}>
@@ -230,10 +230,10 @@ export default function ColporteurDeliveries({ onChanged }) {
 
       {offered.length > 0 && (
         <section aria-label="Entregas oferecidas" className="space-y-2">
-          <h3 className="font-semibold">Para aceitar</h3>
+          <h2 className="font-semibold">Para aceitar</h2>
           {offered.map((d) => (
             <article key={d.id} id={`entrega-${d.order_id}`}
-              className={`rounded-xl border-2 border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20 p-3 space-y-2 ${d.order_id === doAviso ? 'ring-2 ring-amber-500 ring-offset-2' : ''}`}>
+              className={`rounded-2xl border-2 border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20 p-4 space-y-2 ${d.order_id === doAviso ? 'ring-2 ring-amber-500 ring-offset-2' : ''}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold">{d.order_number} · {d.place}</p>
                 <Pill tone="amber">{timeLeft(d.expires_at)}</Pill>
@@ -260,14 +260,14 @@ export default function ColporteurDeliveries({ onChanged }) {
 
       {accepted.length > 0 && (
         <section aria-label="As minhas entregas" className="space-y-2">
-          <h3 className="font-semibold">Para entregar</h3>
+          <h2 className="font-semibold">Para entregar</h2>
           {accepted.map((d) => {
             const c = d.customer || {};
             const waitingStore = d.source === 'loja' && !d.picked_up_at;
             const out = d.delivery_status === 'out_for_delivery';
             return (
               <article key={d.id} id={`entrega-${d.order_id}`}
-                className={`rounded-xl border border-border p-3 space-y-2 ${d.order_id === doAviso ? 'ring-2 ring-primary ring-offset-2' : ''}`}>
+                className={`rounded-2xl border border-border bg-card p-4 space-y-2 ${d.order_id === doAviso ? 'ring-2 ring-primary ring-offset-2' : ''}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{d.order_number}</p>
                   <Pill tone={out ? 'blue' : 'muted'}>{out ? 'Saiu para entrega' : waitingStore ? 'Levantar na loja' : 'Pronta para sair'}</Pill>
@@ -371,8 +371,8 @@ export default function ColporteurDeliveries({ onChanged }) {
       )}
 
       {past.length > 0 && (
-        <section aria-label="Entregas anteriores">
-          <h3 className="font-semibold mb-1">Últimos 30 dias</h3>
+        <section aria-label="Entregas anteriores" className="rounded-2xl border border-border bg-card p-4">
+          <h2 className="mb-1 font-semibold">Últimos 30 dias</h2>
           {(() => {
             const r = resumoDasEntregas(past);
             return r.entregues > 0 && (

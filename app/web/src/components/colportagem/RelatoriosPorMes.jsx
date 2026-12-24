@@ -18,7 +18,7 @@ function Vendas({ icone: Icone, rotulo, lado, ...rest }) {
       <div className="min-w-0">
         <p className="text-[11px] text-muted-foreground">{rotulo}</p>
         <p className="text-sm font-semibold tabular-nums">
-          {n(lado.qtd)} livros{lado.valor > 0 && <span className="font-normal text-muted-foreground"> · {kz(lado.valor)}</span>}
+          {n(lado.qtd)} {Number(lado.qtd) === 1 ? 'livro' : 'livros'}{lado.valor > 0 && <span className="font-normal text-muted-foreground"> · {kz(lado.valor)}</span>}
         </p>
       </div>
     </div>
@@ -38,7 +38,7 @@ export default function RelatoriosPorMes({ reports = [], onAbrir, onAbrirPapel }
       {meses.map((m, i) => {
         const t = m.totais;
         return (
-          <details key={m.mes} open={i === 0} className="group overflow-hidden rounded-2xl border border-border" data-mes={m.mes}>
+          <details key={m.mes} open={i === 0} className="group overflow-hidden rounded-2xl border border-border bg-card" data-mes={m.mes}>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-muted/30 px-4 py-3 [&::-webkit-details-marker]:hidden">
               <span className="min-w-0">
                 <span className="block font-semibold">{m.nome}</span>
@@ -59,7 +59,7 @@ export default function RelatoriosPorMes({ reports = [], onAbrir, onAbrirPapel }
               </div>
               {(t.estudos > 0 || t.baptismos > 0) && (
                 <p className="text-xs text-muted-foreground">
-                  {t.estudos > 0 && `${n(t.estudos)} inscrições em estudos bíblicos`}{t.estudos > 0 && t.baptismos > 0 && ' · '}
+                  {t.estudos > 0 && `${n(t.estudos)} ${t.estudos === 1 ? 'inscrição' : 'inscrições'} em estudos bíblicos`}{t.estudos > 0 && t.baptismos > 0 && ' · '}
                   {t.baptismos > 0 && `${n(t.baptismos)} ${t.baptismos === 1 ? 'baptismo' : 'baptismos'}`}
                 </p>
               )}
@@ -85,7 +85,7 @@ export default function RelatoriosPorMes({ reports = [], onAbrir, onAbrirPapel }
                           <span className="block text-xs text-muted-foreground tabular-nums">
                             {n(r.hours)} h · {n(r.visits)} visitas
                             {v.consignacao > 0 && ` · ${v.consignacao} à consignação`}
-                            {v.proprios > 0 && ` · ${v.proprios} próprios`}
+                            {v.proprios > 0 && ` · ${v.proprios} ${v.proprios === 1 ? 'próprio' : 'próprios'}`}
                           </span>
                         </span>
                         <span className="flex items-center gap-2">

@@ -343,7 +343,7 @@
     /* Era 60% de luminosidade: com texto branco por cima dava 3,76 de contraste, abaixo
        dos 4,5 exigidos — e é a cor de "Esgotado" e das mensagens de erro, onde a leitura
        conta mais. A 48% dá 4,83 e continua o mesmo vermelho. */
-    --destructive: 0 74% 48%;
+    --destructive: 0 74% 45%;
     --destructive-foreground: 0 0% 100%;
     --radius: 0.5rem;
     --sidebar-background: 0 0% 98%;
@@ -468,8 +468,8 @@
     margin-inline: 0;
   }
 
-  /* No painel, um título de bloco sem tamanho próprio é um título de cartão, não de página. */
-  #conteudo-painel :is(h2, h3, h4) {
+  /* No painel e na área do colportor, um título de bloco sem tamanho próprio é um título de cartão, não de página. */
+  :is(#conteudo-painel, [data-area-do-colportor]) :is(h2, h3, h4) {
     font-size: 1rem;
     line-height: 1.5rem;
   }

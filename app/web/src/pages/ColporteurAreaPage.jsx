@@ -130,13 +130,13 @@ export default function ColporteurAreaPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-border p-5">
-            <h3 className="mb-2 flex items-center gap-2 font-semibold"><Church className="h-4 w-4" />Igreja e zona</h3>
+            <h3 className="mb-2 flex items-center gap-2 text-base font-semibold"><Church className="h-4 w-4" />Igreja e zona</h3>
             <p>{me.church?.name || '—'}{me.church?.district ? ` · ${me.church.district}` : ''}</p>
             <p className="text-sm text-muted-foreground">{[me.municipality, me.province].filter(Boolean).join(', ')}</p>
             {me.territory && <p className="mt-2 text-sm">Território: {me.territory}</p>}
           </div>
           <div className="rounded-2xl border border-border p-5">
-            <h3 className="mb-2 flex items-center gap-2 font-semibold"><Percent className="h-4 w-4" />As suas percentagens hoje</h3>
+            <h3 className="mb-2 flex items-center gap-2 text-base font-semibold"><Percent className="h-4 w-4" />As suas percentagens hoje</h3>
             <ul className="space-y-1 text-sm">
               {Object.entries(SALE_MODES).map(([k, m]) => (
                 <li key={k} className="flex justify-between gap-2"><span>{m.label}</span><strong className="tabular-nums">{Number(me.pct?.[k] ?? 0)}%</strong></li>
@@ -148,17 +148,19 @@ export default function ColporteurAreaPage() {
 
         <MyCardReviews me={me} comAvaliacoes={!activo} />
 
-        <div className="rounded-2xl border border-border p-5">
-          <h3 className="mb-3 flex items-center gap-2 font-semibold"><ScrollText className="h-4 w-4" />Histórico</h3>
-          <ul className="space-y-1.5 text-sm">
-            {(me.events || []).map((e, i) => (
-              <li key={i} className="flex flex-wrap justify-between gap-2">
-                <span>{(EVENT_TEXT[e.kind] || (() => e.kind))(e.detail || {})}</span>
-                <span className="text-muted-foreground">{new Date(e.created).toLocaleDateString('pt-AO')}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {(me.events || []).length > 0 && (
+          <div className="rounded-2xl border border-border p-5">
+            <h3 className="mb-3 flex items-center gap-2 text-base font-semibold"><ScrollText className="h-4 w-4" />Histórico</h3>
+            <ul className="space-y-1.5 text-sm">
+              {me.events.map((e, i) => (
+                <li key={i} className="flex flex-wrap justify-between gap-2">
+                  <span>{(EVENT_TEXT[e.kind] || (() => e.kind))(e.detail || {})}</span>
+                  <span className="text-muted-foreground">{new Date(e.created).toLocaleDateString('pt-AO')}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     );
     // O colportor activo abre no Início da sua área (o trabalho, as vendas, o que falta fazer); a ficha passa para o

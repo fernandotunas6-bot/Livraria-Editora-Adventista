@@ -157,7 +157,7 @@ function LinhaDaClassificacao({ l, onEscolher }) {
         type="button" onClick={() => onEscolher?.(l)} data-linha={l.id} data-eu={l.eu ? '' : undefined}
         className={cn('flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/40', l.eu && 'bg-primary/[0.06]')}
       >
-        <span className={cn('w-9 shrink-0 text-center text-sm font-bold tabular-nums', topo ? 'text-amber-600 dark:text-amber-300' : 'text-muted-foreground')}>
+        <span className={cn('w-9 shrink-0 text-center text-sm font-bold tabular-nums', topo ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground')}>
           {topo && l.posicao === 1 ? <><Crown className="mx-auto h-4 w-4" aria-hidden="true" /><span className="sr-only">1.º</span></> : lugar(l.posicao)}
         </span>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-bold">
@@ -350,22 +350,22 @@ export default function PontuacaoDoColportor() {
       {eu && <OsMeusPontos eu={eu} dados={dados} total={lista.length} />}
       {eu?.detalhe && (
         <section className="rounded-2xl border bg-card p-4" aria-labelledby="de-onde-vem">
-          <h3 id="de-onde-vem" className="mb-3 flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />De onde vêm os pontos</h3>
+          <h2 id="de-onde-vem" className="mb-3 flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />De onde vêm os pontos</h2>
           <DetalheDosPontos linha={eu} />
         </section>
       )}
       {eu && (
         <section className="rounded-2xl border bg-card p-4" aria-labelledby="as-insignias">
-          <h3 id="as-insignias" className="mb-1 flex items-center gap-2 font-semibold"><Medal className="h-4 w-4 text-primary" aria-hidden="true" />As suas insígnias</h3>
+          <h2 id="as-insignias" className="mb-1 flex items-center gap-2 font-semibold"><Medal className="h-4 w-4 text-primary" aria-hidden="true" />As suas insígnias</h2>
           <p className="mb-3 text-xs text-muted-foreground">Contam desde que começou. Bronze, Prata, Ouro e Diamante.</p>
           <InsigniasDoColportor linha={eu} metas={dados.metas} />
         </section>
       )}
       <section className="overflow-hidden rounded-2xl border bg-card" aria-labelledby="classificacao">
-        <h3 id="classificacao" className="flex items-center justify-between border-b px-4 py-3 text-sm font-bold">
+        <h2 id="classificacao" className="flex items-center justify-between border-b px-4 py-3 text-sm font-bold">
           <span className="flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-500" aria-hidden="true" />Classificação</span>
           <span className="text-xs font-normal text-muted-foreground">{lista.length} colportores</span>
-        </h3>
+        </h2>
         <Podio lista={lista} onEscolher={setAberta} />
         <ListaDaClassificacao lista={lista} onEscolher={setAberta} />
       </section>

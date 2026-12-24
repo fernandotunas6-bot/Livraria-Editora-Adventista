@@ -62,7 +62,7 @@ export default function PedirLivros({ balcao, catalogo, pedido, setPedido }) {
 
       {balcao.pedidos.length > 0 && (
         <section aria-labelledby="os-meus-pedidos">
-          <h3 id="os-meus-pedidos" className="mb-2 px-1 text-sm font-semibold">Os meus pedidos</h3>
+          <h2 id="os-meus-pedidos" className="mb-2 px-1 text-sm font-semibold">Os meus pedidos</h2>
           <Lista>
             {balcao.pedidos.map((p) => {
               const e = ESTADOS_DO_PEDIDO[p.estado] || ESTADOS_DO_PEDIDO.enviado;

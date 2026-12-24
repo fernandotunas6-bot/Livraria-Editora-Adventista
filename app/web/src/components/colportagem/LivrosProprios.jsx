@@ -7,10 +7,11 @@ import { carregarLivrosProprios } from '@/lib/livrosProprios';
 import { cn } from '@/lib/utils';
 
 const kz = (v) => `${Math.round(Number(v || 0)).toLocaleString('pt-AO')} Kz`;
+const contar = (v) => `${Number(v || 0)} ${Number(v) === 1 ? 'livro' : 'livros'}`;
 const data = (t) => (t ? new Date(t).toLocaleDateString('pt-AO') : '');
 
 /** Um número, dentro do cartão dos quatro. */
-function Numero({ rotulo, valor, dica, ...rest }) {
+export function Numero({ rotulo, valor, dica, ...rest }) {
   return (
     <div className="bg-card p-3" {...rest}>
       <p className="text-xs text-muted-foreground">{rotulo}</p>
@@ -37,9 +38,9 @@ export function ResumoDosProprios({ dados, mostrarCompras = true }) {
   return (
     <div className="space-y-3" data-livros-proprios>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
-        <Numero rotulo="Em mão" valor={`${t.em_mao || 0} livros`} dica={kz(t.valor_em_mao)} data-proprios="em-mao" />
-        <Numero rotulo="Comprados" valor={`${t.comprados || 0} livros`} dica={`${t.compras || 0} ${t.compras === 1 ? 'compra' : 'compras'} · ${kz(t.gasto)}`} data-proprios="comprados" />
-        <Numero rotulo="Vendidos" valor={`${t.vendidos || 0} livros`} dica={`${kz(t.vendido_valor)}${t.por_validar ? ` · ${t.por_validar} por validar` : ''}`} data-proprios="vendidos" />
+        <Numero rotulo="Em mão" valor={contar(t.em_mao)} dica={kz(t.valor_em_mao)} data-proprios="em-mao" />
+        <Numero rotulo="Comprados" valor={contar(t.comprados)} dica={`${t.compras || 0} ${t.compras === 1 ? 'compra' : 'compras'} · ${kz(t.gasto)}`} data-proprios="comprados" />
+        <Numero rotulo="Vendidos" valor={contar(t.vendidos)} dica={`${kz(t.vendido_valor)}${t.por_validar ? ` · ${t.por_validar} por validar` : ''}`} data-proprios="vendidos" />
         <Numero rotulo="Ganho estimado" valor={kz(t.ganho)} dica="vendido menos o que pagou" data-proprios="ganho" />
       </div>
       {aMais.length > 0 && (
@@ -75,7 +76,7 @@ export function ResumoDosProprios({ dados, mostrarCompras = true }) {
               <li key={c.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
                   <span className="font-medium">{c.number}</span>
-                  <span className="block text-xs text-muted-foreground">{data(c.created)}{c.store ? ` · ${c.store}` : ''} · {c.qtd} livros</span>
+                  <span className="block text-xs text-muted-foreground">{data(c.created)}{c.store ? ` · ${c.store}` : ''} · {contar(c.qtd)}</span>
                 </span>
                 <span className="shrink-0 text-right tabular-nums">
                   {kz(c.amount)}

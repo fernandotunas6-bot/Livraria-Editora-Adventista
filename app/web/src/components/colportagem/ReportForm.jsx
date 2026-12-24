@@ -75,7 +75,7 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], o
       </div>
 
       <div>
-        <h4 className="mb-2 font-semibold">Vendas de livros à consignação</h4>
+        <h2 className="mb-2 font-semibold">Vendas de livros à consignação</h2>
         {inHand.length === 0 ? (
           <p className="text-sm text-muted-foreground">Não tem livros à consignação. Os livros que comprou entram em baixo.</p>
         ) : (
@@ -103,7 +103,7 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], o
       </div>
 
       <div>
-        <h4 className="mb-1 font-semibold">Vendas de livros que comprou</h4>
+        <h2 className="mb-1 font-semibold">Vendas de livros que comprou</h2>
         <p className="mb-2 text-xs text-muted-foreground">Só para as estatísticas: já pagou estes livros na compra.</p>
         {ownBooks.length > 0 && (
           <ul className="mb-2 divide-y divide-border rounded-xl border border-border" data-proprios-no-relatorio>
@@ -161,7 +161,7 @@ export default function ReportForm({ value, onChange, inHand = [], books = [], o
 
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h4 className="font-semibold">Interessados (opcional)</h4>
+          <h2 className="font-semibold">Interessados (opcional)</h2>
           <Button type="button" size="sm" variant="outline" onClick={() => set({ interest_contacts: [...value.interest_contacts, { name: '', phone: '', place: '', request: '' }] })}>
             <UserPlus className="h-4 w-4" />Acrescentar
           </Button>

@@ -10,10 +10,11 @@ import {
 } from '@/lib/balcaoColportor';
 import { kz } from '@/lib/colporteurCommission';
 import { weekLabel } from '@/lib/colporteurReports';
+import Capa from '@/components/Capa';
 import { cn } from '@/lib/utils';
 import { lerKz } from '@/lib/valorKz';
 import EnviarRecibo from './EnviarRecibo';
-import { Campo, Capa, EscolherCliente, Folha, Lista, Opcoes, Procura, Quantidade, Vazio, clienteDoCorpo, contem } from './pecas';
+import { Campo, EscolherCliente, Folha, Lista, Opcoes, Procura, Quantidade, Vazio, clienteDoCorpo, contem } from './pecas';
 
 export const VENDA_VAZIA = { linhas: [], cliente: null, encomenda: null, falta: 0 };
 
@@ -156,7 +157,7 @@ export default function Vender({ balcao, me, catalogo = [], reports = [], venda,
     const q = naVenda.get(chaveDaLinha(l)) || 0;
     return (
       <li key={chaveDaLinha(l)} className={cn('flex items-center gap-3 px-3 py-2.5 transition-colors', q > 0 && 'bg-primary/5')} data-livro-a-vender={chaveDaLinha(l)}>
-        <Capa src={l.cover} />
+        <Capa src={l.cover} produto={l} className="h-14 w-10 shrink-0 rounded-md bg-muted object-cover" />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-sm font-medium leading-snug">{l.title}</span>
           <span className="mt-0.5 block text-xs text-muted-foreground">

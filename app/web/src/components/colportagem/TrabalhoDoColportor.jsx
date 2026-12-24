@@ -125,13 +125,13 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
       {/* o trabalho a correr */}
       <section className="rounded-2xl border border-border bg-card p-4 sm:p-5" aria-live="polite">
         {!sessao ? (
-          <div className="flex flex-col items-center gap-3 py-4 text-center">
+          <div className="flex flex-col items-center gap-3 pt-4 text-center">
             <Timer className="h-10 w-10 text-primary" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">Ao sair para o trabalho, carregue em «Começar». O tempo conta mesmo com a aplicação fechada ou sem Internet.</p>
             <Button size="lg" className="h-14 w-full max-w-xs text-base" onClick={() => mudarSessao(comecar())}>
               <Play className="h-5 w-5" />Começar o trabalho
             </Button>
-            <Button variant="link" size="sm" onClick={() => setAMao({ dia: hojeEmAngola(), inicio: '08:00', fim: '12:00', contadores: {}, place: '' })}>
+            <Button variant="link" size="sm" className="mx-auto" onClick={() => setAMao({ dia: hojeEmAngola(), inicio: '08:00', fim: '12:00', contadores: {}, place: '' })}>
               Esqueci-me de começar: registar à mão
             </Button>
           </div>
@@ -172,8 +172,8 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
 
       {/* à mão */}
       {aMao && (
-        <section className="space-y-3 rounded-2xl border border-border p-4">
-          <p className="font-semibold">Registar trabalho à mão</p>
+        <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
+          <h2 className="font-semibold">Registar trabalho à mão</h2>
           <div className="grid grid-cols-3 gap-2">
             <div className="space-y-1"><Label htmlFor="mao-dia" className="text-xs">Dia</Label><Input id="mao-dia" type="date" value={aMao.dia} max={hojeEmAngola()} onChange={(e) => setAMao({ ...aMao, dia: e.target.value })} /></div>
             <div className="space-y-1"><Label htmlFor="mao-inicio" className="text-xs">Início</Label><Input id="mao-inicio" type="time" value={aMao.inicio} onChange={(e) => setAMao({ ...aMao, inicio: e.target.value })} /></div>
@@ -207,9 +207,9 @@ export default function TrabalhoDoColportor({ me, onSessoes }) {
       )}
 
       {/* a semana */}
-      <section className="rounded-2xl border border-border p-4">
+      <section className="rounded-2xl border border-border bg-card p-4">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <p className="font-semibold">Esta semana ({weekLabel(semana)})</p>
+          <h2 className="font-semibold">Esta semana ({weekLabel(semana)})</h2>
           <p className="text-sm text-muted-foreground">{duracao(soma.minutos)} · {soma.visits} visitas · {soma.prayers} orações · {soma.bible_studies} estudos</p>
         </div>
         {daSemana.length === 0 ? (
