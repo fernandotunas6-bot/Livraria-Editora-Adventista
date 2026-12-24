@@ -267,6 +267,13 @@ A pedido do dono («Continua perfeiçoando tudo»): uma volta a rever o que esta
 - Migração `20261224127000`: cada pagamento de `to_confirm`, em `payments_report`, traz `proof` (`enviado`, `falta` ou vazio, quando
   não se pede). «Pagamentos e caixa» e a Loja online do KanGest mostram «Com comprovativo» ou «Sem comprovativo».
 
+### Planos de leitura e conversas revistos (`claude/dazzling-fermat-ncxa4i`, 24/12, por publicar)
+
+- **Um botão flutuante não repete o que já se vê:** a medição da barra de compra passou para `hooks/useForaDoEcra.js`, que serve
+  também o «Escrever» da Comunidade no telemóvel (tapava os filtros à chegada). Um botão flutuante novo usa este hook.
+- Sem planos, «Novo plano» fica só no cartão. A pesquisa da Comunidade cabe na linha dos separadores. A folha «Nova conversa
+  privada» tem a altura do texto quando só mostra o aviso (`data-aviso`).
+
 ### KanGest 1.4.20 (`claude/dazzling-fermat-ncxa4i`, 24/12, por publicar)
 
 - **Barra lateral:** os itens com `menos: true` (`lib/menu.ts`) ficam em «Mais», que abre sozinho quando a página actual é um deles.

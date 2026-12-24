@@ -17,6 +17,7 @@ import { filtersFromSearch, searchFromFilters } from '@/lib/communityStyle';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthDialog } from '@/hooks/useAuthDialog';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useForaDoEcra } from '@/hooks/useForaDoEcra';
 import { pageTitle } from '@/lib/brand';
 
 /**
@@ -36,6 +37,8 @@ export default function CommunityPage() {
   const isMobile = useIsMobile();
   // O botão "Escrever": '' (fechado), 'escolha' (conversar ou publicar) ou 'publicar' (a folha do compositor, no telemóvel).
   const [writing, setWriting] = useState('');
+  const [botaoDoTopo, setBotaoDoTopo] = useState(null);
+  const topoPassou = useForaDoEcra(botaoDoTopo, isMobile);
 
   useEffect(() => {
     let alive = true;
@@ -76,7 +79,7 @@ export default function CommunityPage() {
       <Header onCartOpen={() => setIsCartOpen(true)} />
       <ShoppingCart isCartOpen={isCartOpen} setIsCartOpen={setIsCartOpen} />
       <main className="bg-editorial-tela">
-        <CommunityHero stats={sidebar} onWrite={write}>{isAuthed && <MessagesLink />}</CommunityHero>
+        <CommunityHero stats={sidebar} onWrite={write} aoTerBotao={setBotaoDoTopo}>{isAuthed && <MessagesLink />}</CommunityHero>
         <div className="container-custom py-8">
           {/* No telemóvel uma coluna flexível (a grelha só no computador): numa célula de grelha a
               fila de temas não tinha espaço para ficar colada ao topo enquanto se desce o feed. */}
@@ -119,8 +122,8 @@ export default function CommunityPage() {
           </div>
         </div>
       </main>
-      {/* Escrever a qualquer altura do feed (no telemóvel), por cima da barra de navegação. */}
-      {isMobile && !writing && (
+      {/* Escrever a qualquer altura do feed (no telemóvel), por cima da barra de navegação; só depois de o do topo sair do ecrã. */}
+      {topoPassou && !writing && (
         <button
           type="button" onClick={write}
           className="fixed right-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-editorial-marinho px-5 text-sm font-semibold text-white shadow-[0_8px_24px_-6px_rgba(12,30,58,0.55)] transition-[bottom] duration-300 active:scale-95 md:hidden"

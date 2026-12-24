@@ -78,7 +78,9 @@ function CartaoDoPlano({ p, hoje, onEstado, onApagar }) {
   const estado = p.status === 'concluido' ? 'Concluído' : p.status === 'pausado' ? 'Em pausa' : textoDoRitmo(p, hoje);
   return (
     <li className={`${CARTAO} flex gap-4 p-4`}>
-      {p.livro && <CapaTipografica livro={p.livro} mini className="w-12 shrink-0 self-start" />}
+      {p.livro
+        ? <CapaTipografica livro={p.livro} mini className="w-12 shrink-0 self-start" />
+        : <span className="grid h-14 w-12 shrink-0 place-items-center self-start rounded-md bg-editorial-tela"><BookOpen className="h-5 w-5 text-editorial-ouro" aria-hidden="true" /></span>}
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <h3 className="line-clamp-2 min-w-0 flex-1 font-sans text-base font-semibold leading-snug text-editorial-tinta">{p.title}</h3>
@@ -240,7 +242,8 @@ export default function LeituraPage() {
       </Helmet>
       <PaginaDaBiblioteca titulo="Planos de leitura">
         <FaixaDaComunidade titulo="Planos de leitura" texto="Uma parte por dia, no seu ritmo. Se falhar um dia, o plano refaz-se sozinho.">
-          {isAuthed && <Button type="button" onClick={() => setNovo({ kind: 'livro' })} className="mt-5 h-11 bg-[#e2c27d] px-5 font-semibold text-editorial-marinho hover:bg-[#ecd39b]"><Plus className="h-4 w-4" aria-hidden="true" /> Novo plano</Button>}
+          {/* Sem planos, o botão está no cartão «Que livro quer ler?»; enquanto carregam, fica o lugar dele. */}
+          {isAuthed && planos?.length !== 0 && <Button type="button" onClick={() => setNovo({ kind: 'livro' })} className="mt-5 h-11 bg-[#e2c27d] px-5 font-semibold text-editorial-marinho hover:bg-[#ecd39b]"><Plus className="h-4 w-4" aria-hidden="true" /> Novo plano</Button>}
         </FaixaDaComunidade>
         <div className="container-custom space-y-10 py-8 sm:py-10">
           {ready && !isAuthed && (

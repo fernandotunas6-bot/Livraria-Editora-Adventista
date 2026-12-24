@@ -22,8 +22,8 @@ export function GoldRule({ className = '' }) {
   );
 }
 
-/** Topo editorial: marinho, serifa dos títulos, filete dourado e os números da comunidade. `children`: ao lado de «Escrever». */
-export function CommunityHero({ stats, onWrite, children }) {
+/** Topo editorial: marinho, serifa dos títulos, filete dourado e os números da comunidade. `children`: ao lado de «Escrever»; `aoTerBotao`: recebe esse botão. */
+export function CommunityHero({ stats, onWrite, aoTerBotao, children }) {
   return (
     <section className="relative overflow-hidden bg-editorial-marinho pt-20 text-white sm:pt-28 md:pt-36">
       <div className="pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden="true"
@@ -44,7 +44,7 @@ export function CommunityHero({ stats, onWrite, children }) {
             </dl>
           )}
           <div className="flex flex-wrap gap-2.5">
-            <Button type="button" onClick={onWrite} className="h-11 rounded-full bg-[#e2c27d] px-6 font-semibold text-editorial-marinho hover:bg-[#ecd39b]">
+            <Button ref={aoTerBotao} type="button" onClick={onWrite} className="h-11 rounded-full bg-[#e2c27d] px-6 font-semibold text-editorial-marinho hover:bg-[#ecd39b]">
               <Feather className="h-4 w-4" aria-hidden="true" /> Escrever
             </Button>
             {children}
@@ -152,11 +152,11 @@ export function FeedToolbar({ filters, onChange }) {
             </button>
           ))}
         </div>
-        <form onSubmit={submit} role="search" className="relative ml-auto w-full sm:w-64">
+        <form onSubmit={submit} role="search" className="relative w-full min-w-48 sm:w-auto sm:flex-1 lg:max-w-xs lg:ml-auto">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-editorial-tinta-suave" aria-hidden="true" />
           <Input
             type="search" enterKeyHint="search" aria-label="Pesquisar na comunidade" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="Pesquisar na comunidade" className="h-11 rounded-full bg-editorial-papel pl-9 pr-11 sm:h-10 [&::-webkit-search-cancel-button]:hidden"
+            placeholder="Pesquisar" className="h-11 rounded-full bg-editorial-papel pl-9 pr-11 sm:h-10 [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button type="button" aria-label="Limpar a pesquisa" className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-editorial-tinta-suave hover:bg-editorial-tela" onClick={() => { setQuery(''); onChange({ query: '' }); }}>

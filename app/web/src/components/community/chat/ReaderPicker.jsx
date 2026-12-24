@@ -41,7 +41,7 @@ function Readers({ onOpened, podeComecar }) {
   if (!mayStart) {
     const engage = engagePath(reader);
     return (
-      <div className="space-y-2 pb-2 text-sm text-editorial-tinta-suave">
+      <div data-aviso className="space-y-2 pb-2 text-sm text-editorial-tinta-suave">
         <p>Começar uma conversa privada é para os Leitores da comunidade: entra ao comprar o seu primeiro livro.{engage?.enabled ? ` ${engage.text}` : ''}</p>
         <p>Até lá, pode falar na sala dos leitores e responder a quem lhe escrever.</p>
         <Link to="/shop" className="inline-flex min-h-10 items-center font-semibold text-editorial-petroleo hover:underline">Ver livros</Link>
@@ -111,7 +111,8 @@ export default function ReaderPicker({ open, onOpenChange, onOpened, podeComecar
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
-        <DrawerContent className="flex h-[85dvh] flex-col bg-editorial-papel">
+        {/* Alta e fixa por causa do teclado e da lista; só com o aviso de quem ainda não pode, tem a altura do texto. */}
+        <DrawerContent className="flex h-[85dvh] flex-col bg-editorial-papel has-[[data-aviso]]:h-auto">
           <DrawerHeader className="text-left">
             <DrawerTitle className="text-xl text-editorial-tinta">{TITLE}</DrawerTitle>
             <DrawerDescription>{TEXT}</DrawerDescription>

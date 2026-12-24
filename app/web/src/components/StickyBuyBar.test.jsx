@@ -9,15 +9,16 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let mobile = true;
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => mobile }));
-const { default: StickyBuyBar, buttonsOffScreen } = await import('./StickyBuyBar');
+const { estaForaDoEcra } = await import('@/hooks/useForaDoEcra');
+const { default: StickyBuyBar } = await import('./StickyBuyBar');
 
-describe('buttonsOffScreen', () => {
+describe('estaForaDoEcra', () => {
   it('fora do ecrã por baixo (ao chegar) ou por cima (ao descer); dentro, não', () => {
-    expect(buttonsOffScreen({ top: 1000, bottom: 1100 }, 844)).toBe(true);
-    expect(buttonsOffScreen({ top: -200, bottom: -10 }, 844)).toBe(true);
-    expect(buttonsOffScreen({ top: 700, bottom: 900 }, 844)).toBe(false);
-    expect(buttonsOffScreen({ top: -50, bottom: 40 }, 844)).toBe(false);
-    expect(buttonsOffScreen(null, 844)).toBe(false);
+    expect(estaForaDoEcra({ top: 1000, bottom: 1100 }, 844)).toBe(true);
+    expect(estaForaDoEcra({ top: -200, bottom: -10 }, 844)).toBe(true);
+    expect(estaForaDoEcra({ top: 700, bottom: 900 }, 844)).toBe(false);
+    expect(estaForaDoEcra({ top: -50, bottom: 40 }, 844)).toBe(false);
+    expect(estaForaDoEcra(null, 844)).toBe(false);
   });
 });
 
