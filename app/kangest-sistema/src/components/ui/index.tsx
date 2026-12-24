@@ -362,7 +362,7 @@ export function Th({
   return (
     <th
       aria-sort={direccao === "asc" ? "ascending" : direccao === "desc" ? "descending" : undefined}
-      className={cn("sticky top-0 z-[1] border-b border-line bg-surface px-4 py-[var(--kg-cab-y)] text-[12px] font-medium uppercase tracking-wide text-ink-3", className)}
+      className={cn("sticky top-0 z-[1] border-b border-line bg-surface px-[var(--kg-celula-x)] py-[var(--kg-cab-y)] text-[12px] font-medium uppercase tracking-wide text-ink-3", className)}
     >
       {onOrdenar ? (
         <button
@@ -411,7 +411,7 @@ export function useOrdenacao<T, K extends string>(lista: T[] | undefined, valor:
 }
 export function Td({ children, className, ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td {...rest} className={cn("border-b border-line/70 px-4 py-[var(--kg-celula-y)]", className)}>
+    <td {...rest} className={cn("border-b border-line/70 px-[var(--kg-celula-x)] py-[var(--kg-celula-y)]", className)}>
       {children}
     </td>
   );
@@ -506,7 +506,8 @@ export function Stat({
         ) : (
           <span className="text-[13px] text-ink-2">{label}</span>
         )}
-        {icon && <span className={cn("rounded-lg p-1.5", t)}>{icon}</span>}
+        {/* a margem negativa: o ícone não empurra o número, e os cartões da fila ficam alinhados */}
+        {icon && <span className={cn("-my-1 shrink-0 rounded-lg p-1.5", t)}>{icon}</span>}
       </div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="break-words text-[18px] font-semibold tracking-tight sm:text-[24px]">{value}</span>

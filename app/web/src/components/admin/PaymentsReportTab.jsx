@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Download, Loader2, RefreshCw, Zap } from '@/icones';
+import { AlertTriangle, ChevronDown, ChevronUp, Download, FileCheck2, Loader2, RefreshCw, Zap } from '@/icones';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,7 +57,7 @@ function Card({ title, value, hint, tone = '', icon: Icon }) {
 }
 
 /** Uma encomenda que pede acção, com o painel de pagamentos à mão. */
-function ActionRow({ title, detail, orderId, canConfirm, currentUserName, onChanged }) {
+function ActionRow({ title, detail, comprovativo, orderId, canConfirm, currentUserName, onChanged }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="py-2">
@@ -65,6 +65,12 @@ function ActionRow({ title, detail, orderId, canConfirm, currentUserName, onChan
         <span className="min-w-0">
           <span className="font-medium">{title}</span>
           {detail && <span className="block text-xs text-muted-foreground">{detail}</span>}
+          {comprovativo === 'enviado' && (
+            <span className="mt-0.5 flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400"><FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" /> Com comprovativo</span>
+          )}
+          {comprovativo === 'falta' && (
+            <span className="mt-0.5 flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> Sem comprovativo</span>
+          )}
         </span>
         {open ? <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />}
       </button>
@@ -272,6 +278,7 @@ export default function PaymentsReportTab({ canConfirm = false, currentUserName 
               <ul className="divide-y divide-border mt-2">
                 {report.to_confirm.items.map((p) => (
                   <ActionRow key={p.payment_id} orderId={p.order_id} canConfirm={canConfirm} currentUserName={currentUserName} onChanged={load}
+                    comprovativo={p.proof}
                     title={`${p.order_number} · ${kz(p.amount)} · ${p.method_name || 'pagamento'}`}
                     detail={[
                       p.source === 'staff' ? `dinheiro recebido por ${p.collected_by || 'equipa'}` : 'indicado pelo cliente',

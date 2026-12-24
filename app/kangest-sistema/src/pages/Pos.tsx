@@ -1201,7 +1201,7 @@ export default function Pos() {
                         focar();
                       }}
                       disabled={bloqueado}
-                      className="group relative flex h-[104px] flex-col rounded-xl border border-line bg-surface p-2.5 text-left sm:h-[118px] sm:p-3 shadow-card transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md active:translate-y-0 active:scale-[0.98] disabled:bg-sunken/60 disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
+                      className="group relative flex h-[114px] flex-col rounded-xl border border-line bg-surface p-2.5 text-left sm:h-[118px] sm:p-3 shadow-card transition hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-md active:translate-y-0 active:scale-[0.98] disabled:bg-sunken/60 disabled:hover:translate-y-0 disabled:hover:border-line disabled:hover:shadow-card"
                     >
                       {semStock && <span className="absolute right-2 top-2 z-[1] rounded-md bg-danger-50 px-1.5 py-0.5 text-[10.5px] font-medium text-danger">Sem stock</span>}
                       <span className="flex min-w-0 items-start gap-2">

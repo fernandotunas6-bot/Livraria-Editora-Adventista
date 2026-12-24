@@ -124,11 +124,14 @@ export function GraficoEvolucao({
     const out: number[] = [];
     for (let i = 0; i < n; i += passo) out.push(i);
     if (n > 1 && out[out.length - 1] !== n - 1) {
-      if (n - 1 - out[out.length - 1] < passo * 0.6) out.pop();
+      // o último encosta à direita e o anterior está ao centro do seu ponto: têm de caber os dois (cerca de 6,5 px por letra)
+      const anterior = out[out.length - 1];
+      const letras = (i: number) => (dados[i]?.rotulo.length ?? 0) * 6.5;
+      if (anterior > 0 && ((n - 1 - anterior) / (n - 1)) * w < letras(n - 1) + letras(anterior) / 2 + 10) out.pop();
       out.push(n - 1);
     }
     return new Set(out);
-  }, [n]);
+  }, [n, w, dados]);
   const id = useMemo(() => `ev-${Math.random().toString(36).slice(2, 8)}`, []);
 
   const mover = (clientX: number) => {

@@ -153,16 +153,16 @@ export default function Stock() {
                 <Th className="text-right" {...cab("qtd")}>
                   Existência
                 </Th>
-                <Th className="text-right" {...cab("minimo")}>
+                <Th className="text-right max-sm:hidden" {...cab("minimo")}>
                   Mínimo
                 </Th>
-                <Th className="text-right" {...cab("custo")}>
+                <Th className="text-right max-sm:hidden" {...cab("custo")}>
                   Custo médio
                 </Th>
                 <Th className="text-right" {...cab("valor")}>
                   Valor
                 </Th>
-                <Th {...cab("saida")}>Últimos movimentos</Th>
+                <Th className="max-sm:hidden" {...cab("saida")}>Últimos movimentos</Th>
               </tr>
             </thead>
             <tbody>
@@ -171,7 +171,7 @@ export default function Stock() {
                 // carregar na linha abre os movimentos do artigo
                 <tr key={l.id} className="cursor-pointer hover:bg-sunken/60" onClick={() => setHist(l)} title="Ver os movimentos do artigo">
                   <Td>
-                    <div className="min-w-[190px] font-medium">{l.descricao}</div>
+                    <div className="font-medium sm:min-w-[190px]">{l.descricao}</div>
                     <div className="font-mono text-[11.5px] text-ink-3">{l.referencia}</div>
                   </Td>
                   <Td className="num whitespace-nowrap text-right">
@@ -186,11 +186,11 @@ export default function Stock() {
                     )}
                     {l.encomendado > 0 && <div className="text-[11.5px] text-ink-3">{qtd(l.encomendado)} a chegar</div>}
                   </Td>
-                  <Td className="num text-right text-ink-2">{l.qtd_minima ? qtd(l.qtd_minima) : "—"}</Td>
-                  <Td className="num text-right text-ink-2">{kz(l.custo_medio)}</Td>
+                  <Td className="num text-right text-ink-2 max-sm:hidden">{l.qtd_minima ? qtd(l.qtd_minima) : "—"}</Td>
+                  <Td className="num text-right text-ink-2 max-sm:hidden">{kz(l.custo_medio)}</Td>
                   <Td className="num text-right">{kz(l.valor_custo)}</Td>
                   {/* última entrada e última saída numa coluna: o dia; a hora no balão */}
-                  <Td className="whitespace-nowrap text-[12.5px] leading-tight text-ink-2">
+                  <Td className="whitespace-nowrap text-[12.5px] leading-tight text-ink-2 max-sm:hidden">
                     <div title={l.ultima_entrada ? `Última entrada: ${dataHora(l.ultima_entrada)}` : "Sem entradas"}>↓ {l.ultima_entrada ? data(l.ultima_entrada) : "—"}</div>
                     <div title={l.ultima_saida ? `Última saída: ${dataHora(l.ultima_saida)}` : "Sem saídas"}>↑ {l.ultima_saida ? data(l.ultima_saida) : "—"}</div>
                   </Td>

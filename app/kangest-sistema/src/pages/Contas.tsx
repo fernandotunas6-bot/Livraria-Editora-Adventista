@@ -103,11 +103,11 @@ export default function Contas() {
               <thead>
                 <tr>
                   <Th {...ordEnt.cab("nome")}>Entidade</Th>
-                  <Th {...ordEnt.cab("nif")}>NIF</Th>
-                  <Th className="text-right" {...ordEnt.cab("docs")}>
+                  <Th className="max-sm:hidden" {...ordEnt.cab("nif")}>NIF</Th>
+                  <Th className="text-right max-sm:hidden" {...ordEnt.cab("docs")}>
                     Documentos
                   </Th>
-                  <Th className="text-right" {...ordEnt.cab("vencido")}>
+                  <Th className="text-right max-sm:hidden" {...ordEnt.cab("vencido")}>
                     Vencido
                   </Th>
                   <Th className="text-right" {...ordEnt.cab("total")}>
@@ -119,11 +119,17 @@ export default function Contas() {
               <tbody>
                 {(ordEnt.ordenados ?? []).map((e) => (
                   <tr key={e.entidade_id ?? e.entidade_nome} className="hover:bg-sunken/60">
-                    <Td className="font-medium">{e.entidade_nome}</Td>
-                    <Td className="font-mono text-[12.5px]">{e.entidade_nif}</Td>
-                    <Td className="num text-right">{e.documentos}</Td>
-                    <Td className={cn("num text-right", e.vencido > 0 && "font-medium text-danger")}>{e.vencido ? kz(e.vencido) : "—"}</Td>
-                    <Td className="num text-right font-semibold">{kz(e.total)}</Td>
+                    <Td className="font-medium">
+                      {e.entidade_nome}
+                      <div className="text-[12px] font-normal text-ink-3 sm:hidden">
+                        {e.documentos} {e.documentos === 1 ? "documento" : "documentos"}
+                        {e.vencido > 0 && <span className="block text-danger">Vencido: {kz(e.vencido)}</span>}
+                      </div>
+                    </Td>
+                    <Td className="font-mono text-[12.5px] max-sm:hidden">{e.entidade_nif}</Td>
+                    <Td className="num text-right max-sm:hidden">{e.documentos}</Td>
+                    <Td className={cn("num text-right max-sm:hidden", e.vencido > 0 && "font-medium text-danger")}>{e.vencido ? kz(e.vencido) : "—"}</Td>
+                    <Td className="num whitespace-nowrap text-right font-semibold">{kz(e.total)}</Td>
                     <Td className="text-right">
                       <Button size="sm" variant="ghost" onClick={() => setExtrato(e.entidade_id)}>
                         <FileText className="size-4" /> Extracto

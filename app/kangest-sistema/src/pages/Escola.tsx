@@ -318,7 +318,6 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
             <thead>
               <tr>
                 <Th>Aluno</Th>
-                <Th>Turma</Th>
                 <Th className="text-right">Propina</Th>
                 {p.data?.meses.map((m) => (
                   <Th key={m} className="px-1 text-center text-[11px]">
@@ -339,11 +338,10 @@ function MapaPropinas({ ano, irTurmas }: { ano: Ano; irTurmas: () => void }) {
                     </div>
                     <div className="text-[12px] text-ink-3">
                       {l.estado === "ANULADA"
-                        ? "Matrícula terminada"
-                        : [l.encarregado !== l.nome ? `Enc.: ${l.encarregado}` : "", l.desconto > 0 ? `${l.desconto_irmaos ? "Irmãos" : "Bolsa"} ${l.desconto}%` : ""].filter(Boolean).join(" · ")}
+                        ? `${l.turma} · Matrícula terminada`
+                        : [l.turma, l.encarregado !== l.nome ? `Enc.: ${l.encarregado}` : "", l.desconto > 0 ? `${l.desconto_irmaos ? "Irmãos" : "Bolsa"} ${l.desconto}%` : ""].filter(Boolean).join(" · ")}
                     </div>
                   </Td>
-                  <Td className="whitespace-nowrap">{l.turma}</Td>
                   <Td className="num whitespace-nowrap text-right">{l.avenca_id ? kz(l.valor_mes) : "—"}</Td>
                   {l.celulas.map((c) => {
                     const v = CELULA[c.estado];
@@ -709,8 +707,14 @@ function ListaDevedores({ ano }: { ano: Ano }) {
   const alunos = d.data.turmas.reduce((s, t) => s + t.alunos.length, 0);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <Stat label="Total em dívida" value={kz(d.data.total)} tone="danger" hint={`${alunos} ${alunos === 1 ? "aluno" : "alunos"} em ${d.data.turmas.length} ${d.data.turmas.length === 1 ? "turma" : "turmas"}`} />
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
+        <div>
+          <div className="text-[13px] text-ink-2">Total em dívida</div>
+          <div className="num mt-0.5 text-[24px] font-semibold tracking-tight text-danger">{kz(d.data.total)}</div>
+          <div className="text-[12px] text-ink-3">
+            {alunos} {alunos === 1 ? "aluno" : "alunos"} em {d.data.turmas.length} {d.data.turmas.length === 1 ? "turma" : "turmas"}
+          </div>
+        </div>
         <Button
           variant="secondary"
           onClick={() => {
@@ -721,7 +725,7 @@ function ListaDevedores({ ano }: { ano: Ano }) {
         >
           <Printer className="size-4" /> Imprimir lista
         </Button>
-      </div>
+      </Card>
       {aImprimir && (
         <PrintPortal>
           <div className="p-2 text-[11px] text-black">
@@ -771,12 +775,13 @@ function ListaDevedores({ ano }: { ano: Ano }) {
           <Table>
             <thead>
               <tr>
-                <Th>Aluno</Th>
-                <Th>Encarregado</Th>
-                <Th className="text-right">Meses</Th>
-                <Th>Desde</Th>
-                <Th className="text-right">Em dívida</Th>
-                <Th />
+                {/* larguras fixas: as colunas ficam alinhadas de uma turma para a outra */}
+                <Th className="w-[28%]">Aluno</Th>
+                <Th className="w-[26%]">Encarregado</Th>
+                <Th className="w-[8%] text-right">Meses</Th>
+                <Th className="w-[10%]">Desde</Th>
+                <Th className="w-[16%] text-right">Em dívida</Th>
+                <Th className="w-[12%]" />
               </tr>
             </thead>
             <tbody>

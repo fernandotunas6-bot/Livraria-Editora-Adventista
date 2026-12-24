@@ -22,6 +22,23 @@ const GRUPOS: { id: "" | Grupo; label: string; menu?: string }[] = [
   { id: "STOCK", label: "Stock", menu: "stock" },
 ];
 
+/** Um documento emitido que nada tem a assinalar: nem anulado, nem facturado noutro, nem por pagar. */
+const estadoNormal = (d: DocResumo) => d.estado !== "A" && d.estado !== "F" && d.classe !== "PROFORMA" && !(d.valor_pendente > 0);
+
+/** A etiqueta do estado de um documento. */
+function estadoDe(d: DocResumo) {
+  if (d.estado === "A") return <Badge tone="danger">Anulado</Badge>;
+  if (d.estado === "F") return <Badge tone="brand">{d.classe === "PROFORMA" ? "Facturada" : "Facturado"}</Badge>;
+  if (d.classe === "PROFORMA")
+    return d.data_vencimento && d.data_vencimento.slice(0, 10) < hojeISO() ? (
+      <Badge>Expirada {data(d.data_vencimento)}</Badge>
+    ) : (
+      <Badge tone="accent">Válida até {data(d.data_vencimento ?? d.data_emissao)}</Badge>
+    );
+  if (d.valor_pendente > 0) return <Badge tone="accent">Em dívida {kz(d.valor_pendente)}</Badge>;
+  return <Badge tone="ok">Normal</Badge>;
+}
+
 export default function Documentos() {
   const [sp, setSp] = useSearchParams();
   const grupo = (sp.get("grupo") ?? "") as "" | Grupo;
@@ -51,7 +68,6 @@ export default function Documentos() {
       ?.filter((d) => d.estado !== "A" && (!classeTotal || d.classe === classeTotal))
       .reduce((s, d) => s + (["NC", "VNC"].includes(d.tipo_codigo) ? -d.total : d.total), 0) ?? 0;
   const rotuloTotal = f.tipo ? `Total de ${f.tipo} no período` : classeTotal === "COMPRA" ? "Total de compras no período" : classeTotal === "STOCK" ? "Total movimentado no período" : "Total facturado no período";
-  const hoje = hojeISO();
 
   // "Novo documento": os mesmos itens do menu do grupo (como na barra do KIGEST GC)
   const novos = MENU.filter((m) => !grupo || GRUPOS.find((g) => g.id === grupo)?.menu === m.id)
@@ -122,10 +138,10 @@ export default function Documentos() {
             <thead>
               <tr>
                 <Th {...cab("doc")}>Documento</Th>
-                <Th {...cab("data")}>Data</Th>
-                <Th {...cab("entidade")}>Entidade</Th>
-                <Th {...cab("operador")}>Operador</Th>
-                <Th {...cab("estado")}>Estado</Th>
+                <Th className="max-sm:hidden" {...cab("data")}>Data</Th>
+                <Th className="max-sm:hidden" {...cab("entidade")}>Entidade</Th>
+                <Th className="max-sm:hidden" {...cab("operador")}>Operador</Th>
+                <Th className="max-sm:hidden" {...cab("estado")}>Estado</Th>
                 <Th className="text-right" {...cab("total")}>
                   Total
                 </Th>
@@ -140,37 +156,26 @@ export default function Documentos() {
                       {d.numero_doc}
                       {!!d.importado && <Badge className="ml-2">Histórico KIGEST</Badge>}
                     </div>
+                    {/* no telemóvel, a entidade e a data ficam por baixo do número */}
+                    <div className="sm:hidden">{d.entidade_nome}</div>
                     <div className="text-[12px] text-ink-3">
                       {d.tipo_desc}
                       {d.doc_externo ? ` · ${d.doc_externo}` : ""}
+                      <span className="sm:hidden"> · {data(d.data_emissao)}</span>
                     </div>
                   </Td>
-                  <Td className="text-ink-2">{data(d.data_emissao)}</Td>
-                  <Td>
+                  <Td className="text-ink-2 max-sm:hidden">{data(d.data_emissao)}</Td>
+                  <Td className="max-sm:hidden">
                     <div>{d.entidade_nome}</div>
                     <div className="font-mono text-[11.5px] text-ink-3">{d.entidade_nif}</div>
                   </Td>
-                  <Td className="text-ink-2">{d.utilizador}</Td>
-                  <Td>
-                    {d.estado === "A" ? (
-                      <Badge tone="danger">Anulado</Badge>
-                    ) : d.estado === "F" ? (
-                      <Badge tone="brand">{d.classe === "PROFORMA" ? "Facturada" : "Facturado"}</Badge>
-                    ) : d.classe === "PROFORMA" ? (
-                      d.data_vencimento && d.data_vencimento.slice(0, 10) < hoje ? (
-                        <Badge>Expirada {data(d.data_vencimento)}</Badge>
-                      ) : (
-                        <Badge tone="accent">Válida até {data(d.data_vencimento ?? d.data_emissao)}</Badge>
-                      )
-                    ) : d.valor_pendente > 0 ? (
-                      <Badge tone="accent">Em dívida {kz(d.valor_pendente)}</Badge>
-                    ) : (
-                      <Badge tone="ok">Normal</Badge>
-                    )}
-                  </Td>
-                  <Td className="num text-right font-medium">
+                  <Td className="text-ink-2 max-sm:hidden">{d.utilizador}</Td>
+                  <Td className="max-sm:hidden">{estadoDe(d)}</Td>
+                  <Td className="num whitespace-nowrap text-right font-medium">
                     {["NC", "VNC"].includes(d.tipo_codigo) ? "−" : ""}
                     {kz(d.total)}
+                    {/* no telemóvel não há coluna do estado: só se diz o que não é normal */}
+                    {!estadoNormal(d) && <div className="mt-1 font-normal sm:hidden">{estadoDe(d)}</div>}
                   </Td>
                 </tr>
               ))}

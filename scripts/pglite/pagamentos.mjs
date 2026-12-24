@@ -310,6 +310,15 @@ await raises('o caminho tem de ser da própria encomenda', () => indicar(c1, '',
 await raises('só fotografias e PDF', () => indicar(c1, '', prova(c1, 9, { path: `${c1.id}/comprovativo-9.svg`, type: 'image/svg+xml' })), /order_payments_comprovativo_check/);
 await raises('o cliente não indica pela base de dados', () => asUser(cliente, `select public.order_payment_report($1, 'X12345')`, [c1.id]), /permission denied/);
 await raises('o comprovativo não se troca por fora', () => svc(`update public.order_payments set proof_path = '' where id = $1`, [r.payment_id]), /funções order_payment/);
+{
+  const semProva = await encomenda();
+  await rpc(`public.order_payment_report($1, $2)`, [semProva.id, 'TRF-SEM-PROVA'], null);
+  const fila = (await asUser(caixa, `select public.payments_report(${HOJE_LUANDA} - 1, ${HOJE_LUANDA}) as r`))[0].r.to_confirm.items;
+  const de = (o) => fila.filter((x) => x.order_id === o.id).map((x) => x.proof);
+  check('a fila da caixa diz quem já enviou o comprovativo', de(c1).includes('enviado'), fila);
+  check('… e quem indicou a transferência sem ele', de(semProva).join() === 'falta', de(semProva));
+  check('… e nada diz do dinheiro recebido por quem entregou', fila.filter((x) => x.source === 'staff').every((x) => x.proof === ''), fila);
+}
 await q(`insert into storage.objects (bucket_id, name) values ('comprovativos', $1)`, [`${c1.id}/comprovativo-1.pdf`]);
 const abre = async (quem) => (await asUser(quem, `select name from storage.objects where bucket_id = 'comprovativos'`)).length;
 check('quem confirma pagamentos abre o ficheiro', (await abre(caixa)) === 1 && (await abre(admin)) === 1);

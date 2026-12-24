@@ -7,7 +7,7 @@ import { CalendarRange, ChevronDown, ChevronRight, Hand, Keyboard, KeyRound, Lay
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { call, NA_APP } from "@/lib/api";
-import { menuDoModo, type GrupoMenu, type ItemMenu } from "@/lib/menu";
+import { dividirItens, menuDoModo, type GrupoMenu, type ItemMenu } from "@/lib/menu";
 import { IconeModulo } from "@/components/IconeModulo";
 import { destinoActual, destinoPorEndereco, useNavegacao, type Destino } from "@/lib/navegacao";
 import { useAparencia, type Densidade, type Tema, type Toque } from "@/lib/aparencia";
@@ -235,17 +235,12 @@ export default function AppShell() {
                 <ChevronDown className={cn("size-4 text-ink-3 transition-transform", estaAberto && "rotate-180")} />
               </button>
               {estaAberto && (
-                <div className="mb-1.5 ml-[21px] mt-0.5 border-l border-line pl-2">
-                  {g.itens.map((i) => (
-                    <ItemNav
-                      key={i.label}
-                      d={{ to: i.to!, label: i.label, grupo: g, item: i }}
-                      ativo={ativo(i.to)}
-                      favorito={favoritos.includes(i.to!)}
-                      onFavorito={() => alternarFavorito(i.to!)}
-                    />
-                  ))}
-                </div>
+                <ItensDoModulo
+                  grupo={g}
+                  ativo={ativo}
+                  favorito={(to) => favoritos.includes(to)}
+                  onFavorito={alternarFavorito}
+                />
               )}
             </div>
           );
@@ -282,7 +277,8 @@ export default function AppShell() {
             {destino?.grupo ? (
               <>
                 <IconeModulo icon={destino.grupo.icon} cor={destino.grupo.cor} tamanho="sm" className="hidden sm:grid" />
-                <span className="hidden shrink-0 text-ink-3 xl:inline">{tituloDo(destino.grupo)}</span>
+                {/* sem espaço para os dois, encolhe o módulo (o ícone já o diz) e não o nome da página */}
+                <span className="hidden min-w-0 shrink-[99] truncate text-ink-3 xl:inline">{tituloDo(destino.grupo)}</span>
                 <ChevronRight className="hidden size-3.5 shrink-0 text-ink-3/70 xl:block" />
               </>
             ) : (
@@ -372,9 +368,46 @@ export default function AppShell() {
 }
 
 /** Uma entrada do menu, com a estrela para a pôr (ou tirar) dos favoritos. */
-function ItemNav({ d, ativo, favorito, onFavorito }: { d: Destino; ativo: boolean; favorito: boolean; onFavorito: () => void }) {
+/**
+ * Os itens de um módulo aberto: os de todos os dias e, atrás de «Mais», os outros (`menos` em lib/menu.ts). Abre sozinho quando
+ * a página actual é um deles.
+ */
+function ItensDoModulo({ grupo, ativo, favorito, onFavorito }: { grupo: GrupoMenu; ativo: (to?: string) => boolean; favorito: (to: string) => boolean; onFavorito: (to: string) => void }) {
+  const { dia, mais } = dividirItens(grupo.itens);
+  const actualEmMais = mais.some((i) => ativo(i.to));
+  const [aberto, setAberto] = useState(actualEmMais);
+  useEffect(() => {
+    if (actualEmMais) setAberto(true);
+  }, [actualEmMais]);
+  const item = (i: ItemMenu) => (
+    <ItemNav key={i.label} d={{ to: i.to!, label: i.label, grupo, item: i }} ativo={ativo(i.to)} favorito={favorito(i.to!)} onFavorito={() => onFavorito(i.to!)} />
+  );
   return (
-    <div className="group/item relative">
+    <div className="mb-1.5 ml-[21px] mt-0.5 border-l border-line pl-2">
+      {dia.map(item)}
+      {aberto && mais.map(item)}
+      {mais.length > 0 && (
+        <button
+          onClick={() => setAberto(!aberto)}
+          aria-expanded={aberto}
+          className="flex w-full items-center gap-1.5 rounded-md py-1.5 pl-2.5 pr-1.5 text-left text-[13px] text-ink-3 transition hover:bg-sunken hover:text-ink"
+        >
+          {aberto ? "Menos" : `Mais ${mais.length}`}
+          <ChevronDown className={cn("size-3.5 transition-transform", aberto && "rotate-180")} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ItemNav({ d, ativo, favorito, onFavorito }: { d: Destino; ativo: boolean; favorito: boolean; onFavorito: () => void }) {
+  // a página actual sempre à vista, mesmo num módulo do fundo da lista
+  const linha = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ativo) linha.current?.scrollIntoView({ block: "nearest" });
+  }, [ativo]);
+  return (
+    <div ref={linha} className="group/item relative scroll-my-10">
       <NavLink
         to={d.to}
         className={cn(

@@ -1402,7 +1402,7 @@ interface RelatorioPagamentos {
   received: { payments: number; refunds: number; net: number; count: number; automatic: number; manual: number };
   by_method: { method_code: string; method_name: string; received: number; refunded: number; count: number }[];
   receivable: { amount: number; count: number };
-  to_confirm: { count: number; amount: number; items: { payment_id: string; order_id: string; order_number: string; customer_name: string; amount: number; method_name: string | null; created: string }[] };
+  to_confirm: { count: number; amount: number; items: { payment_id: string; order_id: string; order_number: string; customer_name: string; amount: number; method_name: string | null; created: string; proof?: "enviado" | "falta" | "" }[] };
   delivered_unpaid: { count: number; amount: number };
 }
 
@@ -1522,6 +1522,9 @@ function Pagamentos({ site }: { site: string }) {
                           {x.customer_name}
                           {x.method_name ? ` · ${x.method_name}` : ""}
                         </span>
+                        {/* só as transferências o pedem (site: 20261224127000); abre-se no painel, com o pagamento */}
+                        {x.proof === "enviado" && <Badge tone="ok">Com comprovativo</Badge>}
+                        {x.proof === "falta" && <Badge tone="accent">Sem comprovativo</Badge>}
                         <span className="tabular-nums font-medium">{emKz(x.amount)}</span>
                       </Link>
                     </li>
@@ -1531,8 +1534,8 @@ function Pagamentos({ site }: { site: string }) {
             </Card>
           </div>
           <p className="text-[12px] text-ink-3">
-            O mesmo relatório do painel do site («Pagamentos e caixa»), com as suas permissões de lá. Os reembolsos são as devoluções em dinheiro. Confirmar um
-            pagamento e reembolsar fazem-se no painel.
+            O mesmo relatório do painel do site («Pagamentos e caixa»), com as suas permissões de lá. Os reembolsos são as devoluções em dinheiro. Ver o
+            comprovativo, confirmar um pagamento e reembolsar fazem-se no painel.
           </p>
         </>
       )}

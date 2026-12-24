@@ -43,7 +43,7 @@ export function Grelha({
                   key={c.id}
                   aria-sort={!o ? undefined : o.desc ? "descending" : "ascending"}
                   className={cn(
-                    "sticky top-0 z-[1] border-b border-line bg-surface px-4 py-[var(--kg-cab-y)] text-[12px] font-medium uppercase tracking-wide text-ink-3",
+                    "sticky top-0 z-[1] border-b border-line bg-surface px-[var(--kg-celula-x)] py-[var(--kg-cab-y)] text-[12px] font-medium uppercase tracking-wide text-ink-3",
                     alinhaDireita(c.tipo) && "text-right",
                   )}
                 >

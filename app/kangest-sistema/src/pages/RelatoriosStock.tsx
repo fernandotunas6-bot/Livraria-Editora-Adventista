@@ -179,10 +179,10 @@ export default function RelatoriosStock() {
     <>
       <thead>
         <tr>
-          <Th {...cab("ref")}>Referência</Th>
+          <Th className="max-sm:hidden" {...cab("ref")}>Referência</Th>
           <Th {...cab("artigo")}>Artigo</Th>
-          <Th {...cab("familia")}>Família</Th>
-          <Th className="text-right" {...cab("custo")}>Custo</Th>
+          <Th className="max-sm:hidden" {...cab("familia")}>Família</Th>
+          <Th className="text-right max-sm:hidden" {...cab("custo")}>Custo</Th>
           <Th className="text-right" {...cab("pvp1")}>PVP 1</Th>
           <Th className="text-right" {...cab("pvp2")}>PVP 2</Th>
           <Th className="text-right" {...cab("pvp3")}>PVP 3</Th>
@@ -195,7 +195,7 @@ export default function RelatoriosStock() {
           const m = margemCusto(l);
           return (
             <tr key={l.referencia}>
-              <Td className="font-mono text-[12.5px]">{l.referencia}</Td>
+              <Td className="font-mono text-[12.5px] max-sm:hidden">{l.referencia}</Td>
               <Td>
                 <span className="font-medium">{l.descricao}</span>
                 {!!l.promo_atual && (
@@ -204,8 +204,8 @@ export default function RelatoriosStock() {
                   </Badge>
                 )}
               </Td>
-              <Td className="text-ink-2">{[l.familia, l.subfamilia].filter(Boolean).join(" · ") || "—"}</Td>
-              <Td className="num text-right text-ink-2">{l.custo ? kz(l.custo) : "—"}</Td>
+              <Td className="text-ink-2 max-sm:hidden">{[l.familia, l.subfamilia].filter(Boolean).join(" · ") || "—"}</Td>
+              <Td className="num text-right text-ink-2 max-sm:hidden">{l.custo ? kz(l.custo) : "—"}</Td>
               <Td className="num text-right font-medium">{kz(l.pvp1)}</Td>
               <Td className="num text-right">{l.pvp2 ? kz(l.pvp2) : "—"}</Td>
               <Td className="num text-right">{l.pvp3 ? kz(l.pvp3) : "—"}</Td>
@@ -222,11 +222,11 @@ export default function RelatoriosStock() {
     <>
       <thead>
         <tr>
-          <Th {...cab("ref")}>Referência</Th>
+          <Th className="max-sm:hidden" {...cab("ref")}>Referência</Th>
           <Th {...cab("artigo")}>Artigo</Th>
-          <Th {...cab("familia")}>Família</Th>
+          <Th className="max-sm:hidden" {...cab("familia")}>Família</Th>
           <Th className="text-right" {...cab("qtd")}>Existência</Th>
-          <Th className="text-right" {...cab("custo_medio")}>Custo médio</Th>
+          <Th className="text-right max-sm:hidden" {...cab("custo_medio")}>Custo médio</Th>
           <Th className="text-right" {...cab("preco1")}>PVP 1 s/ IVA</Th>
           <Th className="text-right" {...cab("valor")}>Valor ao custo</Th>
           <Th className="text-right" {...cab("venda")}>Valor de venda</Th>
@@ -236,13 +236,13 @@ export default function RelatoriosStock() {
       <tbody>
         {ord.map((l) => (
           <tr key={l.referencia}>
-            <Td className="font-mono text-[12.5px]">{l.referencia}</Td>
+            <Td className="font-mono text-[12.5px] max-sm:hidden">{l.referencia}</Td>
             <Td className="font-medium">{l.descricao}</Td>
-            <Td className="text-ink-2">{l.familia ?? "—"}</Td>
+            <Td className="text-ink-2 max-sm:hidden">{l.familia ?? "—"}</Td>
             <Td className="num text-right">
               {qtd(l.quantidade)} {l.unidade ?? ""}
             </Td>
-            <Td className="num text-right text-ink-2">{kz(l.custo_medio)}</Td>
+            <Td className="num text-right text-ink-2 max-sm:hidden">{kz(l.custo_medio)}</Td>
             <Td className="num text-right text-ink-2">{kz(l.preco1)}</Td>
             <Td className="num text-right">{kz(l.valor_custo)}</Td>
             <Td className="num text-right">{kz(l.valor_venda)}</Td>
@@ -252,7 +252,8 @@ export default function RelatoriosStock() {
       </tbody>
       <tfoot>
         <tr className="font-semibold">
-          <Td colSpan={6}>Total</Td>
+          <Td colSpan={6} className="max-sm:hidden">Total</Td>
+          <Td colSpan={3} className="sm:hidden">Total</Td>
           <Td className="num text-right">{kz(valor)}</Td>
           <Td className="num text-right">{kz(venda)}</Td>
           <Td className={cn("num text-right", lucro < 0 && "text-danger")}>{kz(lucro)}</Td>
@@ -265,7 +266,7 @@ export default function RelatoriosStock() {
     <>
       <thead>
         <tr>
-          <Th {...cab("ref")}>Referência</Th>
+          <Th className="max-sm:hidden" {...cab("ref")}>Referência</Th>
           <Th {...cab("artigo")}>Artigo</Th>
           {situacao === "validade" && <Th {...cab("lote")}>Lote</Th>}
           {situacao === "validade" && <Th {...cab("validade")}>Validade</Th>}
@@ -280,7 +281,7 @@ export default function RelatoriosStock() {
       <tbody>
         {ord.map((l, i) => (
           <tr key={`${l.referencia}-${l.lote ?? i}`}>
-            <Td className="font-mono text-[12.5px]">{l.referencia}</Td>
+            <Td className="font-mono text-[12.5px] max-sm:hidden">{l.referencia}</Td>
             <Td className="font-medium">{l.descricao}</Td>
             {situacao === "validade" && <Td className="font-mono text-[12.5px]">{l.lote}</Td>}
             {situacao === "validade" && (
@@ -308,31 +309,32 @@ export default function RelatoriosStock() {
     <>
       <thead>
         <tr>
-          <Th {...cab("ref")}>Referência</Th>
+          <Th className="max-sm:hidden" {...cab("ref")}>Referência</Th>
           <Th {...cab("artigo")}>Artigo</Th>
-          <Th {...cab("familia")}>Família</Th>
+          <Th className="max-sm:hidden" {...cab("familia")}>Família</Th>
           <Th className="text-right" {...cab("qtd")}>Existência</Th>
-          <Th className="text-right" {...cab("custo_medio")}>Custo médio</Th>
+          <Th className="text-right max-sm:hidden" {...cab("custo_medio")}>Custo médio</Th>
           <Th className="text-right" {...cab("valor")}>Valor ao custo</Th>
         </tr>
       </thead>
       <tbody>
         {ord.map((l) => (
           <tr key={l.referencia}>
-            <Td className="font-mono text-[12.5px]">{l.referencia}</Td>
+            <Td className="font-mono text-[12.5px] max-sm:hidden">{l.referencia}</Td>
             <Td className="font-medium">{l.descricao}</Td>
-            <Td className="text-ink-2">{l.familia ?? "—"}</Td>
+            <Td className="text-ink-2 max-sm:hidden">{l.familia ?? "—"}</Td>
             <Td className={cn("num text-right", l.quantidade <= 0 ? "text-danger" : l.quantidade <= (l.qtd_minima ?? 0) && "text-accent-ink")}>
               {qtd(l.quantidade)} {l.unidade ?? ""}
             </Td>
-            <Td className="num text-right text-ink-2">{kz(l.custo_medio)}</Td>
+            <Td className="num text-right text-ink-2 max-sm:hidden">{kz(l.custo_medio)}</Td>
             <Td className="num text-right">{kz(l.valor_custo)}</Td>
           </tr>
         ))}
       </tbody>
       <tfoot>
         <tr className="font-semibold">
-          <Td colSpan={5}>Total</Td>
+          <Td colSpan={5} className="max-sm:hidden">Total</Td>
+          <Td colSpan={2} className="sm:hidden">Total</Td>
           <Td className="num text-right">{kz(valor)}</Td>
         </tr>
       </tfoot>

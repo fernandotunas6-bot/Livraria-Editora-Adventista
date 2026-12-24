@@ -28,6 +28,8 @@ export interface ItemMenu {
   emBreve?: boolean;
   /** Um relatório ou mapa: aparece também no «Relatório geral» (pages/RelatorioGeral.tsx), no cartão do seu módulo. */
   relatorio?: boolean;
+  /** Não é de todos os dias: na barra lateral fica em «Mais», para o módulo abrir curto (`dividirItens`). */
+  menos?: boolean;
 }
 
 /**
@@ -119,17 +121,17 @@ export const MENU: GrupoMenu[] = [
       { label: "Saída de Stock", to: "/documentos/novo/SS", perm: "stock.saida" },
       { label: "Inventário", to: "/inventario", perm: "stock.inventario" },
       { label: "Transferência de Stock", to: "/documentos/novo/TS", perm: "stock.transferencia" },
-      { label: "Consumo Interno", to: "/documentos/novo/CI", perm: "stock.saida" },
+      { label: "Consumo Interno", to: "/documentos/novo/CI", perm: "stock.saida", menos: true },
       { label: "Mapa e Movimentos de Stock", to: "/stock", relatorio: true },
-      { label: "Documentos de Stock", to: "/documentos?grupo=STOCK" },
-      { label: "Lotes de Artigo", to: "/lotes" },
+      { label: "Documentos de Stock", to: "/documentos?grupo=STOCK", menos: true },
+      { label: "Lotes de Artigo", to: "/lotes", menos: true },
       { label: "Relatórios de Stock", to: "/relatorios/stock", perm: "relatorios.ver", relatorio: true },
-      { label: "Lista de Preços", to: "/relatorios/stock?situacao=precos", perm: "relatorios.ver", relatorio: true },
-      { label: "Previsão de Venda", to: "/relatorios/stock?situacao=previsao", perm: "relatorios.ver", relatorio: true },
-      { label: "Rastreabilidade de Lotes", to: "/relatorios/rastreio", perm: "relatorios.ver", relatorio: true },
+      { label: "Lista de Preços", to: "/relatorios/stock?situacao=precos", perm: "relatorios.ver", relatorio: true, menos: true },
+      { label: "Previsão de Venda", to: "/relatorios/stock?situacao=previsao", perm: "relatorios.ver", relatorio: true, menos: true },
+      { label: "Rastreabilidade de Lotes", to: "/relatorios/rastreio", perm: "relatorios.ver", relatorio: true, menos: true },
       { label: "Etiquetas e Códigos de Barras", to: "/etiquetas" },
-      { label: "Promoções e Cupões", to: "/promocoes" },
-      { label: "Recálculo de Stock", to: "/stock/recalculo", perm: "stock.inventario" },
+      { label: "Promoções e Cupões", to: "/promocoes", menos: true },
+      { label: "Recálculo de Stock", to: "/stock/recalculo", perm: "stock.inventario", menos: true },
     ],
   },
   {
@@ -143,15 +145,15 @@ export const MENU: GrupoMenu[] = [
       { label: "Factura/Recibo", to: "/documentos/novo/FR", perm: "vendas.fatura_recibo" },
       { label: "Factura Proforma", to: "/documentos/novo/PP", perm: "vendas.proforma" },
       { label: "Nota de Crédito", to: "/documentos/novo/NC", perm: "vendas.nota_credito" },
-      { label: "Nota de Débito", to: "/documentos/novo/ND", perm: "vendas.nota_debito" },
+      { label: "Nota de Débito", to: "/documentos/novo/ND", perm: "vendas.nota_debito", menos: true },
       { label: "Nota de Encomenda", to: "/documentos/novo/NE", perm: "vendas.proforma" },
       { label: "Orçamento", to: "/documentos/novo/OR", perm: "vendas.proforma" },
-      { label: "Guia de Transporte", to: "/documentos/novo/GT", perm: "vendas.fatura" },
-      { label: "Avenças (facturação periódica)", to: "/avencas", perm: "vendas.fatura" },
+      { label: "Guia de Transporte", to: "/documentos/novo/GT", perm: "vendas.fatura", menos: true },
+      { label: "Avenças (facturação periódica)", to: "/avencas", perm: "vendas.fatura", menos: true },
       { label: "Recibo de Cliente", to: "/recibos/novo", perm: "tesouraria.recibo" },
-      { label: "Adiantamento de Cliente", to: "/adiantamentos/novo", perm: "tesouraria.recibo" },
-      { label: "Estorno de Recibo", to: "/recibos/estorno", perm: "tesouraria.recibo" },
-      { label: "Quadro de Propostas e Encomendas", to: "/documentos/quadro?grupo=VENDAS" },
+      { label: "Adiantamento de Cliente", to: "/adiantamentos/novo", perm: "tesouraria.recibo", menos: true },
+      { label: "Estorno de Recibo", to: "/recibos/estorno", perm: "tesouraria.recibo", menos: true },
+      { label: "Quadro de Propostas e Encomendas", to: "/documentos/quadro?grupo=VENDAS", menos: true },
       { label: "Documentos Emitidos", to: "/documentos?grupo=VENDAS", relatorio: true },
     ],
   },
@@ -163,18 +165,18 @@ export const MENU: GrupoMenu[] = [
     itens: [
       { label: "V/Factura", to: "/documentos/novo/FC", perm: "compras.fatura" },
       { label: "V/Factura Recibo", to: "/documentos/novo/VFR", perm: "compras.fatura" },
-      { label: "V/Nota de Crédito", to: "/documentos/novo/VNC", perm: "compras.fatura" },
-      { label: "V/Nota de Débito", to: "/documentos/novo/VND", perm: "compras.fatura" },
+      { label: "V/Nota de Crédito", to: "/documentos/novo/VNC", perm: "compras.fatura", menos: true },
+      { label: "V/Nota de Débito", to: "/documentos/novo/VND", perm: "compras.fatura", menos: true },
       { label: "Encomenda a Fornecedor", to: "/documentos/novo/VNE", perm: "compras.fatura" },
       { label: "Sugestão de Encomendas", to: "/compras/sugestao", perm: "compras.fatura" },
-      { label: "V/Orçamento", to: "/documentos/novo/VOR", perm: "compras.fatura" },
-      { label: "V/Guia de Transporte", to: "/documentos/novo/VGT", perm: "compras.fatura" },
-      { label: "Factura/Recibo (Autofacturação)", to: "/documentos/novo/AF", perm: "compras.fatura" },
+      { label: "V/Orçamento", to: "/documentos/novo/VOR", perm: "compras.fatura", menos: true },
+      { label: "V/Guia de Transporte", to: "/documentos/novo/VGT", perm: "compras.fatura", menos: true },
+      { label: "Factura/Recibo (Autofacturação)", to: "/documentos/novo/AF", perm: "compras.fatura", menos: true },
       { label: "Pagamento a Fornecedor", to: "/pagamentos/novo", perm: "tesouraria.pagamento" },
-      { label: "Estorno de Pagamento", to: "/pagamentos/estorno", perm: "tesouraria.pagamento" },
+      { label: "Estorno de Pagamento", to: "/pagamentos/estorno", perm: "tesouraria.pagamento", menos: true },
       { label: "Mapa de Fornecedor", to: "/relatorios/fornecedores", perm: "relatorios.ver", relatorio: true },
-      { label: "Moedas e Câmbios", to: "/moedas", perm: "compras.fatura" },
-      { label: "Quadro de Encomendas", to: "/documentos/quadro?grupo=COMPRAS" },
+      { label: "Moedas e Câmbios", to: "/moedas", perm: "compras.fatura", menos: true },
+      { label: "Quadro de Encomendas", to: "/documentos/quadro?grupo=COMPRAS", menos: true },
       { label: "Documentos Emitidos", to: "/documentos?grupo=COMPRAS", relatorio: true },
     ],
   },
@@ -203,12 +205,12 @@ export const MENU: GrupoMenu[] = [
       { label: "Relatórios e Mapas de Imposto", to: "/relatorios", perm: "relatorios.ver", relatorio: true },
       { label: "Construtor de Relatórios", to: "/relatorios/construtor", perm: "relatorios.ver", relatorio: true },
       { label: "Fecho de Períodos", to: "/periodos", perm: "sistema.periodos" },
-      { label: "Relatório Síntese (mês a mês)", to: "/relatorios?agrupar=sintese", perm: "relatorios.ver", relatorio: true },
+      { label: "Relatório Síntese (mês a mês)", to: "/relatorios?agrupar=sintese", perm: "relatorios.ver", relatorio: true, menos: true },
       { label: "Exportar SAF-T (AO)", to: "/relatorios?saft=1", perm: "sistema.saft" },
-      { label: "SAF-T de Aquisição (compras)", to: "/relatorios?saft=compras", perm: "sistema.saft" },
-      { label: "SAF-T de Facturação ao Estado", to: "/relatorios?saft=estado", perm: "sistema.saft" },
-      { label: "SAF-T de Inventários", to: "/relatorios?saft=inventario", perm: "sistema.saft" },
-      { label: "Exportação para a Contabilidade", to: "/contabilidade", perm: "relatorios.ver" },
+      { label: "SAF-T de Aquisição (compras)", to: "/relatorios?saft=compras", perm: "sistema.saft", menos: true },
+      { label: "SAF-T de Facturação ao Estado", to: "/relatorios?saft=estado", perm: "sistema.saft", menos: true },
+      { label: "SAF-T de Inventários", to: "/relatorios?saft=inventario", perm: "sistema.saft", menos: true },
+      { label: "Exportação para a Contabilidade", to: "/contabilidade", perm: "relatorios.ver", menos: true },
     ],
   },
   {
@@ -222,9 +224,9 @@ export const MENU: GrupoMenu[] = [
       { label: "Processamento Salarial", to: "/rh/salarios?vista=processar", perm: "rh.processamento" },
       { label: "Recibos, Mapas IRT / INSS", to: "/rh/salarios?vista=processamentos", perm: "rh.processamento", relatorio: true },
       { label: "Férias e Faltas", to: "/rh/ferias", perm: "rh.funcionarios" },
-      { label: "Honorários (Conta Própria)", to: "/rh/honorarios?vista=honorarios", perm: "rh.processamento" },
-      { label: "Comissões de Vendedores", to: "/rh/comissoes", perm: "relatorios.ver", relatorio: true },
-      { label: "Prestações Sociais", to: "/rh/honorarios?vista=prestacoes", perm: "rh.funcionarios" },
+      { label: "Honorários (Conta Própria)", to: "/rh/honorarios?vista=honorarios", perm: "rh.processamento", menos: true },
+      { label: "Comissões de Vendedores", to: "/rh/comissoes", perm: "relatorios.ver", relatorio: true, menos: true },
+      { label: "Prestações Sociais", to: "/rh/honorarios?vista=prestacoes", perm: "rh.funcionarios", menos: true },
       { label: "Configuração Salarial", to: "/rh/configuracao", perm: "rh.processamento" },
     ],
   },
@@ -273,19 +275,19 @@ export const MENU: GrupoMenu[] = [
       { label: "Configurações", to: "/configuracoes" },
       { label: "Séries de Documentos", to: "/series", perm: "sistema.series" },
       { label: "Utilizadores e Permissões", to: "/utilizadores", perm: "sistema.utilizadores" },
-      { label: "Regras de Aprovação", to: "/aprovacoes", perm: "sistema.utilizadores" },
-      { label: "Registo de Acessos e Auditoria", to: "/utilizadores?vista=acessos", perm: "sistema.auditoria" },
+      { label: "Regras de Aprovação", to: "/aprovacoes", perm: "sistema.utilizadores", menos: true },
+      { label: "Registo de Acessos e Auditoria", to: "/utilizadores?vista=acessos", perm: "sistema.auditoria", menos: true },
       { label: "Facturação Electrónica (AGT)", to: "/facturacao-electronica", perm: "sistema.fe" },
-      { label: "Centro de Integrações", to: "/centro-integracoes" },
-      { label: "API e Integrações", to: "/integracoes", perm: "sistema.api" },
-      { label: "Documentos (Parametrização)", to: "/parametrizacao?vista=documentos", perm: "sistema.parametrizacao" },
-      { label: "Opções de Venda", to: "/parametrizacao?vista=venda", perm: "sistema.parametrizacao" },
-      { label: "Definição de Faturas e Recibos", to: "/parametrizacao?vista=impresso", perm: "sistema.parametrizacao" },
-      { label: "Importar dados (KIGEST, SAF-T, Excel)", to: "/importar", perm: "sistema.importar" },
-      { label: "Qualidade dos Dados", to: "/qualidade", perm: "relatorios.ver" },
+      { label: "Centro de Integrações", to: "/centro-integracoes", menos: true },
+      { label: "API e Integrações", to: "/integracoes", perm: "sistema.api", menos: true },
+      { label: "Documentos (Parametrização)", to: "/parametrizacao?vista=documentos", perm: "sistema.parametrizacao", menos: true },
+      { label: "Opções de Venda", to: "/parametrizacao?vista=venda", perm: "sistema.parametrizacao", menos: true },
+      { label: "Definição de Faturas e Recibos", to: "/parametrizacao?vista=impresso", perm: "sistema.parametrizacao", menos: true },
+      { label: "Importar dados (KIGEST, SAF-T, Excel)", to: "/importar", perm: "sistema.importar", menos: true },
+      { label: "Qualidade dos Dados", to: "/qualidade", perm: "relatorios.ver", menos: true },
       { label: "Licença e Assinatura", to: "/licenca" },
       { label: "Manual e Atalhos", to: "/sobre?vista=manual" },
-      { label: "Sobre o KanGest", to: "/sobre" },
+      { label: "Sobre o KanGest", to: "/sobre", menos: true },
     ],
   },
 ];
@@ -302,4 +304,14 @@ export function menuDoModo(modo: ModoId): GrupoMenu[] {
     return i < 0 ? ORDEM_ESCOLA.length : i;
   };
   return [...grupos].sort((a, b) => pos(a.id) - pos(b.id));
+}
+
+/**
+ * Os itens de um módulo na barra lateral: os de todos os dias, e os que ficam em «Mais». Com um ou dois para guardar não
+ * vale a pena mais um toque (acontece quando as permissões já encurtaram a lista): ficam todos à vista.
+ */
+export function dividirItens<T extends Pick<ItemMenu, "menos">>(itens: T[]): { dia: T[]; mais: T[] } {
+  const mais = itens.filter((i) => i.menos);
+  const dia = itens.filter((i) => !i.menos);
+  return mais.length < 3 || !dia.length ? { dia: itens, mais: [] } : { dia, mais };
 }

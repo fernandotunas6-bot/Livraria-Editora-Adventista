@@ -251,13 +251,14 @@ export default function Artigos() {
                     />
                   </Th>
                 )}
-                <Th {...cab("ref")}>Referência</Th>
+                {/* no telemóvel ficam o artigo, o preço e o stock; a referência passa para baixo do nome */}
+                <Th className="max-sm:hidden" {...cab("ref")}>Referência</Th>
                 <Th {...cab("desc")}>Descrição</Th>
-                <Th {...cab("familia")}>Família</Th>
-                <Th className="text-right" {...cab("iva")}>
+                <Th className="max-sm:hidden" {...cab("familia")}>Família</Th>
+                <Th className="text-right max-sm:hidden" {...cab("iva")}>
                   IVA
                 </Th>
-                <Th className="text-right" {...cab("custo")}>
+                <Th className="text-right max-sm:hidden" {...cab("custo")}>
                   Custo médio
                 </Th>
                 <Th className="text-right" {...cab("pvp")}>
@@ -281,7 +282,7 @@ export default function Artigos() {
                       <input type="checkbox" aria-label={`Seleccionar ${a.descricao}`} checked={sel.has(a.id)} onChange={() => marcar(a.id)} />
                     </Td>
                   )}
-                  <Td className="font-mono text-[12.5px] text-ink-2">{a.referencia}</Td>
+                  <Td className="font-mono text-[12.5px] text-ink-2 max-sm:hidden">{a.referencia}</Td>
                   <Td>
                     <div className="flex items-start gap-2.5">
                     {miniaturas[a.id] || capaDoArtigo(a) ? (
@@ -294,14 +295,15 @@ export default function Artigos() {
                       {!!a.controla_lote && <Badge tone="accent" className="ml-2">Lotes</Badge>}
                       {!a.ativo && <Badge className="ml-2">Inactivo</Badge>}
                     </div>
+                    <div className="font-mono text-[11.5px] text-ink-3 sm:hidden">{a.referencia}</div>
                     {resumoAtributos(a, ramo) && <div className="text-[12px] text-ink-2">{resumoAtributos(a, ramo)}</div>}
                     {a.codigo_barras && <div className="font-mono text-[11.5px] text-ink-3">{a.codigo_barras}</div>}
                     </div>
                     </div>
                   </Td>
-                  <Td className="text-ink-2">{a.familia}</Td>
-                  <Td className="num text-right text-ink-2">{a.taxa_pct}%</Td>
-                  <Td className="num text-right text-ink-2">{kz(a.custo_medio)}</Td>
+                  <Td className="text-ink-2 max-sm:hidden">{a.familia}</Td>
+                  <Td className="num text-right text-ink-2 max-sm:hidden">{a.taxa_pct}%</Td>
+                  <Td className="num text-right text-ink-2 max-sm:hidden">{kz(a.custo_medio)}</Td>
                   <Td className="num text-right font-medium">{kz(a.preco1_iva)}</Td>
                   <Td className="num text-right">
                     {a.tipo === "S" ? (

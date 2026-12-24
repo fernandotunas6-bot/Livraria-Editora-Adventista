@@ -153,10 +153,10 @@ export function Cobranca({ ano }: { ano: Ano }) {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat label={`Facturado em ${mesLongo(mes)}`} value={kz(t?.facturado)} hint={`${t?.facturas ?? 0} propinas`} />
+            <Stat label={`Facturado em ${mesLongo(mes)}`} value={kz(t?.facturado)} hint={`${t?.facturas ?? 0} ${t?.facturas === 1 ? "propina" : "propinas"}`} />
             <Stat label="Recebido" value={kz(t?.recebido)} tone="ok" />
             <Stat label="Em dívida" value={kz(t?.em_divida)} tone="danger" />
-            <Stat label="Cobrado" value={`${(t?.cobrado_pct ?? 0).toLocaleString("pt-PT")}%`} tone="accent" hint={`${t?.bolsas ?? 0} bolsas integrais`} />
+            <Stat label="Cobrado" value={`${(t?.cobrado_pct ?? 0).toLocaleString("pt-PT")}%`} tone="accent" hint={t?.bolsas ? `${t.bolsas} ${t.bolsas === 1 ? "bolsa integral" : "bolsas integrais"}` : undefined} />
           </div>
           <Card>
             <div className="border-b border-line p-3 font-semibold">Mapa de cobrança por turma — {mesLongo(mes)}</div>

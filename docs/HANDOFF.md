@@ -6,8 +6,8 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
 
 ## Estado em 2026-12-24
 
-- **`main`:** o último trabalho entrou com o #299 (telemóvel, catálogo, compra e KanGest 1.4.19); antes dele, o recibo em PDF (#298), os
-  valores em Kz (#297) e as conversas da comunidade (#294 a #296). Cada sessão trabalha no seu ramo
+- **`main`:** o último trabalho entrou com o #305 (comprovativo da transferência); antes dele, a cura das páginas partidas (#303 e #304), a
+  publicidade, as políticas de venda, o cliente da casa e as redes sociais (#302), e o KanGest 1.4.19 (#299). Cada sessão trabalha no seu ramo
   `claude/…` e abre um PR para o `main`.
 - **Publicar é automático no merge para o `main`** (o Actions funciona desde a migração do repositório):
   - `deploy-cloudflare.yml` publica o site no Cloudflare Pages (`livrariaadventista.ao`);
@@ -254,7 +254,28 @@ A pedido do dono («Continua perfeiçoando tudo»): uma volta a rever o que esta
 - **Acessibilidade:** as páginas foram vistas com o axe; sem falhas de contraste. Corrigiram-se títulos fora de ordem, botões cujo
   nome não era o que se via, a página de entrar sem `<main>` e ligações no meio do texto sem sublinhado.
 
-### Comprovativo da transferência (`claude/dazzling-fermat-ncxa4i`, 24/12, por publicar)
+### Painel no telemóvel (`claude/dazzling-fermat-ncxa4i`, 24/12, por publicar)
+
+- **Tabelas em cartões:** `components/ui/tabela-em-cartoes.jsx` escreve em cada célula o nome da coluna, e o `index.css` mostra cada
+  linha como um cartão abaixo de 640 px. Uma tabela nova do painel usa `<TabelaEmCartoes>` (ou o `DataTable` da igreja, que já a usa).
+  A coluna do título é a primeira que não seja Nº, Data ou Semana; `titulo={n}` força outra.
+- **Produtos:** cartão próprio, com a capa, o nome, o preço, o stock e os botões.
+- **`Indicadores.jsx`:** os números que filtram a lista (Produtos, Lojas), numa linha só no telemóvel.
+
+### O comprovativo na fila da caixa (`claude/dazzling-fermat-ncxa4i`, 24/12, por publicar)
+
+- Migração `20261224127000`: cada pagamento de `to_confirm`, em `payments_report`, traz `proof` (`enviado`, `falta` ou vazio, quando
+  não se pede). «Pagamentos e caixa» e a Loja online do KanGest mostram «Com comprovativo» ou «Sem comprovativo».
+
+### KanGest 1.4.20 (`claude/dazzling-fermat-ncxa4i`, 24/12, por publicar)
+
+- **Barra lateral:** os itens com `menos: true` (`lib/menu.ts`) ficam em «Mais», que abre sozinho quando a página actual é um deles.
+- **Telemóvel:** as listas principais escondem colunas com `max-sm:hidden` e dizem o mesmo por baixo do nome. Quem esconder uma
+  coluna acerta também o `colSpan` do rodapé. O espaço das células é `--kg-celula-x`.
+- **Escola:** mapa de propinas inteiro a 1366 px, devedores com colunas alinhadas, mapa de cobrança pela ordem das classes.
+- Notas em `app/kangest-sistema/docs/versoes/v1.4.20.md`. Publica-se à mão, com o sim do dono (Actions → «KanGest Livraria»).
+
+### Comprovativo da transferência (`claude/dazzling-fermat-ncxa4i`, 24/12, #305)
 
 A pedido do dono: quem paga por transferência envia o comprovativo.
 
@@ -267,7 +288,7 @@ A pedido do dono: quem paga por transferência envia o comprovativo.
 - **Servidor:** `POST /order/payment-proof` e a migração `20261224126000_comprovativo_da_transferencia` (balde privado
   `comprovativos`). As regras estão em [PAGAMENTOS.md](PAGAMENTOS.md), secção 5.
 
-### Área do colportor e Biblioteca mais limpas (`claude/dazzling-fermat-ncxa4i`, 24/12, por publicar)
+### Área do colportor e Biblioteca mais limpas (`claude/dazzling-fermat-ncxa4i`, 24/12, #305)
 
 - **Colportor:** a área no telemóvel com menos caixas e com as capas dos livros.
 - **Leitor e Biblioteca:** a barra do leitor e a página do livro arrumadas; a lista com menos repetição.

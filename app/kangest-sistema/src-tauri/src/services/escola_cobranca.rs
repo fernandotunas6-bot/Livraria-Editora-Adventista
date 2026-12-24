@@ -421,14 +421,20 @@ pub async fn cobranca(st: &AppState, i: CobrancaIn) -> AppResult<Value> {
         None => txt(hoje())[..7].to_string(),
     };
     let (_, linhas) = escola::mapa(st, ano, None).await?;
-    let mut turmas: BTreeMap<String, Soma> = BTreeMap::new();
+    // pela ordem do mapa de propinas (a 4.ª antes da 10.ª), e não pela alfabética
+    let mut turmas: Vec<(String, Soma)> = Vec::new();
     for l in &linhas {
         let do_mes = l["celulas"].as_array().and_then(|cs| cs.iter().find(|c| c["mes"] == mes.as_str())).cloned();
         let facturada = do_mes.as_ref().is_some_and(|c| !c["documento_id"].is_null());
         if l["estado"] != "ACTIVA" && !facturada {
             continue;
         }
-        let t = turmas.entry(l["turma"].as_str().unwrap_or("").to_string()).or_default();
+        let turma = l["turma"].as_str().unwrap_or("");
+        let k = turmas.iter().position(|(n, _)| n == turma).unwrap_or_else(|| {
+            turmas.push((turma.to_string(), Soma::default()));
+            turmas.len() - 1
+        });
+        let t = &mut turmas[k].1;
         if l["estado"] == "ACTIVA" {
             t.alunos += 1;
         }

@@ -160,6 +160,16 @@ async fn escola_completa_de_ponta_a_ponta() {
     assert!(aviso["mensagem"].as_str().unwrap().contains("Maria Silva"));
     let c = rpc(&st, "escola.cobranca", json!({})).await;
     assert!(c["totais"]["facturado"].as_i64().unwrap() > 0, "{c}");
+    // as turmas pela mesma ordem do mapa de propinas (por classe: a 4.ª antes da 10.ª), e não pela alfabética
+    let mut ordem: Vec<String> = Vec::new();
+    for l in rpc(&st, "escola.propinas", json!({})).await["linhas"].as_array().unwrap() {
+        let turma = l["turma"].as_str().unwrap().to_string();
+        if !ordem.contains(&turma) {
+            ordem.push(turma);
+        }
+    }
+    let do_mapa: Vec<String> = c["turmas"].as_array().unwrap().iter().map(|t| t["turma"].as_str().unwrap().to_string()).collect();
+    assert_eq!(do_mapa, ordem.into_iter().filter(|t| do_mapa.contains(t)).collect::<Vec<_>>());
     assert!(c["extras"].as_array().unwrap().iter().any(|x| x["tipo"] == "MULTA"), "{c}");
 
     // ---------------------------------------------------------------- secretaria: o processo do aluno

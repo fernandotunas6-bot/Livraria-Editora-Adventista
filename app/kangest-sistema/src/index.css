@@ -77,7 +77,12 @@
 :root {
   --kg-celula-y: 0.625rem;
   --kg-cab-y: 0.625rem;
+  --kg-celula-x: 1rem;
   color-scheme: light;
+}
+/* no telemóvel as colunas aproximam-se, para o total e o stock caberem no ecrã */
+@media (max-width: 639px) {
+  :root { --kg-celula-x: 0.625rem; }
 }
 /*
  * Telemóveis (< 640 px): as grelhas de 3+ colunas dos ecrãs de gestão passam a 2 colunas e os campos

@@ -150,9 +150,9 @@ export default function Entidades({ tipo }: { tipo: "C" | "F" }) {
                   <input type="checkbox" aria-label="Seleccionar todos" checked={todosMarcados} onChange={() => setSel(todosMarcados ? new Set() : new Set(marcaveis.map((e) => e.id)))} />
                 </Th>
                 <Th {...cab("nome")}>Nome</Th>
-                <Th {...cab("nif")}>NIF</Th>
-                <Th>Contacto</Th>
-                <Th {...cab("localidade")}>Localidade</Th>
+                <Th className="max-sm:hidden" {...cab("nif")}>NIF</Th>
+                <Th className="max-sm:hidden">Contacto</Th>
+                <Th className="max-sm:hidden" {...cab("localidade")}>Localidade</Th>
                 <Th className="text-right" {...cab("saldo")}>
                   Saldo em dívida
                 </Th>
@@ -168,11 +168,12 @@ export default function Entidades({ tipo }: { tipo: "C" | "F" }) {
                   <Td className="font-medium">
                     {e.nome} {e.id === 1 && <Badge className="ml-2">Sistema</Badge>}
                     {e.ativo === 0 && <Badge className="ml-2">Inactivo</Badge>}
+                    <div className="text-[12px] font-normal text-ink-3 sm:hidden">{[e.nif, e.telefone].filter(Boolean).join(" · ")}</div>
                   </Td>
-                  <Td className="font-mono text-[12.5px]">{e.nif}</Td>
-                  <Td className="text-ink-2">{[e.telefone, e.email].filter(Boolean).join(" · ") || "—"}</Td>
-                  <Td className="text-ink-2">{e.localidade ?? "—"}</Td>
-                  <Td className="num text-right">{(e.saldo ?? 0) > 0 ? <span className="font-medium text-accent-ink">{kz(e.saldo)}</span> : <span className="text-ink-3">—</span>}</Td>
+                  <Td className="font-mono text-[12.5px] max-sm:hidden">{e.nif}</Td>
+                  <Td className="text-ink-2 max-sm:hidden">{[e.telefone, e.email].filter(Boolean).join(" · ") || "—"}</Td>
+                  <Td className="text-ink-2 max-sm:hidden">{e.localidade ?? "—"}</Td>
+                  <Td className="num whitespace-nowrap text-right">{(e.saldo ?? 0) > 0 ? <span className="font-medium text-accent-ink">{kz(e.saldo)}</span> : <span className="text-ink-3">—</span>}</Td>
                 </tr>
               ))}
             </tbody>
