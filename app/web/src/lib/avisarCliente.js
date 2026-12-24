@@ -69,7 +69,7 @@ function dinheiro(o, { upfront }) {
   if (!deliveryNeedsPayment(o)) return '';
   if (o.payment_status === 'awaiting_confirmation') return 'Estamos a confirmar o pagamento que nos indicou.';
   const falta = kwanza(outstanding(o));
-  if (upfront) return `Valor a pagar: ${falta}${orderPaymentLabel(o) ? ` (${orderPaymentLabel(o)})` : ''}. Depois de pagar, indique a referência na página da encomenda.`;
+  if (upfront) return `Valor a pagar: ${falta}${orderPaymentLabel(o) ? ` (${orderPaymentLabel(o)})` : ''}. Depois de pagar, envie o comprovativo na página da encomenda.`;
   if (o.status === 'delivered' || o.delivery_status === 'delivered') return `Falta pagar: ${falta}.`;
   return `A pagar ${isPickupOrder(o) ? 'quando levantar' : 'na entrega'}: ${falta}.`;
 }

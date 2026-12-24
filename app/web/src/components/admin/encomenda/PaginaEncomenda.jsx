@@ -251,6 +251,10 @@ export default function PaginaEncomenda({
             {o.notes && <p className="mt-3 rounded-md bg-muted/50 px-3 py-2 text-sm italic text-muted-foreground">Nota do cliente: {o.notes}</p>}
           </Cartao>
 
+          <section id="enc-pagamento" className="scroll-mt-20">
+            <OrderPaymentsPanel order={o} canConfirm={canConfirmPayments} currentUserName={currentUserName} onChanged={() => { onMudou?.(); setVersao((v) => v + 1); }} />
+          </section>
+
           <Cartao id="enc-cliente" titulo={levantamento ? 'Cliente e levantamento' : digital ? 'Cliente' : 'Cliente e entrega'} icone={MapPin}>
             <div className="grid gap-4 text-sm sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -301,10 +305,6 @@ export default function PaginaEncomenda({
               </div>
             )}
           </Cartao>
-
-          <section id="enc-pagamento" className="scroll-mt-20">
-            <OrderPaymentsPanel order={o} canConfirm={canConfirmPayments} currentUserName={currentUserName} onChanged={() => { onMudou?.(); setVersao((v) => v + 1); }} />
-          </section>
 
           <Cartao id="enc-andamento" titulo="Andamento" icone={Truck}>
             {cancelada ? (

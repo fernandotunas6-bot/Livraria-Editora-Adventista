@@ -228,7 +228,7 @@ for (let i = 0; i < 9; i++) await rpc(`public.order_payment_report($1, $2)`, [o7
 await raises('no máximo 10 referências por encomenda', async () => {
   await rpc(`public.order_payment_report($1, $2)`, [o7.id, 'REF-LIMITE-9'], null);
   await rpc(`public.order_payment_report($1, $2)`, [o7.id, 'REF-LIMITE-10'], null);
-}, /muitas referências/);
+}, /muitos pagamentos/);
 await svc(`update public.orders set status = 'cancelled' where id = $1`, [o2.id]);
 check('paga e cancelada → por reembolsar no relatório', (await asUser(caixa, `select public.payments_report(${HOJE_LUANDA}, ${HOJE_LUANDA}) as r`))[0].r.refund_due.count >= 1);
 await raises('cancelada: o cliente já não indica referência', () => rpc(`public.order_payment_report($1, $2)`, [o2.id, 'TARDE123'], null), /cancelada/);
@@ -272,6 +272,49 @@ check('cliente não vê as chamadas do gateway', (await asUser(cliente, `select 
 const repG = (await asUser(caixa, `select public.payments_report(${HOJE_LUANDA} - 1, ${HOJE_LUANDA}) as r`))[0].r;
 check('relatório: automático (gateway) e manual', Number(repG.received.automatic) === 15500 && Number(repG.received.manual) > 0, repG.received);
 check('relatório: chamadas do gateway', repG.gateway.recorded === 2 && repG.gateway.orphan === 1, repG.gateway);
+
+// M. O comprovativo da transferência (migração comprovativo_da_transferencia) --------------------------------
+const chave = (n) => n.toString(16).padStart(64, '0');
+const prova = (order, n, extra = {}) => JSON.stringify({ path: `${order.id}/comprovativo-${n}.pdf`, name: 'transferência.pdf', type: 'application/pdf', size: 2048, key: chave(n), ...extra });
+const indicar = (order, ref, p, actor = null) => rpc(`public.order_payment_report(p_order_id => $1, p_reference => $2, p_proof => $3::jsonb)`, [order.id, ref, p], actor);
+const doPagamento = async (id) => (await q(`select * from public.order_payments where id = $1`, [id]))[0];
+
+const c1 = await encomenda();
+r = await indicar(c1, '', prova(c1, 1));
+check('só com o comprovativo → a aguardar confirmação', r.payment_status === 'awaiting_confirmation' && r.proof_attached === true, r);
+check('o comprovativo fica no pagamento', (await doPagamento(r.payment_id)).proof_path === `${c1.id}/comprovativo-1.pdf`);
+const c1b = await indicar(c1, '', prova(c1, 1, { path: `${c1.id}/comprovativo-1b.pdf` }));
+check('o mesmo ficheiro outra vez não cria outro', c1b.repeated === true && c1b.payment_id === r.payment_id, c1b);
+const c1c = await indicar(c1, '', prova(c1, 2));
+check('outro ficheiro substitui o anterior', c1c.replaced === true && (await doPagamento(r.payment_id)).status === 'rejected', c1c);
+check('o motivo diz que foi substituída', /^Substituída pelo cliente/.test((await doPagamento(r.payment_id)).decision_reason));
+
+const c2x = await encomenda();
+const soRef = await rpc(`public.order_payment_report($1, $2)`, [c2x.id, 'TRF-COMP-1'], null);
+r = await indicar(c2x, '', prova(c2x, 2));
+check('junta-se ao pagamento já indicado só com a referência', r.payment_id === soRef.payment_id && r.proof_attached === true && r.reference === 'TRF-COMP-1', r);
+check('o mesmo documento noutra encomenda é assinalado', r.proof_duplicates.length === 1 && r.proof_duplicates[0].order_number === c1.order_number, r.proof_duplicates);
+r = await indicar(c2x, '', prova(c2x, 3));
+check('ao trocar o ficheiro fica a referência', (await doPagamento(r.payment_id)).reference === 'TRF-COMP-1' && (await order(c2x.id)).payment_reference === 'TRF-COMP-1');
+
+let visto = (await asUser(caixa, `select public.order_payments_overview($1) as r`, [c2x.id]))[0].r.payments.at(-1);
+check('a equipa vê o comprovativo', visto.proof_path === `${c2x.id}/comprovativo-3.pdf` && visto.proof_name === 'transferência.pdf', visto);
+await rpc(`public.order_payment_confirm($1, $2::numeric, now())`, [r.payment_id, 5000]);
+r = await indicar(c2x, '', prova(c2x, 3, { path: `${c2x.id}/comprovativo-3b.pdf` }));
+check('o ficheiro de um pagamento já confirmado não conta outra vez', r.repeated === true, r);
+r = await indicar(c2x, '', prova(c2x, 4));
+check('paga em parte: o comprovativo do resto é outro pagamento', r.repeated === false && Number((await doPagamento(r.payment_id)).amount) === 6500, r);
+
+await raises('sem comprovativo a referência continua obrigatória', () => rpc(`public.order_payment_report($1, $2)`, [c1.id, ''], null), /pelo menos 4/);
+await raises('o caminho tem de ser da própria encomenda', () => indicar(c1, '', prova(c2x, 9)), /order_payments_comprovativo_check/);
+await raises('só fotografias e PDF', () => indicar(c1, '', prova(c1, 9, { path: `${c1.id}/comprovativo-9.svg`, type: 'image/svg+xml' })), /order_payments_comprovativo_check/);
+await raises('o cliente não indica pela base de dados', () => asUser(cliente, `select public.order_payment_report($1, 'X12345')`, [c1.id]), /permission denied/);
+await raises('o comprovativo não se troca por fora', () => svc(`update public.order_payments set proof_path = '' where id = $1`, [r.payment_id]), /funções order_payment/);
+await q(`insert into storage.objects (bucket_id, name) values ('comprovativos', $1)`, [`${c1.id}/comprovativo-1.pdf`]);
+const abre = async (quem) => (await asUser(quem, `select name from storage.objects where bucket_id = 'comprovativos'`)).length;
+check('quem confirma pagamentos abre o ficheiro', (await abre(caixa)) === 1 && (await abre(admin)) === 1);
+check('o cliente não abre ficheiros do balde', (await abre(cliente)) === 0);
+await raises('nem lá escreve', () => asUser(cliente, `insert into storage.objects (bucket_id, name) values ('comprovativos', 'x/y.pdf')`), /row-level security/);
 
 // K. Encomendas antigas: a migração cria os pagamentos que já tinham, sem avisar ninguém -----------------
 const old = await freshDb(dir, { upTo: '20261107199999' });

@@ -9,7 +9,7 @@ Um pagamento só fica confirmado de duas maneiras (regra do dono, 2026-11-07):
 1. **Pelo gateway de pagamentos.** O gateway avisa a loja por webhook assinado, e o pagamento fica confirmado sem ninguém lhe tocar.
 2. **Por um funcionário com a permissão «Confirmar pagamentos»**, que processa o pagamento do cliente: dinheiro ou TPA no balcão, dinheiro recebido na entrega, transferência vista no extracto.
 
-O cliente nunca confirma. Numa transferência sem gateway, a referência que ele indica é só uma pista para a equipa: a encomenda fica «a aguardar confirmação» até alguém da equipa a confirmar no extracto. Num método com gateway, o site nem pede a referência.
+O cliente nunca confirma. Numa transferência sem gateway, **envia o comprovativo** (fotografia do talão ou PDF do banco), que serve à equipa para encontrar o pagamento: a encomenda fica «a aguardar confirmação» até alguém da equipa o confirmar no extracto. No Multicaixa Express chega a referência. Num método com gateway, o site nem pede a referência.
 
 Antes disto, o estado do pagamento (`orders.payment_status`) era um texto que qualquer pessoa com «Gerir encomendas» mudava com um clique, pela API ou directamente na tabela, sem valor, data, conta nem nome de quem confirmou. Em produção, a 2026-11-07, havia uma encomenda de 245 000 Kz entregue com o pagamento pendente, e nada o assinalava. Um relatório chamava «Receita» a 316 670 Kz, quando só 21 665 Kz estavam pagos.
 
@@ -114,9 +114,9 @@ curl -s -X POST "https://bggqkjjqbjhbjsckzopj.supabase.co/functions/v1/app/webho
 
 ## 4. No painel
 
-- **Cada encomenda** tem o painel «Pagamento»: total, recebido, em falta e reembolsado, cada pagamento com a origem e com quem o confirmou, e as referências repetidas noutras encomendas. Quem tem «Confirmar pagamentos» pode:
+- **Cada encomenda** tem o painel «Pagamento»: total, recebido, em falta e reembolsado, cada pagamento com a origem e com quem o confirmou, o comprovativo que o cliente enviou (abre num separador novo) e as referências e os comprovativos repetidos noutras encomendas. Uma transferência indicada sem comprovativo leva «Sem comprovativo». Quem tem «Confirmar pagamentos» pode:
   - **Confirmar** um pagamento indicado, com o valor que entrou, a data e a conta;
-  - **Rejeitar**, com um motivo que vai para o cliente;
+  - **Não confirmar**, com um motivo que vai para o cliente (falta o comprovativo, não se lê, o valor não entrou…) e lhe pede outro;
   - **Anular** um pagamento confirmado por engano, o que avisa os administradores;
   - **Registar pagamento** já verificado (balcão, entrega, extracto);
   - **Registar reembolso**, no máximo o que ficou pago.
@@ -151,7 +151,13 @@ O cancelamento automático por falta de pagamento (Configurações → Regras da
 
 ## 5. O cliente
 
-- **Rastreio e página de sucesso** mostram quanto falta (pago em parte), a referência indicada e, se a equipa não a encontrou, o motivo e o pedido de outra. Num método com gateway não pedem a referência: dizem que a confirmação é automática.
+- **Rastreio e página de sucesso** mostram quanto falta (pago em parte) e pedem o comprovativo da transferência; depois de enviado, dizem quando chegou e deixam trocá-lo. Se a equipa não confirmou o pagamento, mostram o motivo e pedem outro. Num método com gateway não pedem a referência: dizem que a confirmação é automática.
+- **O comprovativo** (`POST /order/payment-proof`, 24/12, migração `20261224126000_comprovativo_da_transferencia`):
+  - identifica a encomenda como o rastreio: número com o email ou o telefone da compra, com a mesma resposta para quem não acerta;
+  - aceita JPG, PNG, WebP e PDF até 5 MB, reconhecidos pelo conteúdo e não pelo nome. A fotografia vai reduzida pelo aparelho;
+  - guarda-se no balde **privado** `comprovativos`. Só o abre quem vê os pagamentos, por um endereço que vale 10 minutos;
+  - fica ligado ao pagamento indicado (`order_payments.proof_*`) e não se altera: enviar outro cria um pagamento novo e o anterior fica como trocado. O mesmo ficheiro enviado duas vezes não cria dois;
+  - o mesmo documento noutra encomenda é assinalado à equipa (`proof_key`, SHA-256).
 - **Avisos** (na conta, por email, WhatsApp e push):
   - pagamento confirmado;
   - recebido em parte, com quanto entrou e quanto falta;
@@ -192,7 +198,7 @@ As encomendas pagas ou reembolsadas ganham um pagamento confirmado pelo total, n
 
 ## 10. Testes
 
-- **PGlite** (Postgres em WASM, sem Docker), com todas as migrações reais: 91 cenários em `scripts/pglite/pagamentos.mjs`. Cobrem o cliente a indicar, confirmações parciais e totais, referência repetida, rejeição, reembolso, anulação, escrita directa recusada, comissões, tamanhos, relatório, gateway e as encomendas antigas.
+- **PGlite** (Postgres em WASM, sem Docker), com todas as migrações reais: 112 cenários em `scripts/pglite/pagamentos.mjs`. Cobrem o cliente a indicar, o comprovativo (enviar, trocar, repetido noutra encomenda, quem o pode ver), confirmações parciais e totais, referência repetida, rejeição, reembolso, anulação, escrita directa recusada, comissões, tamanhos, relatório, gateway e as encomendas antigas.
   ```sh
   npm i --prefix /tmp/pglite @electric-sql/pglite@0.2.17
   PGLITE_MODULE=/tmp/pglite/node_modules/@electric-sql/pglite/dist/index.js node scripts/pglite/pagamentos.mjs supabase/migrations

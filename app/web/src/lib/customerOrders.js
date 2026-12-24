@@ -110,16 +110,16 @@ export function customerOrderStage(order, { upfront = false } = {}) {
   }
   if (payment === 'awaiting_confirmation') {
     return make('verifying', 'Pagamento em verificação', digital
-      ? 'Recebemos a sua referência: quando a equipa a confirmar, o livro abre na sua biblioteca.'
-      : 'Recebemos a sua referência: a equipa confirma e avisa-o.', 'waiting', digital ? 1 : 0);
+      ? 'A equipa está a confirmar o seu pagamento: depois disso, o livro abre na sua biblioteca.'
+      : 'A equipa está a confirmar o seu pagamento e avisa-o.', 'waiting', digital ? 1 : 0);
   }
   if (payment === 'failed') {
-    return make('payment_failed', 'Pagamento não encontrado', 'Veja o motivo no rastreio e indique outra referência.', 'action', 0);
+    return make('payment_failed', 'Pagamento por confirmar', 'Não o conseguimos confirmar. Veja o motivo e envie outro comprovativo.', 'action', 0);
   }
   if ((upfront || digital) && ['pending', 'partially_paid'].includes(payment)) {
     return make('to_pay', payment === 'partially_paid' ? 'Falta pagar o resto' : 'Falta pagar', digital
-      ? 'Pague e indique a referência: o livro abre na sua biblioteca quando o pagamento for confirmado.'
-      : 'Pague e indique a referência: preparamos a encomenda logo a seguir.', 'action', digital && payment === 'partially_paid' ? 1 : 0);
+      ? 'Pague e envie o comprovativo: o livro abre na sua biblioteca quando o pagamento for confirmado.'
+      : 'Pague e envie o comprovativo: preparamos a encomenda logo a seguir.', 'action', digital && payment === 'partially_paid' ? 1 : 0);
   }
   if (delivery === 'out_for_delivery') return make('out', 'Saiu para entrega', 'Deve chegar hoje. Tenha o telefone por perto.', 'progress', 2);
   if (['shipped', 'in_transit'].includes(delivery)) {

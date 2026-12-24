@@ -233,6 +233,7 @@ export default function TrackOrderPage() {
                     phone={tracked.phone}
                     total={order.total}
                     methodName={order.payment_method_name}
+                    methodType={order.payment_method_type}
                     accountInfo={order.payment_account_info}
                     instructions={order.payment_instructions}
                     paymentLink={order.payment_link}
@@ -240,6 +241,7 @@ export default function TrackOrderPage() {
                     automatic={!!order.payment_automatic}
                     outstandingAmount={order.outstanding ?? null}
                     reportedReference={order.reported_reference || ''}
+                    proofAt={order.reported_proof_at || ''}
                     rejectedReference={order.rejected_reference || ''}
                     rejectedReason={order.rejected_reason || ''}
                   />

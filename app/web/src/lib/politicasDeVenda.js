@@ -111,7 +111,7 @@ export function salesPolicySections(settings = {}, ctx = {}) {
         pagamentos.length > 0
           ? { list: pagamentos.map((m) => `**${m.nome}${m.soLevantamento ? ' (no levantamento na loja)' : ''}.** ${m.instrucoes}`.trim()) }
           : { p: 'As formas de pagamento disponíveis aparecem no checkout, conforme a entrega que escolher.' },
-        { p: 'Um pagamento só fica confirmado depois de o verificarmos: indicar a referência ajuda-nos a encontrá-lo. Se pagar a mais ou em duplicado, devolvemos a diferença.' },
+        { p: '**Numa transferência, envie-nos o comprovativo** (a fotografia do talão ou o PDF do banco) no fim da compra ou em [Rastrear encomenda](/track). O pagamento só fica confirmado depois de verificarmos que o valor entrou na conta. Se pagar a mais ou em duplicado, devolvemos a diferença.' },
         { p: 'Uma encomenda já paga não se paga outra vez na entrega. Se lhe pedirem dinheiro, não pague e [fale connosco](/contact).' },
       ],
     },

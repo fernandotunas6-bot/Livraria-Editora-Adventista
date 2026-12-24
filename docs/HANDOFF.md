@@ -254,6 +254,24 @@ A pedido do dono («Continua perfeiçoando tudo»): uma volta a rever o que esta
 - **Acessibilidade:** as páginas foram vistas com o axe; sem falhas de contraste. Corrigiram-se títulos fora de ordem, botões cujo
   nome não era o que se via, a página de entrar sem `<main>` e ligações no meio do texto sem sublinhado.
 
+### Comprovativo da transferência (`claude/dazzling-fermat-ncxa4i`, 24/12, por publicar)
+
+A pedido do dono: quem paga por transferência envia o comprovativo.
+
+- **Cliente:** no fim da compra e no rastreio, a caixa «Como pagar» recebe a fotografia do talão ou o PDF do banco
+  (`EnviarComprovativo.jsx`, `lib/comprovativo.js`). O checkout deixou de pedir a referência na transferência; no Multicaixa
+  Express ela continua a chegar. Os emails, o recibo, o assistente, as perguntas frequentes, as políticas de venda, os Termos e a
+  Privacidade dizem o mesmo.
+- **Equipa:** a página da encomenda mostra o comprovativo no cartão «Pagamento», que subiu para logo depois dos artigos. Assinala uma
+  transferência sem comprovativo e o mesmo ficheiro noutra encomenda.
+- **Servidor:** `POST /order/payment-proof` e a migração `20261224126000_comprovativo_da_transferencia` (balde privado
+  `comprovativos`). As regras estão em [PAGAMENTOS.md](PAGAMENTOS.md), secção 5.
+
+### Área do colportor e Biblioteca mais limpas (`claude/dazzling-fermat-ncxa4i`, 24/12, por publicar)
+
+- **Colportor:** a área no telemóvel com menos caixas e com as capas dos livros.
+- **Leitor e Biblioteca:** a barra do leitor e a página do livro arrumadas; a lista com menos repetição.
+
 ### Cliente da casa e ponte com o Facebook e o WhatsApp (`claude/dazzling-fermat-ncxa4i`, 24/12)
 
 A pedido do dono: serviços e políticas que façam o cliente voltar, mensagens que fluem e partilhar, comentar e conversar a partir das

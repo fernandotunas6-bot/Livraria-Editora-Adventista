@@ -18,7 +18,7 @@ import { useIntegrations } from '@/hooks/useIntegrations';
 import { useToast } from '@/hooks/use-toast';
 import { guardaFicheiros, guardarFicheiro } from '@/lib/enviarFicheiro';
 import { emailDaLojaPronto, fetchMessagingStatus, isWhatsAppApiActive } from '@/lib/messaging';
-import { loadLastOrder, receiptBrand, receiptTitle } from '@/lib/receipt';
+import { loadLastOrder, receiptBrand, receiptTitle, saveLastOrder } from '@/lib/receipt';
 import { avisoDoEnvio, enviarReciboDaEncomenda, reciboDaEncomenda } from '@/lib/reciboPdf';
 import { showLocalNotification, subscribeToPush, isPushSupported, pushDisponivel } from '@/lib/pushNotifications';
 import { isPaidUpfront } from '@/lib/paymentMethods';
@@ -113,7 +113,7 @@ const SuccessPage = () => {
   const subtitle = !hasOrder
     ? 'Esta página aparece depois de uma compra. Se já comprou, encontre a encomenda em Rastrear encomenda, com o número e o email ou telefone da compra.'
     : payLater
-    ? 'Os livros estão reservados para si. Falta o pagamento: veja abaixo como pagar e onde indicar a referência.'
+    ? 'Os livros estão reservados para si. Falta o pagamento: veja abaixo como pagar e envie-nos o comprovativo.'
     : isWhatsApp
     ? (waApiActive
       ? 'O seu pedido foi registado e a confirmação foi enviada automaticamente para o seu WhatsApp.'
@@ -227,11 +227,15 @@ const SuccessPage = () => {
                   phone={orderData.phone || ''}
                   total={orderData.total || total}
                   methodName={orderData.paymentMethod || ''}
+                  methodType={orderData.paymentType}
                   accountInfo={orderData.paymentAccountInfo || ''}
                   instructions={orderData.paymentInstructions || ''}
                   paymentLink={orderData.paymentLink || ''}
                   referenceAlreadySent={!!orderData.paymentReference}
                   automatic={!!orderData.paymentAutomatic}
+                  proofAt={orderData.comprovativoEm || ''}
+                  // Recarregar a página não volta a pedir o que já enviou.
+                  onEnviado={(tipo) => { if (tipo === 'comprovativo') saveLastOrder({ ...orderData, comprovativoEm: new Date().toISOString() }); }}
                 />
               </div>
             )}

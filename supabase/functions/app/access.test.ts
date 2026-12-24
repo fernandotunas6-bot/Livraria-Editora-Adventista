@@ -173,6 +173,7 @@ describe("o registo das rotas no index.ts", () => {
       "POST /newsletter",
       "POST /newsletter/confirm",
       "POST /order-feedback",
+      "POST /order/payment-proof",
       "POST /order/payment-reference",
       "POST /push/native/subscribe",
       "POST /push/native/unsubscribe",

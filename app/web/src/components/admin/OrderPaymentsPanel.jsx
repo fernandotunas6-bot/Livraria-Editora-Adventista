@@ -2,9 +2,10 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Check, Copy, Loader2, Plus, RotateCcw, Undo2, X } from '@/icones';
+import { AlertTriangle, Check, Copy, ExternalLink, Image as Imagem, Loader2, Plus, RotateCcw, Undo2, X } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { CampoKz } from '@/components/ui/campo-kz';
+import IconePdf from '@/components/biblioteca/IconePdf';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,18 +13,19 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
-  confirmOrderPayment, getOrderPayments, getPaymentMethods, recordOrderPayment, recordOrderRefund,
+  abrirComprovativo, confirmOrderPayment, getOrderPayments, getPaymentMethods, recordOrderPayment, recordOrderRefund,
   rejectOrderPayment, voidOrderPayment,
 } from '@/api/PlatformApi';
 import { getPaymentStatusColor, getPaymentStatusLabel } from '@/lib/orderUtils';
 import { PAYMENT_ENTRY_STATUS, netReceived, outstanding, overpaid, refundDue } from '@/lib/payments';
 import { fromLocalInput, toLocalInput } from '@/lib/pricing';
 import { lerKz } from '@/lib/valorKz';
+import { tamanho } from '@/lib/comprovativo';
 
 const kz = (n) => `Kz ${Number(n || 0).toLocaleString('pt-AO', { minimumFractionDigits: 2 })}`;
 const when = (iso) => (iso ? new Date(iso).toLocaleString('pt-AO', { dateStyle: 'short', timeStyle: 'short' }) : '');
 const nowLocal = () => toLocalInput(new Date().toISOString());
-const REJECT_REASONS = ['Não aparece no extracto', 'Valor diferente do pedido', 'Referência incompleta ou ilegível'];
+const REJECT_REASONS = ['Falta o comprovativo da transferência', 'O comprovativo não se lê', 'O valor não entrou na nossa conta', 'Valor diferente do pedido'];
 
 /** De onde veio e quem decidiu, numa linha. */
 function origin(p) {
@@ -39,6 +41,37 @@ function origin(p) {
     parts.push(`${verb} por ${p.decided_by_name}`);
   }
   return parts.join(' · ');
+}
+
+/**
+ * O comprovativo que o cliente enviou: a fotografia à vista, ou o PDF, e abre-se num separador novo. O balde é privado
+ * (migração comprovativo_da_transferencia): o endereço pede-se de cada vez e vale poucos minutos.
+ */
+function Comprovativo({ pagamento: p }) {
+  const pdf = p.proof_type === 'application/pdf';
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    abrirComprovativo(p.proof_path).then((u) => { if (vivo) setUrl(u); }).catch(() => { if (vivo) setUrl(''); });
+    return () => { vivo = false; };
+  }, [p.proof_path]);
+  const corpo = (
+    <>
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-white">
+        {pdf ? <IconePdf className="h-8" /> : url ? <img src={url} alt="" className="h-full w-full object-cover" /> : <Imagem className="h-5 w-5 text-slate-500" aria-hidden="true" />}
+      </span>
+      <span className="min-w-0">
+        <span className="flex items-center gap-1 text-sm font-medium text-primary">
+          {url === '' ? 'O comprovativo não abriu' : 'Ver o comprovativo'} {url && <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">{p.proof_name} · {tamanho(p.proof_size)} · {when(p.proof_at)}</span>
+      </span>
+    </>
+  );
+  const classe = 'mt-1.5 flex max-w-full items-center gap-3 rounded-lg border border-border bg-background p-2 pr-3';
+  return url
+    ? <a href={url} target="_blank" rel="noopener noreferrer" className={`${classe} hover:bg-muted/50`}>{corpo}</a>
+    : <div className={classe}>{corpo}</div>;
 }
 
 /**
@@ -125,7 +158,7 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
         notes: f.notes, sharedReferenceOk: !!f.sharedReferenceOk,
       }), 'Pagamento confirmado');
     } else if (f.mode === 'reject') {
-      run(() => rejectOrderPayment(f.payment.id, f.reason.trim()), 'Pagamento rejeitado');
+      run(() => rejectOrderPayment(f.payment.id, f.reason.trim()), 'Pagamento por confirmar');
     } else if (f.mode === 'void') {
       run(() => voidOrderPayment(f.payment.id, f.reason.trim()), f.payment.kind === 'refund' ? 'Reembolso anulado' : 'Pagamento anulado');
     } else if (f.mode === 'record') {
@@ -168,6 +201,81 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
   };
 
   const fid = `pag-${order.id}`;
+  // Uma transferência sem comprovativo assinala-se: veio de uma versão antiga do site, ou só com a referência.
+  const pedeComprovativo = (p) => p.status === 'reported' && p.source === 'customer' && !p.proof_path
+    && methods.some((m) => m.code === p.method_code && m.type === 'transfer');
+
+  // O que está por verificar vem primeiro; o que o cliente trocou por outro comprovativo fica recolhido.
+  const trocados = payments.filter((p) => p.status === 'rejected' && /^Substituída pelo cliente/.test(p.decision_reason || ''));
+  const porOrdem = payments.filter((p) => !trocados.includes(p)).sort((a, b) => (b.status === 'reported') - (a.status === 'reported'));
+
+  const linha = (p) => {
+    const st = PAYMENT_ENTRY_STATUS[p.status] || PAYMENT_ENTRY_STATUS.reported;
+    return (
+      <li key={p.id} className="py-2 flex flex-wrap items-start justify-between gap-2 text-sm">
+        <div className="min-w-0 space-y-0.5">
+          <p className="font-medium tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={p.status === 'voided' || p.status === 'rejected' ? 'line-through text-muted-foreground' : ''}>
+              {p.kind === 'refund' ? '− ' : ''}{kz(p.amount)}
+            </span>
+            <span className="text-muted-foreground font-normal">{p.kind === 'refund' ? 'Reembolso' : (p.method_name || p.method_code || 'Pagamento')}</span>
+            <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${st.color}`}>{st.label}</span>
+          </p>
+          {p.reference && (
+            <p className="text-xs">
+              Ref.: <span className="font-mono">{p.reference}</span>
+              <button type="button" className="ml-2 text-primary hover:underline inline-flex items-center gap-0.5" onClick={() => copy(p.reference)}>
+                <Copy className="h-3 w-3" aria-hidden="true" /> copiar
+              </button>
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">{origin(p)}</p>
+          {p.decision_reason && <p className="text-xs text-muted-foreground">Motivo: {p.decision_reason}</p>}
+          {p.notes && <p className="text-xs text-muted-foreground italic">{p.notes}</p>}
+          {p.duplicates?.length > 0 && (
+            <p className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              A mesma referência aparece em {p.duplicates.map((d) => d.order_number).join(', ')}: confirme no extracto.
+            </p>
+          )}
+          {p.proof_path && <Comprovativo pagamento={p} />}
+          {pedeComprovativo(p) && (
+            <p className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> Sem comprovativo.
+            </p>
+          )}
+          {p.proof_duplicates?.length > 0 && (
+            <p className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+              O mesmo comprovativo foi enviado em {p.proof_duplicates.map((d) => d.order_number).join(', ')}: confirme no extracto.
+            </p>
+          )}
+        </div>
+        {canConfirm && (
+          <div className="flex flex-wrap gap-1">
+            {p.status === 'reported' && (
+              <>
+                <Button type="button" size="sm" className="h-8 text-xs" disabled={busy}
+                  onClick={() => setForm({ mode: 'confirm', payment: p, amount: p.amount, receivedAt: nowLocal(), account: '', notes: '' })}>
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" /> Confirmar
+                </Button>
+                <Button type="button" size="sm" variant="outline" className="h-8 text-xs" disabled={busy}
+                  onClick={() => setForm({ mode: 'reject', payment: p, reason: '' })}>
+                  <X className="h-3.5 w-3.5" aria-hidden="true" /> Não confirmar
+                </Button>
+              </>
+            )}
+            {p.status === 'confirmed' && (
+              <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" disabled={busy}
+                onClick={() => setForm({ mode: 'void', payment: p, reason: '' })}>
+                <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Anular
+              </Button>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <section aria-label="Pagamento" className="space-y-3 rounded-lg border border-border p-3">
@@ -226,61 +334,17 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
         <p className="text-sm text-muted-foreground">Ainda não há pagamentos registados.</p>
       ) : (
         <ul className="divide-y divide-border">
-          {payments.map((p) => {
-            const st = PAYMENT_ENTRY_STATUS[p.status] || PAYMENT_ENTRY_STATUS.reported;
-            return (
-              <li key={p.id} className="py-2 flex flex-wrap items-start justify-between gap-2 text-sm">
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-medium tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className={p.status === 'voided' || p.status === 'rejected' ? 'line-through text-muted-foreground' : ''}>
-                      {p.kind === 'refund' ? '− ' : ''}{kz(p.amount)}
-                    </span>
-                    <span className="text-muted-foreground font-normal">{p.kind === 'refund' ? 'Reembolso' : (p.method_name || p.method_code || 'Pagamento')}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${st.color}`}>{st.label}</span>
-                  </p>
-                  {p.reference && (
-                    <p className="text-xs">
-                      Ref.: <span className="font-mono">{p.reference}</span>
-                      <button type="button" className="ml-2 text-primary hover:underline inline-flex items-center gap-0.5" onClick={() => copy(p.reference)}>
-                        <Copy className="h-3 w-3" aria-hidden="true" /> copiar
-                      </button>
-                    </p>
-                  )}
-                  <p className="text-xs text-muted-foreground">{origin(p)}</p>
-                  {p.decision_reason && <p className="text-xs text-muted-foreground">Motivo: {p.decision_reason}</p>}
-                  {p.notes && <p className="text-xs text-muted-foreground italic">{p.notes}</p>}
-                  {p.duplicates?.length > 0 && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1">
-                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      A mesma referência aparece em {p.duplicates.map((d) => d.order_number).join(', ')}: confirme no extracto.
-                    </p>
-                  )}
-                </div>
-                {canConfirm && (
-                  <div className="flex flex-wrap gap-1">
-                    {p.status === 'reported' && (
-                      <>
-                        <Button type="button" size="sm" className="h-8 text-xs" disabled={busy}
-                          onClick={() => setForm({ mode: 'confirm', payment: p, amount: p.amount, receivedAt: nowLocal(), account: '', notes: '' })}>
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" /> Confirmar
-                        </Button>
-                        <Button type="button" size="sm" variant="outline" className="h-8 text-xs" disabled={busy}
-                          onClick={() => setForm({ mode: 'reject', payment: p, reason: '' })}>
-                          <X className="h-3.5 w-3.5" aria-hidden="true" /> Rejeitar
-                        </Button>
-                      </>
-                    )}
-                    {p.status === 'confirmed' && (
-                      <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" disabled={busy}
-                        onClick={() => setForm({ mode: 'void', payment: p, reason: '' })}>
-                        <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Anular
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
+          {porOrdem.map(linha)}
+          {trocados.length > 0 && (
+            <li className="py-1">
+              <details>
+                <summary className="inline-flex min-h-8 cursor-pointer items-center text-xs font-medium text-primary">
+                  {trocados.length === 1 ? 'Um envio anterior, que o cliente trocou' : `${trocados.length} envios anteriores, que o cliente trocou`}
+                </summary>
+                <ul className="divide-y divide-border">{trocados.map(linha)}</ul>
+              </details>
+            </li>
+          )}
         </ul>
       )}
 
@@ -289,7 +353,7 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
           <p className="text-sm font-medium">
             {{
               confirm: `Confirmar ${kz(form.payment?.amount)} indicados${form.payment?.reference ? ` (ref. ${form.payment.reference})` : ''}`,
-              reject: 'Rejeitar o pagamento indicado — o motivo vai para o cliente',
+              reject: 'Pedir outro comprovativo — o motivo vai para o cliente',
               void: `Anular ${form.payment?.kind === 'refund' ? 'o reembolso' : 'o pagamento'} de ${kz(form.payment?.amount)} — os administradores são avisados`,
               record: 'Registar um pagamento já verificado (balcão, entrega, extracto)',
               refund: `Registar um reembolso — no máximo ${kz(netReceived(o))}`,
@@ -338,7 +402,7 @@ export default function OrderPaymentsPanel({ order, canConfirm, currentUserName 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" disabled={busy || (form.needsShared && !form.sharedReferenceOk)}>
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-              {{ confirm: 'Confirmar pagamento', reject: 'Rejeitar', void: 'Anular', record: 'Registar pagamento', refund: 'Registar reembolso' }[form.mode]}
+              {{ confirm: 'Confirmar pagamento', reject: 'Enviar ao cliente', void: 'Anular', record: 'Registar pagamento', refund: 'Registar reembolso' }[form.mode]}
             </Button>
             <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setForm(null)}>Cancelar</Button>
           </div>

@@ -130,7 +130,7 @@ const ProfilePage = () => {
   const { settings } = useSiteSettings();
   const isStaff = user?.role === 'admin' || user?.role === 'manager';
   // Métodos pagos antes do envio (transferência, Multicaixa): as encomendas por pagar com eles
-  // mostram "Pagar e indicar a referência", que abre o rastreio com a caixa "Como pagar".
+  // mostram "Pagar e enviar o comprovativo", que abre o rastreio com a caixa "Como pagar".
   const [upfrontCodes, setUpfrontCodes] = useState(() => new Set());
   useEffect(() => {
     getPaymentMethods()

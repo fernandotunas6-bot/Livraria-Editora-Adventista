@@ -28,7 +28,8 @@ export const FAQ_SECTIONS = [
     category: 'Pagamentos',
     questions: [
       { question: 'Que métodos de pagamento aceitam?', answer: 'Neste momento: {metodos_pagamento}. No checkout aparecem os que servem para a forma de entrega escolhida.' },
-      { question: 'Quando é que o meu pagamento fica confirmado?', answer: 'Quando a nossa equipa ou o serviço de pagamentos o verifica. Numa transferência, indique a referência em Rastrear Encomenda para a encontrarmos mais depressa.' },
+      { question: 'Quando é que o meu pagamento fica confirmado?', answer: 'Quando a nossa equipa ou o serviço de pagamentos o verifica. Numa transferência, envie-nos o comprovativo: sem ele não conseguimos confirmar.' },
+      { question: 'Paguei por transferência. Como envio o comprovativo?', answer: 'Abra Rastrear encomenda com o número da encomenda e o email ou telefone da compra, e escolha a fotografia do talão ou o PDF do banco (até 5 MB). Só a equipa o vê: confirma o pagamento com o valor que entrou e avisa-o.' },
       { question: 'Os meus dados estão seguros?', answer: 'Sim, utilizamos ligações encriptadas e não armazenamos dados de cartão nos nossos servidores.' },
     ],
   },

@@ -1106,14 +1106,14 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                               )}
                               <p className="text-xs text-muted-foreground">
                                 Paga <strong>depois</strong> de confirmar: na página seguinte mostramos o número da encomenda para usar como referência,
-                                {m.payment_link ? ' o link de pagamento' : ''}{m.automatic ? '. A confirmação do pagamento é automática.' : ' e onde indicar o comprovativo.'} O stock fica reservado para si.
+                                {m.payment_link ? ' o link de pagamento' : ''}{m.automatic ? '. A confirmação do pagamento é automática.' : ' e onde enviar o comprovativo (fotografia ou PDF).'} O stock fica reservado para si.
                               </p>
                               {m.qr_url && <img src={m.qr_url} alt={`QR de pagamento ${m.name}`} className="h-32 w-32 rounded-lg border" />}
-                              {/* Com gateway, quem confirma é o webhook: não se pede a referência. */}
-                              {!m.automatic && (
+                              {/* Numa transferência o que conta é o comprovativo, que se envia na página seguinte. Com gateway, quem confirma é o webhook. */}
+                              {!m.automatic && m.type === 'p2p' && (
                                 <>
                                   <Label htmlFor="checkout-referencia" className="text-xs font-normal text-muted-foreground">Já pagou? Referência do pagamento (opcional)</Label>
-                                  <Input id="checkout-referencia" autoComplete="off" placeholder="Referência ou n.º do comprovativo" value={form.paymentReference} onChange={(e) => setForm({ ...form, paymentReference: e.target.value })} />
+                                  <Input id="checkout-referencia" autoComplete="off" placeholder="Referência ou n.º da operação" value={form.paymentReference} onChange={(e) => setForm({ ...form, paymentReference: e.target.value })} />
                                 </>
                               )}
                             </div>

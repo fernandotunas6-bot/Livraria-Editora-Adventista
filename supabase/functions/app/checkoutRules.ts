@@ -79,7 +79,7 @@ type OrderLike = {
  *
  * - Pendente e sem referência: conta desde a encomenda.
  * - Pagamento rejeitado pela equipa (`failed`) e nenhum outro indicado: conta desde a rejeição
- *   (`updated`), para o cliente ter o mesmo prazo para indicar a referência certa.
+ *   (`updated`), para o cliente ter o mesmo prazo para enviar o comprovativo certo.
  * - Quem tem uma referência por verificar, ou já pagou uma parte, fica de fora: espera pela
  *   equipa, não pelo relógio.
  */
