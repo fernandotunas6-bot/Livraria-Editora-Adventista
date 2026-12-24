@@ -64,6 +64,8 @@ const PaymentsReportTab = lazy(() => import('@/components/admin/PaymentsReportTa
 const StoresTab = lazy(() => import('@/components/admin/StoresTab'));
 const StoreStockTab = lazy(() => import('@/components/admin/StoreStockTab'));
 const CommunityTab = lazy(() => import('@/components/admin/CommunityTab'));
+const CasaTab = lazy(() => import('@/components/admin/casa/CasaTab'));
+const RedesTab = lazy(() => import('@/components/admin/casa/RedesTab'));
 const DownloadsTab = lazy(() => import('@/components/admin/DownloadsTab'));
 const NoticesTab = lazy(() => import('@/components/admin/NoticesTab'));
 const ReleasesTab = lazy(() => import('@/components/admin/ReleasesTab'));
@@ -780,6 +782,20 @@ const AdminPage = () => {
               <AdminSection active={activeTab} value="community">
                 <Suspense fallback={spinner}>
                   <CommunityTab />
+                </Suspense>
+              </AdminSection>
+            )}
+            {(perms.marketing || perms.orders) && (
+              <AdminSection active={activeTab} value="casa">
+                <Suspense fallback={spinner}>
+                  <CasaTab perms={perms} />
+                </Suspense>
+              </AdminSection>
+            )}
+            {(perms.marketing || perms.orders) && (
+              <AdminSection active={activeTab} value="redes">
+                <Suspense fallback={spinner}>
+                  <RedesTab perms={perms} />
                 </Suspense>
               </AdminSection>
             )}

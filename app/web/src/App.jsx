@@ -28,12 +28,14 @@ import { AUTH_REDIRECT_ERROR, withoutAuthError } from '@/lib/authRedirectError';
 import { useRouteRemountKey } from '@/hooks/useRouteRemountKey';
 import { useAfterLoad } from '@/hooks/useAfterLoad';
 import { captureReferral } from '@/lib/colporteurReferral';
+import { captarConvite } from '@/lib/convite';
 import { eAppNativa } from '@/lib/nativeApp';
 import { EM_GESTAO } from '@/lib/gestaoHost';
 import { moduloOuNada } from '@/lib/carregarOpcional';
 import { paginaPreguicosa } from '@/lib/paginaPreguicosa';
 
 // a publicidade das laterais e do cartão flutuante (components/anuncios/PublicidadeGlobal.jsx), depois do load
+const LigacoesDaCasa = lazy(() => import('@/components/casa/LigacoesDaCasa.jsx'));
 const PublicidadeGlobal = lazy(() => import('@/components/anuncios/PublicidadeGlobal.jsx'));
 // As páginas públicas: o main.jsx traz a que se vai abrir antes de montar (lib/paginasRapidas.js, `trazerPagina`).
 const HomePage = paginaPreguicosa(() => import('@/pages/HomePage.jsx'));
@@ -57,6 +59,8 @@ const BibliotecaPage = paginaPreguicosa(() => import('@/pages/BibliotecaPage.jsx
 const LivroPage = paginaPreguicosa(() => import('@/pages/LivroPage.jsx'));
 const LerPage = lazy(() => import('@/pages/LerPage.jsx'));
 const LeituraPage = paginaPreguicosa(() => import('@/pages/LeituraPage.jsx'));
+const ClienteDaCasaPage = paginaPreguicosa(() => import('@/pages/ClienteDaCasaPage.jsx'));
+const ReporPage = paginaPreguicosa(() => import('@/pages/ReporPage.jsx'));
 const ShippingReturnsPage = paginaPreguicosa(() => import('@/pages/ShippingReturnsPage.jsx'));
 const SuccessPage = lazy(() => import('@/pages/SuccessPage.jsx'));
 const LoginPage = lazy(() => import('@/pages/LoginPage.jsx'));
@@ -87,7 +91,7 @@ const KanGestEntrarComOSitePage = lazy(() => import('@/pages/KanGestEntrarComOSi
 const RAPIDAS = {
   HomePage, ShopPage, CategoryPage, ProductDetailPage, CollectionsPage, BibliotecaPage,
   LivroPage, CommunityPage, CommunityPostPage, StoresPage, AboutPage, ContactPage,
-  FAQPage, ShippingReturnsPage, PrivacyPage, TermsPage, LeituraPage, AppDownloadPage,
+  FAQPage, ShippingReturnsPage, PrivacyPage, TermsPage, LeituraPage, ClienteDaCasaPage, AppDownloadPage,
 };
 export const trazerPagina = async (nome) => (await RAPIDAS[nome]?.trazer())?.antesDeMontar;
 
@@ -224,7 +228,7 @@ function AuthRedirectNotice() {
 /** Guarda o código do colportor que vem no link (?c=CPT-0007) para o checkout. */
 function ColporteurReferralCapture() {
   const { search } = useLocation();
-  useEffect(() => { captureReferral(search); }, [search]);
+  useEffect(() => { captureReferral(search); captarConvite(search); }, [search]);
   return null;
 }
 
@@ -299,6 +303,7 @@ function GlobalWidgetsDaLoja({ pathname, modoColportor = false }) {
       {afterLoad && <AlertaDeEntrega />}
       {afterLoad && <LocalizacaoEmDia />}
       {afterLoad && !modoColportor && <PublicidadeGlobal pathname={pathname} />}
+      {afterLoad && !modoColportor && <LigacoesDaCasa />}
       {!modoColportor && <MobileBottomNav />}
       {!modoColportor && <ReaderActivity />}
     </Suspense>
@@ -353,6 +358,7 @@ function App() {
               <Route path="/contacto" element={<Navigate to="/contact" replace />} />
               <Route path="/faq" element={<FAQPage />} />
               <Route path="/shipping-returns" element={<ShippingReturnsPage />} />
+              <Route path="/politicas-de-venda" element={<Navigate to="/shipping-returns" replace />} />
               <Route path="/envios-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
               <Route path="/envios-e-devolucoes" element={<Navigate to="/shipping-returns" replace />} />
 
@@ -377,6 +383,8 @@ function App() {
               <Route path="/biblioteca/:chave" element={<LivroPage />} />
               <Route path="/ler/:chave" element={<LerPage />} />
               <Route path="/leitura" element={<LeituraPage />} />
+              <Route path="/cliente-da-casa" element={<ClienteDaCasaPage />} />
+              <Route path="/repor" element={<ReporPage />} />
               <Route path="/materiais" element={<Navigate to="/biblioteca" replace />} />
               <Route path="/novidades" element={<NovidadesPage />} />
               <Route path="/versoes" element={<Navigate to="/novidades" replace />} />

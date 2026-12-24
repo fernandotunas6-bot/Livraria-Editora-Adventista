@@ -132,6 +132,8 @@ import { GIFT_BATCH, type GiftBook, bookGiftLetter, cleanGift } from "./bookGift
 import { type Plan as ReadingPlan, calendar as readingCalendar } from "./readingPlan.ts";
 import { firstNameOnly, trackDestination, trackPersonalFields } from "./trackPrivacy.ts";
 import { brevoProblem, mailHealth, readBrevoAccount, readBrevoDomain, readDnsJson, sendingDomain } from "./brevoSetup.ts";
+import { canaisDaCasa, caminhoDaCasa, casaLetter, linhaDoVale } from "./casa.ts";
+import { type MensagemMeta, assinaturaMetaValida, dentroDoPrazo, erroDaMeta, lerWebhook, livroDaPublicacao, pedeParaSair, respostaEmTexto } from "./meta.ts";
 import { TURNSTILE_MESSAGE, turnstileEnabled, verifyTurnstile } from "./turnstile.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -1040,7 +1042,10 @@ async function metaSend(config: Row, payload: Row) {
     console.log(`WhatsApp API sem resposta: ${why}`);
     return { ok: false, status: 0, error: `Sem resposta da Meta: ${why}` };
   }
-  if (res.ok) return { ok: true };
+  if (res.ok) {
+    const sent = await res.json().catch(() => null) as Row | null;
+    return { ok: true, id: String(sent?.messages?.[0]?.id || "") };
+  }
   const raw = await res.text();
   console.log(`WhatsApp API error ${res.status}: ${raw}`);
   return { ok: false, status: res.status, error: raw || "WhatsApp API error" };
@@ -1113,6 +1118,33 @@ async function sendWhatsAppMessageRaw(phone: string, text: string, config: Row, 
     if (tpl.ok) return tpl;
   }
   return sendWhatsAppText(phone, text, config);
+}
+
+/**
+ * Um aviso (título, texto e ligação) por WhatsApp a quem não escreveu à loja no último dia. Fora dessa janela a Meta só entrega
+ * modelos aprovados: vai o modelo de avisos (título e texto, Integrações → WhatsApp). Sem modelo, vai como texto, que só chega a
+ * quem escreveu há menos de 24 horas.
+ */
+async function sendNoticeWhatsApp(config: Row, phone: string, aviso: { title: string; body: string; link: string }, meta: NotifyMeta) {
+  const text = [`*${aviso.title}*`, "", aviso.body, aviso.link ? `\nAbrir: ${aviso.link}` : ""].filter(Boolean).join("\n");
+  const res = config.staff_template_name
+    ? await metaSend(config, {
+      messaging_product: "whatsapp", to: waNumber(phone), type: "template",
+      template: {
+        name: config.staff_template_name, language: { code: config.template_language || "pt_PT" },
+        components: [{ type: "body", parameters: [
+          { type: "text", text: clipText(aviso.title, 200) },
+          { type: "text", text: clipText(`${aviso.body}${aviso.link ? ` Abrir: ${aviso.link}` : ""}`, 900) },
+        ] }],
+      },
+    })
+    : await sendWhatsAppText(phone, text, config);
+  await logNotification({
+    type: "whatsapp", context: meta.context || "contact", recipient: phone, customer_name: meta.customer_name || "", order_number: "",
+    content: text, provider: "meta", ...(meta.dedupe ? { dedupe_key: meta.dedupe } : {}), status: res.ok ? "sent" : "failed", subject: aviso.title,
+    detail: res.ok ? "Aceite pela Meta Cloud API" : `${res.status || ""} ${res.error || ""}`.trim(),
+  });
+  return !!res.ok;
 }
 
 const buildWhatsAppNotifyUrl = (phone: string, message: string) =>
@@ -1493,6 +1525,10 @@ function sanitizeIntegrationConfig(code: string, config: Row) {
       auto_send: config.auto_send !== false,
     };
   }
+  // O identificador da Página é público (é o do endereço m.me); as chaves nunca saem daqui.
+  if (code === "facebook_page") {
+    return { configured: !!(config.page_id && config.page_access_token), page_id: /^\d{5,30}$/.test(String(config.page_id || "")) ? String(config.page_id) : "" };
+  }
   return {};
 }
 
@@ -1630,6 +1666,7 @@ const OPT_OUT_TAG = "nao-contactar";
 const isOptedOut = (contact: Row) =>
   (Array.isArray(contact.tags) && contact.tags.includes(OPT_OUT_TAG)) || !!contact.marketing_opt_out_at;
 const MAX_NOTIFY_CONTACTS = 300;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clipText = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
 
 async function notifyContact(contact: Row, opts: Row) {
@@ -1828,6 +1865,9 @@ route("GET", "/settings", publica("configurações públicas do site; os segredo
     push_enabled: !!rec.push_enabled,
     vapid_public_key: rec.vapid_public_key || "",
     chat_enabled: orTrue(rec.chat_enabled),
+    // Os espaços de publicidade sem anúncio mostram uma promoção ou um serviço da livraria (migração
+    // publicidade_nos_espacos_vazios); antes dela, ligado.
+    ads_suggestions: orTrue(rec.ads_suggestions),
   });
 });
 
@@ -2840,6 +2880,13 @@ route("POST", "/checkout", publica("comprar não exige conta; preços, stock e t
     if (!/^[A-Z0-9]{9,14}$/.test(customerNif)) throw bad("O NIF tem 9 a 14 letras e algarismos.");
     order.customer_nif = customerNif;
   }
+  // O vale da casa escolhido no carrinho (docs/CLIENTE-DA-CASA.md): de quem é, a validade, o mínimo e a conta do desconto são do
+  // `place_order`; aqui só segue o identificador.
+  if (data.valeId) {
+    if (!auth) throw new HttpError(401, "Entre na sua conta para usar o vale.");
+    if (!UUID.test(String(data.valeId))) throw bad("Vale desconhecido.");
+    order.vale_id = String(data.valeId);
+  }
   if (!isPickup && !isDigital) {
     Object.assign(order, {
       delivery_province_id: clip(data.deliveryProvinceId, 40),
@@ -2994,6 +3041,8 @@ function buildReceiptText(order: Row, siteName: string, paymentLink = "", payLat
     `Olá ${order.customer_name || ""}!`, "", "*Produtos:*",
     ...(order.items || []).map((it: Row) => `• ${it.quantity || 1}× ${it.title || "Produto"} — ${fmtMoneyKz(Number(it.price || 0) * Number(it.quantity || 1))}`),
   ];
+  const vale = linhaDoVale(order, fmtMoneyKz);
+  if (vale) lines.push(vale);
   if (Number(order.shipping_cost)) lines.push(`Portes: ${fmtMoneyKz(order.shipping_cost)}`);
   lines.push("", `*Total: ${fmtMoneyKz(order.total)}*`);
   if (paymentLabel(order)) lines.push(`Pagamento: ${paymentLabel(order)}`);
@@ -5245,28 +5294,8 @@ async function dispatchColporteurNotifications(limit = 50) {
       const dedupe = `wa:colportor:${n.id}`;
       if (whatsapp && c?.phone && !(await alreadySent(dedupe))) {
         const link = site ? `${site}${n.href || "/colportor?tab=entregas"}` : "";
-        const text = [`*${n.title}*`, "", String(n.body || ""), link ? `\nAbrir: ${link}` : ""].filter(Boolean).join("\n");
-        // Fora da janela de 24 h a Meta só entrega modelos aprovados: o mesmo dos avisos à equipa
-        // (título e texto, Integrações → WhatsApp). Sem modelo, vai como texto, que só chega a quem
-        // escreveu à loja no último dia.
-        const res = whatsapp.staff_template_name
-          ? await metaSend(whatsapp, {
-            messaging_product: "whatsapp", to: waNumber(String(c.phone)), type: "template",
-            template: {
-              name: whatsapp.staff_template_name, language: { code: whatsapp.template_language || "pt_PT" },
-              components: [{ type: "body", parameters: [
-                { type: "text", text: clipText(n.title, 200) },
-                { type: "text", text: clipText(`${n.body || ""}${link ? ` Abrir: ${link}` : ""}`, 900) },
-              ] }],
-            },
-          })
-          : await sendWhatsAppText(String(c.phone), text, whatsapp);
-        await logNotification({
-          type: "whatsapp", context: "colportagem", recipient: c.phone, customer_name: c.full_name || "", order_number: "",
-          content: text, provider: "meta", dedupe_key: dedupe, status: res?.ok ? "sent" : "failed", subject: String(n.title || ""),
-          detail: res?.ok ? "Aceite pela Meta Cloud API" : `${res?.status || ""} ${res?.error || ""}`.trim(),
-        });
-        ok = !!res?.ok;
+        ok = await sendNoticeWhatsApp(whatsapp, String(c.phone), { title: String(n.title || ""), body: String(n.body || ""), link },
+          { context: "colportagem", customer_name: c.full_name || "", dedupe });
       }
       // A oferta tem prazo: sem WhatsApp, vai por SMS, se estiver ligado.
       if (!ok && c?.phone) {
@@ -6063,6 +6092,68 @@ async function dispatchReadingReminders(limit = 200) {
   return { pending: pending.length, sent };
 }
 
+/**
+ * Mensagens da casa (docs/CLIENTE-DA-CASA.md): o aviso no sino foi escrito pela base de dados, que decide a quem e quando; aqui
+ * saem pelo telemóvel, pelo email e, a quem o escolheu, por SMS ou WhatsApp. Uma vez cada, e nunca com mais de dois dias.
+ */
+async function dispatchCasaNotifications(limit = 100) {
+  const { data: pending, error } = await db.from("customer_notifications")
+    .select("id, customer_id, momento, title, body, href, read_at, created_at")
+    .is("dispatched_at", null).eq("kind", "casa").order("created_at", { ascending: true }).limit(limit);
+  if (error || !pending?.length) return { pending: 0, sent: 0 };
+  const [settings, whatsapp, smsConfig, { data: linhas }] = await Promise.all([
+    getSettings(), getWhatsAppConfig(), getSmsConfig(), db.from("mensagens_momentos").select("id, tipo, ligado, email, sms, whatsapp"),
+  ]);
+  const momentos = new Map<string, Row>((linhas || []).map((m: Row) => [String(m.id), m]));
+  const brand = emailBrand(settings);
+  const site = String(brand.siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+  let sent = 0;
+  for (const n of pending as Row[]) {
+    const { data: claimed } = await db.from("customer_notifications").update({ dispatched_at: nowISO() })
+      .eq("id", n.id).is("dispatched_at", null).select("id");
+    if (!claimed?.length) continue;
+    let ok = false;
+    try {
+      const momento = momentos.get(String(n.momento || "")) || null;
+      const [{ data: person }, { data: preferencias }] = await Promise.all([
+        db.from("profiles").select("name, email, phone").eq("id", n.customer_id).maybeSingle(),
+        db.from("mensagens_preferencias").select("relacao, email, sms, whatsapp").eq("customer_id", n.customer_id).maybeSingle(),
+      ]);
+      const email = normalizeEmail(person?.email || "");
+      const { data: contact } = email
+        ? await db.from("contacts").select("tags, marketing_opt_out_at, unsubscribe_token").ilike("email", likeExact(email)).limit(1).maybeSingle()
+        : { data: null };
+      const canais = canaisDaCasa(momento, preferencias, {
+        semContacto: !!contact && isOptedOut(contact), lida: !!n.read_at, idadeMs: Date.now() - new Date(n.created_at).getTime(),
+      });
+      const href = caminhoDaCasa(n.href);
+      const url = `${site}${href}`;
+      const meta = { context: "casa", customer_name: String(person?.name || "") };
+      if (canais.push) {
+        ok = await sendUserPush(String(n.customer_id), settings, { title: String(n.title), body: clipText(n.body, 160), url: href }) > 0;
+      }
+      if (canais.email && email) {
+        const letter = casaLetter(brand, {
+          momento: String(n.momento), tipo: String(momento?.tipo), title: String(n.title), body: String(n.body), url,
+          preferencias: `${site}/profile?tab=casa`, unsubscribeUrl: unsubscribeUrlFor(brand, String(contact?.unsubscribe_token || "")),
+        });
+        ok = await sendLetter(settings, email, letter, { ...meta, dedupe: `cust:${n.id}:email` }) || ok;
+      }
+      if (canais.whatsapp && whatsapp && person?.phone && !(await alreadySent(`wa:casa:${n.id}`))) {
+        ok = await sendNoticeWhatsApp(whatsapp, String(person.phone), { title: String(n.title), body: String(n.body), link: url }, { ...meta, dedupe: `wa:casa:${n.id}` }) || ok;
+      }
+      if (canais.sms && smsConfig && person?.phone) {
+        const res = await sendSms(person.phone, smsNotice({ title: String(n.title), link: url }, 2), smsConfig, { ...meta, dedupe: `sms:casa:${n.id}`, subject: String(n.title) });
+        ok = !!res.ok || ok;
+      }
+    } catch (err) {
+      console.log("mensagem da casa:", (err as Error)?.message || err);
+    }
+    if (ok) sent++;
+  }
+  return { pending: pending.length, sent };
+}
+
 // ---------------------------------------------------------------------------
 // Biblioteca (docs/BIBLIOTECA.md)
 // ---------------------------------------------------------------------------
@@ -6371,14 +6462,15 @@ route("POST", "/cron/staff-dispatch", segredo("x-queue-token do agendador (EMAIL
   if (!await checkRateLimit("cron-staff-dispatch", ip, 60)) throw tooMany("Demasiados pedidos.");
   const given = (req.headers.get("x-queue-token") || "").trim();
   if (!secretsMatch(given, expected)) throw new HttpError(401, "Token inválido.");
-  const [staff, customers, community, colporteurs, releases, restock, reading] = await Promise.all([
+  const [staff, customers, community, colporteurs, releases, restock, reading, casa] = await Promise.all([
     dispatchStaffNotifications(), dispatchCustomerSupportNotifications(), dispatchCommunityNotifications(),
     dispatchColporteurNotifications(), dispatchReleasePush(), dispatchRestockNotifications(), dispatchReadingReminders(),
+    dispatchCasaNotifications(),
   ]);
-  if (staff.pending || customers.pending || community.pending || colporteurs.pending || releases.pending || restock.pending || reading.pending) {
-    console.log("Avisos (cron):", JSON.stringify({ staff, customers, community, colporteurs, releases, restock, reading }));
+  if (staff.pending || customers.pending || community.pending || colporteurs.pending || releases.pending || restock.pending || reading.pending || casa.pending) {
+    console.log("Avisos (cron):", JSON.stringify({ staff, customers, community, colporteurs, releases, restock, reading, casa }));
   }
-  return json({ ...staff, customers, community, colporteurs, releases, restock, reading });
+  return json({ ...staff, customers, community, colporteurs, releases, restock, reading, casa });
 });
 
 const DUTIES: Duty[] = ["new_order", "payment", "preparation", "pickup", "delivery", "support", "urgent"];
@@ -6926,7 +7018,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
   if (!await checkRateLimit("account-export", auth.id, 3)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
   const email = normalizeEmail(auth.email || "");
   const listOr = <T>(p: PromiseLike<{ data: T[] | null; error: unknown }>) => Promise.resolve(p).then((r) => r.data || []).catch(() => []);
-  const ORDER_EXPORT_COLUMNS = "id, order_number, created, updated, status, payment_status, delivery_status, items, total, shipping_cost, "
+  const ORDER_EXPORT_COLUMNS = "id, order_number, created, updated, status, payment_status, delivery_status, items, total, vale_valor, shipping_cost, "
     + "amount_paid, amount_refunded, paid_at, payment_method_name, payment_reference, shipping_method, pickup_store, "
     + "customer_name, customer_email, phone, address, city, delivery_province, delivery_municipality, delivery_locality, "
     + "delivery_street, delivery_reference, delivery_address_full, delivery_relative_name, delivery_relative_phone, "
@@ -6945,7 +7037,7 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
   const orders = [...new Map([...byAccount, ...byEmail].map((o: Row) => [o.id, o])).values()]
     .sort((a: Row, b: Row) => String(b.created).localeCompare(String(a.created)));
   const orderIds = orders.map((o: Row) => o.id);
-  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings, kangest, gifts, chats] = await Promise.all([
+  const [payments, wishlist, reviews, posts, likes, notices, threads, devices, newsletter, contacts, pushes, shelf, notes, plans, bookLikes, bookRatings, kangest, gifts, chats, vales, continuas, seguidos, procurados, carrinho, preferencias, redes] = await Promise.all([
     orderIds.length
       ? listOr(db.from("order_payments").select("order_id, kind, status, amount, method_name, reference, created, decided_at, decision_reason").in("order_id", orderIds).limit(2000))
       : [],
@@ -6968,6 +7060,13 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     email ? listOr(db.from("book_gift_sends").select("status, sent_at, book_gifts (subject)").eq("email", email).limit(200)) : [],
     // Só o que a própria pessoa escreveu: as mensagens dos outros são deles.
     listOr(db.from("community_chat_messages").select("body, anexo, created, community_chats (kind)").eq("user_id", auth.id).order("id").limit(10000)),
+    listOr(db.from("vales").select("valor, minimo, origem, motivo, estado, criado, valido_ate, usado_em, usado_valor").eq("customer_id", auth.id).limit(500)),
+    listOr(db.from("compras_continuas").select("quantidade, meses, proxima, ultima, criada, stock_books (title)").eq("customer_id", auth.id).limit(200)),
+    listOr(db.from("seguidos").select("tipo, valor, criado").eq("customer_id", auth.id).limit(500)),
+    listOr(db.from("livros_procurados").select("titulo, autor, nota, estado, resposta, criado, respondido_em").eq("customer_id", auth.id).limit(500)),
+    listOr(db.from("carrinhos").select("itens, actualizado").eq("customer_id", auth.id).limit(1)),
+    listOr(db.from("mensagens_preferencias").select("relacao, email, sms, whatsapp, actualizado").eq("customer_id", auth.id).limit(1)),
+    listOr(db.from("redes_conversas").select("canal, contacto, nome, criado, redes_mensagens (autor, texto, criado)").eq("customer_id", auth.id).limit(20)),
   ]);
   const threadIds = threads.map((t: Row) => t.id);
   // As notas internas da equipa ("note") não são do cliente: ficam de fora, como no site.
@@ -7009,6 +7108,8 @@ route("GET", "/account/export", sessao(), async ({ auth }) => {
     contactos_de_marketing: contacts,
     livros_de_oferta: gifts,
     autorizacao_do_kangest: kangest[0] || null,
+    cliente_da_casa: { vales, compras_continuas: continuas, autores_e_temas_seguidos: seguidos, livros_procurados: procurados, carrinho_guardado: carrinho[0] || null, mensagens: preferencias[0] || null },
+    conversas_nas_redes_sociais: redes,
   });
 });
 
@@ -7677,41 +7778,19 @@ async function aiQuotaAvailable(ip: string, settings: Row | null) {
   return await within("chat-ia-ip", ip, Math.min(60, total)) && await within("chat-ia", "loja", total);
 }
 
-route("POST", "/chat", publica("assistente para visitantes: a conversa é a da sessão ou do token do aparelho; limite de pedidos"), async ({ body, ip, auth }) => {
-  if (!await checkRateLimit("chat", ip, 20)) throw tooMany("Demasiadas mensagens. Aguarde um minuto.");
-  const message = String(body.message || "").trim();
-  const page = String(body.page || "/").slice(0, 120);
-  if (!message) throw bad("Mensagem vazia.");
-  if (message.length > 800) throw bad("Mensagem demasiado longa.");
-
-  const settings = await getSettings();
-  if (settings && settings.chat_enabled === false) throw bad("Assistente temporariamente indisponível.");
-
-  const id = await chatIdentity(auth, body);
-  let thread = await currentConversation(id);
-  let token: string | undefined;
-  // Depois de resolvida, uma conversa não recebe mais mensagens: começa outra (como no Zendesk).
-  if (!thread || thread.status === "closed") ({ thread, token } = await createConversation(id, page));
-
-  const previousRows = await threadMessages(thread.id, 20);
-  const { data: userRow, error: userError } = await db.from("support_messages").insert({
-    thread_id: thread.id, sender_id: auth?.id ?? null, author_kind: "customer", body: message,
-  }).select(CHAT_MESSAGE_COLS).single();
-  if (userError || !userRow) throw new Error(`chat: mensagem não guardada (${userError?.message})`);
-
-  // Com a equipa: a mensagem fica no pedido (o gatilho avisa quem atende) e o assistente cala-se.
-  if (thread.status !== "bot") {
-    const { data: fresh } = await db.from("support_threads").select(CHAT_THREAD_COLS).eq("id", thread.id).single();
-    return json({ token, conversation: publicThread(fresh || thread), messages: await presentMessages([userRow]) });
-  }
-
+/**
+ * A resposta do assistente a uma mensagem, no site, no WhatsApp ou no Messenger. `phone`: o telefone de quem escreve, quando é a
+ * Meta que o garante (WhatsApp) — com ele, basta o número da encomenda para saber dela.
+ */
+async function assistantReply({ message, previous, auth, settings, ip, page, phone = null }: {
+  message: string; previous: PastMessage[]; auth: Auth; settings: Row | null; ip: string; page: string; phone?: string | null;
+}): Promise<{ reply: EngineReply; provider: string }> {
   const rules = storeRules(settings);
-  const previous = asPast(previousRows);
   const customerTexts = [...previous.filter((m) => m.role === "customer").map((m) => m.text), message];
   const orderRefs = [...new Set(customerTexts.slice().reverse().flatMap((t) => extractOrderRefs(t, rules.orderPrefix)))].slice(0, 3);
   const lastGiven = (extract: (text: string) => string | null) => customerTexts.slice().reverse().map(extract).find(Boolean) || null;
   const emailGiven = lastGiven(extractEmail);
-  const phoneGiven = lastGiven(extractPhone);
+  const phoneGiven = lastGiven(extractPhone) || phone;
   const quick = classify(message, extractOrderRefs(message, rules.orderPrefix).length > 0).primary;
   const lastIntent = String([...previous].reverse().find((m) => m.role === "assistant")?.meta?.intent || "");
 
@@ -7764,6 +7843,38 @@ route("POST", "/chat", publica("assistente para visitantes: a conversa é a da s
     }
   }
   if (!reply) reply = ruleReply(ctx);
+  return { reply, provider };
+}
+
+route("POST", "/chat", publica("assistente para visitantes: a conversa é a da sessão ou do token do aparelho; limite de pedidos"), async ({ body, ip, auth }) => {
+  if (!await checkRateLimit("chat", ip, 20)) throw tooMany("Demasiadas mensagens. Aguarde um minuto.");
+  const message = String(body.message || "").trim();
+  const page = String(body.page || "/").slice(0, 120);
+  if (!message) throw bad("Mensagem vazia.");
+  if (message.length > 800) throw bad("Mensagem demasiado longa.");
+
+  const settings = await getSettings();
+  if (settings && settings.chat_enabled === false) throw bad("Assistente temporariamente indisponível.");
+
+  const id = await chatIdentity(auth, body);
+  let thread = await currentConversation(id);
+  let token: string | undefined;
+  // Depois de resolvida, uma conversa não recebe mais mensagens: começa outra (como no Zendesk).
+  if (!thread || thread.status === "closed") ({ thread, token } = await createConversation(id, page));
+
+  const previousRows = await threadMessages(thread.id, 20);
+  const { data: userRow, error: userError } = await db.from("support_messages").insert({
+    thread_id: thread.id, sender_id: auth?.id ?? null, author_kind: "customer", body: message,
+  }).select(CHAT_MESSAGE_COLS).single();
+  if (userError || !userRow) throw new Error(`chat: mensagem não guardada (${userError?.message})`);
+
+  // Com a equipa: a mensagem fica no pedido (o gatilho avisa quem atende) e o assistente cala-se.
+  if (thread.status !== "bot") {
+    const { data: fresh } = await db.from("support_threads").select(CHAT_THREAD_COLS).eq("id", thread.id).single();
+    return json({ token, conversation: publicThread(fresh || thread), messages: await presentMessages([userRow]) });
+  }
+
+  const { reply, provider } = await assistantReply({ message, previous: asPast(previousRows), auth, settings, ip, page });
 
   const meta: Row = {
     links: reply.links, suggestions: reply.suggestions, product_ids: reply.product_ids,
@@ -7791,6 +7902,243 @@ route("POST", "/chat", publica("assistente para visitantes: a conversa é a da s
     // Forma antiga da resposta, para a versão do site que ainda estiver aberta durante a publicação.
     reply: bot.text, suggestions: bot.suggestions, links: bot.links, products: bot.products, ai: !!provider, provider: provider || "faq",
   });
+});
+
+// ---------------------------------------------------------------------------
+// Redes sociais: WhatsApp, Messenger e comentários da Página (docs/REDES-SOCIAIS.md)
+// ---------------------------------------------------------------------------
+
+/** A Página do Facebook da livraria (Integrações → Facebook), ou null se estiver desligada ou por configurar. */
+async function getPageConfig(fresh = false): Promise<Row | null> {
+  const rec = await getIntegration("facebook_page", fresh);
+  const cfg = rec?.config || {};
+  return rec?.enabled && /^\d{5,30}$/.test(String(cfg.page_id || "")) && cfg.page_access_token ? cfg : null;
+}
+
+/** Um pedido à Graph API com a chave da Página. */
+async function graph(config: Row, method: "GET" | "POST", path: string, body?: Row): Promise<{ ok: boolean; status: number; data: Row }> {
+  try {
+    const res = await fetch(`https://graph.facebook.com/v21.0/${path}`, {
+      method, headers: { Authorization: `Bearer ${config.page_access_token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15_000),
+    });
+    const data = await res.json().catch(() => ({})) as Row;
+    if (!res.ok) console.log(`Graph API ${method} ${path.split("?")[0]}: ${res.status} ${data?.error?.code || ""} ${data?.error?.message || ""}`);
+    return { ok: res.ok, status: res.status, data };
+  } catch (err) {
+    console.log("Graph API sem resposta:", (err as Error)?.message || err);
+    return { ok: false, status: 0, data: {} };
+  }
+}
+
+/** Manda um texto na conversa e guarda-o. Devolve o que correu mal, em português, ou "". */
+async function enviarNaRede(conversa: Row, texto: string, autor: "assistente" | "equipa", extra: { sender_id?: string; meta?: Row } = {}): Promise<string> {
+  let id = "", erro = "";
+  if (conversa.canal === "whatsapp") {
+    const config = await getWhatsAppConfig();
+    if (!config) erro = "O WhatsApp está desligado em Integrações.";
+    else {
+      const res = await sendWhatsAppText(String(conversa.contacto), texto, config) as Row;
+      if (!res.ok) {
+        let corpo: unknown = null;
+        try { corpo = JSON.parse(String(res.error || "")); } catch { /* sem JSON: fica o estado */ }
+        erro = erroDaMeta(Number(res.status) || 0, corpo);
+      }
+      id = String(res.id || "");
+    }
+  } else {
+    const config = await getPageConfig();
+    if (!config) erro = "O Facebook está desligado em Integrações.";
+    else {
+      const res = await graph(config, "POST", `${config.page_id}/messages`, { recipient: { id: conversa.contacto }, messaging_type: "RESPONSE", message: { text: texto.slice(0, 1900) } });
+      if (!res.ok) erro = erroDaMeta(res.status, res.data);
+      id = String(res.data?.message_id || "");
+    }
+  }
+  await db.from("redes_mensagens").insert({
+    conversa_id: conversa.id, externo_id: id || null, autor, sender_id: extra.sender_id || null, texto: texto.slice(0, 4000), meta: extra.meta || {},
+    estado: erro ? "falhou" : "enviada", detalhe: erro.slice(0, 300),
+  });
+  await db.from("redes_conversas").update({ ultima: nowISO() }).eq("id", conversa.id);
+  return erro;
+}
+
+/** O assistente responde a uma mensagem que chegou, ou passa a conversa à equipa. */
+async function responderNaRede(conversa: Row, m: MensagemMeta) {
+  const settings = await getSettings();
+  const site = (emailBrand(settings).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+  if (pedeParaSair(m.texto)) {
+    if (conversa.canal === "whatsapp") {
+      const { error } = await db.rpc("redes_sair", { p_contacto: conversa.contacto });
+      if (error) throw error;
+    }
+    await enviarNaRede(conversa, "Está feito: não lhe mandamos mais sugestões nem lembretes por aqui. Só lhe escrevemos sobre encomendas que fizer. Se precisar de nós, basta escrever.", "assistente", { meta: { intent: "sair" } });
+    return;
+  }
+  // Com a equipa, o assistente cala-se. Com o assistente desligado, tudo vai para a equipa.
+  if (conversa.estado === "equipa") return;
+  const passar = async (motivo: string, texto: string) => {
+    await enviarNaRede(conversa, texto, "assistente", { meta: { intent: "handoff" } });
+    await db.rpc("redes_passar_a_equipa", { p_conversa: conversa.id, p_motivo: motivo });
+  };
+  if (settings?.chat_enabled === false) {
+    await db.rpc("redes_passar_a_equipa", { p_conversa: conversa.id, p_motivo: m.texto });
+    return;
+  }
+  if (!m.so_texto) {
+    await passar(m.texto, "Recebemos. A nossa equipa vê e responde-lhe aqui.");
+    return;
+  }
+  const { data: rows } = await db.from("redes_mensagens").select("autor, texto, meta, externo_id").eq("conversa_id", conversa.id).order("id", { ascending: false }).limit(20);
+  const previous: PastMessage[] = (rows || []).reverse().filter((r: Row) => r.externo_id !== m.id)
+    .map((r: Row) => ({ role: r.autor === "cliente" ? "customer" as const : r.autor === "equipa" ? "staff" as const : "assistant" as const, text: String(r.texto || ""), meta: r.meta || null }));
+  const { reply, provider } = await assistantReply({
+    message: m.texto.slice(0, 800), previous, auth: null, settings, ip: `rede:${m.contacto}`, page: "/", phone: m.canal === "whatsapp" ? m.contacto : null,
+  });
+  if (reply.offer_handoff && ["requested", "frustration", "sensitive", "repeated"].includes(String(reply.handoff_reason || ""))) {
+    await passar(m.texto, "Vou passar esta conversa à nossa equipa. Respondem-lhe aqui assim que puderem.");
+    return;
+  }
+  const { data: livros } = reply.product_ids?.length
+    ? await db.from("stock_books").select("id, title, price, sale_price, sale_starts_at, sale_ends_at").in("id", reply.product_ids).eq("active", true)
+    : { data: [] };
+  const texto = respostaEmTexto(reply, (livros || []).map((b: Row) => ({ title: String(b.title), price: b.price ? fmtMoneyKz(effectivePrice(b)) : "", path: `/product/${b.id}` })), site);
+  await enviarNaRede(conversa, texto, "assistente", { meta: { intent: reply.intent, unresolved: reply.unresolved, ...(provider ? { ai: provider } : {}) } });
+}
+
+/** A publicação de um comentário: se ainda não a conhecemos, pergunta-se à Meta de que livro fala. */
+async function publicacaoDoComentario(config: Row, id: string): Promise<{ livro: string; endereco: string }> {
+  const { data: known } = await db.from("redes_publicacoes").select("book_id, endereco").eq("id", id).maybeSingle();
+  if (known) return { livro: String(known.book_id || ""), endereco: String(known.endereco || "") };
+  const res = await graph(config, "GET", `${id}?fields=message,permalink_url,attachments{url,unshimmed_url}`);
+  const endereco = String(res.data?.permalink_url || "");
+  return { livro: livroDaPublicacao(res.data), endereco: /^https:\/\/([a-z-]+\.)?facebook\.com\//.test(endereco) ? endereco : `https://www.facebook.com/${id}` };
+}
+
+/** As chaves para conferir a assinatura e o código de verificação, das duas integrações da Meta que estiverem ligadas. */
+async function chavesDaMeta() {
+  const [wa, fb] = await Promise.all([getIntegration("whatsapp_business"), getIntegration("facebook_page")]);
+  const ligadas = [wa, fb].filter((r) => r?.enabled).map((r) => (r?.config || {}) as Row);
+  return {
+    segredos: [...new Set(ligadas.map((c) => String(c.app_secret || "").trim()).filter(Boolean))],
+    codigos: [...new Set(ligadas.map((c) => String(c.verify_token || "").trim()).filter((c) => c.length >= 12))],
+  };
+}
+
+route("GET", "/webhooks/meta", segredo("código de verificação escolhido em Integrações, conferido no handler"), async ({ url, ip }) => {
+  if (!await checkRateLimit("meta-webhook-verificar", ip, 30)) throw tooMany("Demasiados pedidos.");
+  const { codigos } = await chavesDaMeta();
+  const dado = String(url.searchParams.get("hub.verify_token") || "");
+  const desafio = String(url.searchParams.get("hub.challenge") || "");
+  if (url.searchParams.get("hub.mode") !== "subscribe" || !/^[\w-]{1,200}$/.test(desafio) || !codigos.some((c) => secretsMatch(dado, c))) throw new HttpError(403, "Código de verificação errado.");
+  return new Response(desafio, { status: 200, headers: { ...PRIVATE_HEADERS, "Content-Type": "text/plain; charset=utf-8" } });
+});
+
+route("POST", "/webhooks/meta", segredo("assinatura X-Hub-Signature-256 da Meta (segredo da app), conferida no handler"), async ({ req, raw, body, ip }) => {
+  const { segredos } = await chavesDaMeta();
+  if (!segredos.length) return json({ message: "Rota não encontrada." }, 404);
+  if (!await checkRateLimit("meta-webhook", ip, 600)) throw tooMany("Demasiados pedidos.");
+  const assinatura = req.headers.get("x-hub-signature-256");
+  if (!(await Promise.all(segredos.map((s) => assinaturaMetaValida(raw, assinatura, s)))).some(Boolean)) throw new HttpError(401, "Assinatura inválida.");
+  const [wa, pagina] = await Promise.all([getWhatsAppConfig(), getPageConfig()]);
+  for (const e of lerWebhook(body)) {
+    if (e.tipo === "mensagem") {
+      const nosso = e.canal === "whatsapp" ? wa && String(wa.phone_number_id) === e.para : pagina && String(pagina.page_id) === e.para;
+      if (!nosso) continue;
+      // Guarda-se antes de responder à Meta: se falhar, ela repete; se já cá estiver, não se responde duas vezes.
+      const { data: conversa, error } = await db.rpc("redes_receber", { p_canal: e.canal, p_contacto: e.contacto, p_nome: e.nome, p_externo: e.id, p_texto: e.texto });
+      if (error) throw error;
+      if (conversa && await checkRateLimit("rede-contacto", e.contacto, 15)) {
+        runAfterResponse("Resposta nas redes", async () => { await responderNaRede(conversa as Row, e); });
+      }
+    } else if (pagina && String(pagina.page_id) === e.pagina) {
+      const { livro, endereco } = e.verbo === "remove" ? { livro: "", endereco: "" } : await publicacaoDoComentario(pagina, e.publicacao);
+      const { error } = await db.rpc("redes_comentario_recebido", {
+        p_id: e.id, p_publicacao: e.publicacao, p_autor: e.autor, p_texto: e.texto, p_verbo: e.verbo, p_book_id: livro || null, p_endereco: endereco,
+      });
+      if (error) throw error;
+    }
+  }
+  return json({ ok: true });
+});
+
+/** A equipa responde a uma conversa do WhatsApp ou do Messenger. */
+route("POST", "/admin/redes/responder", permissao("manage_orders"), async ({ body, auth }) => {
+  if (!await checkRateLimit("redes-responder", auth.id, 60)) throw tooMany("Demasiadas mensagens. Aguarde um minuto.");
+  const texto = clipText(body.texto, 1900);
+  if (!texto) throw bad("Escreva a resposta.");
+  if (!UUID.test(String(body.conversa || ""))) throw bad("Conversa desconhecida.");
+  const { data: conversa } = await db.from("redes_conversas").select("*").eq("id", body.conversa).maybeSingle();
+  if (!conversa) throw new HttpError(404, "Conversa desconhecida.");
+  if (!dentroDoPrazo(conversa.ultima_cliente)) {
+    throw bad("Passaram mais de 24 horas desde a última mensagem desta pessoa: a Meta já não deixa responder por aqui. Ligue-lhe, ou espere que escreva.");
+  }
+  const erro = await enviarNaRede(conversa, texto, "equipa", { sender_id: auth.id });
+  if (erro) throw new HttpError(502, erro);
+  // Quem responde fica com a conversa: o assistente não volta a meter-se até a equipa a devolver ou fechar.
+  await db.from("redes_conversas").update({ estado: "equipa", por_ler: 0 }).eq("id", conversa.id);
+  return json({ ok: true });
+});
+
+/** Um comentário da Página: responder, esconder ou mostrar no Facebook, e deixar (ou tirar) do site. */
+route("POST", "/admin/redes/comentario", permissao("manage_orders", "manage_marketing"), async ({ body, auth }) => {
+  if (!await checkRateLimit("redes-comentario", auth.id, 60)) throw tooMany("Demasiados pedidos. Aguarde um minuto.");
+  const { data: c } = await db.from("redes_comentarios").select("*").eq("id", String(body.id || "")).maybeSingle();
+  if (!c) throw new HttpError(404, "Esse comentário já não existe.");
+  const gravar = async (campos: Row) => {
+    const { error } = await db.from("redes_comentarios").update({ ...campos, tratado_por: auth.id }).eq("id", c.id);
+    if (error) throw error;
+    return json({ ok: true });
+  };
+  if (body.accao === "aprovar") {
+    if (c.estado === "oculto") throw bad("Está escondido no Facebook. Mostre-o lá primeiro.");
+    return await gravar({ estado: "aprovado" });
+  }
+  if (body.accao === "retirar") return await gravar({ estado: "visto" });
+  const config = await getPageConfig();
+  if (!config) throw bad("O Facebook está desligado em Integrações.");
+  if (body.accao === "responder") {
+    const texto = clipText(body.texto, 1900);
+    if (!texto) throw bad("Escreva a resposta.");
+    const res = await graph(config, "POST", `${c.id}/comments`, { message: texto });
+    if (!res.ok) throw new HttpError(502, erroDaMeta(res.status, res.data));
+    return await gravar({ resposta: texto, respondido_em: nowISO(), ...(c.estado === "novo" ? { estado: "visto" } : {}) });
+  }
+  if (body.accao === "esconder" || body.accao === "mostrar") {
+    const res = await graph(config, "POST", String(c.id), { is_hidden: body.accao === "esconder" });
+    if (!res.ok) throw new HttpError(502, erroDaMeta(res.status, res.data));
+    return await gravar({ estado: body.accao === "esconder" ? "oculto" : "visto" });
+  }
+  throw bad("Acção desconhecida.");
+});
+
+/** Publicar um livro na Página, com a ligação para o comprar. */
+route("POST", "/admin/redes/publicar", permissao("manage_marketing"), async ({ body, auth }) => {
+  if (!await checkRateLimit("redes-publicar", auth.id, 10)) throw tooMany("Demasiadas publicações seguidas. Aguarde um minuto.");
+  const texto = clipText(body.texto, 2000);
+  if (texto.length < 3) throw bad("Escreva o texto da publicação.");
+  const { data: livro } = await db.from("stock_books").select("id, title, active").eq("id", String(body.livro || "")).maybeSingle();
+  if (!livro?.active) throw bad("Escolha um livro que esteja à venda.");
+  const config = await getPageConfig();
+  if (!config) throw bad("Ligue primeiro a Página em Integrações → Facebook.");
+  const site = (emailBrand(await getSettings()).siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+  const res = await graph(config, "POST", `${config.page_id}/feed`, { message: texto, link: `${site}/product/${livro.id}` });
+  if (!res.ok || !res.data?.id) throw new HttpError(502, erroDaMeta(res.status, res.data));
+  const endereco = `https://www.facebook.com/${res.data.id}`;
+  const { error } = await db.from("redes_publicacoes").upsert({ id: String(res.data.id), book_id: livro.id, endereco, texto, publicado_por: auth.id });
+  if (error) console.log("redes_publicacoes:", error.message);
+  return json({ ok: true, endereco });
+});
+
+/** Confirma a chave da Página e pede à Meta que mande para cá os comentários e as mensagens. */
+route("POST", "/admin/redes/ligar", permissao("manage_users"), async ({ auth }) => {
+  if (!await checkRateLimit("redes-ligar", auth.id, 10)) throw tooMany("Demasiadas tentativas. Aguarde um minuto.");
+  const config = await getPageConfig(true);
+  if (!config) throw bad("Guarde primeiro o identificador e a chave de acesso da Página, com a integração ligada.");
+  const quem = await graph(config, "GET", `${config.page_id}?fields=name`);
+  if (!quem.ok) throw new HttpError(502, erroDaMeta(quem.status, quem.data));
+  const aviso = await graph(config, "POST", `${config.page_id}/subscribed_apps`, { subscribed_fields: "feed,messages" });
+  return json({ nome: String(quem.data?.name || ""), avisos: aviso.ok, erro: aviso.ok ? "" : erroDaMeta(aviso.status, aviso.data) });
 });
 
 route("POST", "/chat/escalate", sessao("Entre na sua conta para a equipa lhe poder responder."), async ({ body, ip, auth }) => {

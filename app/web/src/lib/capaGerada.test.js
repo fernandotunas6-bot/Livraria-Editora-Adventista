@@ -22,9 +22,25 @@ describe('a capa gerada dos livros sem fotografia', () => {
     expect(svg(capaGerada({ title: 'B', genre: 'Bíblias' })).match(/stop-color="(#[0-9a-f]+)"/)[1]).toBe(svg(a).match(/stop-color="(#[0-9a-f]+)"/)[1]);
   });
 
+  it('num produto da loja, o género vem em `type.value`: os da mesma prateleira levam a mesma cor', () => {
+    const cor = (p) => svg(capaGerada(p)).match(/stop-color="(#[0-9a-f]+)"/)[1];
+    expect(cor({ title: 'Bíblia Leão', type: { value: 'Bíblias' } })).toBe(cor({ title: 'Bíblia Rosa', type: { value: 'Bíblias' } }));
+    expect(cor({ title: 'Bíblia Leão', type: { value: 'Bíblias' } })).toBe(cor({ title: 'Outra', genre: 'Bíblias' }));
+    expect(cor({ title: 'X', type: { value: 'Saúde & Estilo de Vida' } })).not.toBe(cor({ title: 'X', type: { value: 'Bíblias' } }));
+  });
+
+  it('o desenho é o do tipo de produto, e nenhuma palavra sai da capa', () => {
+    const desenho = (p) => svg(capaGerada(p)).match(/<path d="([^"]+)" transform/)[1];
+    expect(desenho({ title: 'Lenço', product_type: 'desbravadores' })).not.toBe(desenho({ title: 'Lenço', product_type: 'livro' }));
+    expect(desenho({ title: 'A Bíblia fala', product_type: 'livro', genre: 'Bíblias' })).toBe(desenho({ title: 'Outro', product_type: 'livro' }));
+    const letra = (t) => Number(svg(capaGerada({ title: t })).match(/font-weight="700" font-size="(\d+)"/)[1]);
+    expect(letra('Responsabilidades')).toBeLessThan(letra('Fé e Obras'));
+  });
+
   it('escapa o que podia partir o SVG', () => {
     const s = svg(capaGerada({ title: 'Fé & <Doutrina> "nova"' }));
-    expect(s).toContain('Fé &amp; &lt;Doutrina&gt;');
+    expect(s).toContain('Fé &amp;');
+    expect(s).toContain('&lt;Doutrina&gt;');
     expect(s).not.toContain('<Doutrina>');
   });
 

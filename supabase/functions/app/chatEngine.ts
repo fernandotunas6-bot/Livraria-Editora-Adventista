@@ -99,7 +99,7 @@ export const LINKS = {
   login: { label: "Entrar ou criar conta", path: "/login" },
   contact: { label: "Contacto", path: "/contact" },
   faq: { label: "Perguntas frequentes", path: "/faq" },
-  shipping: { label: "Envios e devoluções", path: "/shipping-returns" },
+  shipping: { label: "Políticas de venda", path: "/shipping-returns" },
   stores: { label: "Lojas", path: "/lojas" },
 } satisfies Record<string, Link>;
 

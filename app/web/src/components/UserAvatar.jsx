@@ -20,6 +20,7 @@ export default function UserAvatar({ user, className, fallbackClassName, size = 
     <Avatar className={cn(sizes[size], className)}>
       {avatarUrl && <AvatarImage src={avatarUrl} alt={user?.name || 'Utilizador'} />}
       <AvatarFallback
+        aria-hidden="true"
         className={cn(
           'bg-linear-to-br from-marca to-[#0c4a6e] text-white font-semibold',
           fallbackClassName,

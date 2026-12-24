@@ -1038,7 +1038,7 @@ export default function SettingsTab() {
 
         <TabsContent value="shipping" className="space-y-4 max-w-xl">
           <div className="space-y-2">
-            <Label htmlFor="config-shipping-free-threshold">Envio grátis acima de (Kz)</Label>
+            <Label htmlFor="config-shipping-free-threshold">Envio grátis a partir de (Kz)</Label>
             <CampoKz id="config-shipping-free-threshold" value={form.shipping_free_threshold} onChange={(e) => set('shipping_free_threshold', e.target.value)} />
           </div>
           <div className="space-y-2">
@@ -1058,7 +1058,7 @@ export default function SettingsTab() {
                 <div>
                   <p className="font-medium">Prazos e devoluções</p>
                   <p className="text-sm text-muted-foreground">
-                    Em dias úteis. Dão o texto das perguntas frequentes, da página Envios e devoluções, do checkout, dos termos e do assistente,
+                    Em dias úteis. Dão o texto das perguntas frequentes, da página Políticas de venda, do checkout, dos termos e do assistente,
                     e as datas de chegada na página de cada produto. As cidades com loja vêm das lojas activas ({listaPt(cidadesDoContexto) || 'nenhuma'}).
                     Vazio, valem os de sempre.
                   </p>

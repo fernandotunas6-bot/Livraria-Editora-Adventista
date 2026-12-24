@@ -8,7 +8,7 @@
 // O que se confere: o domínio antigo e o caminho relativo passam ao .ao; os outros endereços ficam; os duplicados
 // ocultos recebem a capa do livro à venda; um oculto que já tem capa, ou um livro à venda, não muda; e o `updated` sobe
 // (é por ele que o KanGest recebe o livro outra vez).
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { freshDb, migrationSql } from './base.mjs';
 
@@ -39,6 +39,8 @@ const sem = await livro('Sem capa à venda', 'T-7', null);
 const [aVenda] = await q(`update public.stock_books set cover = 'https://livrariaadventista.com/images/capas/kigest/profetas-e-reis.webp'
                            where kigest_ref = '14878' returning id`);
 check('o livro à venda do par vem da semente', !!aVenda);
+// o outro par tinha a capa provisória, que a 20261224125000 tirou: repõe-se, como estava nesse dia
+await q(`update public.stock_books set cover = 'https://livrariaadventista.ao/images/capas/kigest/cordeirinho.webp' where title = 'Cordeirinho' and active`);
 const oculto = await livro('PROFETAS E REIS', '00010', null, false);
 const ocultoComCapa = await livro('O LAR ADVENTISTA', '000201', 'https://livrariaadventista.ao/images/capas/outra.webp', false);
 const typo = await livro('CORDERINHO', '555999', '', false);
@@ -69,6 +71,15 @@ const depois = new Map((await q('select id, cover from public.stock_books')).map
 await db.exec(migrationSql(readFileSync(ficheiro, 'utf8')));
 const outraVez = new Map((await q('select id, cover from public.stock_books')).map((r) => [r.id, r.cover]));
 check('correr outra vez não muda nada', [...depois].every(([id, c]) => outraVez.get(id) === c));
+
+// 20261224125000: quem só tinha a capa provisória fica sem capa; as verdadeiras, na mesma pasta, ficam
+await livro('Relativo', 'T-8', '/images/capas/kigest/guia-do-diacono.webp');
+await db.exec(migrationSql(readFileSync(join(dir, '20261224125000_capas_provisorias.sql'), 'utf8')));
+check('a capa provisória sai, com o endereço completo ou relativo', !(await capa(typo.id)).cover && !(await q(`select cover from public.stock_books where kigest_ref = 'T-8'`))[0].cover);
+check('as capas verdadeiras ficam', (await capa(aVenda.id)).cover.endsWith('/profetas-e-reis.webp') && (await capa(com.id)).cover.endsWith('/mente.webp') && (await capa(storage.id)).cover.startsWith('https://exemplo'));
+const ficheiros = new Set(readdirSync(join(dir, '../../app/web/public/images/capas/kigest')));
+const partidas = (await q(`select title, cover from public.stock_books where kigest_ref not like 'T-%' and cover like '%/images/capas/kigest/%'`)).filter((r) => !ficheiros.has(r.cover.split('/').pop()));
+check('nenhum produto da semente aponta para um ficheiro que já não existe', partidas.length === 0, partidas.slice(0, 5));
 
 console.log(`capas dos livros: ${ok} ok, ${fail} falhas`);
 process.exit(fail ? 1 : 0);

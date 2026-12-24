@@ -74,7 +74,7 @@ const time = (v: unknown) => {
   return Number.isFinite(t) ? t : 0;
 };
 
-// O prazo conta a partir da confirmação (Envios e Devoluções): o primeiro sinal de que a
+// O prazo conta a partir da confirmação (Políticas de venda): o primeiro sinal de que a
 // encomenda foi aceite — pagamento confirmado ou um passo de preparação/entrega.
 const STARTED = new Set(["paid", "payment_confirmed", "confirmed", "preparing", "processing", "shipped", "in_transit", "out_for_delivery"]);
 

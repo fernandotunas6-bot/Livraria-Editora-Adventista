@@ -550,10 +550,10 @@ function PaymentSetupCard({ items }) {
   };
   return (
     <section className="rounded-xl border border-border bg-card p-4 text-sm" aria-labelledby="pagamentos-falta">
-      <h4 id="pagamentos-falta" className="flex items-center gap-2 font-sans text-sm font-semibold">
+      <h2 id="pagamentos-falta" className="flex items-center gap-2 font-sans text-sm font-semibold">
         <ListChecks className="h-4 w-4" aria-hidden="true" />
         Para os clientes pagarem sem dúvidas ({items.length})
-      </h4>
+      </h2>
       <ul className="mt-2 divide-y divide-border">
         {items.map((item) => {
           const Icon = ICONS[item.severity];

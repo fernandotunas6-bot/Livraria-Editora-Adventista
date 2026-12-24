@@ -14,11 +14,15 @@ import { getPhysicalStores } from '@/api/PlatformApi';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { pageTitle } from '@/lib/brand';
 import { displayAngolaPhone, localDigits } from '@/lib/angolaPhone';
-import { mapsUrl, directionsUrl, mapEmbedUrl, whatsappLink, storeGallery, fotoDaLoja, juntarNomes, provinciasServidas } from '@/lib/stores';
+import { hasCoords, horarioEmLinha, mapsUrl, directionsUrl, mapEmbedUrl, whatsappLink, storeGallery, fotoDaLoja, juntarNomes, provinciasServidas } from '@/lib/stores';
 import { ANGOLA_PROVINCES_2024 } from '@/lib/angolaGeo';
 import PageBannerSlider, { SHOP_BANNER_IMAGES } from '@/components/PageBannerSlider';
 import StoreThumb from '@/components/StoreThumb';
 import StoreGallery from '@/components/StoreGallery';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
+import ComoLevantar from '@/components/lojas/ComoLevantar';
+import EstadoDaLoja from '@/components/lojas/EstadoDaLoja';
+import LivrosDaLoja from '@/components/lojas/LivrosDaLoja';
 import useLocalizacaoAoVivo from '@/hooks/useLocalizacaoAoVivo';
 import { formatarDistancia, ordenarPorDistancia, precisaoLegivel } from '@/lib/localizacao';
 import { jsonLdString, storeJsonLd } from '@/lib/structuredData';
@@ -108,6 +112,7 @@ export default function StoresPage() {
     if (visible[0]) { setSelectedId(visible[0].id); jaEscolheuPorGps.current = true; }
   }, [posicao, visible]);
 
+  const temCoordenadas = useMemo(() => (stores || []).some(hasCoords), [stores]);
   const maisPerto = posicao && visible[0]?.distancia != null ? visible[0].id : null;
 
   return (
@@ -135,21 +140,13 @@ export default function StoresPage() {
             <div className="text-center py-20 text-muted-foreground">De momento não há lojas para mostrar.</div>
           ) : (
             <>
-              <div className="flex flex-wrap gap-3 mb-6">
-                <div className="relative flex-1 min-w-[220px]">
+              <div className="mb-6 flex flex-wrap items-center gap-3">
+                <div className="relative w-full lg:max-w-[420px]">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Pesquisar por nome, morada ou província" className="pl-9 bg-background" aria-label="Pesquisar lojas" />
                 </div>
-                {provinces.length > 1 && (
-                  <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por província">
-                    {['', ...provinces].map((p) => (
-                      <FilterChip key={p || 'all'} active={province === p} onClick={() => setProvince(p)}>
-                        {p || 'Todas'}
-                      </FilterChip>
-                    ))}
-                  </div>
-                )}
-                {estadoGps === 'activo' ? (
+                {/* Sem nenhuma loja com coordenadas não há distância a medir: o botão pedia o GPS e não mudava nada. */}
+                {!temCoordenadas ? null : estadoGps === 'activo' ? (
                   <Button type="button" variant="outline" onClick={parar} className="border-emerald-500/40 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300">
                     <X className="h-4 w-4" /> Parar de me localizar
                   </Button>
@@ -160,6 +157,15 @@ export default function StoresPage() {
                       : <LocateFixed className="h-4 w-4" />}
                     {estadoGps === 'a-pedir' ? 'À procura do sinal…' : 'Loja mais perto de mim'}
                   </Button>
+                )}
+                {provinces.length > 1 && (
+                  <div className={`flex flex-wrap gap-2 ${temCoordenadas ? 'w-full' : ''}`} role="group" aria-label="Filtrar por província">
+                    {['', ...provinces].map((p) => (
+                      <FilterChip key={p || 'all'} active={province === p} onClick={() => setProvince(p)}>
+                        {p || 'Todas'}
+                      </FilterChip>
+                    ))}
+                  </div>
                 )}
               </div>
 
@@ -228,7 +234,8 @@ export default function StoresPage() {
                               </div>
                               <h2 className="text-base md:text-lg/7 font-semibold leading-snug">{s.name}</h2>
                               <p className="text-sm text-muted-foreground flex items-start gap-1 mt-1"><MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0" />{s.address}</p>
-                              {s.hours && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Clock className="h-3.5 w-3.5 shrink-0" />{s.hours}</p>}
+                              {s.hours && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Clock className="h-3.5 w-3.5 shrink-0" />{horarioEmLinha(s.hours)}</p>}
+                              <EstadoDaLoja horario={s.hours} className="mt-1" />
                               {s.service_provinces?.length > 0 && (
                                 <p className="text-xs text-muted-foreground flex items-start gap-1 mt-1">
                                   <PackageCheck className="h-3.5 w-3.5 mt-0.5 shrink-0" />
@@ -267,6 +274,7 @@ export default function StoresPage() {
                               {!duasColunas && fotos.length > 0 && (
                                 <StoreGallery photos={fotos} storeName={s.name} className="border-t border-border pt-4" />
                               )}
+                              {!duasColunas && <LivrosDaLoja loja={s} className="border-t border-border pt-4" />}
                             </div>
                           )}
                         </article>
@@ -279,7 +287,9 @@ export default function StoresPage() {
                 {/* Numa coluna só, o painel aparece apenas quando há mapa: sem ele, o cartão da
                     loja já tem a morada, «Como chegar» e as fotografias, e o painel repetia-os. */}
                 {(duasColunas || embed) && (
-                  <div className="lg:sticky lg:top-28 space-y-4">
+                  <div className="space-y-4">
+                    {/* Sem mapa, o cartão da loja escolhida já tem a morada e «Como chegar»: aqui ficam só as fotografias. */}
+                    {(embed || fotos.length === 0) && (
                     <div className="rounded-2xl border border-border bg-background overflow-hidden">
                       {embed ? (
                         <iframe
@@ -290,7 +300,7 @@ export default function StoresPage() {
                           loading="lazy"
                           referrerPolicy="no-referrer-when-downgrade"
                         />
-                      ) : fotos.length === 0 && (
+                      ) : (
                         // Sem mapa e sem fotografias, um aviso numa linha. Era uma caixa 4:3 vazia
                         // — quase um ecrã de telemóvel — em duas das três lojas.
                         <div className="flex items-center gap-3 p-5 text-muted-foreground">
@@ -299,15 +309,12 @@ export default function StoresPage() {
                         </div>
                       )}
                       {selected && (
-                        <div className={`p-4 flex items-center justify-between gap-3 ${embed || fotos.length === 0 ? 'border-t border-border' : ''}`}>
+                        <div className="flex items-center justify-between gap-3 border-t border-border p-4">
                           {/* O nome dobra em vez de ser cortado: com «Livraria Adventista — » à
                               frente, o que ficava escondido era a cidade, que é o que distingue. */}
                           <div className="min-w-0">
                             <p className="font-semibold leading-snug">{selected.name}</p>
                             <p className="text-xs text-muted-foreground">{selected.address}</p>
-                            {!embed && fotos.length > 0 && (
-                              <p className="mt-1 text-xs text-muted-foreground">Ainda sem localização no mapa — «Direcções» abre a morada no Google Maps.</p>
-                            )}
                           </div>
                           <Button asChild size="sm" variant="outline" className="shrink-0">
                             <a href={directionsUrl(selected)} target="_blank" rel="noopener noreferrer"><Navigation className="h-4 w-4" /> Direcções</a>
@@ -315,12 +322,23 @@ export default function StoresPage() {
                         </div>
                       )}
                     </div>
+                    )}
                     {duasColunas && selected && fotos.length > 0 && (
                       <StoreGallery
                         photos={fotos}
                         storeName={selected.name}
+                        // sem mapa não há o cartão com o nome por cima: é este título que diz de que loja são
+                        titulo={embed ? undefined : selected.name}
                         className="rounded-2xl border border-border bg-background p-4"
                       />
+                    )}
+                    {/* Ao lado da lista havia só as fotografias, e metade da página vazia. */}
+                    {duasColunas && selected && (
+                      <>
+                        <LivrosDaLoja loja={selected} className="rounded-2xl border border-border bg-background p-5" />
+                        {selected.pickup_enabled && <ComoLevantar className="rounded-2xl border border-border bg-background p-5" />}
+                        <EspacoAnuncio posicao="coluna" className="" />
+                      </>
                     )}
                   </div>
                 )}

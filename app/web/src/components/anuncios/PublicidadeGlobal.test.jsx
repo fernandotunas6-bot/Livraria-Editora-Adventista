@@ -15,13 +15,18 @@ let lista = [];
 vi.mock('@/lib/anunciosPublicos', () => ({ anunciosPublicos: async () => lista, anunciosJaLidos: () => null }));
 vi.mock('@/lib/anunciosApi', () => ({ registarClique: vi.fn() }));
 
+let settings = {};
+vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings }) }));
+
 const { default: PublicidadeGlobal, publicidadeEscondida } = await import('./PublicidadeGlobal');
+const { default: EspacoAnuncio } = await import('./EspacoAnuncio');
 
 const ad = (id, posicoes) => ({ id, modelo: 'campanha', estilo: 'noite', posicoes, prioridade: 0, conteudo: { titulo: `Campanha ${id}`, link: '/shop' } });
 
 let host;
 let root;
 beforeEach(() => {
+  settings = {};
   sessionStorage.clear();
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -78,6 +83,57 @@ describe('PublicidadeGlobal', () => {
     await render('/shop');
     await espera(300);
     expect($('[data-publicidade-flutuante]')).toBeNull();
+  });
+
+  it('o cartão flutuante não repete o anúncio que já está na página', async () => {
+    lista = [ad('f', ['flutuante', 'inicio-topo'])];
+    await act(async () => root.render(
+      <MemoryRouter><EspacoAnuncio posicao="inicio-topo" /><PublicidadeGlobal pathname="/" esperaMs={150} /></MemoryRouter>,
+    ));
+    await espera(300);
+    expect($('[data-espaco-anuncio="inicio-topo"]')).not.toBeNull();
+    expect($('[data-publicidade-flutuante]')).toBeNull();
+    // numa página sem esse espaço, volta a poder aparecer
+    await render('/lojas');
+    await espera(300);
+    expect($('[data-publicidade-flutuante]')).not.toBeNull();
+  });
+
+  it('a página de um livro não o anuncia a ele próprio', async () => {
+    lista = [{ ...ad('l', ['flutuante', 'lateral']), modelo: 'livro', conteudo: { titulo: 'O Desejado', livro: { id: 'b7', title: 'O Desejado', price: 5000 } } }];
+    await render('/product/b7');
+    await espera(300);
+    expect($('[data-publicidade-flutuante]')).toBeNull();
+    expect($('[data-publicidade-lateral="esquerda"]')).toBeNull();
+    await render('/product/b8');
+    await espera(300);
+    expect($('[data-publicidade-lateral="esquerda"]')).not.toBeNull();
+  });
+
+  it('as laterais não repetem o anúncio que já está na página', async () => {
+    lista = [ad('a', ['lateral', 'coluna']), ad('b', ['lateral'])];
+    await act(async () => root.render(
+      <MemoryRouter initialEntries={['/faq']}><EspacoAnuncio posicao="coluna" /><PublicidadeGlobal pathname="/faq" esperaMs={150} /></MemoryRouter>,
+    ));
+    await espera(0);
+    expect($('[data-espaco-anuncio="coluna"]').textContent).toContain('Campanha a');
+    expect($('[data-publicidade-lateral="esquerda"]').textContent).toContain('Campanha b');
+    expect($('[data-publicidade-lateral="direita"]')).toBeNull();
+  });
+
+  it('um espaço sem anúncio da equipa: uma sugestão da livraria, se estiverem ligadas e o espaço as aceitar', async () => {
+    lista = [];
+    const espacos = <><EspacoAnuncio posicao="coluna" /><EspacoAnuncio posicao="loja-topo" /></>;
+    await act(async () => root.render(<MemoryRouter initialEntries={['/lojas']}>{espacos}</MemoryRouter>));
+    expect($('[data-espaco-anuncio="coluna"]').hasAttribute('data-automatico')).toBe(true);
+    // a página das lojas não se sugere a si própria, e os espaços antigos ficam vazios
+    expect($('a[href="/lojas"]')).toBeNull();
+    expect($('[data-espaco-anuncio="loja-topo"]')).toBeNull();
+    act(() => root.unmount());
+    root = createRoot(host);
+    settings = { ads_suggestions: false };
+    await act(async () => root.render(<MemoryRouter initialEntries={['/lojas']}>{espacos}</MemoryRouter>));
+    expect($('[data-espaco-anuncio]')).toBeNull();
   });
 
   it('nas páginas sem publicidade, nada', async () => {

@@ -4,7 +4,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowRightLeft, BookOpen, Loader2, LogIn } from '@/icones';
+import { ArrowRightLeft, Loader2, LogIn } from '@/icones';
+import Capa from '@/components/Capa';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -155,7 +156,7 @@ export default function CancelOrderDialog({ orderNumber, order = null, user = nu
                           className={`flex w-full items-start gap-2 rounded-md border bg-background p-2 text-left text-xs transition-colors ${escolha?.id === s.id ? 'border-primary ring-1 ring-primary' : 'hover:border-primary/60'}`}
                         >
                           <span className="grid h-14 w-10 shrink-0 place-items-center overflow-hidden rounded bg-muted">
-                            {s.cover ? <img src={normalizeImageUrl(s.cover)} alt="" className="h-full w-full object-cover" loading="lazy" /> : <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+                            <Capa src={normalizeImageUrl(s.cover)} produto={s} className="h-full w-full object-cover" />
                           </span>
                           <span className="min-w-0">
                             <span className="line-clamp-2 font-medium text-foreground">{s.title}</span>

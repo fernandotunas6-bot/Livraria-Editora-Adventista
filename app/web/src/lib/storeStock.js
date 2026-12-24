@@ -286,3 +286,26 @@ export async function marcasDosProdutos(bookIds) {
     return [];
   }
 }
+
+const livrosPorLoja = new Map();
+
+/**
+ * Os ids dos livros que uma loja marcou como «temos» (a página das lojas), guardados durante a visita. Nunca falha: sem
+ * rede, ou sem marcas, devolve uma lista vazia.
+ */
+export async function livrosDaLoja(storeId) {
+  if (!storeId) return [];
+  if (livrosPorLoja.has(storeId)) return livrosPorLoja.get(storeId);
+  try {
+    const { data, error } = await supabase.from('store_stock').select('book_id').eq('store_id', storeId).eq('available', true);
+    if (error) return [];
+    const ids = (data || []).map((m) => String(m.book_id));
+    livrosPorLoja.set(storeId, ids);
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
+/** Para os testes. */
+export const esquecerLivrosDasLojas = () => livrosPorLoja.clear();

@@ -1,7 +1,8 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { cartItemTitle } from '@/lib/productTypes';
+import { kwanza } from '@/lib/money';
+import { orderItemTitle } from '@/lib/productTypes';
 export function buildWhatsAppUrl(phone, message) {
   const digits = (phone || '').replace(/\D/g, '');
   const num = digits.startsWith('244') ? digits : `244${digits.replace(/^0/, '')}`;
@@ -23,27 +24,31 @@ export function buildBookShareMessage(product, siteUrl = typeof window !== 'unde
   ].filter(Boolean).join('\n');
 }
 
-export function buildWhatsAppOrderMessage({ cartItems, form, totalFormatted, orderNumber }) {
-  const lines = [
+/**
+ * A encomenda feita pelo WhatsApp, escrita para a livraria. `encomenda` é a que o checkout guarda para o recibo (os livros ao
+ * preço de venda, os portes e o vale à parte), para a mensagem e o recibo dizerem o mesmo.
+ */
+export function buildWhatsAppOrderMessage(encomenda) {
+  const o = encomenda;
+  const onde = o.shippingMethod === 'digital' ? 'Edição digital, na biblioteca da conta'
+    : o.shippingMethod === 'pickup' ? `Levantamento: ${o.pickupStore || 'loja'}`
+      : [o.address, o.city].filter(Boolean).join(', ');
+  return [
     '🛒 *Novo Pedido — Livraria Adventista*',
-    orderNumber ? `Nº: ${orderNumber}` : '',
-    '',
-    `👤 ${form.name}`,
-    `📧 ${form.email}`,
-    `📱 ${form.phone}`,
-    `📍 ${form.address}${form.city ? `, ${form.city}` : ''}`,
-    '',
+    o.orderNumber && `Nº: ${o.orderNumber}`,
+    o.customerName && `👤 ${o.customerName}`,
+    o.email && `📧 ${o.email}`,
+    o.phone && `📱 ${o.phone}`,
+    onde && `📍 ${onde}`,
     '*Produtos:*',
-  ];
-  cartItems.forEach((item) => {
-    const price = item.variant.sale_price_formatted || item.variant.price_formatted;
     // Com a variante (tamanho, edição): sem ela, M e L do mesmo uniforme eram iguais.
-    lines.push(`• ${item.quantity}× ${cartItemTitle(item)} — ${price}`);
-  });
-  lines.push('', `*Total: ${totalFormatted}*`);
-  if (form.paymentMethod) lines.push(`Pagamento: ${form.paymentMethod}`);
-  if (form.notes) lines.push(`Notas: ${form.notes}`);
-  return lines.filter((l) => l !== '').join('\n');
+    ...(o.items || []).map((i) => `• ${i.quantity}× ${orderItemTitle(i)} — ${kwanza(Number(i.price) * i.quantity)}`),
+    o.vale > 0 && `Vale da casa: -${kwanza(o.vale)}`,
+    o.shippingCost > 0 && `Envio: ${kwanza(o.shippingCost)}`,
+    `*Total: ${kwanza(o.total)}*`,
+    o.paymentMethod && `Pagamento: ${o.paymentMethod}`,
+    o.notes && `Notas: ${o.notes}`,
+  ].filter(Boolean).join('\n');
 }
 
 /** Partilhar com qualquer contacto (sem número): o WhatsApp abre a escolha da conversa. */
@@ -56,6 +61,6 @@ export function shareBookOnWhatsApp(product, whatsappPhone) {
   window.open(buildWhatsAppUrl(whatsappPhone, msg), '_blank', 'noopener,noreferrer');
 }
 
-export function openWhatsAppOrder(whatsappPhone, payload) {
-  window.open(buildWhatsAppUrl(whatsappPhone, buildWhatsAppOrderMessage(payload)), '_blank', 'noopener,noreferrer');
+export function openWhatsAppOrder(whatsappPhone, encomenda) {
+  window.open(buildWhatsAppUrl(whatsappPhone, buildWhatsAppOrderMessage(encomenda)), '_blank', 'noopener,noreferrer');
 }

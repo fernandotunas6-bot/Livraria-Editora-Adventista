@@ -1,34 +1,91 @@
 // Livraria Editora Adventista — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { m as motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, ShoppingCart, Sparkles, BookOpen } from '@/icones';
+import { ChevronLeft, ChevronRight, ShoppingCart } from '@/icones';
 import { getFeaturedProducts, formatCurrency } from '@/api/EcommerceApi';
-import { capaGerada } from '@/lib/capaGerada';
+import Capa from '@/components/Capa';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useCart } from '@/hooks/useCart';
-import QuickViewModal from '@/components/QuickViewModal';
 import { MOTION } from '@/lib/motion';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { needsVariantChoice, variantNames } from '@/lib/productTypes';
 import { inStock, sortProducts } from '@/lib/productSort';
 import { useSwipe } from '@/hooks/useSwipe';
-import { ecraPequeno } from '@/lib/ecraPequeno';
+import { ECRA_MEDIO, useConsultaDeEcra } from '@/hooks/useConsultaDeEcra';
 
+/** Um livro em destaque: a capa ao lado do título; o resumo, o preço e os botões por baixo no telemóvel, ao lado no resto. */
+function Destaque({ livro, onComprar }) {
+  const resumo = livro.description?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const variante = livro.variants?.[0];
+  return (
+    <article className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:grid-rows-[1fr_auto] sm:gap-x-8 sm:gap-y-3">
+      <Link
+        to={`/product/${livro.id}`}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="block aspect-2/3 w-full self-start overflow-hidden rounded-xl bg-white/5 shadow-2xl ring-1 ring-white/10 sm:row-span-2"
+      >
+        <Capa src={livro.image} produto={livro} loading="eager" className="h-full w-full object-cover" />
+      </Link>
+
+      <div className="min-w-0 self-center sm:self-end">
+        {livro.type?.value && <p className="text-sm text-[#22d3ee]">{livro.type.value}</p>}
+        <h3 className="mt-1 line-clamp-4 text-xl font-bold leading-tight text-white sm:line-clamp-3 lg:text-2xl/tight">{livro.title}</h3>
+        {livro.subtitle && <p className="mt-1.5 text-sm text-slate-300">{livro.subtitle}</p>}
+      </div>
+
+      <div className="col-span-2 min-w-0 sm:col-span-1 sm:self-start">
+        {resumo && <p className="line-clamp-3 text-sm leading-relaxed text-slate-300 sm:line-clamp-2">{resumo}</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+          {/* O preço em vigor (com a promoção), o mesmo dos cartões e do carrinho. */}
+          <p className="flex items-baseline gap-2">
+            <span className="text-2xl font-bold tabular-nums">
+              {variante?.sale_price_formatted || variante?.price_formatted || formatCurrency(livro.price_in_cents)}
+            </span>
+            {variante?.sale_price_formatted && <span className="text-sm tabular-nums text-slate-400 line-through">{variante.price_formatted}</span>}
+          </p>
+          <div className="flex flex-1 gap-2 sm:flex-none">
+            {livro.purchasable ? (
+              <Button onClick={onComprar} className="btn-primary h-11 flex-1 sm:flex-none">
+                <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+                {needsVariantChoice(livro) ? variantNames(livro.product_type, livro.versions).pick : 'Comprar'}
+              </Button>
+            ) : (
+              <span className="grid h-11 place-items-center rounded-md bg-white/10 px-4 text-sm text-slate-300">Esgotado</span>
+            )}
+            <Button asChild variant="outline" className="h-11 flex-1 border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white sm:flex-none">
+              <Link to={`/product/${livro.id}`}>Ver o livro</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Os destaques da semana, na página inicial: dois livros por vista no computador, um no telemóvel. Muda sozinho de seis
+ * em seis segundos, pára com o rato ou o foco por cima, e não se mexe com menos movimento pedido.
+ */
 export default function DestaquesSemana({ onCartOpen }) {
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [quickView, setQuickView] = useState(null);
   const timerRef = useRef(null);
+  // Dois livros lado a lado no computador, um no telemóvel e no tablet.
+  const porVista = useConsultaDeEcra(ECRA_MEDIO) ? 2 : 1;
+  const vistas = useMemo(() => {
+    const out = [];
+    for (let i = 0; i < books.length; i += porVista) out.push(books.slice(i, i + porVista));
+    return out;
+  }, [books, porVista]);
   const { addToCart } = useCart();
   const { toast } = useToast();
   const navigate = useNavigate();
-  // No telemóvel, a página do livro; no computador, a visualização rápida (como nos cartões: ProductCard.jsx).
-  const verLivro = () => (ecraPequeno() ? navigate(`/product/${currentBook.id}`) : setQuickView(currentBook));
 
   useEffect(() => {
     getFeaturedProducts(12)
@@ -37,221 +94,114 @@ export default function DestaquesSemana({ onCartOpen }) {
         // as promoções a valer, depois quem chegou há menos tempo — e sempre com os
         // esgotados no fim. Antes o desempate era o `order`, que é o ano de publicação.
         const lista = (res.products || []).filter((b) => b.book_code || inStock(b));
-        setBooks(sortProducts(lista, 'featured').slice(0, 5));
+        setBooks(sortProducts(lista, 'featured').slice(0, 6));
       })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
-    if (books.length <= 1 || paused) return undefined;
+    if (vistas.length <= 1 || paused) return undefined;
+    // Quem pediu menos movimento muda de destaque com as setas.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return undefined;
     timerRef.current = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % books.length);
+      setCurrentIndex((prev) => (prev + 1) % vistas.length);
     }, 6000);
     return () => clearInterval(timerRef.current);
-  }, [books.length, paused]);
+  }, [vistas.length, paused]);
 
   // Antes das saídas antecipadas (as regras dos hooks): deslizar muda de destaque.
   const swipe = useSwipe({
-    onNext: () => setCurrentIndex((prev) => (prev + 1) % Math.max(books.length, 1)),
-    onPrev: () => setCurrentIndex((prev) => (prev - 1 + books.length) % Math.max(books.length, 1)),
+    onNext: () => setCurrentIndex((prev) => (prev + 1) % Math.max(vistas.length, 1)),
+    onPrev: () => setCurrentIndex((prev) => (prev - 1 + vistas.length) % Math.max(vistas.length, 1)),
   });
 
   if (loading) {
+    // Com a altura da secção pronta, para a página não saltar quando os livros chegam.
     return (
-      <div className="w-full bg-marca/5 py-12">
-        <div className="container-custom">
-          <div className="h-96 w-full rounded-2xl bg-muted animate-pulse flex items-center justify-center">
-            <p className="text-muted-foreground">Carregando Destaques da Semana...</p>
+      <section className="bg-slate-950 py-10 md:py-14" aria-busy="true" aria-label="A carregar os destaques">
+        <div className="container-custom" aria-hidden="true">
+          <div className="h-8 w-60 rounded bg-white/10" />
+          <div className="mt-6 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-5 md:mt-8 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-8 lg:max-w-[50%]">
+            <div className="aspect-2/3 rounded-xl bg-white/10" />
+            <div className="space-y-3 self-center">
+              <div className="h-7 w-4/5 rounded bg-white/10" />
+              <div className="h-4 w-1/2 rounded bg-white/10" />
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     );
   }
 
   if (books.length === 0) return null;
 
-  const currentBook = books[currentIndex];
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % books.length);
-  };
-
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + books.length) % books.length);
-  };
+  // A janela pode mudar de largura a meio: a vista actual volta a caber.
+  const vista = Math.min(currentIndex, vistas.length - 1);
+  const handleNext = () => setCurrentIndex((vista + 1) % vistas.length);
+  const handlePrev = () => setCurrentIndex((vista - 1 + vistas.length) % vistas.length);
 
   // Como nos cartões: o aviso tem "Ver" e o carrinho não abre sozinho. Antes o aviso de
   // "adicionado" saía mesmo quando o stock não chegava (o erro do addToCart ficava por tratar).
-  const handleAddToCart = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const variant = currentBook.variants?.[0];
+  const comprar = async (livro) => {
+    const variant = livro.variants?.[0];
     if (!variant) return;
-    if (needsVariantChoice(currentBook)) { navigate(`/product/${currentBook.id}`); return; }
+    if (needsVariantChoice(livro)) { navigate(`/product/${livro.id}`); return; }
     try {
-      await addToCart(currentBook, variant, 1, variant.inventory_quantity, { silent: true });
-      toast({ variant: 'cart-success', product: currentBook, onCartOpen });
+      await addToCart(livro, variant, 1, variant.inventory_quantity, { silent: true });
+      toast({ variant: 'cart-success', product: livro, onCartOpen });
     } catch (err) {
       toast({ variant: 'destructive', title: 'Não foi possível adicionar', description: err.message });
     }
   };
 
+  const seta = 'grid h-11 w-11 place-items-center rounded-full border border-white/15 text-white transition-colors hover:bg-white/10';
+
   return (
-    <>
     <section
-      className="relative overflow-hidden bg-linear-to-b from-slate-900 via-slate-950 to-background text-white py-16 md:py-24 border-b border-border"
-      {...(books.length > 1 ? swipe : {})}
+      className="relative bg-slate-950 py-10 text-white md:py-14"
+      aria-label="Destaques da semana"
+      {...(vistas.length > 1 ? swipe : {})}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
     >
-      {/* Decorative ambient blobs */}
-      <div className="absolute -top-40 -right-40 w-96 h-96 bg-marca/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="container-custom relative z-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-          >
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-marca/20 text-[#22d3ee] mb-3">
-              <Sparkles className="h-3.5 w-3.5" /> DESTAQUES DA SEMANA
-            </span>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight">Destaques do Catálogo</h2>
-            <p className="text-slate-400 mt-2 text-base md:text-lg">Livros reais da livraria — em stock e seleccionados</p>
-          </motion.div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handlePrev}
-              className="p-3 rounded-full bg-slate-800/80 hover:bg-slate-700/80 transition-colors border border-slate-700"
-              aria-label="Anterior"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <span className="text-sm font-medium px-3 text-slate-400">
-              {currentIndex + 1} / {books.length}
-            </span>
-            <button
-              onClick={handleNext}
-              className="p-3 rounded-full bg-slate-800/80 hover:bg-slate-700/80 transition-colors border border-slate-700"
-              aria-label="Seguinte"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
+      <div className="container-custom">
+        <div className="mb-6 flex min-h-11 items-center justify-between gap-4 md:mb-8">
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl md:text-3xl">Destaques da semana</h2>
+          {vistas.length > 1 && (
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="px-1 text-sm tabular-nums text-slate-400" aria-hidden="true">{vista + 1} / {vistas.length}</span>
+              <button type="button" onClick={handlePrev} className={seta} aria-label="Destaque anterior">
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={handleNext} className={seta} aria-label="Destaque seguinte">
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="relative min-h-[460px] flex items-center">
-          <AnimatePresence mode="wait">
+        {/* A altura fica reservada: entre um destaque e o seguinte, o que está por baixo não se mexe. Os dois cruzam-se na
+            mesma célula, sem um momento em branco. */}
+        <div className="grid min-h-[20rem] grid-cols-1 sm:min-h-[16.5rem]">
+          <AnimatePresence initial={false}>
             <motion.div
-              key={currentBook.id}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -30 }}
-              transition={{ duration: MOTION.slow, ease: MOTION.ease }}
-              className="grid md:grid-cols-12 gap-8 md:gap-12 items-center w-full"
+              key={vistas[vista].map((l) => l.id).join('|')}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: MOTION.base, ease: MOTION.ease }}
+              className="col-start-1 row-start-1 grid min-w-0 content-start gap-12 lg:grid-cols-2"
             >
-              {/* Product Cover image */}
-              <div className="md:col-span-5 lg:col-span-4 flex justify-center">
-                <button
-                  type="button"
-                  onClick={verLivro}
-                  className="group relative block aspect-3/4 w-64 md:w-full max-w-[280px] rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(14,165,201,0.25)] border border-slate-800 text-left"
-                >
-                  <img
-                    src={currentBook.image || capaGerada(currentBook)}
-                    alt={currentBook.title}
-                    className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-slow"
-                  />
-                  <div className="absolute inset-0 bg-linear-to-t from-slate-950/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 justify-center">
-                    <span className="text-sm font-semibold bg-primary text-white px-4 py-2 rounded-md">Ver detalhes</span>
-                  </div>
-                </button>
-              </div>
-
-              {/* Product Meta & Stats Details */}
-              <div className="md:col-span-7 lg:col-span-8 space-y-6">
-                <div>
-                  {currentBook.book_code && (
-                    <code className="text-xs text-[#22d3ee] font-mono">{currentBook.book_code}</code>
-                  )}
-                  <h3 className="text-2xl md:text-4xl/10 font-extrabold text-white leading-tight line-clamp-2 mt-1">
-                    {currentBook.title}
-                  </h3>
-                  {currentBook.subtitle && (
-                    <p className="text-[#22d3ee] font-medium text-lg mt-1">{currentBook.subtitle}</p>
-                  )}
-                  {currentBook.type?.value && (
-                    <span className="inline-block mt-2 text-xs px-2 py-0.5 rounded-full bg-white/10 border border-white/15">
-                      {currentBook.type.value}
-                    </span>
-                  )}
-                </div>
-
-                <p className="text-slate-300 text-base md:text-lg/7 line-clamp-3 leading-relaxed">
-                  {currentBook.description?.replace(/<[^>]+>/g, ' ').trim() || 'Literatura adventista de qualidade — disponível na nossa loja.'}
-                </p>
-
-                {/* Purchase Button */}
-                <div className="flex flex-wrap items-center gap-4 pt-2">
-                  <div className="text-2xl md:text-3xl font-black text-white">
-                    {/* O preço em vigor (com a promoção), o mesmo dos cartões e do carrinho. */}
-                    {currentBook.variants?.[0]?.sale_price_formatted || currentBook.variants?.[0]?.price_formatted || formatCurrency(currentBook.price_in_cents)}
-                  </div>
-
-                  <div className="flex gap-3 w-full sm:w-auto">
-                    <Button variant="outline" className="flex-1 sm:flex-initial bg-slate-900 text-white border-slate-700 hover:bg-slate-800" onClick={verLivro}>
-                      <BookOpen className="h-4 w-4" /> Detalhes
-                    </Button>
-                    {currentBook.purchasable ? (
-                      <Button onClick={handleAddToCart} className="flex-1 sm:flex-initial bg-primary hover:bg-primary/90 text-white">
-                        <ShoppingCart className="h-4 w-4" />
-                        {needsVariantChoice(currentBook) ? variantNames(currentBook.product_type, currentBook.versions).pick : 'Comprar Agora'}
-                      </Button>
-                    ) : (
-                      <Button disabled className="bg-slate-800 text-slate-500">
-                        Fora de Stock
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
+              {vistas[vista].map((livro) => (
+                <Destaque key={livro.id} livro={livro} onComprar={() => comprar(livro)} />
+              ))}
             </motion.div>
           </AnimatePresence>
         </div>
-
-        {/* Slide indicators */}
-        {/* O ponto mede 8px: em vez de o engordar, o botão à volta dele passa a medir 24,
-            o mínimo que a WCAG 2.5.8 pede em AA. O intervalo sai do contentor porque o
-            preenchimento de cada botão já afasta os pontos — somados, davam alvos
-            encostados a nada e uma fila larga de mais. */}
-        <div className="mt-10 flex justify-center sm:mt-12">
-          {books.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setCurrentIndex(i)}
-              className="group grid h-11 place-items-center px-2 sm:h-6"
-              aria-label={`Ir para destaque ${i + 1}`}
-            >
-              <span className={`block h-2 rounded-full transition-all duration-base ${
-                i === currentIndex ? 'w-8 bg-primary' : 'w-2 bg-slate-700 group-hover:bg-slate-600'
-              }`} />
-            </button>
-          ))}
-        </div>
       </div>
     </section>
-
-    <QuickViewModal
-      product={quickView}
-      open={!!quickView}
-      onClose={() => setQuickView(null)}
-      onCartOpen={onCartOpen}
-    />
-    </>
   );
 }

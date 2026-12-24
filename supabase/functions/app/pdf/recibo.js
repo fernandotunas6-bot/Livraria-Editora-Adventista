@@ -251,6 +251,10 @@ export function dadosDaEncomenda(o, loja = {}, assinatura = null) {
     : o.shippingMethod === 'pickup' ? `Levantamento: ${o.pickupStore || 'loja'}`
       : [o.address, o.city].filter(Boolean).join(', ');
   const itens = Array.isArray(o.items) ? o.items : [];
+  // O vale da casa (docs/CLIENTE-DA-CASA.md): na encomenda gravada já está descontado no preço de cada livro (`vale`, por
+  // unidade). No papel, cada livro mostra o preço por que foi vendido e o vale tem a sua linha, para as contas baterem certo.
+  const embutido = itens.reduce((s, i) => s + (Number(i.vale) || 0) * (Number(i.quantity) || 1), 0);
+  const vale = embutido || Number(o.vale) || 0;
   return {
     titulo: pago ? 'Recibo' : 'Nota de encomenda',
     numero: String(o.orderNumber || o.orderId || ''),
@@ -267,10 +271,11 @@ export function dadosDaEncomenda(o, loja = {}, assinatura = null) {
     linhas: itens.map((i) => ({
       titulo: `${i.title || 'Produto'}${String(i.variant_label || '').trim() ? ` (${String(i.variant_label).trim()})` : ''}`,
       nota: i.book_code ? `Cód. ${i.book_code}` : '',
-      qtd: Number(i.quantity) || 1, preco: Number(i.price) || 0, antes: Number(i.list_price) || 0,
+      qtd: Number(i.quantity) || 1, preco: (Number(i.price) || 0) + (Number(i.vale) || 0), antes: Number(i.list_price) || 0,
     })),
     somas: [
-      ...(o.subtotal != null ? [['Subtotal', valorKz(o.subtotal)]] : []),
+      ...(o.subtotal != null ? [['Subtotal', valorKz(Number(o.subtotal) + embutido)]] : []),
+      ...(vale > 0 ? [['Vale da casa', valorKz(-vale)]] : []),
       ...(o.shippingCost != null && o.shippingMethod !== 'digital' ? [['Envio', Number(o.shippingCost) > 0 ? valorKz(o.shippingCost) : 'Grátis']] : []),
     ],
     total,

@@ -375,6 +375,8 @@ export default function LivrariaAssistant() {
 
   if (pathname === '/login' || (pathname.startsWith('/admin') && !canUseStaffInbox)) return null;
   if (chatConfig.enabled === false && !canUseSupport) return null;
+  // Nas conversas do painel, o botão flutuante levava ao mesmo sítio e tapava a caixa de resposta no telemóvel.
+  if (!open && pathname.startsWith('/admin') && ['support', 'redes'].includes(new URLSearchParams(search).get('tab'))) return null;
   const showAssistant = chatConfig.enabled !== false && !pathname.startsWith('/admin');
   const showSupportTab = canUseSupport;
   const supportPanelLabel = canUseStaffInbox ? 'Atendimento' : 'Mensagens';

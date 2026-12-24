@@ -36,10 +36,10 @@ test('as fotografias da loja abrem em grande, com legenda e setas', async ({ pag
   await expect(grande).toContainText('2/2');
 });
 
-test('o rodapé só desce a fotografia da loja quando se chega lá, e em pequeno', async ({ page, loja, isMobile }) => {
+test('o rodapé diz as lojas em texto, com o mapa, sem descarregar fotografias', async ({ page, loja, isMobile }) => {
   void loja;
-  // No telemóvel o rodapé é o `FooterCompact`, sem fotografias nenhumas.
-  test.skip(isMobile, 'o rodapé com fotografias é o do computador');
+  // No telemóvel o rodapé é o `FooterCompact`, só com a ligação para as lojas.
+  test.skip(isMobile, 'a lista das lojas no rodapé é a do computador');
 
   const pedidas = [];
   page.on('request', (r) => {
@@ -47,17 +47,16 @@ test('o rodapé só desce a fotografia da loja quando se chega lá, e em pequeno
   });
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  const rodape = page.locator('footer');
+  await rodape.scrollIntoViewIfNeeded();
+  await expect(rodape.getByText('As nossas lojas')).toBeVisible();
+  await expect(rodape.getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/lojas');
+  // O rodapé está em todas as páginas: as fotografias vêem-se na página das lojas, e aqui não pesam a ninguém.
   await page.waitForTimeout(1000);
-  // O rodapé está em todas as páginas: se não fosse `loading="lazy"`, estas fotografias eram
-  // descarregadas em cada visita, mesmo por quem nunca chega ao fundo.
-  expect(pedidas, 'fotografias das lojas descarregadas sem se ter chegado ao rodapé').toEqual([]);
+  expect(pedidas).toEqual([]);
 
-  await page.locator('footer').scrollIntoViewIfNeeded();
-  // A loja falsa não tem miniatura escolhida, só galeria: que apareça aqui alguma coisa prova
-  // também que a primeira fotografia da galeria faz as vezes dela (`fotoDaLoja`).
-  await expect.poll(() => pedidas.length, { message: 'a fotografia da loja no rodapé' }).toBeGreaterThan(0);
-  // A caixa do rodapé tem 112 px de altura: o `srcset` tem de trazer a variante de 480 px e não
-  // o original de 1280 (uns 110 KB).
-  expect(pedidas.every((p) => p.startsWith('/images/lojas/480/'))).toBe(true);
+  // Na própria página das lojas, a lista não se repete no rodapé.
+  await page.goto('/lojas');
+  await rodape.scrollIntoViewIfNeeded();
+  await expect(rodape.getByText('As nossas lojas')).toHaveCount(0);
 });

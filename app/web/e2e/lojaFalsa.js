@@ -130,6 +130,8 @@ export class LojaFalsa {
     this.encomendas = [];
     /** Todos os pedidos de checkout que chegaram, tal como o navegador os mandou. */
     this.pedidosCheckout = [];
+    /** Os vales da casa que a base de dados aceitaria: { id, valor }. */
+    this.vales = [];
     /** Pedidos de confirmação de recepção. */
     this.pedidosConfirmacao = [];
     /** Pedidos para fora (nem o site, nem o Supabase falso): ficam registados e são cortados. */
@@ -362,6 +364,8 @@ export class LojaFalsa {
     const portes = envio === 'pickup' ? 0
       : subtotal >= this.definicoes.shipping_free_threshold ? 0
         : envio === 'express' ? this.definicoes.shipping_cost * 2 : this.definicoes.shipping_cost;
+    const vale = corpo.valeId ? this.vales.find((v) => v.id === corpo.valeId) : null;
+    if (corpo.valeId && !vale) return erro('Esse vale já não serve.');
     for (const { livro: l, quantidade } of linhas) l.stock -= quantidade;
 
     this.sequencia += 1;
@@ -377,7 +381,7 @@ export class LojaFalsa {
       order_type: corpo.saleChannel === 'whatsapp' ? 'whatsapp_order' : 'purchase',
       sale_channel: corpo.saleChannel || 'web_purchase',
       shipping_method: envio, pickup_store: envio === 'pickup' ? texto(corpo.pickupStore, 120) : '',
-      subtotal, shipping_cost: portes, total: subtotal + portes,
+      subtotal, shipping_cost: portes, total: subtotal - (vale?.valor || 0) + portes, vale_id: vale?.id || null,
       customer_name: texto(corpo.customerName, 120), customer_email: texto(corpo.customerEmail, 200),
       phone: texto(corpo.phone, 40),
       delivery_province: texto(corpo.deliveryProvince), delivery_municipality: texto(corpo.deliveryMunicipality),

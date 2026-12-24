@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
  * A grelha de livros da loja, das categorias e das sugestões. A pesquisa e os filtros são da página que a usa: a que aqui
  * havia repetia os da loja, só procurava dentro do que já estava no ecrã e não perdoava um acento.
  */
-const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid', onQuickView, skeletonCount = 8 }) => {
+const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid', onQuickView, skeletonCount = 8, intercalar = null }) => {
   if (isLoading) {
     // O esqueleto usa a classe `product-grid` e as mesmas colunas da grelha real, e tantos
     // cartões quantos a página vai mostrar. Antes eram 8 fixos, numa grelha com outras
@@ -47,7 +47,7 @@ const ProductsList = ({ products = [], isLoading, onCartOpen, viewMode = 'grid',
 
   return (
     <motion.div layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="transition-all duration-base">
-      <ProductGrid products={products} isLoading={false} onCartOpen={onCartOpen} viewMode={viewMode} onQuickView={onQuickView} />
+      <ProductGrid products={products} isLoading={false} onCartOpen={onCartOpen} viewMode={viewMode} onQuickView={onQuickView} intercalar={intercalar} />
     </motion.div>
   );
 };

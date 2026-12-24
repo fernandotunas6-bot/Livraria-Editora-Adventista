@@ -22,6 +22,7 @@ import { loadLastOrder, receiptBrand, receiptTitle } from '@/lib/receipt';
 import { avisoDoEnvio, enviarReciboDaEncomenda, reciboDaEncomenda } from '@/lib/reciboPdf';
 import { showLocalNotification, subscribeToPush, isPushSupported, pushDisponivel } from '@/lib/pushNotifications';
 import { isPaidUpfront } from '@/lib/paymentMethods';
+import { BotoesDasRedes } from '@/components/casa/PartilharRedes';
 import PayLaterBox from '@/components/PayLaterBox';
 import { kwanza } from '@/lib/money';
 import { proximosPassos } from '@/lib/proximosPassos';
@@ -327,6 +328,16 @@ const SuccessPage = () => {
                 ))}
               </div>
             </div>
+            )}
+
+            {hasOrder && (
+              <div className="mb-8 flex flex-col gap-4 rounded-xl border border-border bg-card p-6 text-left sm:flex-row sm:items-center">
+                <div className="flex-1">
+                  <h2 className="text-lg font-semibold">Partilhe a livraria</h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">Há sempre alguém à procura de um bom livro. E para a próxima, <Link to="/cliente-da-casa" className="font-medium text-primary hover:underline">podemos lembrá-lo de repor o que lê sempre</Link>.</p>
+                </div>
+                <BotoesDasRedes size="default" className="shrink-0" texto="Compro os meus livros na Livraria Adventista." url={`${window.location.origin}/shop`} />
+              </div>
             )}
 
             {/* O botão é o próprio link (`asChild`): um botão dentro de um link não é HTML

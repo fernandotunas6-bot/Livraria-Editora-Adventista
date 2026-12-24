@@ -2,7 +2,7 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import { describe, expect, it } from 'vitest';
-import { PRODUCT_GRID_CLASS, SHOP_DENSITY_OPTIONS, discountPercent, shopDensityClass } from './productGrid';
+import { PRODUCT_GRID_CLASS, SHOP_DENSITY_OPTIONS, discountPercent, porPaginaCompleto, shopDensityClass } from './productGrid';
 
 describe('grelha única', () => {
   it('duas colunas no telemóvel e cinco no desktop largo, com espaços compactos', () => {
@@ -16,6 +16,17 @@ describe('grelha única', () => {
     expect(shopDensityClass(4)).toBe('');
     expect(shopDensityClass('lixo')).toBe('');
     expect(SHOP_DENSITY_OPTIONS.map((o) => o.columns)).toEqual([3, 4, 5]);
+  });
+});
+
+describe('porPaginaCompleto', () => {
+  it('sobe até encher a última fila da densidade escolhida, e nunca desce', () => {
+    expect(porPaginaCompleto(24, 4)).toBe(25);
+    expect(porPaginaCompleto(24, 3)).toBe(24);
+    expect(porPaginaCompleto(24, 2)).toBe(24);
+    expect(porPaginaCompleto(30, 4)).toBe(30);
+    expect(porPaginaCompleto('lixo', 'lixo')).toBe(25);
+    expect(porPaginaCompleto(1, 2)).toBe(3);
   });
 });
 

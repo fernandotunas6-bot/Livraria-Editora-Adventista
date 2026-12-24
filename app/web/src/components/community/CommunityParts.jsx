@@ -4,6 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Feather, Flame, LayoutGrid, Search, ShieldCheck, Users, X } from '@/icones';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { POST_KINDS, SORTS, plural } from '@/lib/communityStyle';
@@ -230,6 +231,7 @@ export function CommunitySidebar({ sidebar }) {
         <p className="mt-3 flex items-center gap-1.5 text-xs text-editorial-tinta-suave"><Users className="h-3.5 w-3.5" aria-hidden="true" /> Publica com o nome do seu perfil.</p>
         <Link to="/privacidade#comunidade" className="mt-1.5 inline-block text-xs font-semibold text-editorial-petroleo underline underline-offset-2">O que fica público e como apagar</Link>
       </section>
+      <EspacoAnuncio posicao="coluna" className="" />
     </aside>
   );
 }

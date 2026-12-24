@@ -9,6 +9,8 @@ import { ligacaoKanguele } from '@/lib/kanguele';
 import { BRAND } from '@/lib/brand';
 import { safeLinkUrl } from '@/lib/safeLink';
 import { eAppNativa } from '@/lib/nativeApp';
+import { shippingRules } from '@/lib/shipping';
+import { formatCurrency } from '@/api/EcommerceApi';
 
 // Dentro dos apps não há nada para descarregar: a ligação para a página /app não aparece.
 const NO_APP = eAppNativa();
@@ -35,7 +37,7 @@ const NO_APP = eAppNativa();
  */
 export default function FooterCompact() {
   const { settings } = useSiteSettings();
-  const portesGratis = Number(settings.shipping_free_threshold) || 0;
+  const portesGratis = shippingRules(settings).freeThresholdCents;
   const whatsapp = String(settings.whatsapp || settings.contact_phone || '').replace(/\D/g, '');
   const copyright = settings.footer_copyright
     || `© ${new Date().getFullYear()} ${settings.site_name || BRAND.name}`;
@@ -70,7 +72,7 @@ export default function FooterCompact() {
             <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
             <span>
               Entrega em todo o país
-              {portesGratis > 0 && <> · portes grátis acima de {portesGratis.toLocaleString('pt-AO')} Kz</>}
+              {portesGratis > 0 && <> · portes grátis a partir de <span className="whitespace-nowrap">{formatCurrency(portesGratis)}</span></>}
             </span>
           </li>
           <li className="flex gap-2.5">
@@ -101,7 +103,7 @@ export default function FooterCompact() {
           )}
           <Link to="/shipping-returns" className={atalho}>
             <ShieldCheck className="h-4 w-4 shrink-0 text-[#22d3ee]" aria-hidden="true" />
-            Devoluções
+            Políticas de venda
           </Link>
         </nav>
 

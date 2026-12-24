@@ -111,9 +111,10 @@ export const FIXED_PAGES = [
   { path: '/faq', title: 'FAQ', description: 'Perguntas frequentes sobre encomendas, envios, devoluções e pagamentos.' },
   { path: '/biblioteca', title: 'Biblioteca', description: 'Milhares de livros em PDF, grátis para ler: Ellen G. White, Bíblia, doutrina, história adventista e a lição da Escola Sabatina.' },
   { path: '/leitura', title: 'Planos de leitura', description: 'Organize a leitura dos livros e da lição: a parte de cada dia, lembretes e ligação ao calendário do telemóvel.' },
+  { path: '/cliente-da-casa', title: 'Cliente da casa', description: 'Lembretes para repor o que lê sempre, avisos de autores e promoções, livros que procuramos por si e um carrinho que o acompanha em todos os aparelhos.' },
   { path: '/app', title: 'Descarregar a app', description: 'A app da Livraria Adventista para Android e para iPhone: avisos das encomendas, a sua conta e a loja toda no telemóvel.' },
   { path: '/comunidade', title: 'Comunidade de Leitores', description: 'Converse com outros leitores sobre livros, a Bíblia e a vida: citações, perguntas e recomendações.' },
-  { path: '/shipping-returns', title: 'Envios e Devoluções', description: 'Prazos de entrega, custos de envio em Angola e como devolver um livro.' },
+  { path: '/shipping-returns', title: 'Políticas de venda', description: 'Custos e prazos de entrega em Angola, formas de pagamento, como cancelar uma encomenda e como devolver um livro.' },
   { path: '/privacidade', title: 'Política de privacidade', description: 'Que dados pessoais tratamos na loja, na comunidade de leitores e no atendimento, com quem os partilhamos e como exercer os seus direitos.' },
   // A mesma descrição da TermsPage.jsx, como na privacidade: a página estática (a que o Google
   // e as aplicações de mensagens lêem) e a do site dizem o mesmo.

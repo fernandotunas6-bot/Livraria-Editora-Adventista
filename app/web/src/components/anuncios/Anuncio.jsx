@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, X } from '@/icones';
+import { ArrowRight, BookOpen, CalendarCheck, HandHeart, Library, MessagesSquare, Sparkles, Store, X } from '@/icones';
 import { ESTILOS, destinoDoAnuncio, kz, precoDoLivro } from '@/lib/anuncios';
 import { registarClique } from '@/lib/anunciosApi';
 import { toSiteRelativeUrl } from '@/lib/imageUrl';
@@ -11,8 +11,9 @@ import { mediaUrl } from '@/lib/supabaseClient';
 import { cn } from '@/lib/utils';
 
 /**
- * Um anúncio da livraria (docs/PUBLICIDADE.md), num dos três formatos dos espaços do site:
- * - «bloco»: a banda larga entre as secções (ou uma faixa fina, no modelo «faixa»);
+ * Um anúncio da livraria (docs/PUBLICIDADE.md), num dos quatro formatos dos espaços do site:
+ * - «bloco»: a banda grande entre as secções do início (ou uma faixa fina, no modelo «faixa»);
+ * - «compacto»: um cartão numa coluna ou, com largura, uma banda fina de uma linha: a capa, o texto e o botão;
  * - «lateral»: a coluna nas laterais vazias dos ecrãs largos;
  * - «flutuante»: o cartão no canto do ecrã, que se fecha.
  *
@@ -46,7 +47,7 @@ function coresDe(estilo) {
  * Chrome quando lá dentro há camadas desfocadas a girar ou com `mix-blend-mode` (o duotom), e os cantos apareciam
  * quadrados. O `clip-path` corta tudo, também a sombra: quem quer sombra põe-na por fora (o cartão flutuante).
  */
-function Moldura({ cores, rotulo, className, raio = '28px', children }) {
+function Moldura({ cores, rotulo, className, raio = '28px', imagemDeFundo = '', calma = false, children }) {
   const [a, b, c] = cores.auroras;
   return (
     <section
@@ -55,9 +56,18 @@ function Moldura({ cores, rotulo, className, raio = '28px', children }) {
       style={{ background: cores.fundo, color: cores.texto, borderRadius: raio, clipPath: `inset(0 round ${raio})` }}
       data-anuncio=""
     >
-      <span aria-hidden="true" className="anuncio-aurora" style={{ background: a, top: '-32%', left: '-12%' }} />
-      <span aria-hidden="true" className="anuncio-aurora" style={{ background: b, bottom: '-38%', right: '-8%', animationDelay: '-6s' }} />
-      <span aria-hidden="true" className="anuncio-aurora" style={{ background: c, top: '18%', left: '38%', width: '42%', opacity: 0.32, animationDelay: '-12s' }} />
+      {/* A capa do livro, desfocada, a tingir o lado do visual: as cores do anúncio são também as do livro. */}
+      {imagemDeFundo && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-y-1/4 -right-[6%] left-[34%] bg-cover bg-center opacity-45 blur-3xl saturate-150"
+          style={{ backgroundImage: `url("${imagemDeFundo}")`, maskImage: 'linear-gradient(90deg, transparent, #000 60%)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 60%)' }}
+        />
+      )}
+      <span aria-hidden="true" className="anuncio-aurora" style={{ background: a, top: '-46%', left: '-16%', opacity: calma ? 0.4 : 0.5 }} />
+      {/* A luz da cor de destaque fica atrás do visual, pequena: espalhada por cima do azul dava castanho. */}
+      {!calma && <span aria-hidden="true" className="anuncio-aurora" style={{ background: b, width: '26%', top: '4%', right: '-2%', opacity: 0.4, animationDelay: '-6s' }} />}
+      <span aria-hidden="true" className="anuncio-aurora" style={{ background: c, width: '44%', bottom: '-62%', right: '18%', opacity: 0.3, animationDelay: '-12s' }} />
       <span aria-hidden="true" className="anuncio-grao" />
       <span
         aria-hidden="true"
@@ -69,14 +79,14 @@ function Moldura({ cores, rotulo, className, raio = '28px', children }) {
   );
 }
 
-function Etiqueta({ texto, cores, className }) {
+function Etiqueta({ texto, cores, className, pequena = false }) {
   if (!texto) return null;
   return (
     <span
-      className={cn('inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] backdrop-blur-md', className)}
+      className={cn('inline-flex max-w-full items-center gap-1.5 rounded-full font-semibold uppercase backdrop-blur-md', pequena ? 'px-2.5 py-0.5 text-[10px] tracking-[0.1em]' : 'px-3 py-1 text-[11px] tracking-[0.12em]', className)}
       style={{ background: cores.vidro, border: `1px solid ${cores.linha}`, color: cores.texto }}
     >
-      <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: cores.destaque }} aria-hidden="true" />
+      {!pequena && <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: cores.destaque }} aria-hidden="true" />}
       <span className="truncate">{texto}</span>
     </span>
   );
@@ -88,7 +98,7 @@ function Botao({ anuncio, cores, compacto = false, larga = false }) {
   const texto = anuncio.conteudo?.botao || 'Saber mais';
   const cls = cn(
     'group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full font-semibold transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80',
-    compacto ? 'px-4 py-2 text-sm' : 'px-6 py-3 text-base',
+    compacto ? 'px-4 py-2 text-sm' : 'min-h-11 px-6 py-2.5 text-base',
     larga && 'w-full',
   );
   const style = { background: cores.destaque, color: cores.sobreDestaque, boxShadow: `0 12px 30px -10px ${cores.destaque}cc` };
@@ -99,7 +109,8 @@ function Botao({ anuncio, cores, compacto = false, larga = false }) {
       <ArrowRight className="relative h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
     </>
   );
-  const clique = () => registarClique(anuncio.id);
+  // as sugestões automáticas não têm uma linha na base de dados onde contar
+  const clique = () => { if (!anuncio.automatico) registarClique(anuncio.id); };
   return destino.startsWith('/')
     ? <Link to={destino} className={cls} style={style} onClick={clique} data-anuncio-botao="">{dentro}</Link>
     : <a href={destino} target="_blank" rel="noopener noreferrer" className={cls} style={style} onClick={clique} data-anuncio-botao="">{dentro}</a>;
@@ -109,8 +120,8 @@ function Preco({ livro, cores, compacto = false }) {
   const { preco, promocao } = precoDoLivro(livro);
   if (!preco) return null;
   return (
-    <p className={cn('flex flex-wrap items-baseline gap-x-3 gap-y-1', compacto ? 'mt-2' : 'mt-5')}>
-      <span className={cn('font-bold tabular-nums', compacto ? 'text-lg' : 'text-3xl')} style={{ color: cores.texto }}>{kz(promocao ?? preco)}</span>
+    <p className={cn('flex flex-wrap items-baseline gap-x-3 gap-y-1', compacto && 'm-0')}>
+      <span className={cn('font-bold tabular-nums', compacto ? 'text-lg' : 'text-2xl @2xl:text-3xl')} style={{ color: cores.texto }}>{kz(promocao ?? preco)}</span>
       {promocao != null && <span className="text-sm tabular-nums line-through" style={{ color: cores.suave }}>{kz(preco)}</span>}
     </p>
   );
@@ -119,28 +130,28 @@ function Preco({ livro, cores, compacto = false }) {
 // --- Os visuais ---------------------------------------------------------------------------------------------------
 
 /** A capa a flutuar, em 3D, com o anel de luz por trás, a lombada, o brilho e a sombra no chão. */
-function Capa3D({ livro, cores, largura = 'clamp(9.5rem, 22cqw, 14rem)', comDesconto = true }) {
+function Capa3D({ livro, cores, largura = 'clamp(6.25rem, 18cqw, 11.5rem)', comDesconto = true, quieta = false }) {
   const capa = capaDoLivro(livro);
   const { desconto } = precoDoLivro(livro);
   return (
     <div className="relative" style={{ width: largura }}>
-      <div
+      {!quieta && <div
         aria-hidden="true"
         className="anuncio-girar absolute -inset-[22%] rounded-full opacity-70"
         style={{ background: `conic-gradient(from 0deg, ${cores.destaque}, transparent 28%, ${cores.auroras[0]} 52%, transparent 76%, ${cores.destaque})`, filter: 'blur(26px)' }}
-      />
-      <div className="anuncio-flutuar relative" style={{ perspective: '1100px' }}>
+      />}
+      <div className={cn('relative', !quieta && 'anuncio-flutuar')} style={{ perspective: '1100px' }}>
         <div className="relative" style={{ transform: 'rotateY(-17deg) rotateX(5deg)', transformStyle: 'preserve-3d' }}>
           {capa ? (
             <img
               src={capa}
               alt={livro?.title ? `Capa de ${livro.title}` : 'Capa do livro'}
               className="block w-full rounded-l-[3px] rounded-r-lg object-cover"
-              style={{ aspectRatio: '2 / 3', boxShadow: '18px 26px 50px -12px rgba(0,0,0,.6), 2px 2px 0 rgba(0,0,0,.25)' }}
+              style={{ aspectRatio: '2 / 3', boxShadow: quieta ? '10px 14px 26px -10px rgba(0,0,0,.55), 1px 1px 0 rgba(0,0,0,.25)' : '18px 26px 50px -12px rgba(0,0,0,.6), 2px 2px 0 rgba(0,0,0,.25)' }}
               loading="lazy"
             />
           ) : (
-            <div className="grid w-full place-items-center rounded-l-[3px] rounded-r-lg p-4 text-center font-serif text-lg font-bold"
+            <div className={cn('grid w-full place-items-center overflow-hidden rounded-l-[3px] rounded-r-lg text-center font-serif font-bold', quieta ? 'p-2 text-xs' : 'p-4 text-lg')}
               style={{ aspectRatio: '2 / 3', background: cores.vidroForte, color: cores.texto, boxShadow: '18px 26px 50px -12px rgba(0,0,0,.6)' }}>
               {livro?.title || 'O livro'}
             </div>
@@ -152,18 +163,18 @@ function Capa3D({ livro, cores, largura = 'clamp(9.5rem, 22cqw, 14rem)', comDesc
         </div>
       </div>
       {comDesconto && desconto != null && (
-        <span className="absolute -right-4 -top-4 grid size-16 rotate-12 place-items-center rounded-full text-sm font-black shadow-2xl"
+        <span className={cn('absolute grid rotate-12 place-items-center rounded-full font-black shadow-2xl', quieta ? '-right-3 -top-3 size-11 text-xs' : '-right-4 -top-4 size-16 text-sm')}
           style={{ background: cores.destaque, color: cores.sobreDestaque }}>
           −{desconto}%
         </span>
       )}
-      <span aria-hidden="true" className="mx-auto mt-5 block h-4 w-3/4 rounded-[50%] bg-black/40 blur-md" />
+      {!quieta && <span aria-hidden="true" className="mx-auto mt-5 block h-4 w-3/4 rounded-[50%] bg-black/40 blur-md" />}
     </div>
   );
 }
 
 /** O retrato em arco: o anel de luz a girar, a fotografia ao natural ou em duotom, a vinheta e a legenda em vidro. */
-function Retrato({ foto, legenda, cores, tratamento = 'natural', largura = 'clamp(11rem, 26cqw, 16rem)' }) {
+function Retrato({ foto, legenda, cores, tratamento = 'natural', largura = 'clamp(7rem, 22cqw, 13.5rem)' }) {
   const duotom = tratamento === 'duotom';
   return (
     <div className="relative" style={{ width: largura }}>
@@ -212,7 +223,7 @@ function Retrato({ foto, legenda, cores, tratamento = 'natural', largura = 'clam
 }
 
 /** O telemóvel com a aplicação: uma imagem carregada, ou um ecrã desenhado com as cores do estilo. */
-function Telemovel({ imagem, cores, largura = 'clamp(8.5rem, 20cqw, 12.5rem)' }) {
+function Telemovel({ imagem, cores, largura = 'clamp(5.75rem, 14cqw, 9.5rem)' }) {
   return (
     <div className="relative" style={{ width: largura }}>
       <div aria-hidden="true" className="absolute -inset-[18%] rounded-full opacity-60"
@@ -241,7 +252,7 @@ function Telemovel({ imagem, cores, largura = 'clamp(8.5rem, 20cqw, 12.5rem)' })
 }
 
 /** A campanha: a imagem num arco a flutuar, ou órbitas de luz a girar. */
-function Orbitas({ imagem, cores, largura = 'clamp(11rem, 28cqw, 17rem)' }) {
+function Orbitas({ imagem, cores, largura = 'clamp(7rem, 22cqw, 13.5rem)' }) {
   if (imagem) {
     return (
       <div className="relative" style={{ width: largura }}>
@@ -266,6 +277,20 @@ function Orbitas({ imagem, cores, largura = 'clamp(11rem, 28cqw, 17rem)' }) {
   );
 }
 
+/** Os desenhos dos serviços da livraria (lib/sugestoesDaLivraria.js). */
+const SIMBOLOS = { biblioteca: Library, plano: CalendarCheck, loja: Store, colportor: HandHeart, comunidade: MessagesSquare };
+
+/** Um serviço: o desenho num azulejo de vidro, com a luz do estilo por trás. */
+function Simbolo({ icone, cores, largura }) {
+  const Desenho = SIMBOLOS[icone] || BookOpen;
+  return (
+    <div className="relative grid aspect-square place-items-center rounded-[28%]" style={{ width: largura, background: cores.vidro, border: `1px solid ${cores.linha}` }} aria-hidden="true">
+      <span className="absolute inset-[18%] rounded-full opacity-50 blur-xl" style={{ background: cores.destaque }} />
+      <Desenho className="relative size-1/2" style={{ color: cores.destaque }} />
+    </div>
+  );
+}
+
 // --- O que cada modelo mostra ---------------------------------------------------------------------------------------
 
 /** Os textos e o visual de um anúncio, já com os dados do livro e do colportor. */
@@ -284,6 +309,7 @@ function partes(anuncio) {
     legenda: c.legenda || legendaColportor,
     tratamento: c.tratamento === 'duotom' ? 'duotom' : 'natural',
     imagem: c.imagem || '',
+    icone: c.icone || '',
   };
 }
 
@@ -291,17 +317,19 @@ function Visual({ anuncio, cores, p, tamanho }) {
   const larguras = {
     grande: { livro: undefined, rosto: undefined, app: undefined, campanha: undefined },
     medio: { livro: '8.5rem', rosto: '9.5rem', app: '7.5rem', campanha: '9.5rem' },
+    // o cartão numa coluna e a banda fina: cresce com a largura do espaço
+    compacto: { livro: 'clamp(5rem, 9cqw, 6.75rem)', rosto: 'clamp(5rem, 9cqw, 7rem)', app: 'clamp(4rem, 7cqw, 5rem)', campanha: 'clamp(4rem, 9cqw, 6.5rem)' },
     pequeno: { livro: '4.5rem', rosto: '4.75rem', app: '3.75rem', campanha: '4.75rem' },
   }[tamanho] || {};
   switch (anuncio.modelo) {
-    case 'livro': return <Capa3D livro={p.livro} cores={cores} largura={larguras.livro} comDesconto={tamanho !== 'pequeno'} />;
+    case 'livro': return <Capa3D livro={p.livro} cores={cores} largura={larguras.livro} comDesconto={tamanho !== 'pequeno'} quieta={tamanho === 'compacto'} />;
     case 'rosto': {
       // na coluna estreita, só o nome; no cartão pequeno, nada (o título diz o resto)
-      const legenda = tamanho === 'pequeno' ? '' : tamanho === 'medio' ? p.legenda.split('·')[0].trim() : p.legenda;
+      const legenda = ['pequeno', 'compacto'].includes(tamanho) ? '' : tamanho === 'medio' ? p.legenda.split('·')[0].trim() : p.legenda;
       return <Retrato foto={p.foto} legenda={legenda} cores={cores} tratamento={p.tratamento} largura={larguras.rosto} />;
     }
     case 'app': return <Telemovel imagem={p.imagem} cores={cores} largura={larguras.app} />;
-    case 'campanha': return <Orbitas imagem={p.imagem} cores={cores} largura={larguras.campanha} />;
+    case 'campanha': return p.icone && !p.imagem ? <Simbolo icone={p.icone} cores={cores} largura={larguras.campanha || '6rem'} /> : <Orbitas imagem={p.imagem} cores={cores} largura={larguras.campanha} />;
     default: return null;
   }
 }
@@ -324,26 +352,62 @@ function Bloco({ anuncio, cores, p }) {
   const retrato = anuncio.modelo === 'rosto';
   return (
     // @container: a banda adapta-se ao espaço onde está (a página, a pré-visualização do telemóvel no painel), e não
-    // ao tamanho do ecrã
-    <Moldura cores={cores} rotulo={p.titulo || 'Destaque da livraria'} className="@container" raio="28px">
+    // ao tamanho do ecrã.
+    // Num espaço estreito, o título fica ao lado do visual e o texto, o preço e o botão por baixo, à largura toda;
+    // com espaço, o visual ocupa as duas filas. Empilhado, o anúncio enchia o ecrã do telemóvel.
+    <Moldura cores={cores} rotulo={p.titulo || 'Destaque da livraria'} className="@container" raio="24px" imagemDeFundo={anuncio.modelo === 'livro' ? capaDoLivro(p.livro) : p.imagem}>
+      {/* As duas filas repartem por igual a altura do visual: o texto fica ao meio dele, e não encostado ao fundo. */}
       <div className={cn(
-        'relative z-10 grid items-center gap-x-10 gap-y-8 px-6 py-9 @lg:px-10 @2xl:py-14 @4xl:px-14',
-        retrato ? '@2xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)]' : '@2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]',
+        'relative z-10 grid items-center gap-x-5 gap-y-5 px-5 py-6 @lg:px-8 @2xl:gap-x-14 @2xl:gap-y-4 @2xl:py-7 @4xl:px-14',
+        retrato
+          ? 'grid-cols-[auto_minmax(0,1fr)] @2xl:grid-cols-[auto_minmax(0,1fr)]'
+          : 'grid-cols-[minmax(0,1fr)_auto]',
       )}>
-        <div className={cn('anuncio-entrar min-w-0 max-w-xl', retrato && '@2xl:order-2')}>
+        <div className={cn('anuncio-entrar min-w-0 max-w-xl @2xl:self-end', retrato && 'order-2')}>
           <Etiqueta texto={p.etiqueta} cores={cores} />
           {p.titulo && (
-            <h2 className="mt-4 text-balance font-serif text-3xl font-bold leading-[1.06] tracking-tight @lg:text-4xl @4xl:text-[2.75rem]" style={{ color: cores.texto }}>
+            <h2 className="mt-3 text-balance font-serif text-2xl font-bold leading-[1.1] tracking-tight @lg:text-3xl @4xl:text-5xl/[1.08]" style={{ color: cores.texto }}>
               {p.titulo}
             </h2>
           )}
-          {p.subtitulo && <p className="mt-2 text-base font-medium" style={{ color: cores.suave }}>{p.subtitulo}</p>}
-          {p.texto && <p className="mt-4 max-w-prose text-base leading-relaxed @lg:text-lg" style={{ color: cores.suave }}>{p.texto}</p>}
-          {anuncio.modelo === 'livro' && <Preco livro={p.livro} cores={cores} />}
-          <div className="mt-7"><Botao anuncio={anuncio} cores={cores} /></div>
+          {p.subtitulo && <p className="mt-1.5 text-sm font-medium @2xl:text-base" style={{ color: cores.suave }}>{p.subtitulo}</p>}
         </div>
-        <div className={cn('flex justify-center pb-4', retrato ? '@2xl:order-1 @2xl:justify-start' : '@2xl:justify-end')}>
+        <div className={cn('flex justify-center pr-2 @2xl:row-span-2 @2xl:pr-0', retrato ? 'order-1 pb-3 pl-2 @2xl:justify-start' : '@2xl:justify-end @4xl:pr-10')}>
           <Visual anuncio={anuncio} cores={cores} p={p} tamanho="grande" />
+        </div>
+        <div className={cn('anuncio-entrar col-span-2 min-w-0 max-w-xl @2xl:col-span-1 @2xl:self-start', retrato && 'order-3')}>
+          {p.texto && <p className="max-w-prose text-sm leading-relaxed @lg:text-base" style={{ color: cores.suave }}>{p.texto}</p>}
+          <div className={cn('flex flex-wrap items-center gap-x-6 gap-y-3', p.texto && 'mt-4')}>
+            {anuncio.modelo === 'livro' && <Preco livro={p.livro} cores={cores} />}
+            <Botao anuncio={anuncio} cores={cores} />
+          </div>
+        </div>
+      </div>
+    </Moldura>
+  );
+}
+
+/**
+ * O cartão das colunas e das grelhas. Estreito (uma coluna), o visual fica ao lado do título e o botão por baixo; com
+ * largura, passa a uma banda fina de uma linha: o visual, o texto e, à direita, o preço e o botão. Quieto: sem o anel a
+ * girar nem a capa a flutuar, porque está ao lado do que a pessoa veio fazer.
+ */
+function Compacto({ anuncio, cores, p }) {
+  if (anuncio.modelo === 'faixa') return <Bloco anuncio={anuncio} cores={cores} p={p} />;
+  return (
+    <Moldura cores={cores} rotulo={p.titulo || 'Sugestão da livraria'} className="@container h-full" raio="20px" calma
+      imagemDeFundo={anuncio.modelo === 'livro' ? capaDoLivro(p.livro) : ''}>
+      <div className="relative z-10 grid h-full grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-4 gap-y-4 p-5 @2xl:grid-cols-[auto_minmax(0,1fr)_auto] @2xl:gap-x-8 @2xl:gap-y-1.5 @2xl:px-8 @4xl:gap-x-10 @4xl:px-10">
+        <div className="self-start @2xl:row-span-2 @2xl:self-center"><Visual anuncio={anuncio} cores={cores} p={p} tamanho="compacto" /></div>
+        <div className="min-w-0 @2xl:self-end">
+          <Etiqueta texto={p.etiqueta} cores={cores} pequena />
+          {p.titulo && <h2 className="mt-1.5 line-clamp-3 text-balance font-serif text-lg font-bold leading-snug @2xl:line-clamp-2 @2xl:text-2xl @2xl:leading-tight" style={{ color: cores.texto }}>{p.titulo}</h2>}
+          {p.subtitulo && <p className="mt-0.5 truncate text-sm" style={{ color: cores.suave }}>{p.subtitulo}</p>}
+        </div>
+        {p.texto && <p className="col-span-2 line-clamp-3 text-sm leading-relaxed @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-2 @2xl:line-clamp-2 @2xl:self-start" style={{ color: cores.suave }}>{p.texto}</p>}
+        <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 @2xl:col-span-1 @2xl:col-start-3 @2xl:row-span-2 @2xl:row-start-1 @2xl:flex-col @2xl:items-end @2xl:justify-center">
+          {anuncio.modelo === 'livro' && <Preco livro={p.livro} cores={cores} compacto />}
+          <Botao anuncio={anuncio} cores={cores} compacto />
         </div>
       </div>
     </Moldura>
@@ -387,7 +451,7 @@ function Flutuante({ anuncio, cores, p, onFechar }) {
         <div className="min-w-0">
           <Etiqueta texto={p.etiqueta} cores={cores} />
           {p.titulo && <p className="mt-2 line-clamp-2 font-serif text-lg font-bold leading-snug">{p.titulo}</p>}
-          {anuncio.modelo === 'livro' && <Preco livro={p.livro} cores={cores} compacto />}
+          {anuncio.modelo === 'livro' && <div className="mt-2"><Preco livro={p.livro} cores={cores} compacto /></div>}
           <div className="mt-3"><Botao anuncio={anuncio} cores={cores} compacto /></div>
         </div>
       </div>
@@ -399,13 +463,14 @@ function Flutuante({ anuncio, cores, p, onFechar }) {
 /**
  * @param {object} p
  * @param {object} p.anuncio  como a anuncios_publicos() o devolve (com conteudo.livro e conteudo.colportor)
- * @param {'bloco'|'lateral'|'flutuante'} [p.formato]
+ * @param {'bloco'|'compacto'|'lateral'|'flutuante'} [p.formato]
  * @param {() => void} [p.onFechar]  só no flutuante
  */
 export default function Anuncio({ anuncio, formato = 'bloco', onFechar }) {
   if (!anuncio) return null;
   const cores = coresDe(anuncio.estilo);
   const p = partes(anuncio);
+  if (formato === 'compacto') return <Compacto anuncio={anuncio} cores={cores} p={p} />;
   if (formato === 'lateral') return <Lateral anuncio={anuncio} cores={cores} p={p} />;
   if (formato === 'flutuante') return <Flutuante anuncio={anuncio} cores={cores} p={p} onFechar={onFechar} />;
   return <Bloco anuncio={anuncio} cores={cores} p={p} />;

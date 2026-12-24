@@ -8,6 +8,7 @@ import Header from '@/components/Header.jsx';
 import Footer from '@/components/Footer.jsx';
 import ShoppingCart from '@/components/ShoppingCart.jsx';
 import PageBannerSlider from '@/components/PageBannerSlider';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
 import { Button } from '@/components/ui/button';
 import { pageTitle } from '@/lib/brand';
 import { CURRENT_VERSION, applyUpdate, fetchPublishedVersion, isNewerVersion } from '@/lib/appVersion';
@@ -127,6 +128,7 @@ export default function NovidadesPage() {
               })}
             </ol>
           )}
+          <EspacoAnuncio posicao="coluna" className="" />
         </div>
       </main>
 

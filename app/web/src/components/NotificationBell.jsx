@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Bell, BellOff, BellRing, BookOpen, BookOpenCheck, CheckCheck, ChevronDown, CreditCard, Headset, Loader2, MessagesSquare,
+  Bell, BellOff, BellRing, BookOpen, BookOpenCheck, CheckCheck, ChevronDown, CreditCard, Gift, Headset, Loader2, MessagesSquare,
   Package, Settings2, Truck,
 } from '@/icones';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,7 @@ const ICONS = {
   support: Headset,
   reposicao: BellRing,
   leitura: BookOpen,
+  casa: Gift,
 };
 
 // As cores de cada tipo, claras e escuras (as do aviso por ler; o lido fica neutro).
@@ -141,9 +142,9 @@ export function NotificationList({ items, loading, onOpen, className, grouped = 
     <div className={className}>
       {partesDaLista(assuntos, now).map((g) => (
         <section key={g.id} aria-labelledby={`avisos-${g.id}`} data-parte={g.id} className="border-t border-border first:border-t-0">
-          <h4 id={`avisos-${g.id}`} className={cn('px-4 pb-1 pt-3 font-sans text-xs font-semibold', g.id === 'pedem' ? 'text-editorial-petroleo dark:text-sky-300' : 'text-muted-foreground')}>
+          <h3 id={`avisos-${g.id}`} className={cn('px-4 pb-1 pt-3 font-sans text-xs font-semibold', g.id === 'pedem' ? 'text-editorial-petroleo dark:text-sky-300' : 'text-muted-foreground')}>
             {g.label}
-          </h4>
+          </h3>
           <ul>{linhas(g.items)}</ul>
         </section>
       ))}

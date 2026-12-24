@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { X, ShoppingCart, Eye, MessageCircle, BookOpen, Minimize2, Loader2 } from '@/icones';
 import { Button } from '@/components/ui/button';
-import { capaGerada } from '@/lib/capaGerada';
+import Capa from '@/components/Capa';
 import { useCart } from '@/hooks/useCart';
 import { useToast } from '@/hooks/use-toast';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
@@ -132,7 +132,7 @@ export default function QuickViewConteudo({ product, open, onClose, onCartOpen, 
             ) : (
               <div className="grid sm:grid-cols-2 gap-0 overflow-y-auto flex-1">
                 <div className="bg-muted aspect-3/4 sm:aspect-auto sm:min-h-[320px] relative">
-                  <img src={product.image || capaGerada(product)} alt={product.title} className="w-full h-full object-cover" />
+                  <Capa src={product.image} produto={product} alt={product.title} loading="eager" className="w-full h-full object-cover" />
                   {product.book_code && (
                     <span className="absolute bottom-3 left-3 text-[10px] font-mono px-2 py-1 rounded-full bg-black/60 text-white backdrop-blur-sm">
                       {product.book_code}

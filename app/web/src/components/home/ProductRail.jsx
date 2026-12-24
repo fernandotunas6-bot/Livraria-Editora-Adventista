@@ -16,7 +16,7 @@ export const RAIL_MAX_ITEMS = 12;
  * horizontal com encaixe por cartão. Mostra 2 cartões no telemóvel e 6 no ecrã largo, e no
  * desktop tem setas para avançar e recuar.
  */
-export default function ProductRail({ id, title, description, accent, products, shopLink, onCartOpen, onQuickView }) {
+export default function ProductRail({ id, title, description, products, shopLink, onCartOpen, onQuickView }) {
   const trackRef = useRef(null);
   const [edges, setEdges] = useState({ start: true, end: false });
 
@@ -49,12 +49,10 @@ export default function ProductRail({ id, title, description, accent, products, 
     <section id={id ? `cat-${id}` : undefined} className="scroll-mt-28 py-7 md:py-9" aria-labelledby={id ? `rail-${id}` : undefined}>
       <div className="container-custom">
         <div className="mb-4 flex items-end justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
-            {accent && <span className="mt-1 h-7 w-1 shrink-0 rounded-full" style={{ background: accent }} aria-hidden="true" />}
-            <div className="min-w-0">
-              <h2 id={id ? `rail-${id}` : undefined} className="text-xl font-bold tracking-tight md:text-2xl">{title}</h2>
-              {description && <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{description}</p>}
-            </div>
+          <div className="min-w-0">
+            <h2 id={id ? `rail-${id}` : undefined} className="text-xl font-bold tracking-tight md:text-2xl">{title}</h2>
+            {/* No telemóvel não cabe ao lado de «Ver todos» e ficava cortada a meio. */}
+            {description && <p className="mt-0.5 line-clamp-1 hidden text-sm text-muted-foreground sm:block">{description}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" className={arrow} onClick={() => scrollBy(-1)} disabled={edges.start} aria-label={`Recuar em ${title}`}>

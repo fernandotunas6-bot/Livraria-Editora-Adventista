@@ -2,10 +2,11 @@
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
 import React, { useState, useEffect, memo } from 'react';
+import { cn } from '@/lib/utils';
 import { Link, useNavigate } from 'react-router-dom';
 import { displayPrice } from '@/lib/productSort';
 import { capaGerada } from '@/lib/capaGerada';
-import { ShoppingCart, Loader2, Eye, MessageCircle, Heart, Star, AlertTriangle, Check, ArrowRight } from '@/icones';
+import { ShoppingCart, Loader2, Eye, MessageCircle, Heart, Star, AlertTriangle, Check } from '@/icones';
 import { m as motion } from 'framer-motion';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useWishlist } from '@/hooks/useWishlist';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { prefetchProduct } from '@/api/EcommerceApi';
-import { ecraPequeno } from '@/lib/ecraPequeno';
 import { shareBookOnWhatsApp } from '@/lib/whatsapp';
 import QuickViewModal from '@/components/QuickViewModal';
 import { BotaoDoAviso, podePedirAviso } from '@/components/AviseMeQuandoChegar.jsx';
@@ -92,11 +92,10 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
       onQuickView(product);
     }
   };
-  // No telemóvel, tocar no livro abre logo a página dele: a visualização rápida enchia o ecrã com a capa, o preço e o
-  // botão ficavam por baixo, e o «voltar» do telemóvel saía da loja em vez de a fechar. No computador continua.
-  const abrirLivro = (e) => { if (!ecraPequeno()) handleQuickView(e); };
-  // A leitura do livro começa com o dedo no ecrã, em paralelo com o código da página.
-  const adiantar = () => { if (ecraPequeno()) prefetchProduct(product.id); };
+  // A capa e o título abrem sempre a página do livro; a visualização rápida tem o seu próprio botão, por cima da capa.
+  // Ao toque, ela enchia o ecrã e o «voltar» do telemóvel saía da loja em vez de a fechar.
+  // A leitura do livro começa com o dedo (ou o botão do rato) em baixo, em paralelo com o código da página.
+  const adiantar = () => prefetchProduct(product.id);
 
   const isList = viewMode === 'list';
 
@@ -159,7 +158,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
     <div className={`group h-full flex ${isList ? 'flex-row gap-4' : 'flex-col'}`}>
       <div className={`bg-card rounded-xl overflow-hidden surface-raise border border-border h-full flex flex-1 ${isList ? 'flex-row' : 'flex-col'}`}>
           <div className={`relative overflow-hidden bg-muted shrink-0 ${isList ? 'w-28 h-36' : 'aspect-2/3 sm:aspect-3/4'}`}>
-            <Link to={`/product/${product.id}`} onClick={abrirLivro} onPointerDown={adiantar} className="block h-full">
+            <Link to={`/product/${product.id}`} onPointerDown={adiantar} className="block h-full">
             <img
               src={product.image || capaGerada(product)}
               alt={product.title}
@@ -216,7 +215,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
           {!isList && cardActions}
           <div className={`p-4 flex flex-col grow ${isList ? 'justify-center' : ''}`}>
             {isList && cardActions}
-            <Link to={`/product/${product.id}`} onClick={abrirLivro} onPointerDown={adiantar} className="flex flex-col grow">
+            <Link to={`/product/${product.id}`} onPointerDown={adiantar} className="flex flex-col grow">
               {product.book_code && <code className="text-[10px] text-brand-ink font-mono mb-1">{product.book_code}</code>}
               <h3 className="font-semibold text-foreground mb-0.5 line-clamp-2 group-hover:text-primary transition-colors">
                 {product.title}
@@ -290,7 +289,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
     <div className="group h-full">
       <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card surface-raise transition-shadow duration-base hover:shadow-md">
         <div className="relative aspect-2/3 shrink-0 overflow-hidden bg-muted">
-          <Link to={`/product/${product.id}`} onClick={abrirLivro} onPointerDown={adiantar} className="block h-full" tabIndex={-1} aria-hidden="true">
+          <Link to={`/product/${product.id}`} onPointerDown={adiantar} className="block h-full" tabIndex={-1} aria-hidden="true">
             <img
               src={product.image || capaGerada(product)}
               alt=""
@@ -368,7 +367,7 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
             linha tem altura reservada (título em duas, autor numa, disponibilidade numa), para
             que os preços e os botões fiquem alinhados em toda a fila, com ou sem subtítulo.
             O código interno (LIV-…) fica na página do livro e na pesquisa. */}
-        <Link to={`/product/${product.id}`} onClick={abrirLivro} onPointerDown={adiantar} className="flex flex-1 flex-col px-2.5 pt-2 sm:px-3 sm:pt-2.5">
+        <Link to={`/product/${product.id}`} onPointerDown={adiantar} className="flex flex-1 flex-col px-2.5 pt-2 sm:px-3 sm:pt-2.5">
           <h3 className="line-clamp-2 min-h-[2.75em] text-[13px] font-medium leading-snug text-foreground transition-colors font-[inherit] group-hover:text-primary sm:text-sm/5">
             {product.title}
           </h3>
@@ -384,11 +383,11 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
 
         <div className="px-2.5 pb-2.5 pt-2 sm:px-3 sm:pb-3">
           {inStock ? (
-            <div className="flex gap-1.5">
+            <div className="flex">
               <Button
                 size="sm"
                 variant="outline"
-                className={`h-10 flex-1 rounded-lg px-2 text-xs sm:h-8 ${added ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'border-primary/30 hover:bg-primary/10'}`}
+                className={`h-10 flex-1 rounded-lg px-2 text-xs sm:h-9 ${added ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'border-primary/30 hover:bg-primary/10'}`}
                 onClick={handleAddToCart}
                 disabled={adding}
                 aria-label={buyAria}
@@ -400,20 +399,12 @@ function ProductCard({ product, onCartOpen, index = 0, viewMode = 'grid', onQuic
                     : <ShoppingCart className="h-4 w-4" />}
                 {added ? 'No carrinho' : buyLabel}
               </Button>
-              {/* Página do livro: só o ícone, para caber ao lado de "Comprar" num cartão de
-                  cinco colunas (com texto, "Detalhes" ficava cortado). Em ecrã estreito fica só
-                  "Comprar": tocar no cartão já abre o livro. */}
-              <Button asChild size="sm" variant="secondary" className="hidden h-8 w-8 shrink-0 rounded-lg p-0 hover:bg-primary/10 hover:text-primary sm:inline-flex">
-                <Link to={`/product/${product.id}`} aria-label={`Ver detalhes de ${product.title}`} title="Ver detalhes">
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
             </div>
           ) : (
             podePedirAviso(product)
-              ? <BotaoDoAviso bookId={product.id} title={product.title} className="h-10 w-full rounded-lg text-xs sm:h-8" />
+              ? <BotaoDoAviso bookId={product.id} title={product.title} className="h-10 w-full rounded-lg text-xs sm:h-9" />
               : (
-                <Button asChild size="sm" variant="outline" className="h-10 w-full rounded-lg text-xs border-primary/30 hover:bg-primary/10 hover:text-primary sm:h-8">
+                <Button asChild size="sm" variant="outline" className="h-10 w-full rounded-lg text-xs border-primary/30 hover:bg-primary/10 hover:text-primary sm:h-9">
                   <Link to={`/product/${product.id}`}>Ver detalhes</Link>
                 </Button>
               )
@@ -456,7 +447,12 @@ const gridItemVariants = {
 const MemoProductCard = memo(ProductCard);
 export default MemoProductCard;
 
-export function ProductGrid({ products, isLoading, onCartOpen, viewMode = 'grid', onQuickView }) {
+/**
+ * A grelha dos cartões. `intercalar` ({ depois, elemento }): uma banda à largura toda depois desse número de cartões (a
+ * publicidade da loja). A grelha é densa: os cartões seguintes enchem a fila que a banda deixasse a meio, com qualquer
+ * número de colunas.
+ */
+export function ProductGrid({ products, isLoading, onCartOpen, viewMode = 'grid', onQuickView, intercalar = null }) {
   const [quickView, setQuickView] = useState(null);
   const handleQuickView = onQuickView || setQuickView;
 
@@ -476,12 +472,15 @@ export function ProductGrid({ products, isLoading, onCartOpen, viewMode = 'grid'
         variants={gridContainerVariants}
         initial="hidden"
         animate="show"
-        className={viewMode === 'list' ? 'product-grid grid grid-cols-1 gap-6' : PRODUCT_GRID_CLASS}
+        className={cn(viewMode === 'list' ? 'product-grid grid grid-cols-1 gap-6' : PRODUCT_GRID_CLASS, intercalar && 'grid-flow-row-dense')}
       >
         {products.map((product, index) => (
-          <motion.div key={product.id} variants={gridItemVariants}>
-            <MemoProductCard product={product} onCartOpen={onCartOpen} index={index} viewMode={viewMode} onQuickView={handleQuickView} />
-          </motion.div>
+          <React.Fragment key={product.id}>
+            {intercalar && index === intercalar.depois && intercalar.elemento}
+            <motion.div variants={gridItemVariants}>
+              <MemoProductCard product={product} onCartOpen={onCartOpen} index={index} viewMode={viewMode} onQuickView={handleQuickView} />
+            </motion.div>
+          </React.Fragment>
         ))}
       </motion.div>
       {!onQuickView && (

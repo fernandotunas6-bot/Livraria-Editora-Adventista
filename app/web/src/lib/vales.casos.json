@@ -1,0 +1,9 @@
+[
+  { "nome": "um livro", "itens": [[3000, 1]], "valor": 1000, "por_unidade": [1000], "desconto": 1000 },
+  { "nome": "dois livros, em proporção", "itens": [[3000, 1], [5000, 1]], "valor": 1000, "por_unidade": [375, 625], "desconto": 1000 },
+  { "nome": "o que sobra vai para a linha de um só livro", "itens": [[700, 3], [5000, 1]], "valor": 1000, "por_unidade": [98, 706], "desconto": 1000 },
+  { "nome": "três iguais: arredonda a favor do cliente", "itens": [[700, 3]], "valor": 1000, "por_unidade": [334], "desconto": 1002 },
+  { "nome": "um vale maior do que a compra deixa 1 Kz por unidade", "itens": [[500, 2], [300, 1]], "valor": 5000, "por_unidade": [499, 299], "desconto": 1297 },
+  { "nome": "preço com cêntimos", "itens": [[3499.97, 1], [1200.5, 2]], "valor": 700, "por_unidade": [416, 142], "desconto": 700 },
+  { "nome": "vale de zero", "itens": [[500, 2]], "valor": 0, "por_unidade": [0], "desconto": 0 }
+]

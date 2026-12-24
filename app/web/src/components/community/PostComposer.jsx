@@ -23,7 +23,7 @@ const PLACEHOLDERS = {
 };
 
 /** Escolher o livro de que se fala, com a pesquisa do catálogo e a capa. */
-export function BookPicker({ value, onChange }) {
+export function BookPicker({ value, onChange, label = 'Livro de que fala (opcional)' }) {
   const id = useId();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -62,7 +62,7 @@ export function BookPicker({ value, onChange }) {
   }
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-xs font-semibold text-editorial-tinta">Livro de que fala (opcional)</Label>
+      <Label htmlFor={id} className="text-xs font-semibold text-editorial-tinta">{label}</Label>
       <div className="relative">
         <Input id={id} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Título, autor ou código" autoComplete="off" className="bg-editorial-papel" />
         {searching && <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />}

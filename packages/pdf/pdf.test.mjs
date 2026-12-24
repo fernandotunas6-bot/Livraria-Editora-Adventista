@@ -128,6 +128,16 @@ describe('o recibo', () => {
     expect(t).toContain('Pagar agora');
   });
 
+  it('com um vale da casa: do carrinho ou da base de dados, o papel é o mesmo e as contas batem certo', () => {
+    const comum = { ...encomenda, total: 11500, shippingCost: 1000 };
+    const doCarrinho = dadosDaEncomenda({ ...comum, items: [{ title: 'O Desejado', quantity: 2, price: 5750 }], subtotal: 11500, vale: 1000 }, loja);
+    const daBase = dadosDaEncomenda({ ...comum, items: [{ title: 'O Desejado', quantity: 2, price: 5250, vale: 500 }], subtotal: 10500 }, loja);
+    expect(daBase).toEqual(doCarrinho);
+    const t = escrito(reciboPdf(daBase));
+    for (const x of ['Subtotal', '11 500,00 Kz', 'Vale da casa', '-1 000,00 Kz', 'Envio', '1 000,00 Kz']) expect(t).toContain(x);
+    expect(escrito(reciboPdf(dadosDaEncomenda(encomenda, loja)))).not.toContain('Vale da casa');
+  });
+
   it('edição digital: a entrega é a biblioteca, sem envio nem morada', () => {
     const t = escrito(reciboPdf(dadosDaEncomenda({ ...encomenda, shippingMethod: 'digital' }, loja)));
     expect(t).toContain('Edição digital, na biblioteca da conta');

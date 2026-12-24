@@ -29,6 +29,7 @@ import { ACCOUNT_VIEW_ALIASES, DEFAULT_ACCOUNT_VIEW, accountViews, colporteurHre
 import ShoppingCart from '@/components/ShoppingCart';
 import AEsperaDeChegar from '@/components/account/AEsperaDeChegar';
 import CustomerOrders from '@/components/account/CustomerOrders';
+import CasaDoCliente from '@/components/account/CasaDoCliente';
 import AccountPrivacy from '@/components/account/AccountPrivacy';
 import { pageTitle } from '@/lib/brand';
 import { ALLOWED_IMAGE_ACCEPT, ALLOWED_IMAGE_LABEL, imageFileError } from '@/lib/imageTypes';
@@ -43,6 +44,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SeccaoSegura from '@/components/SeccaoSegura';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import Capa from '@/components/Capa';
 import UserAvatar from '@/components/UserAvatar';
 import { getUserDisplayName } from '@/lib/userUtils';
 import { formatAngolaPhone } from '@/lib/angolaPhone';
@@ -559,6 +561,8 @@ const ProfilePage = () => {
 
               <div className="min-w-0">
               <SeccaoSegura>
+              <TabsContent value="casa"><CasaDoCliente /></TabsContent>
+
               <TabsContent value="orders">
                 {/* O que precisa de si primeiro, e as encomendas logo a seguir. No modo colportor não há loja. */}
                 {!modoColportor && (
@@ -594,7 +598,7 @@ const ProfilePage = () => {
                 <div className="grid gap-6 lg:grid-cols-2">
                   <div className="space-y-6 rounded-xl border bg-card p-6">
                     <div>
-                      <h3 className="mb-4 text-lg font-bold">Foto de perfil</h3>
+                      <h2 className="mb-4 text-lg font-bold">Foto de perfil</h2>
                       <div className="flex items-center gap-4">
                         <UserAvatar user={user} size="lg" className="h-20 w-20" />
                         <div>
@@ -611,7 +615,7 @@ const ProfilePage = () => {
                       </div>
                     </div>
                     <div>
-                      <h3 className="mb-4 text-lg font-bold">Dados pessoais</h3>
+                      <h2 className="mb-4 text-lg font-bold">Dados pessoais</h2>
                       <form onSubmit={handleSaveProfile} className="space-y-4">
                         <div className="space-y-2">
                           <Label htmlFor="profile-name">Nome</Label>
@@ -645,10 +649,10 @@ const ProfilePage = () => {
 
                   {isPushSupported() && (
                     <div className="h-fit rounded-xl border bg-card p-6">
-                      <h3 className="mb-2 flex items-center gap-2 text-lg font-bold">
+                      <h2 className="mb-2 flex items-center gap-2 text-lg font-bold">
                         <Bell className="h-5 w-5 text-primary" aria-hidden="true" />
                         Notificações no aparelho
-                      </h3>
+                      </h2>
                       <p className="mb-4 text-sm text-muted-foreground">
                         Receba neste aparelho os avisos de cada passo das encomendas e as respostas da comunidade.
                       </p>
@@ -692,7 +696,7 @@ const ProfilePage = () => {
                   <MfaSettings isStaff={canAccessAdmin} className="lg:col-span-2" />
                   <div className="space-y-6">
                     <div className="rounded-xl border bg-card p-6">
-                      <h3 className="mb-4 text-lg font-bold">Alterar a palavra-passe</h3>
+                      <h2 className="mb-4 text-lg font-bold">Alterar a palavra-passe</h2>
                       <form onSubmit={handleChangePassword} className="space-y-4">
                         {/* O utilizador escondido ajuda os gestores de palavras-passe a saber de que conta é. */}
                         <input type="email" autoComplete="username" value={user?.email || ''} readOnly hidden />
@@ -716,7 +720,7 @@ const ProfilePage = () => {
                       </form>
                     </div>
                     <div className="rounded-xl border bg-card p-6">
-                      <h3 className="mb-1 text-lg font-bold">Sessões abertas</h3>
+                      <h2 className="mb-1 text-lg font-bold">Sessões abertas</h2>
                       <p className="mb-4 text-sm text-muted-foreground">
                         Perdeu um telemóvel ou entrou num computador que não é seu? Termine a sessão em todos os aparelhos.
                         Nos outros, a sessão fecha no máximo dentro de uma hora.
@@ -744,10 +748,10 @@ const ProfilePage = () => {
               <TabsContent value="wishlist">
                 <AEsperaDeChegar />
                 <div className="rounded-xl border bg-card p-6">
-                  <h3 className="mb-4 flex items-center gap-2 text-lg font-bold">
+                  <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
                     <Heart className="h-5 w-5 fill-red-500 text-red-500" aria-hidden="true" />
                     Lista de desejos ({wishlist.length})
-                  </h3>
+                  </h2>
 
                   {loadingWishlist ? (
                     <div className="flex justify-center py-12">
@@ -767,14 +771,10 @@ const ProfilePage = () => {
                         <div key={item.id} className="flex flex-col justify-between overflow-hidden rounded-xl border bg-background transition-all hover:border-marca/30">
                           <Link to={`/product/${item.bookId}`} className="flex gap-3 p-4">
                             <div className="flex h-20 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-                              {item.bookCover ? (
-                                <img src={item.bookCover} alt="" className="h-full w-full object-cover" loading="lazy" />
-                              ) : (
-                                <BookOpen className="h-6 w-6 text-muted-foreground/40" aria-hidden="true" />
-                              )}
+                              <Capa src={item.bookCover} produto={{ title: item.bookTitle }} className="h-full w-full object-cover" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <h4 className="line-clamp-2 text-sm font-bold">{item.bookTitle}</h4>
+                              <h3 className="line-clamp-2 text-sm font-bold">{item.bookTitle}</h3>
                               <p className="mt-1 text-xs font-semibold text-primary">
                                 {item.bookPrice > 0 ? kwanza(item.bookPrice) : 'Grátis'}
                               </p>

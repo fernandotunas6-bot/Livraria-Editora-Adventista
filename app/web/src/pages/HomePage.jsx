@@ -40,6 +40,7 @@ const HomePage = () => {
         <DestaquesSemana onCartOpen={openCart} />
         <EspacoAnuncio posicao="inicio-meio" />
         <CatalogShowcase onCartOpen={openCart} />
+        <EspacoAnuncio posicao="inicio-descoberta" className="container-custom pt-2 pb-4 md:pb-6" />
         <DiscoveryFeed onCartOpen={openCart} />
         <EspacoAnuncio posicao="inicio-fim" />
       </main>

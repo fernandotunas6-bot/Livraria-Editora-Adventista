@@ -9,6 +9,9 @@ export const hasCoords = (store) =>
   Number.isFinite(Number(store?.latitude)) && Number.isFinite(Number(store?.longitude))
   && !(Number(store.latitude) === 0 && Number(store.longitude) === 0);
 
+/** O horário sem partir as horas ao meio no fim da linha: «8h–13h» fica junto (U+2060 não deixa quebrar). */
+export const horarioEmLinha = (horario) => String(horario || '').replace(/(\S)–(?=\S)/g, '$1\u2060–\u2060');
+
 /**
  * Link para abrir a loja no Google Maps. O `maps_url` escrito no painel passa pelo
  * `safeLinkUrl`, como as outras ligações vindas da configuração: um `javascript:` ou um endereço

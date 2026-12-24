@@ -88,6 +88,8 @@ function orderTotals(order: Row) {
   if (!isDigitalOrder(order)) {
     totals.push({ label: isPickup(order) ? "Levantamento na loja" : "Envio", value: shipping ? money(shipping) : "Grátis" });
   }
+  // O vale da casa já está descontado no preço de cada livro: a linha diz de quanto foi.
+  if (Number(order.vale_valor) > 0) totals.push({ label: "Vale da casa (já descontado)", value: money(order.vale_valor) });
   totals.push({ label: "Total", value: money(order.total), strong: true });
   return totals;
 }

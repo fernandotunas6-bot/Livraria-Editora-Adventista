@@ -4,7 +4,7 @@
 /**
  * O que se diz ao cliente sobre entregas, pagamentos e devoluções, a partir da configuração e não de texto escrito à
  * mão: os prazos (Configurações → Envio), as cidades com loja (as lojas activas), os métodos de pagamento ligados e o
- * prazo das devoluções. As perguntas frequentes, a página Envios e devoluções, a página de cada produto (as datas de
+ * prazo das devoluções. As perguntas frequentes, a página Políticas de venda, a página de cada produto (as datas de
  * chegada), o checkout, os termos e o assistente dizem todos o mesmo.
  *
  * Antes, sete sítios prometiam «5 a 7 dias úteis em Luanda» e «expressa em 24 a 48 horas em Luanda» (a livraria não
@@ -105,9 +105,52 @@ export function metodosDePagamento(metodos) {
     });
 }
 
-/** O contexto dos textos: { prazos, cidades, metodos }. */
+/**
+ * Os métodos ligados numa frase («na entrega, por transferência ou no balcão da loja»), para dizer como se paga sem
+ * repetir os nomes do painel. Um método que não se reconhece fica com o nome dele. Sem métodos, ''.
+ */
+export function comoSePaga(metodos) {
+  const frases = [];
+  for (const m of metodos || []) {
+    const nome = texto(m?.name, 80);
+    if (!m || m.enabled === false || !nome) continue;
+    const chave = `${m.code || ''} ${nome}`.toLowerCase();
+    const frase = /entrega/.test(chave) ? 'na entrega'
+      : /balc/.test(chave) ? 'no balcão da loja'
+        : /express|mcx/.test(chave) ? 'por Multicaixa Express'
+          : /transfer/.test(chave) || m.type === 'transfer' ? 'por transferência'
+            : `por ${nome}`;
+    if (!frases.includes(frase)) frases.push(frase);
+  }
+  return frases;
+}
+
+/** «a», «a ou b», «a, b ou c», para as formas de pagamento. */
+export function listaOu(itens) {
+  const l = (itens || []).filter(Boolean);
+  if (l.length <= 1) return l.join('');
+  return `${l.slice(0, -1).join(', ')} ou ${l.at(-1)}`;
+}
+
+/** Os métodos ligados com as instruções públicas, para as políticas de venda: [{ nome, instrucoes, soLevantamento }]. */
+export function formasDePagamento(metodos) {
+  return (metodos || [])
+    .filter((m) => m && m.enabled !== false && texto(m.name, 80))
+    .map((m) => {
+      const so = Array.isArray(m.shipping_methods) ? m.shipping_methods : [];
+      return { nome: texto(m.name, 80), instrucoes: texto(m.instructions, 400), soLevantamento: so.length === 1 && so[0] === 'pickup' };
+    });
+}
+
+/** O contexto dos textos: { prazos, cidades, metodos, pagamentos, comoSePaga }. */
 export function contextoDaLoja(settings = {}, lojas = [], metodos = []) {
-  return { prazos: prazosDeEntrega(settings), cidades: cidadesComLoja(lojas), metodos: metodosDePagamento(metodos) };
+  return {
+    prazos: prazosDeEntrega(settings),
+    cidades: cidadesComLoja(lojas),
+    metodos: metodosDePagamento(metodos),
+    pagamentos: formasDePagamento(metodos),
+    comoSePaga: comoSePaga(metodos),
+  };
 }
 
 /**

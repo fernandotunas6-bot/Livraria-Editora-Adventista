@@ -4,6 +4,7 @@
 import { guardarTexto } from '@/lib/enviarFicheiro';
 import { isPickupOrder, orderDeliveryAddress, orderPaymentLabel, orderPickupStore } from '@/lib/orderUtils';
 import { CHANNEL_LABELS, moneySummary, outstanding } from '@/lib/payments';
+import { valeDaEncomenda } from '@/lib/vales';
 
 /**
  * Célula de CSV segura para abrir no Excel. Um texto começado por = + - @ (ou tabulação) é
@@ -64,6 +65,8 @@ function orderRow(o) {
     o.delivery_status || '',
     fmtItems(items),
     o.notes || '',
+    // Já descontado no preço dos artigos: a soma fecha sem ele.
+    valeDaEncomenda(items).toFixed(2),
   ];
 }
 
@@ -73,7 +76,7 @@ const HEADERS = [
   'Subtotal (Kz)', 'Envio (Kz)', 'Total (Kz)',
   'Pago (Kz)', 'Reembolsado (Kz)', 'Em falta (Kz)', 'Pago em',
   'Estado', 'Estado Pagamento', 'Método Pagamento', 'Estado Entrega',
-  'Itens', 'Notas',
+  'Itens', 'Notas', 'Vale já descontado (Kz)',
 ];
 
 export function exportOrdersToExcel(orders, filename = 'historico-vendas') {

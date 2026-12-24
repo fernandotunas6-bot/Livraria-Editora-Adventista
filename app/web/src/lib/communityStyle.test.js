@@ -4,8 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   MONOGRAM_COLORS, filtersFromSearch, monogramColor, needsClamp, plural, postKind, postPath, readerPath,
-  readerSince, searchFromFilters, topicIcon, whatsappShareUrl,
+  readerSince, searchFromFilters, topicIcon, shareText,
 } from './communityStyle';
+import { noWhatsApp } from './redes';
 
 describe('comunidade: filtros no endereço', () => {
   it('lê só valores válidos', () => {
@@ -54,10 +55,12 @@ describe('comunidade: aspecto', () => {
   });
 
   it('partilha no WhatsApp com excerto e endereço da publicação', () => {
-    const url = whatsappShareUrl({ id: 'p1', body: 'Um texto   com espaços' }, 'https://livrariaadventista.com/');
+    const url = noWhatsApp(shareText({ id: 'p1', body: 'Um texto   com espaços' }), `https://livrariaadventista.com${postPath('p1')}`);
     expect(url.startsWith('https://wa.me/?text=')).toBe(true);
     const text = decodeURIComponent(url.split('text=')[1]);
     expect(text).toContain('«Um texto com espaços»');
     expect(text).toContain('https://livrariaadventista.com/comunidade/p/p1');
+    expect(shareText({ body: '' })).toBe('');
+    expect(shareText({ body: 'a'.repeat(300) })).toMatch(/^«a{140}…»/);
   });
 });

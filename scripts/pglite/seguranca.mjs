@@ -85,15 +85,17 @@ check('nenhum gatilho corre como quem chama e usa uma função fechada', avariad
 // quantas publicações visíveis tem cada livro. Só contagens, de livros publicados e de publicações que já são públicas.
 // library_gifts: os livros gratuitos já oferecidos por email (20261222170000), para a página mostrar que se descarregam sem
 // comprar. Só os identificadores dos livros, nunca os rascunhos nem a quem foram enviados.
-const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'church_directory', 'church_invite_peek', 'colporteur_recibo',
+// casa_regras_ligadas: as regras dos vales que o dono ligou (20261224120000), para a página «Cliente da casa» as mostrar.
+// livro_no_facebook: a publicação do livro na Página da livraria e os comentários que a equipa aprovou (20261224123000).
+const PUBLICAS = ['anuncio_clique', 'anuncios_publicos', 'app_releases_published', 'casa_regras_ligadas', 'church_directory', 'church_invite_peek', 'colporteur_recibo',
   'colporteur_recibo_avaliar', 'colporteur_verify',
   'community_current_club', 'community_reader', 'community_reader_levels', 'community_sidebar', 'disponibilidade_por_loja',
-  'library_areas', 'library_gifts', 'library_talk', 'provincias_de_lojas_fechadas', 'support_update_thread'];
+  'library_areas', 'library_gifts', 'library_talk', 'livro_no_facebook', 'provincias_de_lojas_fechadas', 'support_update_thread'];
 const abertas = (await q(`
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
-    and p.prosrc !~* '(auth\\.uid|auth\\.role|has_permission|is_staff|is_admin|assert_|can_manage|can_view|private\\.can_|private\\.is_|private\\.require|current_user)'
+    and p.prosrc !~* '(auth\\.uid|auth\\.role|has_permission|is_staff|is_admin|assert_|can_manage|can_view|private\\.can_|private\\.is_|private\\.require|private\\.casa_exige|current_user)'
   order by 1`)).map((r) => r.proname).filter((n) => !PUBLICAS.includes(n));
 check('nenhuma função do servidor fica aberta sem verificação', abertas.length === 0, abertas);
 

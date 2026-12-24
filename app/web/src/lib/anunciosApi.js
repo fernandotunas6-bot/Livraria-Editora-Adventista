@@ -109,13 +109,26 @@ export async function colportoresParaPublicidade() {
   return data || [];
 }
 
+/**
+ * As sugestões automáticas (migração 20261224090000): sem argumento, diz se estão ligadas; com `true` ou `false`,
+ * liga-as ou desliga-as e devolve como ficaram.
+ */
+export async function sugestoesAutomaticas(ligar = null) {
+  const { data, error } = await supabase.rpc('publicidade_sugestoes', { p_ligar: ligar });
+  if (error) throw new Error(erroDosAnuncios(error));
+  if (ligar !== null) esquecerAnuncios();
+  return data !== false;
+}
+
 export function erroDosAnuncios(error) {
   const msg = String(error?.message || error || '');
-  if (/anuncios|anuncio_/.test(msg) && (error?.code === 'PGRST202' || error?.code === 'PGRST205' || /could not find/i.test(msg))) {
+  const falta = error?.code === 'PGRST202' || error?.code === 'PGRST205' || /could not find/i.test(msg);
+  if (/publicidade_sugestoes/.test(msg) && falta) return 'As sugestões automáticas ainda não estão instaladas na base de dados (falta a migração 20261224090000).';
+  if (/anuncios|anuncio_/.test(msg) && falta) {
     return 'A publicidade ainda não está instalada na base de dados (falta a migração 20261130150000).';
   }
   if (/row-level security|permission denied/i.test(msg)) return 'Sem permissão para a publicidade (precisa de «Marketing»).';
   if (/anuncios_datas_check/.test(msg)) return 'O fim tem de ser depois do início.';
-  if (/anuncios_.*_check/.test(msg)) return 'Há um campo com um valor que não serve. Confira o modelo, o estilo e os espaços.';
+  if (/anuncios_.*_check/.test(msg)) return 'Há um campo com um valor que não serve. Confira o modelo, o estilo e os espaços (os espaços novos precisam da migração 20261224090000).';
   return msg || 'Não foi possível gravar.';
 }

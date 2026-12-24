@@ -15,6 +15,7 @@ const registarClique = vi.fn();
 vi.mock('@/lib/anunciosApi', () => ({ registarClique }));
 
 const { default: Anuncio, capaDoLivro } = await import('./Anuncio');
+const { sugestoesDeServicos } = await import('@/lib/sugestoesDaLivraria');
 
 const LIVRO = { id: 'liv 1', title: 'O Desejado de Todas as Nações', author: 'Ellen G. White', cover: '/images/capas/desejado.webp', price: 12000, sale_price: 9600 };
 const ad = (modelo, conteudo = {}, extra = {}) => ({ id: `ad-${modelo}`, modelo, estilo: 'noite', posicoes: ['inicio-meio'], conteudo, ...extra });
@@ -39,8 +40,8 @@ describe('Anuncio', () => {
     await render(<Anuncio anuncio={ad('livro', { etiqueta: 'Livro do mês', botao: 'Ver o livro', livro: LIVRO })} />);
     expect($('h2').textContent).toBe('O Desejado de Todas as Nações');
     expect(host.textContent).toContain('Ellen G. White');
-    expect(host.textContent).toContain('9 600 Kz');
-    expect(host.textContent).toContain('12 000 Kz');
+    expect(host.textContent).toContain('Kz 9 600');
+    expect(host.textContent).toContain('Kz 12 000');
     expect(host.textContent).toContain('−20%');
     expect($('img').getAttribute('src')).toBe('/images/capas/desejado.webp');
     const botao = $('[data-anuncio-botao]');
@@ -69,6 +70,19 @@ describe('Anuncio', () => {
     expect($('h2')).toBeNull();
     expect(host.textContent).toContain('Entregas ao domicílio');
     expect($('[data-anuncio-botao]').getAttribute('href')).toBe('/faq');
+  });
+
+  it('o formato compacto: o título, o preço e um só botão; um serviço traz o seu ícone e não conta cliques', async () => {
+    await render(<Anuncio anuncio={ad('livro', { livro: LIVRO })} formato="compacto" />);
+    expect(host.textContent).toContain('O Desejado de Todas as Nações');
+    expect(host.textContent).toContain('9 600');
+    expect(host.querySelectorAll('a')).toHaveLength(1);
+    const servico = sugestoesDeServicos('/').find((s) => s.id === 'servico-planos');
+    await render(<Anuncio anuncio={servico} formato="compacto" />);
+    expect($('a').getAttribute('href')).toBe('/leitura');
+    expect($('svg')).not.toBeNull();
+    await act(async () => $('a').click());
+    expect(registarClique).not.toHaveBeenCalled();
   });
 
   it('um endereço de fora abre noutro separador; um link perigoso não tem botão', async () => {

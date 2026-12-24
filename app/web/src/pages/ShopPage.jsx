@@ -32,8 +32,12 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useInfiniteList } from '@/hooks/useInfiniteList';
 import { readPlace, useScrollMemory } from '@/hooks/useScrollMemory';
 import CatalogInfiniteTail from '@/components/CatalogInfiniteTail';
-import { shopDensityClass } from '@/lib/productGrid';
+import { porPaginaCompleto, shopDensityClass } from '@/lib/productGrid';
+import { ECRA_LARGO, useConsultaDeEcra } from '@/hooks/useConsultaDeEcra';
 import { DEFAULT_SORT, canGroupByType, groupByType, normalizeSort } from '@/lib/productSort';
+
+/** A publicidade entre os livros: duas filas de cinco no computador, cinco de duas no telemóvel, e a banda. */
+const BANDA_ENTRE_OS_LIVROS = { depois: 10, elemento: <EspacoAnuncio posicao="loja-meio" className="col-span-full" /> };
 
 const ShopPage = () => {
   const { settings } = useSiteSettings();
@@ -123,7 +127,9 @@ const ShopPage = () => {
     setSortBy(initialPlace.sortBy);
   }, [initialPlace?.sortBy, urlSort, setSortBy]);
 
-  const perPage = shop.shop_per_page;
+  // Cinco colunas (ou as da densidade escolhida) só no ecrã largo: aí a página enche a última fila.
+  const ecraLargo = useConsultaDeEcra(ECRA_LARGO);
+  const perPage = ecraLargo && viewMode === 'grid' ? porPaginaCompleto(shop.shop_per_page, gridCols) : shop.shop_per_page;
   const pageCount = Math.max(1, Math.ceil(sortedProducts.length / perPage));
   const currentPage = Math.min(page, pageCount);
 
@@ -397,6 +403,8 @@ const ShopPage = () => {
               >
                 <ProductsList
                   products={displayProducts}
+                  // só no catálogo inteiro e na primeira página: quem filtrou ou procurou quer só os resultados
+                  intercalar={aVerTudo && currentPage === 1 ? BANDA_ENTRE_OS_LIVROS : null}
                   isLoading={isLoading}
                   skeletonCount={perPage}
                   onCartOpen={handleCartOpen}

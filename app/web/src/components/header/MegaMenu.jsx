@@ -262,7 +262,7 @@ export default function MegaMenu() {
                 { to: '/lojas', label: 'Lojas físicas', description: 'Moradas, horários e mapa', icon: MapPin },
                 { to: '/about', label: 'Sobre nós', icon: Info },
                 { to: '/faq', label: 'Perguntas frequentes', icon: HelpCircle },
-                { to: '/shipping-returns', label: 'Envios e devoluções', icon: RotateCcw },
+                { to: '/shipping-returns', label: 'Políticas de venda', description: 'Entrega, pagamento e devoluções', icon: RotateCcw },
                 { to: '/contact', label: 'Contacto', icon: Mail },
                 ...(whatsapp ? [{ href: `https://wa.me/${whatsapp}`, label: 'WhatsApp', description: settings.whatsapp || settings.contact_phone, icon: MessageCircle }] : []),
               ]}

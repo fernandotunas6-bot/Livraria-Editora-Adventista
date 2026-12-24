@@ -10,8 +10,10 @@ import { formatCurrency, getProduct, produtoJaLido, trackBookView } from '@/api/
 import { proporcaoJaVista, veioDoHtml } from '@/lib/arranque';
 import { capaGerada } from '@/lib/capaGerada';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
-import { buildBookShareMessage, buildWhatsAppShareUrl, shareBookOnWhatsApp } from '@/lib/whatsapp';
-import { copyText, nativeShare } from '@/lib/nativeShare';
+import { shareBookOnWhatsApp } from '@/lib/whatsapp';
+import AccoesDoLivro from '@/components/casa/AccoesDoLivro';
+import NoFacebook from '@/components/casa/NoFacebook';
+import PartilharRedes from '@/components/casa/PartilharRedes';
 import { discountPercent } from '@/lib/productGrid';
 import { shippingRules } from '@/lib/shipping';
 import { Button } from '@/components/ui/button';
@@ -21,7 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { 
   ShoppingCart as ShoppingCartIcon, Loader2, ChevronLeft, ChevronRight, CheckCircle, 
   XCircle, Minus, Plus, BookOpen, User, Layers, Eye, MessageCircle, Heart, Star, Sparkles, Trash2, ThumbsUp, MessagesSquare,
-  Truck, Wallet, Youtube, Share2,
+  Truck, Wallet, Youtube, Share2, RotateCcw,
 } from '@/icones';
 import { useWishlist } from '@/hooks/useWishlist';
 import { useAuth } from '@/hooks/useAuth';
@@ -53,7 +55,7 @@ import StoreAvailability from '@/components/StoreAvailability';
 import { DIGITAL_FORA_DA_APP, variantIndexOf } from '@/lib/digitalEditions';
 import { loadMyLibrary } from '@/lib/digitalLibrary';
 import { useContextoDaLoja } from '@/hooks/useContextoDaLoja';
-import { nasCidadesComLoja } from '@/lib/informacaoDaLoja';
+import { listaOu, prazosDeEntrega } from '@/lib/informacaoDaLoja';
 
 // Star rating helper component
 const StarRating = ({ rating, size = 16, interactive = false, onChange }) => {
@@ -139,8 +141,8 @@ function ProductDetailPage() {
   const { addToCart } = useCart();
   const { toast } = useToast();
   const { settings } = useSiteSettings();
-  // Os prazos das Configurações e as cidades das lojas activas (lib/informacaoDaLoja.js); antes dizia «em Luanda».
-  const { cidades } = useContextoDaLoja();
+  // Como se paga, pelos métodos ligados no painel (lib/informacaoDaLoja.js).
+  const { comoSePaga } = useContextoDaLoja();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isWish = product ? isInWishlist(product.id) : false;
   const podeAvisar = podePedirAviso(product);
@@ -334,8 +336,9 @@ function ProductDetailPage() {
     ? (new DOMParser().parseFromString(sanitizeHtml(product.description).replace(/<\/(p|div|li|h[1-6])>|<br\s*\/?>/gi, '$&\u2029'), 'text/html').body.textContent || '')
       .split('\u2029').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
     : '';
-  const descriptionTruncated = descriptionText.length > 280;
-  const descriptionExcerpt = descriptionTruncated ? `${descriptionText.slice(0, 280).replace(/\s+\S*$/, '')}…` : descriptionText;
+  // Uma descrição curta lê-se inteira nos «Detalhes», logo abaixo: o resumo repetia-a palavra por palavra.
+  const descriptionTruncated = descriptionText.length > 600;
+  const descriptionExcerpt = descriptionTruncated ? `${descriptionText.slice(0, 280).replace(/\s+\S*$/, '')}…` : '';
 
   const genre = product.type?.value || '';
   const discount = discountPercent(selectedVariant);
@@ -374,30 +377,16 @@ function ProductDetailPage() {
           ? { ok: true, label: `Restam ${availableStock} — pode esgotar em breve`, tone: 'text-orange-700 dark:text-orange-400' }
           : { ok: true, label: 'Em stock, pronto a enviar', tone: 'text-emerald-700 dark:text-emerald-400' };
 
-  // Partilhar o livro: a folha do sistema no telemóvel; sem ela, copia-se a ligação; e se nem
-  // isso der, abre-se o WhatsApp para escolher a conversa.
-  const shareBook = async () => {
-    const url = `${window.location.origin}/product/${product.id}`;
-    const result = await nativeShare({
-      title: product.title,
-      text: product.subtitle ? `${product.title}, de ${product.subtitle}` : product.title,
-      url,
-    });
-    if (result !== 'unsupported') return;
-    if (await copyText(url)) {
-      toast({ title: 'Ligação copiada', description: 'Cole-a numa conversa para partilhar o livro.' });
-      return;
-    }
-    window.open(buildWhatsAppShareUrl(buildBookShareMessage(product)), '_blank', 'noopener,noreferrer');
-  };
+  const enderecoDoLivro = `${window.location.origin}/product/${product.id}`;
 
   // O limiar vem das mesmas regras do carrinho e do servidor (`shippingRules`): um limiar a 0
   // nas Configurações significa envio sempre grátis, e não os 20 000 Kz por omissão.
   const { freeThresholdCents } = shippingRules(settings);
+  const precoEmVigor = Number(selectedVariant?.sale_price_in_cents || selectedVariant?.price_in_cents) || 0;
   const shippingLine = freeThresholdCents > 0
-    ? `Grátis a partir de ${formatCurrency(freeThresholdCents)}.`
-    : 'Grátis em todas as encomendas.';
-  // Quando chega, em datas (os prazos de "Envios e devoluções"), só para o que está em stock.
+    ? (precoEmVigor >= freeThresholdCents ? 'Portes grátis neste livro.' : `Portes grátis a partir de ${formatCurrency(freeThresholdCents)}.`)
+    : 'Portes grátis em todas as encomendas.';
+  // Quando chega, em datas (os prazos de "Políticas de venda"), só para o que está em stock.
   const arrivesLocal = availability.ok ? formatWindow(deliveryWindow('local', new Date(), settings)) : '';
   const arrivesProvinces = availability.ok ? formatWindow(deliveryWindow('outras', new Date(), settings)) : '';
 
@@ -668,9 +657,9 @@ function ProductDetailPage() {
                 >
                   <Heart className={`h-5 w-5 ${isWish ? 'fill-red-500 text-red-500' : ''}`} aria-hidden="true" />
                 </Button>
-                <Button size="icon" variant="outline" className="h-11 w-11" onClick={shareBook} title="Partilhar" aria-label="Partilhar">
-                  <Share2 className="h-5 w-5" aria-hidden="true" />
-                </Button>
+                <PartilharRedes titulo={product.title} texto={product.subtitle ? `${product.title}, de ${product.subtitle}` : product.title} url={enderecoDoLivro}>
+                  <Button size="icon" variant="outline" className="h-11 w-11" title="Partilhar" aria-label="Partilhar"><Share2 className="h-5 w-5" aria-hidden="true" /></Button>
+                </PartilharRedes>
               </div>
             </div>
 
@@ -710,6 +699,7 @@ function ProductDetailPage() {
                 Ler Amostra Grátis (Primeiras Páginas)
               </Button>
             )}
+            <AccoesDoLivro product={product} variante={selectedIndex} digital={isDigital} />
             {/* PDFs ligados ao produto: gratuitos, ou para quem o comprou (materiais). */}
             <ProductDownloads productId={product.id} product={product} />
             {(settings.whatsapp || settings.contact_phone) && (
@@ -731,18 +721,27 @@ function ProductDetailPage() {
                   <strong className="font-medium text-foreground">Entrega em todo o país.</strong> <span className="text-muted-foreground">{shippingLine}</span>
                   {arrivesLocal && (
                     <span className="mt-0.5 block text-muted-foreground">
-                      Chegada estimada: <strong className="font-medium text-foreground">{arrivesLocal}</strong> {nasCidadesComLoja(cidades)},{' '}
-                      {arrivesProvinces} nas outras províncias. <Link to="/shipping-returns" className="text-primary underline underline-offset-2 hover:no-underline">Prazos</Link>
+                      Chega a <strong className="font-medium text-foreground">{arrivesLocal}</strong> nas cidades com loja, {arrivesProvinces} nas outras províncias.
                     </span>
                   )}
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <span><strong className="font-medium text-foreground">Pagamento na entrega</strong> <span className="text-muted-foreground">ou por transferência.</span></span>
+                {comoSePaga.length > 0
+                  ? <span><strong className="font-medium text-foreground">Paga {comoSePaga[0]}</strong><span className="text-muted-foreground">{comoSePaga.length > 2 ? ', ' : comoSePaga.length > 1 ? ' ou ' : ''}{listaOu(comoSePaga.slice(1))}.</span></span>
+                  : <span><strong className="font-medium text-foreground">Pagamento</strong> <span className="text-muted-foreground">à sua escolha, no checkout.</span></span>}
               </li>
               {/* As lojas que marcaram «temos» neste produto; sem nenhuma, a linha de sempre. */}
               <StoreAvailability bookId={product.id} />
+              <li className="flex items-start gap-2.5">
+                <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>
+                  <strong className="font-medium text-foreground">{prazosDeEntrega(settings).devolucao} para devolver,</strong>{' '}
+                  <span className="text-muted-foreground">em bom estado.</span>{' '}
+                  <Link to="/shipping-returns" className="text-primary underline underline-offset-2 hover:no-underline">Políticas de venda</Link>
+                </span>
+              </li>
             </ul>
 
             {/* Resumo da descrição depois do botão de compra: o texto completo, em "Detalhes",
@@ -751,15 +750,13 @@ function ProductDetailPage() {
               // No telemóvel os Detalhes vêm logo a seguir: a descrição aparecia duas vezes seguidas.
               <div className="mb-6 hidden lg:block">
                 <p className="whitespace-pre-line leading-relaxed text-muted-foreground">{descriptionExcerpt}</p>
-                {descriptionTruncated && (
-                  <button
-                    type="button"
-                    onClick={() => openTab('details')}
-                    className="mt-1 text-sm font-medium text-primary hover:underline"
-                  >
-                    Ler a descrição completa
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => openTab('details')}
+                  className="mt-1 text-sm font-medium text-primary hover:underline"
+                >
+                  Ler a descrição completa
+                </button>
               </div>
             )}
 
@@ -819,7 +816,7 @@ function ProductDetailPage() {
 
                 {specs.length > 0 && (
                   <aside className="min-w-0">
-                    <h3 className="mb-3 text-base font-semibold text-foreground">Características</h3>
+                    <h2 className="mb-3 text-base font-semibold text-foreground">Características</h2>
                     <dl className="divide-y divide-border rounded-xl border border-border bg-card text-sm">
                       {specs.map(([label, value]) => (
                         <div key={label} className="flex justify-between gap-4 px-4 py-2.5">
@@ -910,6 +907,7 @@ function ProductDetailPage() {
                 por este livro). As avaliações ficam no separador ao lado. */}
             <TabsContent value="discussion" className="mt-6 max-w-2xl">
               <CommunityFeed book={{ id: product.id, title: product.title }} />
+              <NoFacebook bookId={product.id} url={enderecoDoLivro} />
             </TabsContent>
 
             <TabsContent value="reviews" className="space-y-8 mt-6">
@@ -1136,7 +1134,7 @@ function ProductDetailPage() {
         title={product.title}
       />
 
-      <EspacoAnuncio posicao="produto" />
+      <EspacoAnuncio posicao="produto" semLivro={product.id} />
 
       {/* Primeiro o que é parecido com **este** livro (mesma colecção, autor, género), depois
           o que a pessoa já viu, e só no fim o catálogo a continuar. É a ordem de quem está em

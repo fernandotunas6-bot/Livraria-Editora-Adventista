@@ -501,6 +501,7 @@ export async function initializeCheckout({
   customerNif,
   expectedTotal,
   turnstileToken,
+  valeId,
 }) {
   // A sessão vai no pedido para o servidor ligar a encomenda à conta (`customer_id`): é por
   // ela que o cliente recebe as notificações da encomenda e a vê no centro de atendimento.
@@ -543,6 +544,8 @@ export async function initializeCheckout({
       // O total que o cliente viu: se o do servidor for outro, a compra pára (409) e pede-se
       // confirmação, em vez de gravar outro valor.
       ...(Number.isFinite(expectedTotal) && expectedTotal > 0 ? { expectedTotal } : {}),
+      // O vale da casa escolhido no carrinho: o servidor confere que é desta conta e desconta-o nos preços.
+      ...(valeId ? { valeId } : {}),
       // Cloudflare Turnstile, quando a loja o liga.
       ...(turnstileToken ? { turnstileToken } : {}),
     }),

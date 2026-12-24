@@ -104,7 +104,7 @@ export function UserMenu({ compact = false, className }) {
             'gap-2 px-2 hover:bg-marca/10 rounded-full h-auto py-1',
             className,
           )}
-          aria-label="Menu da conta"
+          aria-label={compact ? 'Menu da conta' : `Olá, ${getUserFirstName(user)}. Menu da conta`}
         >
           <UserAvatar user={user} size="md" className="ring-2 ring-marca/20" />
           {!compact && (

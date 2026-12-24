@@ -157,6 +157,12 @@ describe('sortProducts', () => {
     expect(sortProducts(lista, 'featured').map((p) => p.id)).toEqual(['destaque', 'promo', 'normal']);
   });
 
+  it('nos destaques, entre iguais, quem tem fotografia da capa passa à frente; nas novidades manda a chegada', () => {
+    const lista = [produto('novo-sem-capa', { created: '2026-02-01T00:00:00Z', image: '' }), produto('com-capa', { created: '2025-01-01T00:00:00Z', image: '/c.jpg' })];
+    expect(sortProducts(lista, 'featured').map((p) => p.id)).toEqual(['com-capa', 'novo-sem-capa']);
+    expect(sortProducts(lista, 'newest').map((p) => p.id)).toEqual(['novo-sem-capa', 'com-capa']);
+  });
+
   it('com pesquisa, a relevância ganha ao destaque', () => {
     const lista = [produto('destaque', { featured: true }), produto('procurado')];
     const relevance = (p) => (p.id === 'procurado' ? 10 : 0);

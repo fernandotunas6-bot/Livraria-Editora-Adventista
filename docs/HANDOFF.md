@@ -1,10 +1,10 @@
 # Passagem de trabalho — Livraria Adventista
 
-Estado em 2026-12-23. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
+Estado em 2026-12-24. Ponto de partida para o próximo agente ou pessoa que pegue neste projecto. As secções
 estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o projecto como estava nessa altura
 (ramos, bloqueios e passos que entretanto foram resolvidos).
 
-## Estado em 2026-12-23
+## Estado em 2026-12-24
 
 - **`main`:** o último trabalho entrou com o #299 (telemóvel, catálogo, compra e KanGest 1.4.19); antes dele, o recibo em PDF (#298), os
   valores em Kz (#297) e as conversas da comunidade (#294 a #296). Cada sessão trabalha no seu ramo
@@ -16,7 +16,7 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
   - `vigia-de-fora.yml` confere o site, a cópia semanal e o ensaio do restauro, e avisa quando algo pára.
 - **À mão, à ordem do dono:** o APK (Actions → «App Android»), a app iOS (`ios.yml`) e cada versão do
   KanGest Livraria (Actions → «KanGest Livraria» → Run workflow no `main`, com «Publicar o instalador no site»).
-- **Último deploy (23/12):** o #300 está em produção (site, migrações e Edge Function), e o **KanGest Livraria** e o
+- **Último deploy (23/12):** o #301 está em produção (site; migrações e Edge Function, o #300), e o **KanGest Livraria** e o
   **KanGest Escolas** estão na **1.4.19** (Releases `kangest-livraria-v1.4.19-b340` e `kangest-escolas-v1.4.19-b341`, em ensaio
   por falta dos segredos da AGT).
 
@@ -34,7 +34,7 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
 
 Os guias de cada área: [COLPORTAGEM.md](COLPORTAGEM.md), [KANGEST.md](KANGEST.md),
 [KANGEST-ONE.md](KANGEST-ONE.md), [STOCK-POR-LOJA.md](STOCK-POR-LOJA.md), [APPS.md](APPS.md),
-[PAINEL-GESTAO.md](PAINEL-GESTAO.md).
+[PAINEL-GESTAO.md](PAINEL-GESTAO.md), [CLIENTE-DA-CASA.md](CLIENTE-DA-CASA.md), [REDES-SOCIAIS.md](REDES-SOCIAIS.md).
 
 ### KanGest 1.4.16: visual premium e o KanGest Escolas (`claude/dazzling-fermat-ncxa4i`)
 
@@ -224,6 +224,79 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
 - **KanGest:** a ajuda passou para a barra de cima (o botão no canto tapava os totais; quem o quiser liga-o nas
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
+
+### Capas provisórias, vales na troca e acessibilidade (`claude/dazzling-fermat-ncxa4i`, 24/12)
+
+A pedido do dono («Continua perfeiçoando tudo»): uma volta a rever o que estava por publicar e a loja com os dados reais.
+
+- **Capas:** 82 ficheiros iguais, de moldura preta, faziam de capa aos produtos sem fotografia. Saíram
+  (`20261224125000_capas_provisorias.sql`): esses produtos ficam **sem capa**, e a loja, a conta e o assistente desenham uma
+  com a cor do tema e o desenho do tipo de produto (`lib/capaGerada.js`, peça `components/Capa.jsx`). No KanGest o mesmo desenho só
+  chega com a próxima versão do instalador. O painel passa
+  a contá-los em «produtos sem capa», e o KanGest já lhes pode enviar a fotografia tirada ao balcão.
+- **Ordem da montra:** em «Destaques», «Novidades» do Início e «Mais para si», entre iguais, quem tem fotografia passa à frente. A
+  página «Novidades» da loja continua só pela data de chegada.
+- **Vale numa troca de livro:** o cliente perdia o desconto do livro trocado (`20261224124000_vale_na_troca.sql`). O vale passou a
+  ver-se no recibo, na conta, no painel e na folha das vendas.
+- **Encomenda pelo WhatsApp:** a mensagem levava sempre «Luanda» no lugar da morada. Leva agora a morada certa ou a loja de
+  levantamento, os portes e o vale; é escrita a partir dos mesmos dados do recibo (`lib/whatsapp.js`).
+- **Painel no telemóvel:** «Actualizar» ao lado do título; o botão do atendimento não aparece em Atendimento nem em Redes sociais,
+  onde tapava a caixa de resposta.
+- **Acessibilidade:** as páginas foram vistas com o axe; sem falhas de contraste. Corrigiram-se títulos fora de ordem, botões cujo
+  nome não era o que se via, a página de entrar sem `<main>` e ligações no meio do texto sem sublinhado.
+
+### Cliente da casa e ponte com o Facebook e o WhatsApp (`claude/dazzling-fermat-ncxa4i`, 24/12)
+
+A pedido do dono: serviços e políticas que façam o cliente voltar, mensagens que fluem e partilhar, comentar e conversar a partir das
+redes. Guias: [CLIENTE-DA-CASA.md](CLIENTE-DA-CASA.md) e [REDES-SOCIAIS.md](REDES-SOCIAIS.md).
+
+- **Cliente:** receber sempre, seguir autores, livros procurados, carrinho guardado na conta, repor uma encomenda, vales no carrinho e
+  convite de amigos. Página `/cliente-da-casa`, separador na conta e perguntas novas na ajuda e no assistente.
+- **Mensagens:** dez momentos, pelo sino, telemóvel, email, WhatsApp e SMS, com o texto e os canais no painel. **Começam a sair no
+  dia seguinte à publicação** (9h20): pelo sino e pelo telemóvel já; por email só com o email da loja ligado.
+- **Vales automáticos:** as três regras nascem desligadas. O dono escolhe os valores em **Cliente da casa → Regras dos vales**.
+- **Redes:** partilhar funciona já. Mensagens, comentários e publicar esperam pelas chaves da Meta (REDES-SOCIAIS.md, secção 2).
+- **Textos legais:** privacidade, termos e políticas de venda com data de 24 de Dezembro.
+- **Migrações:** `20261224120000` a `20261224123000`. O `place_order` passa a aceitar um vale; sem vale, nada muda.
+
+### Publicidade nos espaços vazios e serviços nas páginas de ajuda (`claude/dazzling-fermat-ncxa4i`, 24/12)
+
+A pedido do dono: refinar os serviços do site, colocar melhor a publicidade e dar uso aos espaços vazios.
+
+- **Publicidade:** quatro espaços novos (`inicio-descoberta`, `loja-meio`, `biblioteca`, `coluna`), 11 ao todo. Quando a equipa não
+  tem anúncio para eles, entram sugestões da própria livraria (planos de leitura, comunidade, lojas, Biblioteca). Um anúncio da
+  equipa ganha sempre, e as sugestões desligam-se em Publicidade. A migração é a `20261224090000_publicidade_nos_espacos_vazios`; o
+  resto está em [PUBLICIDADE.md](PUBLICIDADE.md).
+- **Promoções automáticas:** só dentro das datas da promoção do livro (antes contava só o preço).
+- **Lojas:** aberta ou fechada agora, com os feriados (`lib/horarioDaLoja.js`), os livros que cada uma tem e como levantar.
+- **Contacto:** as lojas verdadeiras, com telefone, WhatsApp e mapa, e o assunto num toque. Saíram o horário e a morada de Luanda
+  que estavam escritos no código.
+- **Rastrear, Perguntas, Colecções, Leitura e App:** as minhas encomendas ao lado da procura, pesquisa nas perguntas, livros para
+  começar um plano e géneros nas colecções.
+- **Testes nesta máquina:** o Playwright precisa de `LC_ALL=C.UTF-8`; sem isso, os ficheiros com acentos saem com o nome
+  «download» e o teste do relatório do mês falha. No GitHub já é assim.
+
+### Políticas de venda e páginas de venda mais limpas (`claude/dazzling-fermat-ncxa4i`, 23/12)
+
+A pedido do dono: políticas de venda claras e o visual das páginas de venda. **Por publicar.** Não mudou nenhuma regra.
+
+- **Políticas de venda** (`/shipping-returns`, e `/politicas-de-venda` leva lá): o essencial em quatro respostas
+  (portes, prazo, pagamento, devolução) e seis secções. O texto está em `lib/politicasDeVenda.js`. Os valores são os
+  do checkout, das Configurações, das lojas activas e dos métodos ligados. Os termos continuam a ser a versão completa:
+  **quem mudar uma regra muda-a em `lib/politicasDeVenda.js`, em `lib/termsPolicy.js`, nas perguntas frequentes
+  (`lib/faqData.js`) e no assistente (`chatKnowledge.ts`)**.
+- **As regras onde se compra:** a página do livro e o botão de confirmar dizem os portes, quando chega, como se paga e
+  quantos dias há para devolver. As perguntas frequentes têm mais cinco respostas, e o assistente sabe as mesmas.
+- **Início:** os «Destaques da semana» mostram dois livros por vista no computador e um no telemóvel.
+- **Cartões dos livros:** um só botão. A capa e o título abrem a página do livro; a visualização rápida tem o seu
+  próprio botão.
+- **Loja:** a última fila fica completa (25 livros por página com cinco colunas; `porPaginaCompleto`).
+- **Publicidade:** o cartão flutuante não repete um anúncio que já está na página, e a página de um livro não se
+  anuncia a si própria.
+- **Rodapé:** uma linha de colunas, as lojas em texto, e a verificação contra robôs só carrega quando alguém vai
+  subscrever.
+- **Lojas:** Catumbela e Lubango não têm coordenadas no painel (Lojas). Sem elas não aparecem no mapa nem em
+  «Loja mais perto de mim».
 
 ### Email opcional na entrega e livros repetidos (`claude/dazzling-fermat-ncxa4i`, 23/12, #299)
 

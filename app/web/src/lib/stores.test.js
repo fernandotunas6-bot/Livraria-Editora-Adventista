@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GALERIA_MAX_FOTOS, GALERIA_MAX_LEGENDA, GALERIA_MOSAICO, conflitosDeZonas, erroDaGaleria, fotoDaLoja,
   galeriaParaGuardar, juntarNomes, lojaQueAtende, lojaQueServe, lojaSrcSet, mapsUrl, mosaicoDaGaleria, provinciasQueAtende,
-  provinciasRecebidas, provinciasServidas, storeGallery,
+  provinciasRecebidas, provinciasServidas, storeGallery, horarioEmLinha,
 } from './stores';
 
 describe('mapsUrl', () => {
@@ -249,5 +249,13 @@ describe('as províncias que cada loja serve', () => {
     const { repetidas, semLoja } = conflitosDeZonas(comRepetida, ['Luanda', 'Namibe', 'Cuando', 'Huambo']);
     expect(repetidas).toEqual([{ provincia: 'Namibe', lojas: ['Livraria Adventista — Lubango', 'Loja X'] }]);
     expect(semLoja).toEqual(['Cuando']);
+  });
+});
+
+describe('horarioEmLinha', () => {
+  it('não deixa partir a linha a meio de um intervalo de horas', () => {
+    expect(horarioEmLinha('Seg–Sex 9h–18h')).toBe('Seg\u2060–\u2060Sex 9h\u2060–\u206018h');
+    expect(horarioEmLinha('Sábado – fechado')).toBe('Sábado – fechado');
+    expect(horarioEmLinha(null)).toBe('');
   });
 });

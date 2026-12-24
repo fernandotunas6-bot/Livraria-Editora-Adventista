@@ -16,7 +16,9 @@ import CatalogInfiniteTail from '@/components/CatalogInfiniteTail';
 import QuickViewModal from '@/components/QuickViewModal';
 import { pageTitle } from '@/lib/brand';
 import { getCollections } from '@/api/PlatformApi';
-import { getCollectionProducts } from '@/api/EcommerceApi';
+import { getCollectionProducts, getProducts } from '@/api/EcommerceApi';
+import { ehGeneroGeral } from '@/lib/bookConstants';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
 import CatalogToolbar from '@/components/catalog/CatalogToolbar.jsx';
 import { DEFAULT_SORT, canGroupByType, groupByType, normalizeSort, sortProducts } from '@/lib/productSort';
 import { Button } from '@/components/ui/button';
@@ -34,6 +36,48 @@ const CATEGORY_MAPPINGS = {
   children: ['infantil', 'criancas', 'infanto-juvenil']
 };
 
+/**
+ * As células que sobram na última fila da grelha (duas colunas no tablet, três no computador): a publicidade ocupa-as, em
+ * vez de um buraco. Com a fila cheia, faz a sua própria fila.
+ */
+export function celulasLivres(quantas) {
+  const tablet = quantas % 2 === 0 ? 'sm:col-span-2' : 'sm:col-span-1';
+  return `${tablet} ${{ 0: 'lg:col-span-3', 1: 'lg:col-span-2', 2: 'lg:col-span-1' }[quantas % 3]}`;
+}
+
+/** Os géneros do catálogo com o número de livros, e o menu «Géneros» por baixo das coleções. */
+function PorGenero() {
+  const [generos, setGeneros] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    getProducts().then(({ products }) => {
+      if (!vivo) return;
+      const conta = new Map();
+      for (const p of products) {
+        const g = p.type?.value;
+        if (g && !ehGeneroGeral(g)) conta.set(g, (conta.get(g) || 0) + 1);
+      }
+      setGeneros([...conta.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt')));
+    }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  if (!generos.length) return null;
+  return (
+    <section aria-labelledby="por-genero">
+      <h2 id="por-genero" className="text-2xl font-semibold">Por género</h2>
+      <ul className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+        {generos.map(([nome, quantos]) => (
+          <li key={nome} className="border-b border-border">
+            <Link to={`/shop?category=${encodeURIComponent(nome)}`} className="group flex min-h-12 items-center justify-between gap-4 py-2.5">
+              <span className="font-medium group-hover:text-primary">{nome}</span>
+              <span className="text-sm tabular-nums text-muted-foreground">{quantos}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function CollectionsPage() {
   const { slug } = useParams();
@@ -198,12 +242,16 @@ export default function CollectionsPage() {
                     </Link>
                   </motion.div>
                 ))}
+                {collections.length > 0 && (
+                  <EspacoAnuncio posicao="coluna" className={celulasLivres(collections.length)} />
+                )}
                 {collections.length === 0 && (
                   <p className="col-span-full text-center text-muted-foreground py-16">
                     Nenhuma coleção disponível de momento.
                   </p>
                 )}
               </div>
+              <PorGenero />
             </div>
           ) : activeCollection ? (
             <div className="flex flex-col lg:flex-row gap-8">

@@ -64,7 +64,7 @@ describe('NotificationsTab', () => {
     const el = await montar();
     expect(el.textContent).toContain('2 por ler');
     expect(tabs(el).map((t) => t.textContent.replace(/\d+$/, ''))).toEqual(['Todos', 'Por ler', 'Encomendas', 'Colportagem', 'Atendimento']);
-    expect([...el.querySelectorAll('h4')].map((h) => h.textContent)).toContain('Mais antigos');
+    expect([...el.querySelectorAll('h3')].map((h) => h.textContent)).toContain('Mais antigos');
     const oferta = [...el.querySelectorAll('a')].find((a) => a.textContent.includes('Nova oferta de entrega'));
     expect(oferta.getAttribute('href')).toBe('/colportor?tab=entregas');
   });

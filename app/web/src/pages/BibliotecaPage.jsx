@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Helmet } from 'react-helmet';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Loader2, Search, X } from '@/icones';
+import EspacoAnuncio from '@/components/anuncios/EspacoAnuncioLazy';
 import DownloadItem from '@/components/downloads/DownloadItem';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
@@ -238,6 +239,7 @@ export default function BibliotecaPage() {
               <LicaoDaSemana />
               <Fila id="ellen-white" titulo="Ellen G. White" filtros={{ area: 'ellen-white', lingua: 'pt' }} para="/biblioteca?area=ellen-white&lingua=pt" />
               <Areas numeros={numeros} escolher={(id) => mudar({ area: id })} />
+              <EspacoAnuncio posicao="biblioteca" className="" />
               <Fila id="novidades" titulo="Chegaram há pouco" filtros={{ ordem: 'novos' }} para="/biblioteca?ordem=novos" />
               <DaLivraria />
               <p className="text-center text-xs text-editorial-tinta-suave">

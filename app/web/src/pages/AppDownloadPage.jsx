@@ -140,9 +140,15 @@ function CartaoDoTelemovel({ plataforma, app, oMeu, appWeb = '' }) {
             {appWeb && ' Entretanto, a loja instala-se no telemóvel a partir do navegador e fica no ecrã como uma app.'}
           </p>
           {appWeb === 'aqui' && <BotaoInstalarApp semApp className="btn-primary w-full py-6 text-base" />}
-          {appWeb === 'la' && (
-            <p className="text-xs text-muted-foreground">Abra esta página no {android ? 'telemóvel Android' : 'iPhone ou iPad'} para instalar.</p>
-          )}
+          {appWeb === 'la' && (android ? (
+            <p className="text-xs text-muted-foreground">Abra esta página no telemóvel Android para instalar.</p>
+          ) : (
+            <ol className="space-y-2.5">
+              <Passo n={1}>Abra esta página no <b>Safari</b> do iPhone ou iPad.</Passo>
+              <Passo n={2}>Toque em <b>Partilhar</b> e em <b>«Adicionar ao ecrã principal»</b>.</Passo>
+              <Passo n={3}>Toque em <b>«Adicionar»</b>. A loja fica no ecrã, como uma app.</Passo>
+            </ol>
+          ))}
         </div>
       )}
     </section>

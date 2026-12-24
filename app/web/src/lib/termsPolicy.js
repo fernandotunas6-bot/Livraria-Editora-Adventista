@@ -13,7 +13,7 @@
 import { privacyContacts } from '@/lib/privacyPolicy';
 import { prazosDeEntrega } from '@/lib/informacaoDaLoja';
 
-export const TERMS_UPDATED = '22 de Dezembro de 2026';
+export const TERMS_UPDATED = '24 de Dezembro de 2026';
 export const TERMS_PATH = '/termos';
 
 export function termsSections(settings = {}) {
@@ -82,6 +82,7 @@ export function termsSections(settings = {}) {
           '**Um pagamento só fica confirmado pelo serviço de pagamentos ou pela nossa equipa.** Indicar uma referência ou enviar um comprovativo ajuda-nos a encontrá-lo, mas não confirma o pagamento: a encomenda fica a aguardar até o verificarmos.',
           'O site não guarda dados de cartão bancário.',
           'Se pagar a mais ou em duplicado, devolvemos a diferença.',
+          '**Vales da casa.** São descontos pessoais, um por compra, com a compra mínima e a validade que cada um indica. Não se trocam por dinheiro nem se passam a outra pessoa, e podem ser anulados se forem conseguidos com contas ou compras falsas. As regras completas estão nas [Políticas de venda](/shipping-returns#vales).',
         ] },
       ],
     },
@@ -90,7 +91,7 @@ export function termsSections(settings = {}) {
       title: 'Entrega e levantamento',
       blocks: [
         { list: [
-          'Os custos, as formas de entrega e os prazos estão em [Envios e devoluções](/shipping-returns), e os custos aparecem sempre antes de confirmar.',
+          'Os custos, as formas de entrega e os prazos estão nas [Políticas de venda](/shipping-returns), e os custos aparecem sempre antes de confirmar.',
           'Os prazos são estimativas e contam depois de a encomenda ser confirmada. Se houver atraso, procuramos avisá-lo.',
           'Uma encomenda paga para entrega ao domicílio pode ser entregue pela nossa equipa, por uma transportadora ou por um colportor perto de si. [Saiba que dados vê o colportor](/privacidade#colportagem).',
           '**O colportor que lhe leva uma encomenda não cobra por ela:** essa encomenda já está paga. Se lhe pedirem dinheiro nessa entrega, não pague e fale connosco.',
@@ -188,7 +189,7 @@ export function termsSections(settings = {}) {
       id: 'comunicacoes',
       title: 'Comunicações',
       blocks: [
-        { p: 'Enviamos os avisos necessários à encomenda e à segurança da conta. Novidades e campanhas podem ser recusadas a qualquer momento: cada email de novidades tem um link para deixar de as receber. Os avisos do site e as notificações ajustam-se em [Perfil → Notificações](/profile?tab=notifications).' },
+        { p: 'Enviamos os avisos necessários à encomenda e à segurança da conta. Novidades e campanhas podem ser recusadas a qualquer momento: cada email de novidades tem um link para deixar de as receber. Os avisos do site e as notificações ajustam-se em [Perfil → Notificações](/profile?tab=notifications), e as mensagens sobre as suas compras em [Perfil → Cliente da casa](/profile?tab=casa). «Receber sempre» é um lembrete: nada é encomendado nem cobrado sem o confirmar.' },
       ],
     },
     {

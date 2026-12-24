@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { kwanza } from '@/lib/money';
+import { valeDaEncomenda } from '@/lib/vales';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
 import { orderItemTitle } from '@/lib/productTypes';
 import {
@@ -113,6 +114,7 @@ export default function PaginaEncomenda({
   const semMudarLoja = motivoSemMudarLoja(o);
   const itens = Array.isArray(o.items) ? o.items : [];
   const subtotal = itens.reduce((s, it) => s + Number(it.price || 0) * Number(it.quantity || 0), 0);
+  const vale = valeDaEncomenda(itens);
   const pago = Number(o.amount_paid || 0) - Number(o.amount_refunded || 0);
   const emFalta = Math.max(0, Number(o.total || 0) - pago);
   const passos = levantamento ? PASSOS_LEVANTAMENTO : PASSOS_ENTREGA;
@@ -241,6 +243,7 @@ export default function PaginaEncomenda({
             </ul>
             <dl className="mt-3 space-y-1 border-t pt-3 text-sm">
               <div className="flex justify-between text-muted-foreground"><dt>Artigos</dt><dd className="tabular-nums">{kwanza(subtotal)}</dd></div>
+              {vale > 0 && <div className="flex justify-between text-xs text-muted-foreground"><dt>Vale da casa, já descontado nos artigos</dt><dd className="tabular-nums">{kwanza(vale)}</dd></div>}
               {Number(o.shipping_cost) > 0 && <div className="flex justify-between text-muted-foreground"><dt>Portes</dt><dd className="tabular-nums">{kwanza(o.shipping_cost)}</dd></div>}
               <div className="flex justify-between font-semibold"><dt>Total</dt><dd className="tabular-nums">{kwanza(o.total)}</dd></div>
               {!cancelada && <div className="flex justify-between text-muted-foreground"><dt>Recebido</dt><dd className="tabular-nums">{kwanza(pago)}</dd></div>}

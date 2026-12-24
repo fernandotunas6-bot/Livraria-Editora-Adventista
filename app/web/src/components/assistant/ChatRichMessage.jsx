@@ -3,7 +3,8 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, BookOpen, ChevronRight, ThumbsDown, ThumbsUp } from '@/icones';
+import { ExternalLink, ChevronRight, ThumbsDown, ThumbsUp } from '@/icones';
+import Capa from '@/components/Capa';
 import OrderStatusCard from '@/components/assistant/OrderStatusCard';
 
 // Caminhos que a IA (ou um texto antigo) ainda escreva no meio da frase — "Explore /shop." —
@@ -169,13 +170,7 @@ export default function ChatRichMessage({
                 to={`/product/${p.id}`}
                 className="group flex items-center gap-3 rounded-xl border border-border/70 bg-card p-2 pr-3 transition-colors hover:border-marca/50 hover:bg-marca/5"
               >
-                {p.cover ? (
-                  <img src={p.cover} alt="" loading="lazy" className="h-14 w-10 shrink-0 rounded object-cover bg-muted shadow-xs" />
-                ) : (
-                  <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded bg-muted">
-                    <BookOpen className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                )}
+                <Capa src={p.cover} produto={p} className="h-14 w-10 shrink-0 rounded object-cover bg-muted shadow-xs" />
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">{p.title}</p>
                   {p.author && <p className="line-clamp-1 text-xs text-muted-foreground">{p.author}</p>}

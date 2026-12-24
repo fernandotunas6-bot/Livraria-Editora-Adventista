@@ -26,7 +26,7 @@ async function openMenu() {
   document.body.appendChild(host);
   root = createRoot(host);
   await act(async () => root.render(<MemoryRouter><UserMenu /></MemoryRouter>));
-  const trigger = host.querySelector('button[aria-label="Menu da conta"]');
+  const trigger = host.querySelector('button[aria-label$="Menu da conta"]');
   await act(async () => {
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, ctrlKey: false, pointerType: 'mouse' }));
   });
