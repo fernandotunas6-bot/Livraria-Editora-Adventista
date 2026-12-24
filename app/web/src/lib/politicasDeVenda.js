@@ -16,7 +16,7 @@ import { calcShippingCents, shippingRules } from '@/lib/shipping';
 import { comoSePaga, listaOu, listaPt, prazosDeEntrega } from '@/lib/informacaoDaLoja';
 import { formatCurrency } from '@/api/EcommerceApi';
 
-export const SALES_POLICY_UPDATED = '23 de Dezembro de 2026';
+export const SALES_POLICY_UPDATED = '24 de Dezembro de 2026';
 export const SALES_POLICY_PATH = '/shipping-returns';
 
 /** O preço sem quebra de linha entre «Kz» e o número. */
@@ -87,6 +87,20 @@ export function salesPolicySections(settings = {}, ctx = {}) {
           '**Promoções:** o preço promocional aparece com o preço normal riscado ao lado. Paga o preço que estiver em vigor quando confirma a compra.',
           '**Reserva:** ao encomendar, os livros impressos ficam reservados para si. Se mesmo assim algum não estiver disponível, avisamo-lo e devolvemos o que tiver pago por ele.',
           '**Esgotado:** peça «Avise-me» na página do livro e recebe um aviso na sua conta quando voltar.',
+        ] },
+      ],
+    },
+    {
+      id: 'vales',
+      title: 'Vales da casa',
+      blocks: [
+        { p: 'Um vale é um desconto em kwanzas que fica na sua conta. Quando há regras para os ganhar, estão em [Cliente da casa](/cliente-da-casa).' },
+        { list: [
+          'Usa-se no carrinho, com a conta aberta, um por compra. O valor, a compra mínima e a validade aparecem em cada um.',
+          'Desconta no preço dos livros, não nos portes, e nunca lhe tira a entrega grátis. O que sobrar do vale não passa para outra compra.',
+          'Não se troca por dinheiro nem se passa a outra pessoa.',
+          '**Se cancelar a encomenda**, o vale volta à conta com pelo menos 15 dias para o usar. Um vale ganho com essa encomenda e ainda por usar deixa de valer.',
+          '**Se devolver um livro**, recebe o que pagou por ele, já com o desconto.',
         ] },
       ],
     },

@@ -9,7 +9,7 @@ import {
 } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/useCart';
-import { getProduct } from '@/api/EcommerceApi';
+import { avisoDaReposicao, juntarAoCarrinho } from '@/lib/repor';
 import CancelOrderDialog from '@/components/account/CancelOrderDialog';
 import AjustarEncomendaDialog from '@/components/account/AjustarEncomendaDialog';
 import { supabase, mediaUrl } from '@/lib/supabaseClient';
@@ -201,39 +201,12 @@ export default function CustomerOrders({ orders, loading, user, settings, upfron
 
   const reorder = async (order) => {
     setReorderingId(order.id);
-    const added = [];
-    const missing = [];
-    const choose = [];
-    try {
-      for (const line of reorderLines(order)) {
-        try {
-          const product = await getProduct(line.bookId);
-          const variant = (product.variants || []).find((v) => v.id === line.variantId)
-            || (line.variantId.endsWith('-default') ? product.variants?.[0] : null);
-          const available = Number(variant?.inventory_quantity ?? 0);
-          if (!variant || available <= 0) { missing.push(line.title); continue; }
-          await addToCart(product, variant, Math.min(line.quantity, available), available, { silent: true });
-          added.push(line.title);
-        } catch (err) {
-          if (/escolha|escolher|na página do produto/i.test(String(err?.message))) choose.push(line.title);
-          else missing.push(line.title);
-        }
-      }
-    } finally {
-      setReorderingId('');
-    }
-    if (added.length) {
-      toast.success(added.length === 1 ? `"${added[0]}" está no carrinho` : `${added.length} produtos juntos ao carrinho`, {
-        description: [
-          missing.length ? `Já não há: ${missing.join(', ')}.` : '',
-          choose.length ? `Escolha o tamanho ou a edição na página de: ${choose.join(', ')}.` : '',
-        ].filter(Boolean).join(' ') || undefined,
-      });
+    const r = await juntarAoCarrinho(reorderLines(order), addToCart).finally(() => setReorderingId(''));
+    if (r.juntos.length) {
+      toast.success(r.juntos.length === 1 ? `"${r.juntos[0]}" está no carrinho` : `${r.juntos.length} produtos juntos ao carrinho`, { description: avisoDaReposicao(r) || undefined });
       onCartOpen?.();
     } else {
-      toast.error('Nenhum destes produtos está disponível agora.', {
-        description: choose.length ? `Escolha o tamanho ou a edição na página de: ${choose.join(', ')}.` : undefined,
-      });
+      toast.error('Nenhum destes produtos está disponível agora.', { description: r.escolher.length ? avisoDaReposicao({ ...r, faltam: [] }) : undefined });
     }
   };
 

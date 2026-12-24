@@ -41,6 +41,9 @@ import { saveLastOrder } from '@/lib/receipt';
 import AngolaAddressSelector, { OutroContacto, angolaAddressToPayload, faltaNaMorada, faltaNoOutroContacto } from '@/components/AngolaAddressSelector';
 import Acrescentar from '@/components/checkout/Acrescentar';
 import LeveTambem from '@/components/checkout/LeveTambem';
+import ValeNoCarrinho from '@/components/casa/ValeNoCarrinho';
+import { useCasa } from '@/hooks/useCasa';
+import { descontoDoVale, linhasDoCarrinho, valesQueServem } from '@/lib/vales';
 import SignaturePad from '@/components/SignaturePad';
 import PhoneInput from '@/components/PhoneInput';
 import { normalizeAngolaPhone, isValidAngolaPhone } from '@/lib/angolaPhone';
@@ -260,6 +263,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   }, [isCartOpen]);
 
   const subtotalCents = getCartTotalCents();
+  const { casa } = useCasa({ activo: isCartOpen });
+  const [valeEscolhido, setValeEscolhido] = useState('');
   // Edições digitais (lib/digitalEditions.js, migração edicoes_digitais). Só digitais: o envio é
   // 'digital' — sem morada, sem loja, sem portes. Com impressos, o envio é o deles e os portes
   // (e os portes grátis) contam só os impressos. Qualquer edição digital precisa de conta: é na
@@ -378,7 +383,11 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
       toast({ variant: 'destructive', title: 'Não foi possível copiar', description: 'Seleccione o texto e copie à mão.' });
     }
   };
-  const totalCents = subtotalCents + shippingCents;
+  // O vale da casa: só o que a pessoa escolheu, e só enquanto servir neste carrinho. Os portes contam-se antes do vale.
+  const linhasDoVale = useMemo(() => linhasDoCarrinho(cartItems), [cartItems]);
+  const valeEmUso = (valeEscolhido && valesQueServem(casa?.vales?.filter((v) => v.id === valeEscolhido), linhasDoVale)[0]) || null;
+  const valeCents = valeEmUso ? descontoDoVale(linhasDoVale, valeEmUso.valor) * 100 : 0;
+  const totalCents = subtotalCents - valeCents + shippingCents;
   useEffect(() => { setServerTotal(null); }, [totalCents]);
   const itemCount = cartItems.reduce((s, i) => s + i.quantity, 0);
 
@@ -548,6 +557,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
         ...(gps && needsAddress ? { deliveryGpsLat: gps.lat, deliveryGpsLng: gps.lng, deliveryGpsAccuracy: gps.accuracy ?? null } : {}),
         ...(normalizeColporteurCode(form.colporteurCode) ? { colporteurCode: normalizeColporteurCode(form.colporteurCode) } : {}),
         ...(nifLimpo(form.customerNif) ? { customerNif: nifLimpo(form.customerNif) } : {}),
+        ...(valeEmUso ? { valeId: valeEmUso.id } : {}),
         // O total mostrado (ou o que o servidor já confirmou): se o dele for outro, não grava.
         expectedTotal: serverTotal ?? totalCents / 100,
       };
@@ -581,6 +591,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
         paymentReference: (form.paymentReference || '').trim(),
         total,
         subtotal: subtotalCents / 100,
+        ...(valeCents ? { vale: valeCents / 100 } : {}),
         shippingCost: shippingCents / 100,
         customerName: form.name.trim(),
         signerName: form.name.trim(),
@@ -642,7 +653,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
       // Os tokens servem uma vez: o próximo envio leva outro.
       human.reset();
     }
-  }, [human, serverTotal, totalCents, cartItems, clearCart, refreshCart, deliveryAddress, digitalOnly, form, gps, maintenanceMode, needsLogin, openAuth, orderItemsForReceipt, paymentMethods, physicalStores.length, settings, shipping, shippingCents, subtotalCents, setIsCartOpen, toast, updateProfile, user, waApiActive]);
+  }, [human, serverTotal, totalCents, cartItems, clearCart, refreshCart, deliveryAddress, digitalOnly, form, gps, maintenanceMode, needsLogin, openAuth, orderItemsForReceipt, paymentMethods, physicalStores.length, settings, shipping, shippingCents, subtotalCents, setIsCartOpen, toast, updateProfile, user, valeCents, valeEmUso, waApiActive]);
 
   const maxQty = (item) => (isDigitalCartItem(item) ? 1 : item.variant.manage_inventory ? item.variant.inventory_quantity : 99);
   // Edição digital sem forma de pagar pelo site (só há pagamento na entrega ou no balcão).
@@ -650,6 +661,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
   // O do servidor, quando disse que era outro (preço, promoção ou portes mudaram entretanto).
   const totalAMostrar = serverTotal !== null ? Math.round(serverTotal * 100) : totalCents;
   const comWhatsApp = !!(settings.whatsapp || settings.contact_phone);
+  const valeNoCarrinho = <ValeNoCarrinho vales={casa?.vales} linhas={linhasDoVale} escolhido={valeEmUso} onEscolher={(v) => setValeEscolhido(v?.id || '')} />;
   const botaoWhatsApp = (
     <Button
       variant="outline"
@@ -1225,6 +1237,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     </button>{' '}para a comprar.
                   </p>
                 )}
+                {/* O vale propõe-se fora das contas, que no telemóvel vêm fechadas; aplicado, passa a ser uma linha delas. */}
+                {!(valeEmUso && summaryOpen) && <div className={`text-sm empty:hidden ${valeEmUso ? 'sm:hidden' : ''}`}>{valeNoCarrinho}</div>}
                 {/* No telemóvel, o total é também o botão que abre as contas: antes havia um botão com o total e, por
                     baixo, outra linha com o mesmo total. No computador as contas estão sempre à vista. */}
                 <button
@@ -1263,6 +1277,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                     <span className="text-muted-foreground">Subtotal</span>
                     <span>{formatCurrency(subtotalCents)}</span>
                   </div>
+                  {valeEmUso && valeNoCarrinho}
                   {digitalOnly ? (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground flex items-center gap-1">

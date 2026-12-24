@@ -205,6 +205,12 @@ export function authDialogCopy(reason = '', mode = 'signup') {
         description: 'Quando este livro voltar a estar à venda, avisamos no sino da sua conta e por email. Um aviso só.',
         dismiss: 'Agora não',
       };
+    case 'casa':
+      return {
+        title: signup ? 'Crie conta para ser cliente da casa' : 'Entre para ser cliente da casa',
+        description: 'Os lembretes, os autores que segue, os livros que procura e os vales ficam na sua conta, em qualquer aparelho.',
+        dismiss: 'Agora não',
+      };
     case 'order':
       return {
         title: 'Guarde esta encomenda na sua conta',

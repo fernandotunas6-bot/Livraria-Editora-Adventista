@@ -78,12 +78,10 @@ export function needsClamp(text, { lines = 6, chars = 420 } = {}) {
 export const postPath = (id) => `/comunidade/p/${encodeURIComponent(id)}`;
 export const readerPath = (key) => `/comunidade/leitor/${encodeURIComponent(key)}`;
 
-/** Ligação de partilha no WhatsApp: um excerto e o endereço da publicação. */
-export function whatsappShareUrl(post, siteOrigin) {
-  const excerpt = String(post?.body || '').replace(/\s+/g, ' ').trim().slice(0, 140);
-  const url = `${String(siteOrigin || '').replace(/\/$/, '')}${postPath(post?.id || '')}`;
-  const text = excerpt ? `«${excerpt}${excerpt.length >= 140 ? '…' : ''}» — na Comunidade de Leitores\n${url}` : url;
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+/** O texto com que uma publicação se partilha: um excerto. O endereço junta-o quem partilha (components/casa/PartilharRedes). */
+export function shareText(post) {
+  const excerpt = String(post?.quote || post?.body || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  return excerpt ? `«${excerpt}${excerpt.length >= 140 ? '…' : ''}» — na Comunidade de Leitores` : '';
 }
 
 /** "Leitor desde novembro de 2026". */

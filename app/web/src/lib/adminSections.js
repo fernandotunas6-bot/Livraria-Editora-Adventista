@@ -17,7 +17,7 @@
 import {
   Activity, ArrowLeftRight, Award, Ban, Banknote, BarChart3, Bell, Bike, BookHeart, BookOpen, Brush, Building2, CalendarClock,
   Church, ClipboardList, CreditCard, Factory, FileDown, FileUp, Flag, HandCoins, Hash, IdCard, Image, Inbox, KeyRound, Landmark,
-  LayoutDashboard, LayoutTemplate, Layers, Library, Link2, Mail, Map as MapIcon, Megaphone,
+  Facebook, LayoutDashboard, LayoutTemplate, Layers, Library, Link2, Mail, Map as MapIcon, Megaphone,
   MessageCircle, MessageSquare, MessagesSquare, Newspaper, PackageCheck, PackageSearch, Palette, PanelTop, Percent, Phone, Plug, ReceiptText, RefreshCw,
   Rocket, Scale, Settings, Settings2, ShieldCheck, ShoppingBag, Siren, Smartphone, Sparkles, Star, Store, TrendingUp, Trophy, Truck, UserCheck,
   UserCog, UserPlus, UserRound, Users, UsersRound, Wallet,
@@ -33,7 +33,7 @@ export const ADMIN_GROUPS = [
   { id: 'producao', label: 'Editora', icon: Factory, sections: ['producao'] },
   { id: 'vendas', label: 'Vendas', icon: ShoppingBag, sections: ['orders', 'acompanhamento', 'equipas', 'payments', 'stores'] },
   { id: 'relatorios', label: 'Relatórios', icon: BarChart3, sections: ['painel-gestao', 'relatorios-lojas', 'vendas-huambo', 'documentos-kangest', 'imagens-videos', 'pagamentos-caixa', 'financas'] },
-  { id: 'clientes', label: 'Clientes', icon: Users, sections: ['users', 'contacts', 'support', 'community', 'fichas-kangest'] },
+  { id: 'clientes', label: 'Clientes', icon: Users, sections: ['users', 'casa', 'contacts', 'support', 'redes', 'community', 'fichas-kangest'] },
   { id: 'funcionarios', label: 'Pessoal', icon: IdCard, sections: ['funcionarios'] },
   { id: 'igreja', label: 'Igreja', icon: Church, sections: ['colportagem', 'igreja'] },
   { id: 'sistema', label: 'Sistema', icon: Settings, sections: ['settings', 'notices', 'versoes', 'saude', 'kangest', 'apps', 'seguranca'] },
@@ -245,6 +245,32 @@ export const ADMIN_SECTIONS = {
       { id: 'campaigns', label: 'Campanhas', icon: Megaphone, keywords: 'envio newsletter agendar agendador', description: 'Mensagens por email e WhatsApp: escrever, agendar e enviar.' },
       { id: 'ofertas', label: 'Livro de oferta', icon: Gift, keywords: 'presente pdf ellen white caminho a cristo email clientes', description: 'Oferecer por email um livro da Biblioteca aos clientes, para ler no site ou descarregar.' },
       { id: 'history', label: 'Histórico', icon: Bell, keywords: 'enviadas registo', description: 'O que foi enviado, a quem e quando.' },
+    ],
+  },
+  // Vales, mensagens automáticas, compras contínuas e livros procurados (casa/CasaTab.jsx, docs/CLIENTE-DA-CASA.md).
+  casa: {
+    label: 'Cliente da casa', title: 'Cliente da casa', icon: Gift,
+    keywords: 'fidelizacao retencao vales descontos pontos lembretes mensagens automaticas carrinho abandonado convite amigo',
+    description: 'O que faz o cliente voltar: vales, mensagens nos momentos certos, compras que se repetem e livros que a equipa procura.',
+    allowed: (p) => p.marketing || p.orders,
+    views: [
+      { id: 'regras', label: 'Regras dos vales', icon: Gift, keywords: 'fidelizacao compras amigo convite regresso valor', description: 'Os vales que se dão sozinhos: por compras, por amigos e a quem volta. Nascem desligados.', allowed: (p) => p.marketing },
+      { id: 'vales', label: 'Vales', icon: ReceiptText, keywords: 'oferecer anular cliente desconto usado', description: 'Os vales de cada cliente, e oferecer um.', allowed: (p) => p.marketing },
+      { id: 'mensagens', label: 'Mensagens', icon: MessageSquare, keywords: 'email sms whatsapp texto carrinho opiniao aniversario regresso promocao', description: 'O texto, os canais e a altura de cada mensagem automática.', allowed: (p) => p.marketing },
+      { id: 'repor', label: 'Compras contínuas', icon: CalendarClock, keywords: 'receber sempre repor licao revista edicao seguinte seguidos autores', description: 'O que os clientes recebem sempre, a edição seguinte e os autores mais seguidos.', allowed: (p) => p.marketing },
+      { id: 'procurados', label: 'Livros procurados', icon: PackageSearch, keywords: 'pedidos encontrar encomendar responder', description: 'Os livros que os clientes não encontraram: procurar e responder.' },
+    ],
+  },
+  // O que chega pela Meta (casa/RedesTab.jsx, docs/REDES-SOCIAIS.md).
+  redes: {
+    label: 'Redes sociais', title: 'Redes sociais', icon: Facebook,
+    keywords: 'facebook whatsapp messenger comentarios publicar pagina meta',
+    description: 'As conversas do WhatsApp e do Messenger, os comentários do Facebook e publicar um livro na Página.',
+    allowed: (p) => p.orders || p.marketing,
+    views: [
+      { id: 'conversas', label: 'Conversas', icon: MessagesSquare, keywords: 'whatsapp messenger mensagens responder assistente', description: 'O assistente responde primeiro; a equipa entra quando é preciso.', allowed: (p) => p.orders },
+      { id: 'comentarios', label: 'Comentários', icon: MessageCircle, keywords: 'facebook aprovar esconder responder site', description: 'Os comentários da Página: responder, esconder, ou mostrar na página do livro.' },
+      { id: 'publicar', label: 'Publicar', icon: Megaphone, keywords: 'livro pagina facebook divulgar', description: 'Pôr um livro na Página do Facebook, com a ligação para o comprar.', allowed: (p) => p.marketing },
     ],
   },
   support: {

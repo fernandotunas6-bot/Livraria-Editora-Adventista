@@ -14,7 +14,7 @@
  * (app/mobile/ios/App/App/PrivacyInfo.xcprivacy) e com a ficha das lojas.
  */
 
-export const PRIVACY_UPDATED = '22 de Dezembro de 2026';
+export const PRIVACY_UPDATED = '24 de Dezembro de 2026';
 export const PRIVACY_PATH = '/privacidade';
 
 /** Contactos para pedidos sobre dados: o email e o telefone das Configurações, se existirem. */
@@ -60,6 +60,9 @@ export function privacySections(settings = {}) {
         { p: '**Atendimento e assistente.** As mensagens que nos envia no chat, nos pedidos de ajuda e por email. O assistente automático usa um serviço de inteligência artificial (Google Gemini ou DeepSeek, conforme a configuração da loja), ao qual enviamos o texto da conversa, o seu primeiro nome e o número e o estado das suas encomendas; nunca o email, o telefone ou a morada. As conversas do assistente feitas sem conta e que não passaram a pedido de ajuda são apagadas ao fim de 90 dias.' },
         { p: '**Avaliações de livros.** O nome e a fotografia do perfil aparecem publicamente junto da avaliação.' },
         { p: '**Lista de desejos e sugestões.** Os livros que guarda e os que vê com sessão iniciada, para lhe sugerirmos outros (página [Para si](/sugestoes)).' },
+        { p: '**[Cliente da casa](/cliente-da-casa).** Com a conta, guardamos o que nos pedir para tratar por si: o carrinho por acabar, para o abrir noutro aparelho; os livros que quer receber sempre; os autores e os temas que segue; os livros que nos pediu para procurar; e os vales que tem. Se convidar um amigo, ou entrar por um convite, guardamos quem convidou quem: quem convida vê só quantos amigos entraram e quantos compraram, nunca os nomes.' },
+        { p: '**Mensagens sobre as suas compras.** Escrevemos-lhe quando acontece o que nos pediu (está na hora de repor um livro, chegou um do autor que segue, tem um vale) e, no máximo uma vez por semana, quando deixou um carrinho por acabar, para saber o que achou de um livro ou quando não compra há algum tempo ou no aniversário da primeira compra. Chegam à sua conta e, se quiser, por email. Por WhatsApp ou SMS, só se o ligar. Escolhe tudo em [Perfil → Cliente da casa](/profile?tab=casa), e no WhatsApp basta responder SAIR.' },
+        { p: '**WhatsApp, Messenger e comentários no Facebook.** Quando nos escreve por lá, recebemos a mensagem, o nome que usa nessa rede e o número (no WhatsApp) ou o identificador que a Meta lhe dá para falar connosco (no Messenger). O assistente responde primeiro, com o mesmo serviço de inteligência artificial do site, ao qual enviamos só o texto da conversa; se pedir uma pessoa, passa à equipa. Se o número for o da sua conta, a conversa fica ligada a ela. Dos comentários nas publicações da nossa Página guardamos o nome e o texto. A equipa pode mostrar um comentário na página do livro: aparece só o primeiro nome.' },
         { p: '**Biblioteca.** Com a conta, guardamos os livros da sua estante, a página em que vai, as suas notas, os planos de leitura e os dias em que leu, para continuar em qualquer aparelho e para os lembretes que pedir. Só você os vê. As estrelas e os gostos contam nos totais de cada livro, sem o seu nome; o que escrever na conversa de um livro é uma publicação da comunidade. Se ligar um plano ao calendário do telemóvel, criamos um endereço secreto só com os dias de leitura, que pode trocar quando quiser (o antigo deixa de funcionar). Sem conta, a leitura fica só no seu navegador. Alguns livros abrem no site de quem os publica (por exemplo, o Centro White), e as capas dos clássicos vêm do Internet Archive: esses serviços vêem o endereço IP do seu aparelho e têm a sua própria política.' },
         { p: '**Newsletter e campanhas.** O email com que subscreve. Se nos deu o seu contacto, por exemplo numa loja, podemos enviar-lhe novidades por email ou WhatsApp, e oferecer-lhe um livro da Biblioteca por email se já comprou connosco, tem conta ou confirmou a newsletter. Cada email de novidades tem um link para deixar de receber, e pode pedir-nos que deixemos de o contactar a qualquer momento.' },
         { p: '**Notificações.** Se activar as notificações no navegador ou na app, guardamos o endereço técnico que o navegador ou o telemóvel nos dá (na app, o identificador do aparelho da Apple ou da Google) para lhe enviar avisos de encomendas, de atendimento, da comunidade e das novidades da app. Desligá-las no perfil apaga esse endereço.' },
@@ -120,7 +123,7 @@ export function privacySections(settings = {}) {
           'Supabase: base de dados, contas e ficheiros (fotografias, capas, materiais);',
           'Cloudflare: alojamento do site, estatísticas de visitas sem cookies e o filtro de links da comunidade;',
           'o serviço de email configurado pela loja (Brevo, Cloudflare ou SendGrid), para os emails de conta, encomendas e atendimento;',
-          'WhatsApp Business (Meta), quando falamos consigo por WhatsApp;',
+          'Meta (WhatsApp Business, Messenger e a nossa Página do Facebook), quando nos escreve ou comenta por lá, ou quando ligou os avisos por WhatsApp. O site não tem botões nem código do Facebook a seguir quem o visita: as ligações para partilhar só abrem quando lhes toca;',
           'PRO2SMS, para enviar SMS: o número de telemóvel e o texto da mensagem (o código para confirmar o telefone e, se a loja o usar, avisos da encomenda);',
           'Google: entrada com a conta Google, tipos de letra do site, mapas das lojas e, se for o caso, o assistente (Gemini);',
           'OpenStreetMap, para os mapas das lojas quando não se usa o do Google;',
@@ -138,6 +141,9 @@ export function privacySections(settings = {}) {
       blocks: [
         { list: [
           'Conta, lista de desejos e preferências: enquanto tiver conta.',
+          'Carrinho por acabar: 60 dias depois da última mudança, ou até encomendar. Lembretes, autores que segue, livros que procura e vales: até os retirar ou a sua conta ser apagada.',
+          'Registo das mensagens automáticas que lhe enviámos (qual e quando, para não repetir): 3 anos.',
+          'Conversas por WhatsApp e Messenger: um ano depois da última mensagem, ou até a conta a que estão ligadas ser apagada. Comentários do Facebook: enquanto lá estiverem; apagados lá, saem também daqui.',
           'Encomendas e comprovativos de entrega: durante o tempo que a lei fiscal e comercial exige.',
           'Publicações da comunidade: até as apagar ou a sua conta ser apagada.',
           'Mensagens da comunidade: até as apagar ou a sua conta ser apagada. Uma conversa privada apaga-se inteira com a conta de qualquer dos dois. Uma mensagem denunciada fica à vista da equipa até ela decidir, mesmo que o autor a apague. As imagens saem com a mensagem, e a sua fotografia com a conta.',
@@ -158,9 +164,9 @@ export function privacySections(settings = {}) {
         { p: 'Tem direito a saber que dados temos sobre si, a corrigi-los, a pedir que sejam apagados, a opor-se ao envio de comunicações de marketing e a retirar um consentimento que nos tenha dado.' },
         { list: [
           'Corrigir o nome, o telefone e a fotografia: em [Perfil → Dados pessoais](/profile?tab=settings).',
-          'Desligar avisos e notificações: em [Perfil → Notificações](/profile?tab=notifications).',
+          'Desligar avisos e notificações: em [Perfil → Notificações](/profile?tab=notifications). As mensagens sobre as compras: em [Perfil → Cliente da casa](/profile?tab=casa).',
           'Apagar publicações e mensagens da comunidade: no menu "⋯" de cada uma.',
-          'Descarregar uma cópia dos seus dados (perfil, encomendas, pagamentos, lista de desejos, avaliações, comunidade, leitura, avisos e conversas de apoio): em [Perfil → Segurança e privacidade](/profile?tab=security), num ficheiro JSON.',
+          'Descarregar uma cópia dos seus dados (perfil, encomendas, pagamentos, lista de desejos, vales e lembretes, avaliações, comunidade, leitura, avisos e conversas de apoio): em [Perfil → Segurança e privacidade](/profile?tab=security), num ficheiro JSON.',
           'Apagar a conta: no mesmo sítio. Saem o perfil, a lista de desejos, as publicações, os gostos e as mensagens da comunidade, a leitura e os avisos, e deixa de receber novidades; as encomendas ficam, porque a lei obriga a guardá-las, e continuam a poder ser rastreadas com o número e o email. As contas da equipa e dos colportores apagam-se pela administração.',
           `Sem conta, ou se preferir: contacte-nos ${contactLine}. Podemos pedir-lhe que confirme a identidade antes de responder.`,
         ] },

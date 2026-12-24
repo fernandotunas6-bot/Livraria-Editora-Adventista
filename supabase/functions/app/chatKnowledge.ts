@@ -44,6 +44,16 @@ export const FAQ_SECTIONS = [
       { question: "Os meus dados estão seguros?", answer: "Sim, utilizamos ligações encriptadas e não armazenamos dados de cartão nos nossos servidores." },
     ],
   },
+  {
+    category: "Cliente da casa",
+    questions: [
+      { question: "O que é ser cliente da casa?", answer: "É ter conta e deixar a livraria trabalhar por si: lembramos os livros que recebe sempre, avisamos quando chega um do autor que segue, procuramos o que não encontra e guardamos o carrinho entre aparelhos. É grátis, e está em Cliente da casa." },
+      { question: "«Receber sempre» encomenda sozinho?", answer: "Não. Na altura que escolheu, avisamos e deixamos o carrinho pronto. Só há encomenda se a confirmar, com o preço desse dia." },
+      { question: "Como uso um vale?", answer: "Com a conta aberta, escolha «Usar o vale» no carrinho. Usa-se um por compra, desconta no preço dos livros e não se troca por dinheiro. Os seus vales estão em Perfil → Cliente da casa." },
+      { question: "Não encontro um livro. Podem procurá-lo?", answer: "Sim. Em Cliente da casa, escreva o título em «Procuramos por si». A equipa procura e responde na sua conta." },
+      { question: "Como deixo de receber mensagens?", answer: "Em Perfil → Cliente da casa escolhe o que recebe e por onde. No WhatsApp, basta responder SAIR. Os avisos das suas encomendas continuam a chegar à conta." },
+    ],
+  },
 ];
 
 /** As políticas de venda (app/web/src/lib/politicasDeVenda.js, a página /shipping-returns), em frases. */
@@ -55,6 +65,7 @@ export const SHIPPING_POLICY = [
   "Devoluções: até {devolucao_dias} a contar da entrega, com o livro em bom estado e na embalagem original.",
   "Métodos de pagamento: {metodos_pagamento}.",
   "Promoções: paga-se o preço em vigor quando o cliente confirma a compra.",
+  "Vales da casa: um por compra, no carrinho e com a conta aberta; descontam no preço dos livros e não nos portes; não se trocam por dinheiro; se a encomenda for cancelada, o vale volta à conta.",
   "Cancelar: enquanto a encomenda não estiver paga nem em preparação, o cliente cancela sozinho no Perfil ou em Rastrear Encomenda; depois disso, fala com a loja.",
   "Como devolver: escrever pela página de Contacto com o número da encomenda; a recolha ou a entrega numa das lojas físicas é combinada com o cliente; o reembolso é feito depois de a loja receber e conferir o livro.",
 ];

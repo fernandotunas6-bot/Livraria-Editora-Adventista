@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Loader2, Mail, MessageSquare, RotateCw, Terminal, CheckCircle2, XCircle, MinusCircle,
-  Trash2, RefreshCw, Search, Play, BookOpen, Bell, FolderOpen, KeyRound, Map, MessageCircle, MonitorSmartphone, Settings2, Smartphone,
+  Trash2, RefreshCw, Search, Play, BookOpen, Bell, Facebook, FolderOpen, KeyRound, Map, MessageCircle, MonitorSmartphone, Settings2, Smartphone,
 } from '@/icones';
 import pb from '@/lib/dataClient';
 import EmailTemplatesPanel from '@/components/admin/EmailTemplatesPanel.jsx';
@@ -19,6 +19,7 @@ import { Switch } from '@/components/ui/switch';
 import { testWhatsAppApi, testEmailApi } from '@/lib/messaging';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import PhoneInput from '@/components/PhoneInput';
+import FacebookConfigForm, { LigacaoDaMeta } from '@/components/admin/FacebookConfigForm';
 import Pro2SmsConfigForm from '@/components/admin/Pro2SmsConfigForm';
 import { AdminViewNav, useSectionView } from '@/components/admin/shell/AdminViewNav';
 import { AreaCarregando, SeccaoCarregando } from '@/components/ui/carregando';
@@ -47,6 +48,7 @@ const LOG_CONTEXT = {
   staff_alert: 'Aviso à equipa',
   staff_summary: 'Resumo diário da equipa',
   staff_report: 'Relatório semanal',
+  casa: 'Cliente da casa',
 };
 
 // Integrações com efeito real no site (lidas pela Edge Function ou pelo painel).
@@ -66,6 +68,13 @@ const DEFAULT_APPS = [
     config: { phone_number_id: '', access_token: '', template_name: 'order_confirmation', template_language: 'pt_PT', use_template: false, auto_send: true },
   },
   {
+    name: 'Página do Facebook',
+    code: 'facebook_page',
+    description: 'Comentários da Página, mensagens do Messenger e publicar livros a partir do painel.',
+    icon: '👍',
+    config: { page_id: '', page_access_token: '', app_secret: '', verify_token: '' },
+  },
+  {
     name: 'PRO2SMS (SMS)',
     code: 'pro2sms',
     description: 'SMS em Angola: códigos para confirmar o telefone e avisos quando o WhatsApp não chega.',
@@ -74,7 +83,7 @@ const DEFAULT_APPS = [
   },
 ];
 // O desenho de cada integração. A coluna `icon` da tabela guarda um emoji antigo, que já não se mostra.
-const DESENHO = { google_drive: FolderOpen, whatsapp_business: MessageCircle, pro2sms: Smartphone };
+const DESENHO = { google_drive: FolderOpen, whatsapp_business: MessageCircle, facebook_page: Facebook, pro2sms: Smartphone };
 const ACTIVE_CODES = DEFAULT_APPS.map((a) => a.code);
 
 // Funcionalidades que se ligam e configuram noutros separadores (antes tinham aqui
@@ -97,6 +106,7 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
   const [useTemplate, setUseTemplate] = useState(!!cfg.use_template);
   const [autoSend, setAutoSend] = useState(cfg.auto_send !== false);
   const [staffTemplate, setStaffTemplate] = useState(cfg.staff_template_name || '');
+  const [meta, setMeta] = useState({ app_secret: cfg.app_secret || '', verify_token: cfg.verify_token || '' });
   const [testPhone, setTestPhone] = useState('');
   const [testing, setTesting] = useState(false);
 
@@ -108,7 +118,8 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
     setUseTemplate(!!cfg.use_template);
     setAutoSend(cfg.auto_send !== false);
     setStaffTemplate(cfg.staff_template_name || '');
-  }, [app.id, cfg.phone_number_id, cfg.access_token, cfg.template_name, cfg.template_language, cfg.use_template, cfg.auto_send, cfg.staff_template_name]);
+    setMeta({ app_secret: cfg.app_secret || '', verify_token: cfg.verify_token || '' });
+  }, [app.id, cfg.phone_number_id, cfg.access_token, cfg.template_name, cfg.template_language, cfg.use_template, cfg.auto_send, cfg.staff_template_name, cfg.app_secret, cfg.verify_token]);
 
   const buildConfig = () => ({
     phone_number_id: phoneId.trim(),
@@ -118,6 +129,8 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
     use_template: useTemplate,
     auto_send: autoSend,
     staff_template_name: staffTemplate.trim(),
+    app_secret: meta.app_secret.trim(),
+    verify_token: meta.verify_token.trim(),
   });
 
   const handleTest = async () => {
@@ -184,6 +197,7 @@ function WhatsAppBusinessConfigForm({ app, onSave }) {
           variáveis no corpo — {'{{1}}'} o título e {'{{2}}'} o detalhe — e escreva aqui o nome.
         </p>
       </div>
+      <LigacaoDaMeta id="wa" valor={meta} onMudar={setMeta} campos="messages" texto="Para o assistente responder a quem escreve pelo WhatsApp." />
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="secondary" onClick={() => onSave(app, buildConfig())}>
           Guardar WhatsApp Business
@@ -449,6 +463,10 @@ export default function AppsTab() {
 
                   {app.code === 'whatsapp_business' && (
                     <WhatsAppBusinessConfigForm app={app} onSave={saveConfig} />
+                  )}
+
+                  {app.code === 'facebook_page' && (
+                    <FacebookConfigForm app={app} onSave={saveConfig} />
                   )}
 
                   {app.code === 'pro2sms' && (

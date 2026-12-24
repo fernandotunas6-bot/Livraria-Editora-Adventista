@@ -65,9 +65,11 @@ describe('buildAdminNav', () => {
     expect(nav.map((g) => g.id)).toEqual(ADMIN_GROUPS.map((g) => g.id));
   });
 
-  it('um gestor só de marketing vê o Início, a publicidade, os contactos e a faixa de aviso — e os grupos vazios não aparecem', () => {
+  it('um gestor só de marketing vê o Início, a publicidade, o cliente da casa, os contactos, as redes e a faixa de aviso — e os grupos vazios não aparecem', () => {
     const nav = buildAdminNav(perms(['manage_marketing']));
-    expect(ids(nav)).toEqual(['inicio', 'publicidade', 'contacts', 'notices']);
+    expect(ids(nav)).toEqual(['inicio', 'publicidade', 'casa', 'contacts', 'redes', 'notices']);
+    // as conversas com clientes são de quem trata das encomendas
+    expect(findSection(nav, 'redes').views.map((v) => v.id)).toEqual(['comentarios', 'publicar']);
     expect(nav.map((g) => g.id)).toEqual(['inicio', 'catalogo', 'clientes', 'sistema']);
   });
 
@@ -255,7 +257,7 @@ describe('permissões arrumadas pelas áreas do painel', () => {
     expect(labels('manage_catalog')).toEqual(['books', 'disponibilidade', 'collections', 'slides', 'downloads', 'imagens-videos', 'community', 'fichas-kangest']);
     // «Stock da loja» abre só a disponibilidade (migração lojas_donas_dos_dados).
     expect(labels('manage_store_stock')).toEqual(['disponibilidade']);
-    expect(labels('manage_marketing')).toEqual(['publicidade', 'contacts', 'notices']);
+    expect(labels('manage_marketing')).toEqual(['publicidade', 'casa', 'contacts', 'redes', 'notices']);
     expect(labels('manage_settings')).toEqual(['stores', 'fichas-kangest', 'settings', 'notices', 'versoes', 'saude', 'kangest']);
     expect(labels('manage_settings')).not.toContain('apps');
     // Produção, funcionários e finanças (migrações funcionarios, producao e saidas).

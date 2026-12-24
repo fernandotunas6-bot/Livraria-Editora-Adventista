@@ -12,7 +12,7 @@ export { adminPermissions } from '@/lib/adminSections';
 // As secções do painel por ordem de uso no dia-a-dia, para os atalhos fora do painel (o menu
 // "Gestão" do cabeçalho, o menu do telemóvel e o perfil). Só as que a pessoa pode abrir.
 const SHORTCUT_ORDER = [
-  'orders', 'books', 'support', 'colportagem', 'acompanhamento', 'pagamentos-caixa', 'contacts', 'igreja',
+  'orders', 'books', 'support', 'colportagem', 'acompanhamento', 'pagamentos-caixa', 'contacts', 'casa', 'redes', 'igreja',
   'collections', 'slides', 'publicidade', 'community', 'downloads', 'relatorios-lojas', 'vendas-huambo', 'users', 'equipas', 'payments', 'stores',
   'settings', 'notices', 'versoes', 'apps', 'seguranca',
 ];

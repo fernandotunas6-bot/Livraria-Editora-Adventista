@@ -32,6 +32,16 @@ export const FAQ_SECTIONS = [
       { question: 'Os meus dados estão seguros?', answer: 'Sim, utilizamos ligações encriptadas e não armazenamos dados de cartão nos nossos servidores.' },
     ],
   },
+  {
+    category: 'Cliente da casa',
+    questions: [
+      { question: 'O que é ser cliente da casa?', answer: 'É ter conta e deixar a livraria trabalhar por si: lembramos os livros que recebe sempre, avisamos quando chega um do autor que segue, procuramos o que não encontra e guardamos o carrinho entre aparelhos. É grátis, e está em Cliente da casa.' },
+      { question: '«Receber sempre» encomenda sozinho?', answer: 'Não. Na altura que escolheu, avisamos e deixamos o carrinho pronto. Só há encomenda se a confirmar, com o preço desse dia.' },
+      { question: 'Como uso um vale?', answer: 'Com a conta aberta, escolha «Usar o vale» no carrinho. Usa-se um por compra, desconta no preço dos livros e não se troca por dinheiro. Os seus vales estão em Perfil → Cliente da casa.' },
+      { question: 'Não encontro um livro. Podem procurá-lo?', answer: 'Sim. Em Cliente da casa, escreva o título em «Procuramos por si». A equipa procura e responde na sua conta.' },
+      { question: 'Como deixo de receber mensagens?', answer: 'Em Perfil → Cliente da casa escolhe o que recebe e por onde. No WhatsApp, basta responder SAIR. Os avisos das suas encomendas continuam a chegar à conta.' },
+    ],
+  },
 ];
 
 /** Onde se faz o que a resposta diz: a página das perguntas põe a ligação a seguir ao texto. */
@@ -41,6 +51,10 @@ export const FAQ_LINKS = {
   'Posso cancelar uma encomenda?': { to: '/track', label: 'Abrir a encomenda' },
   'Qual é a política de devolução?': { to: '/shipping-returns#devolver', label: 'Ver como se devolve' },
   'Como inicio uma devolução?': { to: '/contact', label: 'Falar connosco' },
+  'O que é ser cliente da casa?': { to: '/cliente-da-casa', label: 'Ver os serviços' },
+  'Como uso um vale?': { to: '/shipping-returns#vales', label: 'Ver as regras dos vales' },
+  'Não encontro um livro. Podem procurá-lo?': { to: '/cliente-da-casa', label: 'Pedir um livro' },
+  'Como deixo de receber mensagens?': { to: '/profile?tab=casa', label: 'Escolher o que recebo' },
   'Que métodos de pagamento aceitam?': { to: '/shipping-returns#pagamento', label: 'Ver como se paga' },
 };
 

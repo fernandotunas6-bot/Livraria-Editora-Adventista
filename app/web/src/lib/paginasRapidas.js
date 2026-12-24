@@ -24,6 +24,7 @@ const ROTAS = [
   [/^\/privacidade$/, 'PrivacyPage'],
   [/^\/termos$/, 'TermsPage'],
   [/^\/leitura$/, 'LeituraPage'],
+  [/^\/cliente-da-casa$/, 'ClienteDaCasaPage'],
   [/^\/app$/, 'AppDownloadPage'],
 ];
 

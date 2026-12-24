@@ -29,6 +29,7 @@ import { ACCOUNT_VIEW_ALIASES, DEFAULT_ACCOUNT_VIEW, accountViews, colporteurHre
 import ShoppingCart from '@/components/ShoppingCart';
 import AEsperaDeChegar from '@/components/account/AEsperaDeChegar';
 import CustomerOrders from '@/components/account/CustomerOrders';
+import CasaDoCliente from '@/components/account/CasaDoCliente';
 import AccountPrivacy from '@/components/account/AccountPrivacy';
 import { pageTitle } from '@/lib/brand';
 import { ALLOWED_IMAGE_ACCEPT, ALLOWED_IMAGE_LABEL, imageFileError } from '@/lib/imageTypes';
@@ -559,6 +560,8 @@ const ProfilePage = () => {
 
               <div className="min-w-0">
               <SeccaoSegura>
+              <TabsContent value="casa"><CasaDoCliente /></TabsContent>
+
               <TabsContent value="orders">
                 {/* O que precisa de si primeiro, e as encomendas logo a seguir. No modo colportor não há loja. */}
                 {!modoColportor && (

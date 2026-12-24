@@ -10,8 +10,10 @@ import { formatCurrency, getProduct, produtoJaLido, trackBookView } from '@/api/
 import { proporcaoJaVista, veioDoHtml } from '@/lib/arranque';
 import { capaGerada } from '@/lib/capaGerada';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
-import { buildBookShareMessage, buildWhatsAppShareUrl, shareBookOnWhatsApp } from '@/lib/whatsapp';
-import { copyText, nativeShare } from '@/lib/nativeShare';
+import { shareBookOnWhatsApp } from '@/lib/whatsapp';
+import AccoesDoLivro from '@/components/casa/AccoesDoLivro';
+import NoFacebook from '@/components/casa/NoFacebook';
+import PartilharRedes from '@/components/casa/PartilharRedes';
 import { discountPercent } from '@/lib/productGrid';
 import { shippingRules } from '@/lib/shipping';
 import { Button } from '@/components/ui/button';
@@ -375,22 +377,7 @@ function ProductDetailPage() {
           ? { ok: true, label: `Restam ${availableStock} — pode esgotar em breve`, tone: 'text-orange-700 dark:text-orange-400' }
           : { ok: true, label: 'Em stock, pronto a enviar', tone: 'text-emerald-700 dark:text-emerald-400' };
 
-  // Partilhar o livro: a folha do sistema no telemóvel; sem ela, copia-se a ligação; e se nem
-  // isso der, abre-se o WhatsApp para escolher a conversa.
-  const shareBook = async () => {
-    const url = `${window.location.origin}/product/${product.id}`;
-    const result = await nativeShare({
-      title: product.title,
-      text: product.subtitle ? `${product.title}, de ${product.subtitle}` : product.title,
-      url,
-    });
-    if (result !== 'unsupported') return;
-    if (await copyText(url)) {
-      toast({ title: 'Ligação copiada', description: 'Cole-a numa conversa para partilhar o livro.' });
-      return;
-    }
-    window.open(buildWhatsAppShareUrl(buildBookShareMessage(product)), '_blank', 'noopener,noreferrer');
-  };
+  const enderecoDoLivro = `${window.location.origin}/product/${product.id}`;
 
   // O limiar vem das mesmas regras do carrinho e do servidor (`shippingRules`): um limiar a 0
   // nas Configurações significa envio sempre grátis, e não os 20 000 Kz por omissão.
@@ -670,9 +657,9 @@ function ProductDetailPage() {
                 >
                   <Heart className={`h-5 w-5 ${isWish ? 'fill-red-500 text-red-500' : ''}`} aria-hidden="true" />
                 </Button>
-                <Button size="icon" variant="outline" className="h-11 w-11" onClick={shareBook} title="Partilhar" aria-label="Partilhar">
-                  <Share2 className="h-5 w-5" aria-hidden="true" />
-                </Button>
+                <PartilharRedes titulo={product.title} texto={product.subtitle ? `${product.title}, de ${product.subtitle}` : product.title} url={enderecoDoLivro}>
+                  <Button size="icon" variant="outline" className="h-11 w-11" title="Partilhar" aria-label="Partilhar"><Share2 className="h-5 w-5" aria-hidden="true" /></Button>
+                </PartilharRedes>
               </div>
             </div>
 
@@ -712,6 +699,7 @@ function ProductDetailPage() {
                 Ler Amostra Grátis (Primeiras Páginas)
               </Button>
             )}
+            <AccoesDoLivro product={product} variante={selectedIndex} digital={isDigital} />
             {/* PDFs ligados ao produto: gratuitos, ou para quem o comprou (materiais). */}
             <ProductDownloads productId={product.id} product={product} />
             {(settings.whatsapp || settings.contact_phone) && (
@@ -919,6 +907,7 @@ function ProductDetailPage() {
                 por este livro). As avaliações ficam no separador ao lado. */}
             <TabsContent value="discussion" className="mt-6 max-w-2xl">
               <CommunityFeed book={{ id: product.id, title: product.title }} />
+              <NoFacebook bookId={product.id} url={enderecoDoLivro} />
             </TabsContent>
 
             <TabsContent value="reviews" className="space-y-8 mt-6">

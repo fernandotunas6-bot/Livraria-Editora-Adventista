@@ -50,7 +50,7 @@ describe('políticas de venda', () => {
 
   it('as secções usam os prazos, as cidades e os métodos ligados', () => {
     const s = salesPolicySections(settings, ctx);
-    expect(s.map((x) => x.id)).toEqual(['entrega', 'precos', 'pagamento', 'cancelar', 'devolver', 'digital']);
+    expect(s.map((x) => x.id)).toEqual(['entrega', 'precos', 'vales', 'pagamento', 'cancelar', 'devolver', 'digital']);
     const t = texto(s);
     for (const parte of ['2 a 3 dias úteis', '6 a 9 dias úteis', '24 horas', '**15 dias**', 'Huambo e Bié', 'Pague em dinheiro.', '**Pagar no Balcão (no levantamento na loja).**']) {
       expect(t, parte).toContain(parte);

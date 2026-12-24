@@ -5,7 +5,8 @@ import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { m as motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { Mail, Phone, MessageCircle } from '@/icones';
+import { Facebook, Mail, Phone, MessageCircle } from '@/icones';
+import { messengerDaPagina } from '@/lib/redes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -42,6 +43,7 @@ const ContactPage = () => {
   const { settings } = useSiteSettings();
   const contactEmail = settings.contact_email || '';
   const contactPhone = settings.contact_phone || '';
+  const messenger = messengerDaPagina(settings.facebook);
   const whatsappDigits = String(settings.whatsapp || settings.contact_phone || '').replace(/\D/g, '');
   const telHref = contactPhone ? `tel:${contactPhone.replace(/[^\d+]/g, '')}` : '';
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -118,7 +120,7 @@ const ContactPage = () => {
         <div className="container-custom">
           {/* No telemóvel, falar já: ligar, WhatsApp e email a um toque, antes do formulário
               (que fica para quem prefere escrever com calma). */}
-          {(telHref || whatsappDigits || contactEmail) && (
+          {(telHref || whatsappDigits || messenger || contactEmail) && (
             <nav aria-label="Contactar já" className="mb-8 flex gap-2 md:hidden">
               {telHref && (
                 <a href={telHref} className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card text-sm font-medium text-foreground active:bg-muted">
@@ -128,6 +130,11 @@ const ContactPage = () => {
               {whatsappDigits && (
                 <a href={`https://wa.me/${whatsappDigits}`} target="_blank" rel="noopener noreferrer" className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card text-sm font-medium text-foreground active:bg-muted">
                   <MessageCircle className="h-5 w-5 text-green-600" aria-hidden="true" /> WhatsApp
+                </a>
+              )}
+              {messenger && (
+                <a href={messenger} target="_blank" rel="noopener noreferrer" className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card text-sm font-medium text-foreground active:bg-muted">
+                  <Facebook className="h-5 w-5 text-primary" aria-hidden="true" /> Messenger
                 </a>
               )}
               {contactEmail && (
@@ -232,7 +239,7 @@ const ContactPage = () => {
             >
               <LojasParaContacto />
               {/* No telemóvel estão nos botões do topo. */}
-              {(contactEmail || contactPhone) && (
+              {(contactEmail || contactPhone || messenger) && (
                 <div className="hidden md:block">
                   <h2 className="mb-3 text-lg font-semibold text-foreground">Atendimento geral</h2>
                   <ul className="space-y-2 text-sm">
@@ -246,6 +253,12 @@ const ContactPage = () => {
                       <li className="flex items-center gap-2.5">
                         <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                         <a href={telHref} className="text-muted-foreground tabular-nums underline-offset-2 hover:text-primary hover:underline">{displayAngolaPhone(contactPhone)}</a>
+                      </li>
+                    )}
+                    {messenger && (
+                      <li className="flex items-center gap-2.5">
+                        <Facebook className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                        <a href={messenger} target="_blank" rel="noopener noreferrer" className="text-muted-foreground underline-offset-2 hover:text-primary hover:underline">Falar no Messenger</a>
                       </li>
                     )}
                   </ul>

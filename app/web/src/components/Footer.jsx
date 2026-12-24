@@ -34,6 +34,7 @@ const DEFAULT_FOOTER_COLUMNS = [
     title: 'Apoio ao Cliente',
     links: [
       { label: 'Rastrear encomenda', url: '/track', internal: true },
+      { label: 'Cliente da casa', url: '/cliente-da-casa', internal: true },
       { label: 'Políticas de venda', url: '/shipping-returns', internal: true },
       { label: 'Perguntas frequentes', url: '/faq', internal: true },
       { label: 'Falar connosco', url: '/contact', internal: true },

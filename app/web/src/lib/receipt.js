@@ -55,6 +55,7 @@ export function buildReceiptText(order) {
 
   lines.push('');
   if (order.subtotal != null) lines.push(`Subtotal: ${fmtMoney(order.subtotal)}`);
+  if (order.vale > 0) lines.push(`Vale da casa: -${fmtMoney(order.vale)}`);
   if (order.shippingCost != null) lines.push(`Envio: ${order.shippingCost > 0 ? fmtMoney(order.shippingCost) : 'Grátis'}`);
   lines.push(`*Total: ${fmtMoney(order.total)}*`);
   if (order.paymentMethod) lines.push(`Pagamento: ${order.paymentMethod}`);

@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { Library, MessageCircle, Search } from '@/icones';
 import { Button } from '@/components/ui/button';
 import { ProductGrid } from '@/components/ProductCard';
+import ProcurarPorSi from '@/components/casa/ProcurarPorSi';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { buildProductSearchHaystack, maisProximos, matchesTokenizedSearch } from '@/lib/searchUtils';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
@@ -43,19 +44,16 @@ export default function SemResultados({ termo = '', catalogo = [], temOutrosFilt
               <Link to={`/biblioteca?q=${encodeURIComponent(pesquisa)}`}><Library className="h-4 w-4" aria-hidden="true" /> Procurar nos PDF grátis</Link>
             </Button>
           )}
-          {pesquisa && (
+          {pesquisa && whatsapp && (
             <Button asChild variant="outline" className="h-11">
-              {whatsapp ? (
-                <a href={buildWhatsAppUrl(whatsapp, `Olá! Procuro este livro: ${pesquisa}`)} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" /> Pedir à livraria
-                </a>
-              ) : (
-                <Link to="/contact"><MessageCircle className="h-4 w-4" aria-hidden="true" /> Pedir à livraria</Link>
-              )}
+              <a href={buildWhatsAppUrl(whatsapp, `Olá! Procuro este livro: ${pesquisa}`)} target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="h-4 w-4" aria-hidden="true" /> Pedir por WhatsApp
+              </a>
             </Button>
           )}
         </div>
       </div>
+      {pesquisa && !semFiltros && <ProcurarPorSi key={pesquisa} inicial={pesquisa} className="mt-4" />}
       {parecidos.length > 0 && (
         <section className="mt-8" aria-labelledby="livros-parecidos">
           <h2 id="livros-parecidos" className="mb-4 text-lg font-semibold">Talvez sirva um destes</h2>

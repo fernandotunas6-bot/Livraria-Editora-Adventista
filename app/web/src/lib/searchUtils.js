@@ -197,6 +197,7 @@ export const PAGINAS_DO_SITE = [
   { texto: 'Novidades', rota: '/novidades', palavras: 'novidades novos lançamentos chegou' },
   { texto: 'Comunidade', rota: '/comunidade', palavras: 'comunidade leitores publicações partilhar' },
   { texto: 'Biblioteca', rota: '/biblioteca', palavras: 'biblioteca materiais descarregar download pdf gratuitos livros gratis ellen white licao escola sabatina' },
+  { texto: 'Cliente da casa', rota: '/cliente-da-casa', palavras: 'cliente casa fidelidade vale vales desconto pontos lembrete repor assinatura seguir autor convidar amigo procurar livro' },
   { texto: 'Planos de leitura', rota: '/leitura', palavras: 'planos leitura calendario ano biblico habito' },
   { texto: 'Sugestões', rota: '/sugestoes', palavras: 'sugestões sugerir pedir livro ideia' },
   { texto: 'A minha conta', rota: '/profile', palavras: 'conta perfil minhas encomendas palavra-passe segurança dois passos autenticador' },

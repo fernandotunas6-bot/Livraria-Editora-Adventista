@@ -17,7 +17,7 @@
 // avisos e na política de privacidade).
 
 import {
-  Bell, BookOpen, CalendarClock, ClipboardList, Contact, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
+  Bell, BookOpen, CalendarClock, ClipboardList, Contact, Gift, Globe, Heart, Home, IdCard, LayoutDashboard, Library, Lock, Scale, Send, Settings,
   MessagesSquare, PackageOpen, PackagePlus, Receipt, ShoppingBag, ShoppingBasket, Star, Timer, Trophy, Truck, Users,
 } from '@/icones';
 import { DEFAULT_ACCOUNT_VIEW, DEFAULT_COLPORTEUR_VIEW, accountHref, colporteurHref } from '@/lib/enderecosDaConta';
@@ -27,6 +27,7 @@ export { DEFAULT_ACCOUNT_VIEW, DEFAULT_COLPORTEUR_VIEW, accountHref, colporteurH
 /** A minha conta. `allowed(c)`: c = { canAccessAdmin, canManageContacts }. `staff`: ferramentas da equipa. */
 export const ACCOUNT_VIEWS = [
   { id: 'orders', label: 'Encomendas', icon: ShoppingBag, description: 'As suas encomendas, o estado de cada uma, pagar, cancelar e os recibos.' },
+  { id: 'casa', label: 'Cliente da casa', icon: Gift, description: 'Os seus vales, os lembretes para repor, os autores que segue e os livros que procuramos por si.' },
   { id: 'wishlist', label: 'Lista de desejos', icon: Heart, description: 'Os livros que guardou para mais tarde.' },
   { id: 'biblioteca', label: 'Biblioteca', icon: Library, description: 'Os seus livros digitais: abrem quando o pagamento estiver confirmado.' },
   { id: 'notifications', label: 'Notificações', icon: Bell, description: 'Os avisos da loja e da comunidade, e o que quer receber.' },

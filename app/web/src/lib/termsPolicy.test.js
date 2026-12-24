@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { privacySections } from '@/lib/privacyPolicy';
+import { salesPolicySections } from '@/lib/politicasDeVenda';
 import { ACCOUNT_VIEWS } from '@/lib/siteAreas';
 import { termsSections } from '@/lib/termsPolicy';
 
@@ -61,11 +62,11 @@ describe('termsSections', () => {
     expect(new Set(sections.map((s) => s.id)).size).toBe(sections.length);
 
     const app = readFileSync(resolve(__dirname, '../App.jsx'), 'utf8');
-    const anchors = new Set(privacySections().map((s) => s.id));
+    const ancoras = { '/privacidade': privacySections(), '/shipping-returns': salesPolicySections() };
     for (const href of links(flat(sections))) {
       const [path, anchor] = href.split('#');
       expect(app, href).toContain(`path="${path.split('?')[0]}"`);
-      if (anchor) expect(anchors.has(anchor), href).toBe(true);
+      if (anchor) expect((ancoras[path] || []).map((s) => s.id), href).toContain(anchor);
     }
   });
 

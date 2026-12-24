@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings: { whatsapp: '926 445 277' } }) }));
+vi.mock('@/hooks/useCasa', () => ({ useCasa: () => ({ casa: null, fazer: vi.fn(), aFazer: false }) }));
 vi.mock('@/components/ProductCard', () => ({
   ProductGrid: ({ products }) => <ul data-testid="grelha">{products.map((p) => <li key={p.id}>{p.title}</li>)}</ul>,
 }));
@@ -112,6 +113,8 @@ describe('quando não há nenhum livro', () => {
     const hrefs = [...host.querySelectorAll('a')].map((a) => decodeURIComponent(a.getAttribute('href')));
     expect(hrefs[0]).toBe('/biblioteca?q=criar um filho');
     expect(hrefs[1]).toBe('https://wa.me/244926445277?text=Olá! Procuro este livro: criar um filho');
+    // e o pedido à equipa já vem com o que se escreveu
+    expect(host.querySelector('#procura-titulo').value).toBe('criar um filho');
   });
 
   it('se são os outros filtros que escondem, diz quantos há sem eles', async () => {

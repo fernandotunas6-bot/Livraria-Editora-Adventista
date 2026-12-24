@@ -4,7 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  BadgeCheck, BookOpen, Copy, ExternalLink, EyeOff, Flag, Heart, MessageCircle, MoreHorizontal, Pin, PinOff,
+  BadgeCheck, BookOpen, ExternalLink, EyeOff, Flag, Heart, MessageCircle, MoreHorizontal, Pin, PinOff,
   Share2, Trash2, UserX,
 } from '@/icones';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cleanLinks, linkHost, linkifySegments } from '@/lib/communityLinks';
 import { relativeTime } from '@/lib/communityText';
-import { needsClamp, plural, postKind, postPath, readerPath, whatsappShareUrl } from '@/lib/communityStyle';
+import { needsClamp, plural, postKind, postPath, readerPath, shareText } from '@/lib/communityStyle';
 import Monogram from '@/components/community/Monogram';
 import TopicIcon from '@/components/community/TopicIcon';
 import CapaTipografica from '@/components/biblioteca/CapaTipografica';
@@ -21,7 +21,7 @@ import PostComposer from '@/components/community/PostComposer';
 import { useMinuteTick } from '@/hooks/useMinuteTick';
 import { useReaderLevel } from '@/hooks/useReader';
 import ReaderBadge from '@/components/community/ReaderBadge';
-import { canNativeShare, nativeShare } from '@/lib/nativeShare';
+import PartilharRedes from '@/components/casa/PartilharRedes';
 import { useBloqueios } from '@/lib/communityBlocks';
 
 const REPORT_REASONS = ['Spam ou publicidade', 'Link suspeito', 'Ofensivo ou desrespeitoso', 'Outro motivo'];
@@ -83,50 +83,17 @@ function Author({ post, small = false, linkToPost = true }) {
 }
 
 function ShareMenu({ post }) {
-  const [copied, setCopied] = useState(false);
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  // No telemóvel, a folha de partilha do próprio sistema (WhatsApp, Facebook, SMS, copiar…),
-  // como nas lojas e redes sociais; o menu fica para o computador e para quem a cancelar.
-  // Cancelada pela pessoa ou não suportada neste navegador: nada a fazer (lib/nativeShare.js).
-  const partilhar = () => nativeShare({
-    title: `${postKind(post.kind).label} de ${post.author_name}`,
-    text: String(post.quote || post.body || '').replace(/\s+/g, ' ').slice(0, 140),
-    url: `${origin}${postPath(post.id)}`,
-  });
-  if (canNativeShare()) {
-    return (
-      <Button type="button" variant="ghost" size="sm" onClick={partilhar} className="h-11 gap-1.5 px-2.5 text-editorial-tinta-suave hover:text-editorial-tinta sm:h-9">
+  return (
+    <PartilharRedes
+      titulo={`${postKind(post.kind).label} de ${post.author_name}`}
+      texto={shareText(post)}
+      url={`${window.location.origin}${postPath(post.id)}`}
+      align="start"
+    >
+      <Button type="button" variant="ghost" size="sm" className="h-11 gap-1.5 px-2.5 text-editorial-tinta-suave hover:text-editorial-tinta sm:h-9">
         <Share2 className="h-4 w-4" aria-hidden="true" /> Partilhar
       </Button>
-    );
-  }
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(`${origin}${postPath(post.id)}`);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" className="h-11 gap-1.5 px-2.5 text-editorial-tinta-suave hover:text-editorial-tinta sm:h-9">
-          <Share2 className="h-4 w-4" aria-hidden="true" /> {copied ? 'Copiado' : 'Partilhar'}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        <DropdownMenuItem asChild>
-          <a href={whatsappShareUrl(post, origin)} target="_blank" rel="noopener noreferrer">
-            <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" /> WhatsApp
-          </a>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={copy}>
-          <Copy className="mr-2 h-4 w-4" aria-hidden="true" /> Copiar o link
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    </PartilharRedes>
   );
 }
 

@@ -34,7 +34,7 @@ estão da mais nova para a mais antiga; as de antes de 2026-11-14 descrevem o pr
 
 Os guias de cada área: [COLPORTAGEM.md](COLPORTAGEM.md), [KANGEST.md](KANGEST.md),
 [KANGEST-ONE.md](KANGEST-ONE.md), [STOCK-POR-LOJA.md](STOCK-POR-LOJA.md), [APPS.md](APPS.md),
-[PAINEL-GESTAO.md](PAINEL-GESTAO.md).
+[PAINEL-GESTAO.md](PAINEL-GESTAO.md), [CLIENTE-DA-CASA.md](CLIENTE-DA-CASA.md), [REDES-SOCIAIS.md](REDES-SOCIAIS.md).
 
 ### KanGest 1.4.16: visual premium e o KanGest Escolas (`claude/dazzling-fermat-ncxa4i`)
 
@@ -224,6 +224,20 @@ A pedido do dono: ícones modernos em todo o sistema e melhores layouts. Entrou 
 - **KanGest:** a ajuda passou para a barra de cima (o botão no canto tapava os totais; quem o quiser liga-o nas
   opções da ajuda), o lembrete da licença a mais de 30 dias para o fundo do menu, e os valores do painel deixaram de
   ser cortados. **Corrigido:** o painel da ajuda partia nos WebView2 recentes. Chega às lojas com o KanGest 1.4.17.
+
+### Cliente da casa e ponte com o Facebook e o WhatsApp (`claude/dazzling-fermat-ncxa4i`, 24/12)
+
+A pedido do dono: serviços e políticas que façam o cliente voltar, mensagens que fluem e partilhar, comentar e conversar a partir das
+redes. Guias: [CLIENTE-DA-CASA.md](CLIENTE-DA-CASA.md) e [REDES-SOCIAIS.md](REDES-SOCIAIS.md).
+
+- **Cliente:** receber sempre, seguir autores, livros procurados, carrinho guardado na conta, repor uma encomenda, vales no carrinho e
+  convite de amigos. Página `/cliente-da-casa`, separador na conta e perguntas novas na ajuda e no assistente.
+- **Mensagens:** dez momentos, pelo sino, telemóvel, email, WhatsApp e SMS, com o texto e os canais no painel. **Começam a sair no
+  dia seguinte à publicação** (9h20): pelo sino e pelo telemóvel já; por email só com o email da loja ligado.
+- **Vales automáticos:** as três regras nascem desligadas. O dono escolhe os valores em **Cliente da casa → Regras dos vales**.
+- **Redes:** partilhar funciona já. Mensagens, comentários e publicar esperam pelas chaves da Meta (REDES-SOCIAIS.md, secção 2).
+- **Textos legais:** privacidade, termos e políticas de venda com data de 24 de Dezembro.
+- **Migrações:** `20261224120000` a `20261224123000`. O `place_order` passa a aceitar um vale; sem vale, nada muda.
 
 ### Publicidade nos espaços vazios e serviços nas páginas de ajuda (`claude/dazzling-fermat-ncxa4i`, 24/12)
 

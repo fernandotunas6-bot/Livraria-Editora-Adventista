@@ -349,6 +349,15 @@ export default function SupportCenter({ compact = false, onOpenAssistant }) {
         navigate(`/admin?tab=${seccaoDoAvisoDoSistema(notification.title)}`);
         return;
       }
+      // Um livro que um cliente procura, e o que chega pelo WhatsApp e pelo Facebook.
+      if (staff && notification.kind === 'livro_procurado') {
+        navigate(adminHref('casa', 'procurados'));
+        return;
+      }
+      if (staff && notification.kind === 'redes_sociais') {
+        navigate(adminHref('redes', /^Comentário/.test(notification.title || '') ? 'comentarios' : 'conversas'));
+        return;
+      }
       // A autorização do KanGest em nome da pessoa → a página dele; um pedido de acesso → as autorizações do painel.
       if (staff && notification.kind === 'kangest_autorizacao') {
         navigate(/^Pedido/.test(notification.title || '') ? '/admin?tab=kangest' : '/kangest');
