@@ -31,6 +31,7 @@ const Tv = carregavel(() => import("@/pages/Tv"));
 const Artigos = carregavel(() => import("@/pages/Artigos"));
 const Entidades = carregavel(() => import("@/pages/Entidades"));
 const Documentos = carregavel(() => import("@/pages/Documentos"));
+const AnularFactura = carregavel(() => import("@/pages/AnularFactura"));
 const QuadroPropostas = carregavel(() => import("@/pages/QuadroPropostas"));
 const NovoDocumento = carregavel(() => import("@/pages/NovoDocumento"));
 const Recibo = carregavel(() => import("@/pages/Recibo"));
@@ -278,6 +279,7 @@ function Principal() {
         <Route path="/documentos" element={<Documentos />} />
         <Route path="/documentos/novo/:tipo" element={<NovoDocumento />} />
         <Route path="/documentos/quadro" element={<QuadroPropostas />} />
+        <Route path="/documentos/anular" element={<AnularFactura />} />
         <Route path="/recibos/novo" element={<Recibo tipo="RC" />} />
         <Route path="/pagamentos/novo" element={<Recibo tipo="VRC" />} />
         <Route path="/adiantamentos/novo" element={<Adiantamento />} />

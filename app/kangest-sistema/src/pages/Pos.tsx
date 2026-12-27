@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  Ban,
   Banknote,
   ChevronLeft,
   CheckCircle2,
@@ -50,6 +51,7 @@ import { BotaoCamara, CodigoDesconhecido } from "@/components/Leitor";
 import type { Artigo, CaixaResumo, DocCompleto, DocResumo, Entidade, Lote, PostoOpcoes } from "@/lib/types";
 import { useSession } from "@/store/session";
 import { Badge, Button, Field, Input, Modal, cn, Carregando } from "@/components/ui";
+import AnularDocumento from "@/components/AnularDocumento";
 import DocumentoModal, { ImpressaoAutomatica } from "@/components/DocumentoModal";
 import { formatoDoDocumento } from "@/lib/print";
 import { PinModal, Segmento, TecladoModal, TextoModal } from "@/components/PosDialogs";
@@ -275,6 +277,8 @@ export default function Pos() {
   // equipamento: venda acabada mostrada no visor, ecrã inteiro e teclado no ecrã (terminais tácteis)
   const [fimVenda, setFimVenda] = useState<{ documento: string; total: number; pago: number; troco: number } | null>(null);
   const [ultima, setUltima] = useState<UltimaVenda | null>(null);
+  // a venda que se está a anular (o engano vê-se quase sempre logo a seguir)
+  const [anular, setAnular] = useState<number | null>(null);
   // começada a venda seguinte, a anterior sai de cena (e não volta se esta for cancelada)
   useEffect(() => {
     if (linhas.length) setUltima(null);
@@ -730,6 +734,24 @@ export default function Pos() {
       await carregarCliente(d.documento.entidade_id);
       setOrigem({ id: d.documento.id, numero: d.documento.numero_doc });
       setVerProformas(false);
+      focar();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
+  /** A venda anulada volta ao carrinho, com os mesmos artigos, preços e cliente, para se corrigir e emitir outra. */
+  async function refazerVenda(id: number) {
+    if (linhas.length) return toast.error("Termine ou suspenda a venda actual primeiro.");
+    try {
+      const d = await call<DocCompleto>("documentos.obter", { id });
+      await carregarLinhas(
+        d.linhas.map((l) => ({ artigo_id: l.artigo_id, quantidade: l.quantidade, preco: l.preco_unitario, pvp: l.pvp_unitario ?? null, desconto: l.desconto_pct, descricao: l.descricao })),
+      );
+      await carregarCliente(d.documento.entidade_id);
+      setOrigem(null);
+      setVista("venda");
+      toast.info(`Os artigos da ${d.documento.numero_doc} voltaram à venda. Corrija e emita.`);
       focar();
     } catch (e) {
       toast.error((e as Error).message);
@@ -1376,6 +1398,7 @@ export default function Pos() {
                 jaImpressa={opcoes.imprimir_auto && ultima.total >= (opcoes.valor_minimo_impressao || 0)}
                 onImprimir={() => imprimirDocumento(ultima.id)}
                 onVer={() => setDocEmitido(ultima.id)}
+                onAnular={pode("ADMIN") || tem("documentos.anular_facturas") ? () => setAnular(ultima.id) : undefined}
                 onNova={() => setVista("artigos")}
               />
             ) : linhas.length === 0 ? (
@@ -1747,7 +1770,21 @@ export default function Pos() {
         />
       )}
 
-      <DocumentoModal id={docEmitido} formatoInicial={formatoEmitido} onClose={() => { setDocEmitido(null); focar(); }} />
+      <DocumentoModal
+        id={docEmitido}
+        formatoInicial={formatoEmitido}
+        onClose={() => { setDocEmitido(null); focar(); }}
+        onAnulado={(id) => setUltima((u) => (u?.id === id ? null : u))}
+        onRefazer={refazerVenda}
+      />
+      {anular && (
+        <AnularDocumento
+          id={anular}
+          onClose={() => { setAnular(null); focar(); }}
+          onAnulado={() => setUltima((u) => (u?.id === anular ? null : u))}
+          onRefazer={refazerVenda}
+        />
+      )}
       {impressaoAuto && (
         <ImpressaoAutomatica id={impressaoAuto} formato={formatoEmitido} vias={formatoEmitido === opcoes.formato ? opcoes.vias : 0} onDone={() => setImpressaoAuto(null)} />
       )}
@@ -1792,7 +1829,7 @@ function TecladoEcra({ onTecla, onEnter, onFechar }: { onTecla: (k: string) => v
 }
 
 /** A venda que acabou de sair: o troco em grande, e o talão outra vez à mão. Desaparece com o primeiro artigo da seguinte. */
-function VendaConcluida({ v, jaImpressa, onImprimir, onVer, onNova }: { v: UltimaVenda; jaImpressa: boolean; onImprimir: () => void; onVer: () => void; onNova: () => void }) {
+function VendaConcluida({ v, jaImpressa, onImprimir, onVer, onAnular, onNova }: { v: UltimaVenda; jaImpressa: boolean; onImprimir: () => void; onVer: () => void; onAnular?: () => void; onNova: () => void }) {
   return (
     <div className="grid h-full place-items-center px-6 py-6 text-center" aria-live="polite">
       <div className="w-full max-w-72">
@@ -1817,6 +1854,11 @@ function VendaConcluida({ v, jaImpressa, onImprimir, onVer, onNova }: { v: Ultim
           <Button variant="secondary" size="sm" onClick={onVer}>
             Ver documento
           </Button>
+          {onAnular && (
+            <Button variant="ghost" size="sm" className="col-span-2 text-danger hover:bg-danger-50 hover:text-danger" onClick={onAnular}>
+              <Ban className="size-4" /> Enganei-me: anular esta venda
+            </Button>
+          )}
           {/* no telemóvel os artigos estão noutra vista */}
           <Button className="col-span-2 md:hidden" onClick={onNova}>
             Nova venda

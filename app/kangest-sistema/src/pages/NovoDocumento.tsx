@@ -1,11 +1,11 @@
 // KanGest — Desenvolvido por Valentino Canguele · 926 445 277 · valentinocanguele@gmail.com
 // © 2026 Valentino Canguele. Todos os direitos reservados. Proibido copiar, alterar ou redistribuir sem autorização escrita do autor.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, Coins, FileSearch, KeyRound, NotebookPen, Plus, Trash2, Truck, Wrench } from "@/icones";
+import { ArrowLeft, ChevronDown, Coins, Copy, FileSearch, KeyRound, NotebookPen, Plus, Trash2, Truck, Wrench } from "@/icones";
 import { call } from "@/lib/api";
 import { useTabelas } from "@/lib/hooks";
 import { data, hojeISO, kz, kzNum, parseKz, qtd, toInputKz } from "@/lib/format";
@@ -87,6 +87,8 @@ export default function NovoDocumento() {
   const [sp, setSp] = useSearchParams();
   const origemId = sp.get("origem") ? Number(sp.get("origem")) : null;
   const ordemId = sp.get("ordem") ? Number(sp.get("ordem")) : null;
+  // refazer uma factura anulada (AnularDocumento): as linhas e o cliente dela, sem ficar ligada a ela
+  const copiarId = !origemId && sp.get("copiar") ? Number(sp.get("copiar")) : null;
   const nav = useNavigate();
   const qc = useQueryClient();
   const t = useTabelas().data;
@@ -124,6 +126,7 @@ export default function NovoDocumento() {
   const [emitido, setEmitido] = useState<number | null>(null);
   const [escolherOrigem, setEscolherOrigem] = useState(false);
   const [origemDoc, setOrigemDoc] = useState<string | null>(null);
+  const [copiadoDe, setCopiadoDe] = useState<string | null>(null);
   // proforma/orçamento/encomenda de origem já expirada: avisa antes de facturar (os preços podem ter mudado)
   const [origemExpirou, setOrigemExpirou] = useState<string | null>(null);
   // compras: documento do fornecedor, moeda e custos de importação
@@ -175,7 +178,13 @@ export default function NovoDocumento() {
   }, [codigo]);
 
   // retenção na fonte habitual da entidade (ficha do cliente ou do fornecedor): vem escolhida e pode tirar-se
+  // ao refazer uma factura anulada, vale a retenção que ela tinha
+  const retencaoCopiada = useRef(false);
   useEffect(() => {
+    if (retencaoCopiada.current) {
+      retencaoCopiada.current = false;
+      return;
+    }
     if (eStock || tipo?.credito) return;
     const r = entidade?.retencao;
     setRetencoes(r && aux?.retencoes.some((x) => x.codigo === r) ? [r] : []);
@@ -222,10 +231,22 @@ export default function NovoDocumento() {
 
   // Documento de origem (NC / conversão de proforma, encomenda, orçamento ou guia)
   useEffect(() => {
-    if (!origemId) return;
-    call<DocCompleto>("documentos.obter", { id: origemId }).then(async (d) => {
-      if (d.documento.entidade_id) setEntidade(await call<Entidade>("entidades.obter", { id: d.documento.entidade_id }));
-      setOrigemDoc(d.documento.numero_doc);
+    const deId = origemId ?? copiarId;
+    if (!copiarId) setCopiadoDe(null);
+    if (!deId) return;
+    call<DocCompleto>("documentos.obter", { id: deId }).then(async (d) => {
+      const ent = d.documento.entidade_id ? await call<Entidade>("entidades.obter", { id: d.documento.entidade_id }) : null;
+      if (copiarId && ent && ent.id !== entidade?.id) retencaoCopiada.current = true;
+      if (ent) setEntidade(ent);
+      if (origemId) setOrigemDoc(d.documento.numero_doc);
+      else {
+        // tudo o que mudava a factura sem se dar por isso: a forma de pagamento, a retenção, a referência e a observação
+        setCopiadoDe(d.documento.numero_doc);
+        if (d.pagamentos.length === 1) setPagModo(d.pagamentos[0].modo_codigo);
+        setRetencoes(d.retencoes.map((r) => r.codigo));
+        setReferencia(d.documento.referencia ?? "");
+        setObs(d.documento.observacoes ?? "");
+      }
       const venc = d.documento.data_vencimento?.slice(0, 10);
       setOrigemExpirou(d.documento.classe === "PROFORMA" && d.documento.estado === "N" && venc && venc < hojeISO() ? venc : null);
       // o controlo de lotes vem da ficha do artigo (o documento de origem pode não ter lote, ex.: histórico)
@@ -270,7 +291,7 @@ export default function NovoDocumento() {
       if (disp && !novas.length) toast.warning(`${d.documento.numero_doc} já foi creditado na totalidade.`);
       setLinhas(novas);
     });
-  }, [origemId, codigo]);
+  }, [origemId, copiarId, codigo]);
 
   const moedaSel = aux?.moedas.find((m) => m.codigo === moeda);
   const estrangeira = eCompra && moeda !== "AOA";
@@ -652,6 +673,15 @@ export default function NovoDocumento() {
                   Factura da ordem de serviço <b>{ordem.numero}</b> — {ordem.marca} {ordem.modelo ?? ""} {ordem.matricula ? `· ${ordem.matricula}` : ""}
                 </span>
                 <span className="ml-auto text-[12px]">Ao gravar, a OS fica marcada como facturada.</span>
+              </div>
+            )}
+
+            {copiadoDe && (
+              <div className="mt-4 flex items-center gap-3 rounded-xl bg-brand-50 px-4 py-3 text-brand-700">
+                <Copy className="size-4 shrink-0" />
+                <span>
+                  Os artigos e o cliente são os da <b>{copiadoDe}</b>, anulada. Corrija o que estava errado e emita.
+                </span>
               </div>
             )}
 

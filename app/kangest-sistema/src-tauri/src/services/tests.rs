@@ -9759,3 +9759,93 @@ async fn pesquisa_do_balcao_e_mais_vendidos() {
 
     let _ = std::fs::remove_dir_all(&pasta);
 }
+
+/// Anular uma factura num passo (1.4.20): antes de anular, diz-se o que acontece; os recibos que a pagaram anulam-se
+/// na mesma operação; o administrador dá a permissão a quem quiser; e por cima de uma nota de crédito não se anula.
+#[tokio::test]
+async fn anular_factura_num_passo() {
+    let (st, pasta) = base_com_admin("anular-facil").await;
+    let livro = rpc(&st, "artigos.guardar", json!({ "descricao": "O Grande Conflito", "taxa_iva_id": 1, "preco1": 100000, "custo": 50000 })).await["id"].as_i64().unwrap();
+    rpc(&st, "documentos.emitir", json!({ "tipo": "ES", "linhas": [{ "artigo_id": livro, "quantidade": 20, "preco_unitario": 50000 }] })).await;
+    rpc(&st, "caixa.abrir", json!({ "valor_inicial": 0 })).await;
+    let cli = rpc(&st, "entidades.guardar", json!({ "tipo": "C", "nome": "Cliente Lda", "nif": "5417000000" })).await["id"].as_i64().unwrap();
+    let ft = |q: f64| json!({ "tipo": "FT", "entidade_id": cli, "linhas": [{ "artigo_id": livro, "quantidade": q }] });
+    let id = |d: &Value| d["documento"]["id"].as_i64().unwrap();
+    let pendente = |id: i64| {
+        let st = &st;
+        async move { rpc(st, "documentos.obter", json!({ "id": id })).await["documento"]["valor_pendente"].as_i64().unwrap() }
+    };
+    let (ft1, ft2) = (rpc(&st, "documentos.emitir", ft(2.0)).await, rpc(&st, "documentos.emitir", ft(1.0)).await);
+    // um recibo que pagou as duas facturas
+    let rc = rpc(
+        &st,
+        "documentos.emitir",
+        json!({ "tipo": "RC", "entidade_id": cli, "liquidar": [{ "documento_id": id(&ft1), "valor": 228000 }, { "documento_id": id(&ft2), "valor": 114000 }], "pagamentos": [{ "modo": "NU", "valor": 342000 }] }),
+    )
+    .await;
+    assert_eq!(stock(&st, livro).await, 17.0);
+
+    // o que vai acontecer, sem mudar nada
+    let p = rpc(&st, "documentos.anulacao", json!({ "id": id(&ft1) })).await;
+    assert_eq!((p["pode"].as_bool(), p["impedimento"].is_null()), (Some(true), true), "{p}");
+    assert_eq!(p["recibos"][0]["numero_doc"], rc["documento"]["numero_doc"]);
+    assert_eq!(p["recibos"][0]["outros"], json!([{ "numero_doc": ft2["documento"]["numero_doc"], "valor": 114000 }]), "a outra factura volta a ficar em dívida");
+    assert_eq!(p["stock"], json!([{ "descricao": "O Grande Conflito", "quantidade": 2.0 }]));
+    assert_eq!(p["dinheiro"][0]["valor"], 342000);
+    assert_eq!((p["documento"]["grupo"].as_str(), p["documento"]["numero_doc"].as_str()), (Some("VENDAS"), ft1["documento"]["numero_doc"].as_str()), "o ecrã diz «sai do caixa» só nas vendas");
+    assert_eq!(stock(&st, livro).await, 17.0);
+
+    // sem pedir os recibos, continua a recusar (a API e os postos antigos); pedindo-os, tudo ou nada numa operação
+    assert!(rpc_err(&st, "documentos.anular", json!({ "id": id(&ft1), "motivo": "Factura em duplicado" })).await.contains("recibos associados"));
+    let r = rpc(&st, "documentos.anular", json!({ "id": id(&ft1), "motivo": "Factura em duplicado", "com_recibos": true })).await;
+    assert_eq!(r["recibos"], json!([rc["documento"]["numero_doc"]]));
+    assert_eq!(stock(&st, livro).await, 19.0);
+    assert_eq!((pendente(id(&ft1)).await, pendente(id(&ft2)).await), (0, 114000));
+    let rc_d = rpc(&st, "documentos.obter", json!({ "id": id(&rc) })).await;
+    assert_eq!(rc_d["documento"]["estado"], "A");
+    assert!(rc_d["documento"]["motivo_anulacao"].as_str().unwrap().contains(ft1["documento"]["numero_doc"].as_str().unwrap()), "o recibo diz com que factura se anulou");
+    let p = rpc(&st, "documentos.anulacao", json!({ "id": id(&ft1) })).await;
+    assert_eq!(p["pode"], false);
+    assert!(p["impedimento"].as_str().unwrap().contains("já está anulado"));
+
+    // um recibo que já não se anula (mês fechado) trava tudo: a factura fica como estava
+    let rc2 = rpc(&st, "documentos.emitir", json!({ "tipo": "RC", "entidade_id": cli, "liquidar": [{ "documento_id": id(&ft2), "valor": 114000 }], "pagamentos": [{ "modo": "NU", "valor": 114000 }] })).await;
+    sqlx::query("DROP TRIGGER trg_doc_assinado_upd").execute(&st.pool).await.unwrap();
+    sqlx::query("UPDATE documentos SET data_emissao = '2020-01-15' WHERE id = ?").bind(id(&rc2)).execute(&st.pool).await.unwrap();
+    sqlx::query("INSERT INTO periodos_fechados (mes, descricao, fechado_em, utilizador_id) VALUES ('2020-01', 'janeiro de 2020', '2020-02-01T09:00:00', 1)").execute(&st.pool).await.unwrap();
+    let p = rpc(&st, "documentos.anulacao", json!({ "id": id(&ft2) })).await;
+    assert_eq!((p["pode"].as_bool(), p["nota_credito"].as_bool()), (Some(false), Some(true)), "resta a nota de crédito: {p}");
+    assert!(rpc_err(&st, "documentos.anular", json!({ "id": id(&ft2), "motivo": "Factura em duplicado", "com_recibos": true })).await.contains("fechado"));
+    assert_eq!(rpc(&st, "documentos.obter", json!({ "id": id(&ft2) })).await["documento"]["estado"], "N");
+
+    // devolvida com nota de crédito em dinheiro: anular por cima repunha o stock e o dinheiro duas vezes
+    let venda = || json!({ "tipo": "FR", "linhas": [{ "artigo_id": livro, "quantidade": 1 }], "pagamentos": [{ "modo": "NU", "valor": 114000 }] });
+    let fr1 = rpc(&st, "documentos.emitir", venda()).await;
+    let nc = rpc(&st, "documentos.emitir", json!({ "tipo": "NC", "entidade_id": 1, "doc_origem_id": id(&fr1), "motivo": "Devolução", "linhas": [{ "artigo_id": livro, "quantidade": 1 }] })).await;
+    let antes = stock(&st, livro).await;
+    let e = rpc_err(&st, "documentos.anular", json!({ "id": id(&fr1), "motivo": "Venda por engano", "com_recibos": true })).await;
+    assert!(e.contains(nc["documento"]["numero_doc"].as_str().unwrap()), "{e}");
+    assert_eq!(stock(&st, livro).await, antes);
+
+    // a permissão própria: sem ela, nem quem anula os outros documentos; com ela, anula facturas (e só facturas)
+    let fr2 = rpc(&st, "documentos.emitir", venda()).await;
+    let ne = rpc(&st, "documentos.emitir", json!({ "tipo": "NE", "entidade_id": cli, "linhas": [{ "artigo_id": livro, "quantidade": 1 }] })).await;
+    let pessoa = |login: &str, perms: Value| json!({ "nome": login, "login": login, "perfil": "CAIXA", "senha": "caixa123", "mudar_senha": false, "permissoes": perms });
+    rpc(&st, "utilizadores.guardar", pessoa("sem", json!(["vendas.fatura_recibo"]))).await;
+    rpc(&st, "utilizadores.guardar", pessoa("outros", json!(["documentos.anular"]))).await;
+    rpc(&st, "utilizadores.guardar", pessoa("facturas", json!(["documentos.anular_facturas"]))).await;
+    rpc(&st, "auth.login", json!({ "login": "sem", "senha": "caixa123" })).await;
+    assert!(rpc_err(&st, "documentos.anulacao", json!({ "id": id(&fr2) })).await.contains("Sem permissão"));
+    assert!(rpc_err(&st, "documentos.anular", json!({ "id": id(&fr2), "motivo": "Venda por engano" })).await.contains("Sem permissão"));
+    rpc(&st, "auth.login", json!({ "login": "outros", "senha": "caixa123" })).await;
+    let p = rpc(&st, "documentos.anulacao", json!({ "id": id(&fr2) })).await;
+    assert!(p["impedimento"].as_str().unwrap().contains("quem ele autorizar"), "diz a quem pedir: {p}");
+    assert!(rpc_err(&st, "documentos.anular", json!({ "id": id(&fr2), "motivo": "Venda por engano" })).await.contains("Só o administrador"));
+    rpc(&st, "auth.login", json!({ "login": "facturas", "senha": "caixa123" })).await;
+    rpc(&st, "documentos.anular", json!({ "id": id(&fr2), "motivo": "Venda por engano" })).await;
+    assert!(rpc_err(&st, "documentos.anular", json!({ "id": id(&ne), "motivo": "Encomenda por engano" })).await.contains("só para facturas"));
+    // nem os perfis de origem a trazem, só o administrador
+    assert!(!crate::state::permissoes_perfil("GESTOR").iter().any(|p| p == "documentos.anular_facturas"));
+    assert!(crate::state::permissoes_perfil("ADMIN").iter().any(|p| p == "documentos.anular_facturas"));
+    let _ = std::fs::remove_dir_all(&pasta);
+}

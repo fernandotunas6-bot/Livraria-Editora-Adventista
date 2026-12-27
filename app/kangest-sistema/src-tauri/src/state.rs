@@ -34,6 +34,8 @@ pub const PERMISSOES: &[&str] = &[
     "tesouraria.pagamento",
     "tesouraria.fluxo",
     "documentos.anular",
+    // anular facturas, notas de crédito ou de débito e recibos: por omissão só o administrador, que a dá a quem quiser
+    "documentos.anular_facturas",
     "caixa.movimentos",
     // com o fecho cego, só quem tem esta permissão vê o valor esperado antes de fechar
     "caixa.ver_totais",
@@ -92,6 +94,7 @@ pub const SO_ADMIN: &[&str] = &[
     "rh.configuracao",
     "sistema.api",
     "sistema.periodos",
+    "documentos.anular_facturas",
 ];
 
 /// Permissões por omissão de cada perfil (quando o utilizador não tem lista própria).

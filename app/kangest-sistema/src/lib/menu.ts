@@ -150,6 +150,7 @@ export const MENU: GrupoMenu[] = [
       { label: "Avenças (facturação periódica)", to: "/avencas", perm: "vendas.fatura" },
       { label: "Recibo de Cliente", to: "/recibos/novo", perm: "tesouraria.recibo" },
       { label: "Adiantamento de Cliente", to: "/adiantamentos/novo", perm: "tesouraria.recibo" },
+      { label: "Anular Factura", to: "/documentos/anular", perm: "documentos.anular_facturas" },
       { label: "Estorno de Recibo", to: "/recibos/estorno", perm: "tesouraria.recibo" },
       { label: "Quadro de Propostas e Encomendas", to: "/documentos/quadro?grupo=VENDAS" },
       { label: "Documentos Emitidos", to: "/documentos?grupo=VENDAS", relatorio: true },

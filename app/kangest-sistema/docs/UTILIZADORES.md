@@ -29,6 +29,21 @@ Cada utilizador tem um perfil. As permissões do perfil aplicam-se a todos os se
 - Um perfil só se elimina se não tiver utilizadores.
 - Tem de existir sempre pelo menos um Administrador activo.
 
+### Autorizar alguém a anular facturas
+
+As facturas, as notas de crédito ou de débito e os recibos só os anula o administrador e **quem ele autorizar** (desde a
+1.4.20). Nenhum perfil traz esta permissão de origem, nem o Gestor.
+
+1. **Sistema → Utilizadores e Permissões**, e abrir a pessoa.
+2. Ligar **Permissões próprias deste utilizador**: ficam marcadas as que o perfil dela já dava.
+3. Em **Vendas**, marcar **Anular facturas e recibos** (`documentos.anular_facturas`) e guardar.
+
+- **Anular documentos** (`documentos.anular`) é outra permissão: serve para as guias, as compras, as encomendas e os
+  documentos de stock.
+- Na KanGest Livraria o perfil vem do papel da pessoa no site. Se esse papel mudar, as permissões próprias voltam às do
+  perfil novo e é preciso marcar outra vez.
+- Cada anulação fica na **Auditoria**, com quem anulou e o motivo.
+
 ## Senhas
 
 - Comprimento mínimo configurável (por omissão 6). Senhas com um só carácter repetido são recusadas.

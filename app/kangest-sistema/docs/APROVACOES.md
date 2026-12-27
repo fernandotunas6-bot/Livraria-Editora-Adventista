@@ -8,7 +8,7 @@ antes.
 
 | Regra | Aplica-se a | Quem aprova (permissão) |
 |---|---|---|
-| Anular documentos | anular qualquer documento; opcionalmente, só os de dias anteriores | «Aprovar anulações de documentos» (`aprovar.anulacao`) |
+| Anular documentos | anular qualquer documento (uma vez por anulação, também quando a factura leva consigo o recibo); opcionalmente, só os de dias anteriores | «Aprovar anulações de documentos» (`aprovar.anulacao`) |
 | Saídas de tesouraria | pagamentos e saídas na tesouraria, pagamentos a fornecedores (VRC), devoluções de dinheiro a clientes, lançamentos de saída da conciliação bancária | «Aprovar saídas de tesouraria, pagamentos e devoluções» (`aprovar.saidas`) |
 | Vales de caixa | saídas de dinheiro da gaveta do POS | «Aprovar vales de caixa» (`aprovar.vales`) |
 | Notas de crédito e regularizações | notas de crédito (NC) emitidas e regularizações de conta corrente | «Aprovar notas de crédito e regularizações» (`aprovar.creditos`) |

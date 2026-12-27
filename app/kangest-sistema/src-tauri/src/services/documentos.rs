@@ -8,7 +8,7 @@
 
 use serde::Deserialize;
 use serde_json::{json, Value};
-use sqlx::{Row, Sqlite, Transaction};
+use sqlx::{Row, Sqlite, SqliteConnection, Transaction};
 
 use super::catalogo::IdIn;
 use crate::agt;
@@ -2052,73 +2052,149 @@ fn somar_dias(data: &str, dias: i64) -> String {
 pub struct AnularIn {
     id: i64,
     motivo: String,
+    /// anular também, na mesma operação, os recibos que pagaram o documento (uma factura já recebida)
+    #[serde(default)]
+    com_recibos: bool,
     /// PIN de quem aprova, quando a regra de aprovação «anular» se aplica (services/aprovacoes.rs)
     #[serde(default)]
     autorizacao_pin: Option<String>,
 }
 
-pub async fn anular(st: &AppState, a: AnularIn) -> AppResult<Value> {
-    let s = st.exigir_perm("documentos.anular")?;
-    if a.motivo.trim().len() < 5 {
-        return Err(AppError::msg("Indique o motivo da anulação."));
+/// A permissão que o administrador dá a quem, além dele, pode anular facturas, notas e recibos (decisão do dono,
+/// 2026-12-27). Os outros documentos (guias, compras, stock) continuam com a `documentos.anular`.
+pub const ANULAR_FACTURAS: &str = "documentos.anular_facturas";
+
+/// Porque é que um documento não se anula, e se o que resta é uma nota de crédito.
+struct Recusa {
+    texto: String,
+    nota_credito: bool,
+}
+
+impl Recusa {
+    fn nova<T>(texto: impl Into<String>) -> AppResult<Result<T, Recusa>> {
+        Ok(Err(Recusa { texto: texto.into(), nota_credito: false }))
     }
-    let _guard = st.emissao.lock().await;
-    let mut tx = crate::db::transacao(&st.pool).await?;
-    let row = sqlx::query("SELECT numero_doc, estado, importado, tipo_codigo, data_emissao, total FROM documentos WHERE id = ?")
-        .bind(a.id)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or(AppError::NaoEncontrado)?;
+    fn com_nota<T>(texto: impl Into<String>) -> AppResult<Result<T, Recusa>> {
+        Ok(Err(Recusa { texto: texto.into(), nota_credito: true }))
+    }
+}
+
+/// Um documento já conferido, pronto a anular.
+struct Anulavel {
+    id: i64,
+    numero: String,
+    data: String,
+    total: i64,
+}
+
+/// Quem anula documentos: com a permissão de sempre ou com a das facturas. O tipo do documento decide depois qual das
+/// duas conta (`conferir_anulacao`).
+fn exigir_anular(st: &AppState) -> AppResult<crate::state::Sessao> {
+    let s = st.sessao()?;
+    if s.tem("documentos.anular") || s.tem(ANULAR_FACTURAS) {
+        return Ok(s);
+    }
+    Err(AppError::SemPermissao)
+}
+
+/// Os recibos (ou pagamentos a fornecedor) válidos que pagaram um documento. As notas de crédito ficam de fora: um
+/// documento já corrigido com uma nota não se anula por cima dela.
+async fn recibos_de(con: &mut SqliteConnection, id: i64) -> AppResult<Vec<i64>> {
+    Ok(sqlx::query_scalar(
+        "SELECT DISTINCT d.id FROM recibo_documentos r JOIN documentos d ON d.id = r.recibo_id JOIN tipos_documento t ON t.codigo = d.tipo_codigo
+         WHERE r.documento_id = ? AND d.estado = 'N' AND t.credito = 0 ORDER BY d.id",
+    )
+    .bind(id)
+    .fetch_all(&mut *con)
+    .await?)
+}
+
+/// Confere tudo o que impede a anulação, sem mudar nada. `juntos`: os recibos que se anulam na mesma operação.
+async fn conferir_anulacao(con: &mut SqliteConnection, st: &AppState, s: &crate::state::Sessao, id: i64, juntos: &[i64]) -> AppResult<Result<Anulavel, Recusa>> {
+    let row = sqlx::query(
+        "SELECT d.numero_doc, d.estado, d.importado, d.tipo_codigo, d.data_emissao, d.total, d.armazem_id, t.classe, t.grupo
+         FROM documentos d JOIN tipos_documento t ON t.codigo = d.tipo_codigo WHERE d.id = ?",
+    )
+    .bind(id)
+    .fetch_optional(&mut *con)
+    .await?
+    .ok_or(AppError::NaoEncontrado)?;
     let numero: String = row.get("numero_doc");
-    if row.get::<String, _>("estado") == "A" {
-        return Err(AppError::msg("O documento já está anulado."));
+    let tipo_doc: String = row.get("tipo_codigo");
+    let data: String = row.get("data_emissao");
+    let pela_api = crate::state::contexto().is_some_and(|c| c.api_chave.is_some());
+    // um utilizador de uma loja não anula os documentos das outras (como não os abre)
+    if !pela_api {
+        if let Some(loja) = st.loja() {
+            if row.get::<Option<i64>, _>("armazem_id").is_some_and(|a| a != loja) {
+                return Recusa::nova("Este documento é de outra loja.");
+            }
+        }
     }
-    // facturas, notas de crédito e de débito e recibos: só o administrador anula (como na 1.4.5 do KanGest oficial;
-    // decisão do dono, 2026-11-26). Os pedidos da API de integração ficam de fora: as chaves são do administrador.
-    let classe: Option<(String, String)> = sqlx::query_as("SELECT classe, grupo FROM tipos_documento WHERE codigo = ?")
-        .bind(row.get::<String, _>("tipo_codigo"))
-        .fetch_optional(&mut *tx)
-        .await?;
-    let fiscal = classe.is_some_and(|(c, g)| g == "VENDAS" && matches!(c.as_str(), "VENDA" | "RECIBO"));
+    if row.get::<String, _>("estado") == "A" {
+        return Recusa::nova("O documento já está anulado.");
+    }
+    // facturas, notas de crédito e de débito e recibos: o administrador (como na 1.4.5 do KanGest oficial; decisão do
+    // dono, 2026-11-26) e quem ele autorizar com a permissão própria (2026-12-27). Os pedidos da API de integração
+    // ficam de fora: as chaves são do administrador.
+    let fiscal = row.get::<String, _>("grupo") == "VENDAS" && matches!(row.get::<String, _>("classe").as_str(), "VENDA" | "RECIBO");
     let escalao = if s.nivel > 0 { s.nivel } else { crate::state::nivel_perfil(&s.perfil) };
-    if fiscal && escalao < 3 && crate::state::contexto().and_then(|c| c.api_chave).is_none() {
-        return Err(AppError::msg("Só o administrador pode anular facturas, notas de crédito ou de débito e recibos."));
+    if !fiscal && !s.tem("documentos.anular") {
+        return Recusa::nova("Sem permissão para anular este documento: a sua permissão é só para facturas, notas e recibos.");
+    }
+    if fiscal && !s.tem(ANULAR_FACTURAS) && escalao < 3 && !pela_api {
+        return Recusa::nova(
+            "Só o administrador, ou quem ele autorizar, pode anular facturas, notas de crédito ou de débito e recibos. O administrador dá essa permissão em Utilizadores e Permissões («Anular facturas e recibos»).",
+        );
     }
     if row.get::<i64, _>("importado") == 1 {
-        return Err(AppError::msg("Os documentos importados do KIGEST não podem ser anulados no sistema novo. Emita uma nota de crédito."));
+        return Recusa::com_nota("Os documentos importados do KIGEST não podem ser anulados no sistema novo. Emita uma nota de crédito.");
     }
     // mês fechado: o documento já não se anula
-    super::periodos::exigir_aberto(&mut *tx, &row.get::<String, _>("data_emissao"), "Os documentos desse mês já não se anulam: corrija com uma nota de crédito.").await?;
+    match super::periodos::exigir_aberto(&mut *con, &data, "Os documentos desse mês já não se anulam: corrija com uma nota de crédito.").await {
+        Ok(()) => {}
+        Err(AppError::Msg(m)) => return Recusa::com_nota(m),
+        Err(e) => return Err(e),
+    }
     // Facturação electrónica: o documento comunicado (ou em fila) à AGT não se anula só no KanGest,
     // senão o KanGest e a AGT ficariam diferentes. Os rejeitados pela AGT podem ser anulados.
-    let tipo_doc: String = row.get("tipo_codigo");
     if super::fe::TIPOS_FE.contains(&tipo_doc.as_str()) {
         let fe = sqlx::query_as::<_, (String, String)>(
             "SELECT (SELECT valor FROM config WHERE chave = 'fe.ativo'), COALESCE((SELECT valor FROM config WHERE chave = 'fe.desde'), '')",
         )
-        .fetch_one(&mut *tx)
+        .fetch_one(&mut *con)
         .await?;
-        let data_doc: String = row.get("data_emissao");
-        let estado_fe: Option<String> = sqlx::query_scalar("SELECT estado FROM fe_envios WHERE documento_id = ?").bind(a.id).fetch_optional(&mut *tx).await?;
+        let estado_fe: Option<String> = sqlx::query_scalar("SELECT estado FROM fe_envios WHERE documento_id = ?").bind(id).fetch_optional(&mut *con).await?;
         let comunicado = match estado_fe.as_deref() {
             Some("INVALIDO") => false,
             Some(_) => true,
-            None => fe.0 == "1" && !fe.1.is_empty() && data_doc >= fe.1,
+            None => fe.0 == "1" && !fe.1.is_empty() && data >= fe.1,
         };
         if comunicado {
-            return Err(AppError::msg(if tipo_doc == "RC" {
-                "Este recibo foi comunicado à AGT (facturação electrónica) e não pode ser anulado só no KanGest. Regularize com a AGT ou emita os documentos de correcção."
+            return if tipo_doc == "RC" {
+                Recusa::nova("Este recibo foi comunicado à AGT (facturação electrónica) e não pode ser anulado só no KanGest. Regularize com a AGT ou emita os documentos de correcção.")
             } else {
-                "Este documento foi comunicado à AGT (facturação electrónica) e não pode ser anulado só no KanGest. Corrija-o com uma nota de crédito, que também é comunicada."
-            }));
+                Recusa::com_nota("Este documento foi comunicado à AGT (facturação electrónica) e não pode ser anulado só no KanGest. Corrija-o com uma nota de crédito, que também é comunicada.")
+            };
         }
     }
-    let liquidado: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM recibo_documentos r JOIN documentos d ON d.id = r.recibo_id WHERE r.documento_id = ? AND d.estado = 'N'")
-        .bind(a.id)
-        .fetch_one(&mut *tx)
-        .await?;
-    if liquidado > 0 {
-        return Err(AppError::msg("O documento tem recibos ou notas de crédito associados. Anule-os primeiro."));
+    // já corrigido com uma nota de crédito: anular por cima repunha o stock e o dinheiro duas vezes. Uma factura/recibo
+    // devolvida em dinheiro não tem a nota em `recibo_documentos` (não havia dívida), só a origem.
+    let nota: Option<String> = sqlx::query_scalar(
+        "SELECT n.numero_doc FROM documentos n JOIN tipos_documento t ON t.codigo = n.tipo_codigo
+         WHERE t.credito = 1 AND n.estado <> 'A' AND (n.doc_origem_id = ?1 OR n.id IN (SELECT recibo_id FROM recibo_documentos WHERE documento_id = ?1))
+         ORDER BY n.id LIMIT 1",
+    )
+    .bind(id)
+    .fetch_optional(&mut *con)
+    .await?;
+    if let Some(nota) = nota {
+        return Recusa::com_nota(format!(
+            "O documento já foi corrigido com a nota de crédito {nota}, por isso não se anula. Se a nota foi um engano, anule-a primeiro; para corrigir o resto, emita outra nota de crédito."
+        ));
+    }
+    if recibos_de(&mut *con, id).await?.iter().any(|r| !juntos.contains(r)) {
+        return Recusa::nova("O documento tem recibos associados. Anule-os primeiro.");
     }
     let usado: i64 = sqlx::query_scalar(
         "SELECT (SELECT COUNT(*) FROM credito_utilizacoes u JOIN documentos r ON r.id = u.documento_id WHERE u.credito_id = ?1 AND r.estado = 'N')
@@ -2126,70 +2202,171 @@ pub async fn anular(st: &AppState, a: AnularIn) -> AppResult<Value> {
                   WHERE v.credito_id = ?1 AND (v.movimento_id IS NULL OR m.anulado = 0))
               + (SELECT COUNT(*) FROM cc_regularizacao_docs x JOIN cc_regularizacoes g ON g.id = x.regularizacao_id WHERE x.documento_id = ?1 AND g.anulado = 0)",
     )
-    .bind(a.id)
-    .fetch_one(&mut *tx)
+    .bind(id)
+    .fetch_one(&mut *con)
     .await?;
     if usado > 0 {
-        return Err(AppError::msg("O crédito ou a dívida deste documento já foi movimentado (compensação, devolução ou regularização). Anule primeiro esse movimento."));
+        return Recusa::nova("O crédito ou a dívida deste documento já foi movimentado (compensação, devolução ou regularização). Anule primeiro esse movimento.");
     }
-    // regra de aprovação «anular» (se ligada): o PIN de quem pode aprovar
-    let total_doc: i64 = row.get("total");
+    Ok(Ok(Anulavel { id, numero, data, total: row.get("total") }))
+}
+
+/// O que acontece ao anular um documento, antes de o fazer: se se pode (e, se não, porquê e o que fazer), os recibos
+/// que se anulam com ele, os artigos que voltam ao stock e o dinheiro a devolver. Não muda nada.
+pub async fn anulacao(st: &AppState, i: IdIn) -> AppResult<Value> {
+    let s = exigir_anular(st)?;
+    let mut con = st.pool.acquire().await?;
+    let recibos = recibos_de(&mut con, i.id).await?;
+    let mut recusa = conferir_anulacao(&mut con, st, &s, i.id, &recibos).await?.err();
+    let mut lista = Vec::new();
+    for rid in &recibos {
+        if recusa.is_none() {
+            recusa = conferir_anulacao(&mut con, st, &s, *rid, &[]).await?.err();
+        }
+        let numero: String = sqlx::query_scalar("SELECT numero_doc FROM documentos WHERE id = ?").bind(rid).fetch_one(&mut *con).await?;
+        // o mesmo recibo pode ter pago outros documentos: voltam a ficar em dívida
+        let outros = sqlx::query(
+            "SELECT d.numero_doc, r.valor FROM recibo_documentos r JOIN documentos d ON d.id = r.documento_id WHERE r.recibo_id = ? AND r.documento_id <> ? ORDER BY d.id",
+        )
+        .bind(rid)
+        .bind(i.id)
+        .fetch_all(&mut *con)
+        .await?;
+        lista.push(json!({ "id": rid, "numero_doc": numero, "outros": db::rows_json(&outros) }));
+    }
+    let doc = sqlx::query(
+        "SELECT d.numero_doc, d.tipo_codigo, t.descricao AS tipo_desc, t.grupo, d.entidade_nome, d.data_hora, d.total, c.fechada_em AS caixa_fechado_em
+         FROM documentos d JOIN tipos_documento t ON t.codigo = d.tipo_codigo LEFT JOIN caixa_sessoes c ON c.id = d.caixa_sessao_id WHERE d.id = ?",
+    )
+    .bind(i.id)
+    .fetch_one(&mut *con)
+    .await?;
+    let stock = sqlx::query(
+        "SELECT a.descricao, -SUM(m.quantidade) AS quantidade FROM movimentos_stock m JOIN artigos a ON a.id = m.artigo_id
+         WHERE m.documento_id = ? GROUP BY m.artigo_id HAVING ABS(SUM(m.quantidade)) > 0.0001 ORDER BY a.descricao",
+    )
+    .bind(i.id)
+    .fetch_all(&mut *con)
+    .await?;
+    // um recibo (ou uma nota de crédito) ao anular-se repõe a dívida do que pagou
+    let volta_a_divida = sqlx::query(
+        "SELECT d.numero_doc, r.valor FROM recibo_documentos r JOIN documentos d ON d.id = r.documento_id WHERE r.recibo_id = ? ORDER BY d.id",
+    )
+    .bind(i.id)
+    .fetch_all(&mut *con)
+    .await?;
+    let mut q = sqlx::QueryBuilder::<Sqlite>::new(
+        "SELECT m.descricao, SUM(p.valor) AS valor FROM documento_pagamentos p JOIN modos_pagamento m ON m.codigo = p.modo_codigo WHERE p.documento_id IN (",
+    );
+    let mut ids = q.separated(", ");
+    ids.push_bind(i.id);
+    for rid in &recibos {
+        ids.push_bind(*rid);
+    }
+    q.push(") GROUP BY p.modo_codigo HAVING SUM(p.valor) <> 0 ORDER BY SUM(p.valor) DESC");
+    let dinheiro = q.build().fetch_all(&mut *con).await?;
+    let tipo: String = doc.get("tipo_codigo");
+    let nota_credito = recusa.as_ref().is_some_and(|r| r.nota_credito) && matches!(tipo.as_str(), "FT" | "FR");
+    Ok(json!({
+        "documento": db::row_json(&doc),
+        "pode": recusa.is_none(),
+        "impedimento": recusa.map(|r| r.texto),
+        "nota_credito": nota_credito,
+        "recibos": lista,
+        "volta_a_divida": db::rows_json(&volta_a_divida),
+        "stock": db::rows_json(&stock),
+        "dinheiro": db::rows_json(&dinheiro),
+    }))
+}
+
+pub async fn anular(st: &AppState, a: AnularIn) -> AppResult<Value> {
+    let s = exigir_anular(st)?;
+    if a.motivo.trim().len() < 5 {
+        return Err(AppError::msg("Indique o motivo da anulação."));
+    }
+    let _guard = st.emissao.lock().await;
+    let mut tx = crate::db::transacao(&st.pool).await?;
+    let recibos = if a.com_recibos { recibos_de(&mut tx, a.id).await? } else { Vec::new() };
+    // conferem-se todos antes de mudar seja o que for; primeiro o documento, que é o que se pediu
+    let recusar = |r: Recusa| AppError::msg(r.texto);
+    let principal = conferir_anulacao(&mut tx, st, &s, a.id, &recibos).await?.map_err(recusar)?;
+    let mut alvos = Vec::new();
+    for rid in &recibos {
+        alvos.push(conferir_anulacao(&mut tx, st, &s, *rid, &[]).await?.map_err(recusar)?);
+    }
+    // regra de aprovação «anular» (se ligada): o PIN de quem pode aprovar, uma vez para tudo o que se anula
+    let juntos = alvos.iter().map(|r| r.numero.as_str()).collect::<Vec<_>>().join(", ");
+    let referencia = if juntos.is_empty() { principal.numero.clone() } else { format!("{}, {juntos}", principal.numero) };
+    let valor = alvos.iter().map(|r| r.total.abs()).chain([principal.total.abs()]).max().unwrap_or_default();
+    let mais_antiga = alvos.iter().map(|r| r.data.as_str()).chain([principal.data.as_str()]).min().unwrap_or_default();
     let aprovacao = super::aprovacoes::exigir(
         st,
         super::aprovacoes::Regra::Anular,
-        total_doc,
-        Some(&row.get::<String, _>("data_emissao")),
-        format!("Anular {numero} ({})", super::aprovacoes::kz(total_doc)),
+        valor,
+        Some(mais_antiga),
+        format!("Anular {referencia} ({})", super::aprovacoes::kz(valor)),
         a.autorizacao_pin.as_deref(),
     )
     .await?;
-    // recibo pago com compensação: devolve o crédito utilizado
-    let usados: Vec<(i64, i64)> = sqlx::query_as("SELECT credito_id, valor FROM credito_utilizacoes WHERE documento_id = ?").bind(a.id).fetch_all(&mut *tx).await?;
-    for (cid, valor) in usados {
-        sqlx::query("UPDATE documentos SET credito_disponivel = credito_disponivel + ? WHERE id = ?").bind(valor).bind(cid).execute(&mut *tx).await?;
-    }
-    sqlx::query("DELETE FROM credito_utilizacoes WHERE documento_id = ?").bind(a.id).execute(&mut *tx).await?;
     let agora = db::agora();
+    let motivo = a.motivo.trim();
+    // os recibos primeiro: o documento volta a ficar em dívida e só depois se anula
+    for r in &alvos {
+        desfazer(&mut tx, r, &format!("{motivo} (com {})", principal.numero), s.id, &agora).await?;
+    }
+    desfazer(&mut tx, &principal, motivo, s.id, &agora).await?;
+    super::aprovacoes::registar(&mut tx, aprovacao.as_ref(), &referencia).await?;
+    tx.commit().await?;
+    Ok(json!({ "numero": principal.numero, "recibos": alvos.into_iter().map(|r| r.numero).collect::<Vec<_>>() }))
+}
+
+/// Anula um documento já conferido: devolve o crédito usado, repõe o stock, os lotes e a dívida, e marca-o anulado.
+async fn desfazer(tx: &mut Transaction<'_, Sqlite>, d: &Anulavel, motivo: &str, utilizador_id: i64, agora: &str) -> AppResult<()> {
+    let (id, numero) = (d.id, &d.numero);
+    // recibo pago com compensação: devolve o crédito utilizado
+    let usados: Vec<(i64, i64)> = sqlx::query_as("SELECT credito_id, valor FROM credito_utilizacoes WHERE documento_id = ?").bind(id).fetch_all(&mut **tx).await?;
+    for (cid, valor) in usados {
+        sqlx::query("UPDATE documentos SET credito_disponivel = credito_disponivel + ? WHERE id = ?").bind(valor).bind(cid).execute(&mut **tx).await?;
+    }
+    sqlx::query("DELETE FROM credito_utilizacoes WHERE documento_id = ?").bind(id).execute(&mut **tx).await?;
     // repõe stock com movimentos inversos
     let movs: Vec<(i64, i64, f64)> = sqlx::query_as("SELECT artigo_id, armazem_id, quantidade FROM movimentos_stock WHERE documento_id = ?")
-        .bind(a.id)
-        .fetch_all(&mut *tx)
+        .bind(id)
+        .fetch_all(&mut **tx)
         .await?;
     for (artigo, armazem, qtd) in movs {
-        mover_stock(&mut tx, artigo, armazem, -qtd, None, a.id, &format!("Anulação {numero}"), true, &agora).await?;
+        mover_stock(tx, artigo, armazem, -qtd, None, id, &format!("Anulação {numero}"), true, agora).await?;
     }
     // repõe os lotes
-    let lms: Vec<(i64, f64)> = sqlx::query_as("SELECT lote_id, quantidade FROM lote_movimentos WHERE documento_id = ?").bind(a.id).fetch_all(&mut *tx).await?;
+    let lms: Vec<(i64, f64)> = sqlx::query_as("SELECT lote_id, quantidade FROM lote_movimentos WHERE documento_id = ?").bind(id).fetch_all(&mut **tx).await?;
     for (lote_id, q) in lms {
-        sqlx::query("UPDATE lotes SET quantidade = quantidade - ? WHERE id = ?").bind(q).bind(lote_id).execute(&mut *tx).await?;
+        sqlx::query("UPDATE lotes SET quantidade = quantidade - ? WHERE id = ?").bind(q).bind(lote_id).execute(&mut **tx).await?;
     }
-    sqlx::query("DELETE FROM lote_movimentos WHERE documento_id = ?").bind(a.id).execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM lote_movimentos WHERE documento_id = ?").bind(id).execute(&mut **tx).await?;
     // repõe pendentes liquidados por este documento (recibo / pagamento / nota de crédito)
     let liqs: Vec<(i64, i64)> = sqlx::query_as("SELECT documento_id, valor FROM recibo_documentos WHERE recibo_id = ?")
-        .bind(a.id)
-        .fetch_all(&mut *tx)
+        .bind(id)
+        .fetch_all(&mut **tx)
         .await?;
     for (did, valor) in liqs {
-        sqlx::query("UPDATE documentos SET valor_pendente = valor_pendente + ? WHERE id = ?").bind(valor).bind(did).execute(&mut *tx).await?;
+        sqlx::query("UPDATE documentos SET valor_pendente = valor_pendente + ? WHERE id = ?").bind(valor).bind(did).execute(&mut **tx).await?;
     }
     sqlx::query("UPDATE cupoes SET utilizacoes = MAX(utilizacoes - 1, 0) WHERE codigo = (SELECT cupao FROM documentos WHERE id = ?) COLLATE NOCASE")
-        .bind(a.id)
-        .execute(&mut *tx)
+        .bind(id)
+        .execute(&mut **tx)
         .await?;
-    super::fidelizacao::anular(&mut tx, a.id, &numero, s.id, &agora).await?;
+    super::fidelizacao::anular(tx, id, numero, utilizador_id, agora).await?;
     sqlx::query("UPDATE documentos SET estado = 'A', motivo_anulacao = ?, valor_pendente = 0, credito_disponivel = 0 WHERE id = ?")
-        .bind(a.motivo.trim())
-        .bind(a.id)
-        .execute(&mut *tx)
+        .bind(motivo)
+        .bind(id)
+        .execute(&mut **tx)
         .await?;
     sqlx::query("INSERT INTO auditoria (utilizador_id, acao, detalhe) VALUES (?, 'ANULAR', ?)")
-        .bind(s.id)
-        .bind(format!("{numero}: {}", a.motivo.trim()))
-        .execute(&mut *tx)
+        .bind(utilizador_id)
+        .bind(format!("{numero}: {motivo}"))
+        .execute(&mut **tx)
         .await?;
-    super::aprovacoes::registar(&mut tx, aprovacao.as_ref(), &numero).await?;
-    tx.commit().await?;
-    Ok(Value::Null)
+    Ok(())
 }
 
 /// Tabelas do formulário de documento: prazos de pagamento e retenções.
