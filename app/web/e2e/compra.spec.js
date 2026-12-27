@@ -247,6 +247,39 @@ test('transferência: a encomenda fica registada, por pagar, com as instruções
   expect(nota).toContain(loja.encomendas[0].order_number);
 });
 
+test('livro com link próprio (Hinário Umbundu): só Multicaixa Express, pelo link dele, e à parte dos outros', async ({ page, loja }) => {
+  const LINK = 'https://pagamento.exemplo.invalid/c/hinario-umbundu';
+  loja.livros.push({ ...loja.livro('livro-conflito'), id: 'livro-hinario', book_code: 'LIV-010', title: 'Hinário Umbundu', price: 15500, stock: 20, pagamento_link: LINK });
+
+  // Junto com outro livro, não se paga: o carrinho diz porquê e não deixa confirmar.
+  await comprarLivro(page, 'livro-caminho');
+  await comprarLivro(page, 'livro-hinario');
+  const c = carrinho(page);
+  await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
+  await expect(c.getByText('Hinário Umbundu paga-se à parte, pelo Multicaixa Express: faça uma encomenda só com ele.')).toBeVisible();
+  await expect(c.getByRole('button', { name: /Confirmar Compra/ })).toBeDisabled();
+  expect(loja.pedidosCheckout).toHaveLength(0);
+
+  // Só com ele: o único pagamento é o Multicaixa Express (desligado para o resto da loja).
+  await c.getByRole('button', { name: 'Voltar ao carrinho' }).click();
+  await c.getByRole('button', { name: /Remover O Caminho a Cristo/ }).click();
+  await c.getByRole('button', { name: 'Continuar para finalizar a compra' }).click();
+  await c.getByRole('radio', { name: /Levantamento na loja/ }).click();
+  await expect(c.getByRole('radio', { name: /Multicaixa Express/ })).toBeChecked();
+  await expect(c.getByRole('radio', { name: /Pagamento na entrega|Transferência|Balcão/ })).toHaveCount(0);
+  await expect(c.getByText('Este livro paga-se pelo Multicaixa Express, pelo link próprio dele.')).toBeVisible();
+  await c.getByLabel('Nome completo *').fill(CLIENTE.nome);
+  await c.getByLabel('Telefone *').fill(CLIENTE.telefone);
+  await c.getByRole('radio', { name: /Loja de Luanda/ }).click();
+  await c.getByRole('button', { name: /Confirmar Compra/ }).click();
+
+  // Fica por pagar, e o botão de pagar abre o link do livro.
+  await expect(page.getByRole('heading', { level: 1, name: 'Encomenda Registada!' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Pagar com Multicaixa Express' })).toHaveAttribute('href', LINK);
+  expect(loja.pedidosCheckout.at(-1)).toMatchObject({ paymentMethodCode: 'multicaixa' });
+  expect(loja.encomendas[0]).toMatchObject({ payment_method: 'multicaixa', pagamento_link: LINK, fora_do_kangest: true, total: 15500 });
+});
+
 test('a localização partilhada no checkout chega ao servidor, com a precisão', async ({ page, context, loja }) => {
   // Talatona, com a precisão de um telemóvel ao ar livre.
   await context.grantPermissions(['geolocation']);

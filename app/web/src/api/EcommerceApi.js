@@ -111,6 +111,8 @@ function bookToProduct(book, collectionsMap = {}) {
     author: book.author || '',
     featured: !!book.featured,
     product_type: book.product_type || 'livro',
+    // Link de pagamento Multicaixa Express só deste livro (lib/paymentMethods.js: pagamentoProprio).
+    pagamento_link: book.pagamento_link || '',
     book_code: book.book_code || null,
     sku: book.sku || book.book_code || null,
     isbn: book.isbn || null,

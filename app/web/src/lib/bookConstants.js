@@ -47,6 +47,7 @@ export const emptyBookForm = {
   sample_pages: [],
   versions: [],
   video_url: '',
+  pagamento_link: '',
   active: true,
   sale_price: '',
   sale_starts_at: '',
@@ -87,6 +88,7 @@ export function bookToForm(record) {
     // Produto digital sem variantes (migração edicoes_digitais).
     digital: record.digital === true,
     video_url: record.video_url || '',
+    pagamento_link: record.pagamento_link || '',
     active: record.active !== false,
     sale_price: record.sale_price ?? '',
     sale_starts_at: toLocalInput(record.sale_starts_at),

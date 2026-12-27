@@ -97,8 +97,9 @@ import {
   type EmailMessage, type ProviderResult,
 } from "./emailProviders.ts";
 import {
-  SHIPPING_METHODS, cleanPaymentReference, isPaidUpfront, isPngSignature, paymentAllowedForShipping,
-  saleChannelFrom, settingNumber, shippingPhrase, successPath, unconfirmedOrdersToCancel, unpaidOrdersToCancel,
+  PAGAMENTO_PROPRIO, SHIPPING_METHODS, cleanPaymentReference, isPaidUpfront, isPngSignature, linkDePagamentoValido,
+  pagamentoProprio, paymentAllowedForShipping, saleChannelFrom, settingNumber, shippingPhrase, successPath,
+  unconfirmedOrdersToCancel, unpaidOrdersToCancel,
 } from "./checkoutRules.ts";
 import {
   type PaymentAction, type PaymentResult, customerNoticeFor, deliveryNeedsPayment, kz as kwanza, outstanding, parseAmount,
@@ -837,6 +838,8 @@ async function sendLetter(settings: Row | null, to: string, letter: Letter, meta
 /** Link de pagamento do método da encomenda (ex.: Multicaixa Express), se o pagamento ainda não estiver confirmado. */
 async function orderPaymentLink(order: Row) {
   if (!order?.payment_method_code || order.payment_status === "paid") return "";
+  // O link do livro pago por link próprio (orders.pagamento_link): o Multicaixa Express pode estar desligado para a loja.
+  if (linkDePagamentoValido(order.pagamento_link)) return String(order.pagamento_link).trim();
   const { data } = await db.from("payment_methods").select("payment_link").eq("code", order.payment_method_code).eq("enabled", true).limit(1);
   const link = String(data?.[0]?.payment_link || "");
   return /^https:\/\//.test(link) ? link : "";
@@ -1912,7 +1915,8 @@ route("POST", "/track", publica("só com o número e o email da encomenda; os da
     ...(payLater ? {
       payment_instructions: method?.instructions || "",
       payment_account_info: method?.account_info || "",
-      payment_link: /^https:\/\//.test(String(method?.payment_link || "")) ? method!.payment_link : "",
+      payment_link: linkDePagamentoValido(order.pagamento_link) ? String(order.pagamento_link).trim()
+        : /^https:\/\//.test(String(method?.payment_link || "")) ? method!.payment_link : "",
     } : {}),
     order_number: order.order_number, status: order.status, delivery_status: order.delivery_status || "received",
     total: order.total, customer_name: personal.customer_name, phone: personal.phone,
@@ -2623,6 +2627,12 @@ route("POST", "/checkout", publica("comprar não exige conta; preços, stock e t
   const { data: cartBooks } = await db.from("stock_books").select("id, versions, digital")
     .in("id", [...new Set(cartItems.map((i) => i.book_id))]);
   const digital = digitalCart(cartItems, cartBooks || []);
+  // Um livro pago pelo seu próprio link de Multicaixa Express (checkoutRules.ts: pagamentoProprio). Numa leitura à
+  // parte: sem a coluna (migração por aplicar), falha só esta, e o carrinho paga-se como sempre.
+  const { data: comLink } = await db.from("stock_books").select("id, title, pagamento_link")
+    .in("id", [...new Set(cartItems.map((i) => i.book_id))]);
+  const proprio = pagamentoProprio(cartItems.map((i) => i.book_id), comLink || []);
+  if (proprio && "erro" in proprio) throw bad(proprio.erro);
   if (digital.any && !auth) throw new HttpError(401, "Entre na sua conta para comprar a edição digital: é na conta que o livro fica.");
   if (!digital.all && data.shippingMethod === "digital") {
     throw bad("Os produtos impressos precisam de entrega ou levantamento: escolha como os quer receber.");
@@ -2662,12 +2672,24 @@ route("POST", "/checkout", publica("comprar não exige conta; preços, stock e t
 
   if (settings?.maintenance_mode) throw bad("Loja em manutenção. Tente mais tarde.");
 
-  const paymentCode = clip(data.paymentMethodCode || data.paymentMethod || "entrega", 60);
+  // O livro com link próprio paga-se só por Multicaixa Express, pelo link dele, mesmo com o Multicaixa Express
+  // desligado para o resto da loja: o método vem do servidor, e não do que o carrinho mandou.
+  const paymentCode = proprio ? PAGAMENTO_PROPRIO.code : clip(data.paymentMethodCode || data.paymentMethod || "entrega", 60);
   // Só os métodos de pagamento que o admin tem activos. Se nenhum estiver activo, aceita "entrega".
   // `*` e não uma lista de colunas: `shipping_methods` só existe depois da migração
   // 20261106050000, e uma coluna em falta partia o checkout.
   const { data: activeMethods } = await db.from("payment_methods").select("*").eq("enabled", true);
-  const paymentMethodRow = (activeMethods || []).find((m: Row) => m.code === paymentCode);
+  let paymentMethodRow: Row | undefined = (activeMethods || []).find((m: Row) => m.code === paymentCode);
+  if (proprio) {
+    const base = paymentMethodRow
+      || (await db.from("payment_methods").select("*").eq("code", PAGAMENTO_PROPRIO.code).maybeSingle()).data;
+    // Fica com o nome e as instruções do método, mas serve para qualquer envio e paga-se pelo link do livro: quem
+    // escolheu o pagamento foi o livro.
+    paymentMethodRow = {
+      ...(base || {}), code: PAGAMENTO_PROPRIO.code, type: PAGAMENTO_PROPRIO.type, name: base?.name || PAGAMENTO_PROPRIO.name,
+      shipping_methods: null, gateway_provider: "", payment_link: proprio.link,
+    };
+  }
   if (!paymentMethodRow && !(paymentCode === "entrega" && !(activeMethods || []).length && !isDigital)) throw bad("Método de pagamento indisponível.");
   // "Pagar no Balcão" só no levantamento, por exemplo (payment_methods.shipping_methods); a
   // edição digital só com o que se paga antes ou pelo gateway (checkoutRules.ts).
@@ -2740,6 +2762,12 @@ route("POST", "/checkout", publica("comprar não exige conta; preços, stock e t
       order.delivery_gps_updated_at = nowISO();
       if (Number.isFinite(gpsAccuracy) && gpsAccuracy >= 0 && gpsAccuracy <= 20000) order.delivery_gps_accuracy = Math.round(gpsAccuracy * 10) / 10;
     }
+  }
+  // Pago pelo link próprio do livro: o link fica na encomenda (é o que o cliente recebe) e a venda fica só no site —
+  // o gatilho do KanGest salta-a (migração 20261227120000_livro_pago_por_link_proprio).
+  if (proprio) {
+    order.pagamento_link = proprio.link;
+    order.fora_do_kangest = true;
   }
   if (data.notes && rules.notesMax > 0) order.notes = clip(data.notes, rules.notesMax);
   // Código do colportor que trouxe a venda (link ?c=CPT-0007 ou escrito no checkout). A base de

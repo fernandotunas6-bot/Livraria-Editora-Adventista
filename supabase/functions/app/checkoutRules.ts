@@ -48,6 +48,40 @@ export function paymentAllowedForShipping(
   return true;
 }
 
+/** O método com que se paga um livro que tem o seu próprio link (stock_books.pagamento_link). */
+export const PAGAMENTO_PROPRIO = { code: "multicaixa", name: "Multicaixa Express", type: "p2p" } as const;
+
+/** Um link de pagamento que se pode dar ao cliente: só https, sem espaços (como a restrição da base de dados). */
+export const linkDePagamentoValido = (link: unknown) => /^https:\/\/\S+$/.test(String(link ?? "").trim());
+
+/**
+ * O carrinho paga-se pelo link próprio de um livro (stock_books.pagamento_link, migração
+ * 20261227120000_livro_pago_por_link_proprio)? Começou como teste, com o Hinário Umbundu.
+ *
+ * - Nenhum livro com link: null — paga-se como sempre.
+ * - Só livros com o mesmo link: esse link, pago por Multicaixa Express, e a venda não vai para o
+ *   KanGest.
+ * - Misturado com outros livros (ou com outro link): erro. O link é um pagamento à parte, com o
+ *   valor dele: junto com outros livros, o cliente pagava uns e não os outros.
+ *
+ * O carrinho do site (lib/paymentMethods.js) segue as mesmas regras.
+ */
+export function pagamentoProprio(
+  bookIds: string[],
+  books: { id: string; title?: string | null; pagamento_link?: string | null }[],
+): null | { link: string; titulos: string[] } | { erro: string } {
+  const porId = new Map(books.map((b) => [b.id, b]));
+  const doCarrinho = [...new Set(bookIds)].map((id) => porId.get(id)).filter((b) => !!b) as typeof books;
+  const comLink = doCarrinho.filter((b) => linkDePagamentoValido(b.pagamento_link));
+  if (!comLink.length) return null;
+  const titulos = [...new Set(comLink.map((b) => String(b.title || "Este livro")))];
+  const links = new Set(comLink.map((b) => String(b.pagamento_link).trim()));
+  if (comLink.length !== doCarrinho.length || links.size > 1) {
+    return { erro: `${titulos.join(", ")} paga-se à parte, pelo Multicaixa Express: faça uma encomenda só com ${titulos.length > 1 ? "eles" : "ele"}.` };
+  }
+  return { link: [...links][0], titulos };
+}
+
 /** Como o cliente lê o envio, nas mensagens do checkout. */
 export function shippingPhrase(shipping: string): string {
   if (shipping === "pickup") return "levantamento na loja";

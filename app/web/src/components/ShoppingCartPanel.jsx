@@ -34,7 +34,7 @@ import { cartItemTitle, cartVariantLabel } from '@/lib/productTypes';
 import { itensParaLevantar, levantamentoPorLoja, marcasDosProdutos, quantidadesDosProdutos } from '@/lib/storeStock';
 import { juntarNomes, lojaQueServe, provinciasQueAtende } from '@/lib/stores';
 import { displayAngolaPhone } from '@/lib/angolaPhone';
-import { isPaidUpfront, paymentMethodsFor, paymentMoment } from '@/lib/paymentMethods';
+import { isPaidUpfront, metodosDoCarrinho, pagamentoProprio, paymentMoment } from '@/lib/paymentMethods';
 import { saveLastOrder } from '@/lib/receipt';
 import AngolaAddressSelector, { validateAngolaAddress, angolaAddressToPayload } from '@/components/AngolaAddressSelector';
 import SignaturePad from '@/components/SignaturePad';
@@ -303,10 +303,13 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
 
   // Só os métodos que servem para o envio escolhido ("Pagar no Balcão" só no levantamento; a
   // edição digital só com o que se paga antes). Se o escolhido deixar de servir, passa ao primeiro.
+  // Um livro com o seu próprio link de pagamento (o Hinário Umbundu, em teste) paga-se só por
+  // Multicaixa Express, por esse link; junto com outros livros, paga-se à parte (lib/paymentMethods.js).
   const availableMethods = useMemo(
-    () => paymentMethodsFor(paymentMethods, shipping),
-    [paymentMethods, shipping],
+    () => metodosDoCarrinho(paymentMethods, cartItems, shipping),
+    [paymentMethods, cartItems, shipping],
   );
+  const pagamentoAParte = useMemo(() => pagamentoProprio(cartItems)?.erro || '', [cartItems]);
   useEffect(() => {
     if (availableMethods.length && !availableMethods.some((m) => m.code === form.paymentMethod)) {
       setForm((f) => ({ ...f, paymentMethod: availableMethods[0].code, paymentReference: '' }));
@@ -543,7 +546,8 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
 
       const isWhatsApp = viaWhatsApp || order_type === 'whatsapp_order';
       const waPhone = settings.whatsapp || settings.contact_phone;
-      const paymentMethodInfo = paymentMethods.find((m) => m.code === form.paymentMethod);
+      const paymentMethodInfo = availableMethods.find((m) => m.code === form.paymentMethod)
+        || paymentMethods.find((m) => m.code === form.paymentMethod);
       const paymentLabel = paymentMethodInfo?.name || form.paymentMethod;
 
       saveLastOrder({
@@ -621,7 +625,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
       // Os tokens servem uma vez: o próximo envio leva outro.
       human.reset();
     }
-  }, [human, serverTotal, totalCents, cartItems, clearCart, refreshCart, deliveryAddress, digitalOnly, form, gps, maintenanceMode, needsLogin, openAuth, orderItemsForReceipt, paymentMethods, physicalStores.length, settings, shipping, shippingCents, subtotalCents, setIsCartOpen, toast, updateProfile, user, waApiActive]);
+  }, [human, serverTotal, totalCents, cartItems, clearCart, refreshCart, deliveryAddress, digitalOnly, form, gps, maintenanceMode, needsLogin, openAuth, orderItemsForReceipt, availableMethods, paymentMethods, physicalStores.length, settings, shipping, shippingCents, subtotalCents, setIsCartOpen, toast, updateProfile, user, waApiActive]);
 
   const maxQty = (item) => (isDigitalCartItem(item) ? 1 : item.variant.manage_inventory ? item.variant.inventory_quantity : 99);
   // Edição digital sem forma de pagar pelo site (só há pagamento na entrega ou no balcão).
@@ -791,7 +795,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                             >+</Button>
                           </div>
                           )}
-                          <Button onClick={() => removeFromCart(item.variant.id)} size="sm" variant="ghost" className="text-destructive text-xs h-9 sm:h-6 px-2 sm:px-1">
+                          <Button onClick={() => removeFromCart(item.variant.id)} size="sm" variant="ghost" className="text-destructive text-xs h-9 sm:h-6 px-2 sm:px-1" aria-label={`Remover ${item.product?.title || cartItemTitle(item)}`}>
                             Remover
                           </Button>
                         </div>
@@ -1037,6 +1041,11 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                                 // Fonte normal (Inter), não monoespaçada: nesta o "O" de AO06 e o zero eram iguais.
                                 <span className="block text-xs text-foreground/80 tabular-nums tracking-wide mt-0.5 wrap-break-word">{m.account_info}</span>
                               )}
+                              {m.proprio && (
+                                <span className="block text-xs text-muted-foreground mt-0.5" data-pagamento-proprio>
+                                  Este livro paga-se pelo Multicaixa Express, pelo link próprio dele.
+                                </span>
+                              )}
                               {form.paymentMethod === m.code && m.instructions && (
                                 <p className="text-xs text-muted-foreground mt-2 p-2 rounded-md bg-muted/50 whitespace-pre-wrap">{m.instructions}</p>
                               )}
@@ -1064,7 +1073,11 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                             </div>
                           )}
                         </div>
-                      )) : digitalOnly ? (
+                      )) : pagamentoAParte ? (
+                        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200" role="status" data-pagamento-a-parte>
+                          {pagamentoAParte}
+                        </p>
+                      ) : digitalOnly ? (
                         // A edição digital paga-se antes (transferência, Multicaixa) ou pelo gateway:
                         // "pagar na entrega" não tem entrega.
                         <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200" role="status">
@@ -1295,7 +1308,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                       </div>
                     )}
                     <TurnstileWidget siteKey={settings.turnstile_site_key} onToken={human.setToken} onErro={human.setErro} resetKey={human.resetKey} action="checkout" />
-                    <Button className="w-full btn-primary py-6 text-base" onClick={() => handleCheckout(false)} disabled={checkingOut || maintenanceMode || noDigitalPayment}>
+                    <Button className="w-full btn-primary py-6 text-base" onClick={() => handleCheckout(false)} disabled={checkingOut || maintenanceMode || noDigitalPayment || !!pagamentoAParte}>
                       {checkingOut && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Confirmar Compra · {formatCurrency(serverTotal !== null ? Math.round(serverTotal * 100) : totalCents)}
                     </Button>
@@ -1304,7 +1317,7 @@ const ShoppingCart = ({ isCartOpen, setIsCartOpen }) => {
                         variant="outline"
                         className="w-full py-5 border-green-500/50 text-green-700 hover:bg-green-50"
                         onClick={() => handleCheckout(true)}
-                        disabled={checkingOut || maintenanceMode || needsLogin}
+                        disabled={checkingOut || maintenanceMode || needsLogin || !!pagamentoAParte}
                       >
                         <MessageCircle className="mr-2 h-4 w-4" />
                         {waApiActive ? 'Confirmar e receber no WhatsApp' : 'Finalizar via WhatsApp'}

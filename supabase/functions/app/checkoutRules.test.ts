@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  cleanPaymentReference, isPaidUpfront, isPngSignature, paymentAllowedForShipping,
+  cleanPaymentReference, isPaidUpfront, isPngSignature, linkDePagamentoValido, pagamentoProprio, paymentAllowedForShipping,
   saleChannelFrom, settingNumber, shippingPhrase, successPath, unconfirmedOrdersToCancel, unpaidOrdersToCancel,
 } from "./checkoutRules.ts";
 
@@ -200,5 +200,34 @@ describe("successPath", () => {
 
   it("corta caminhos compridos", () => {
     expect(successPath("/" + "a".repeat(500)).length).toBe(200);
+  });
+});
+
+describe("pagamentoProprio (o livro com o seu link de Multicaixa Express)", () => {
+  const LINK = "https://pagamento.exemplo.ao/c/hinario";
+  const hinario = { id: "hin", title: "Hinário Umbundu", pagamento_link: LINK };
+  const desejado = { id: "des", title: "O Desejado", pagamento_link: "" };
+
+  it("sem nenhum livro com link, paga-se como sempre", () => {
+    expect(pagamentoProprio(["des"], [desejado])).toBeNull();
+    expect(pagamentoProprio(["des"], [{ id: "des" }])).toBeNull();
+  });
+
+  it("só o livro com link (uma ou várias linhas dele): esse link", () => {
+    expect(pagamentoProprio(["hin"], [hinario])).toEqual({ link: LINK, titulos: ["Hinário Umbundu"] });
+    expect(pagamentoProprio(["hin", "hin"], [hinario])).toEqual({ link: LINK, titulos: ["Hinário Umbundu"] });
+  });
+
+  it("misturado com outros livros, ou com outro link, paga-se à parte", () => {
+    const misto = pagamentoProprio(["hin", "des"], [hinario, desejado]);
+    expect(misto).toEqual({ erro: "Hinário Umbundu paga-se à parte, pelo Multicaixa Express: faça uma encomenda só com ele." });
+    const outro = { id: "out", title: "Outro hinário", pagamento_link: "https://pagamento.exemplo.ao/c/outro" };
+    expect(pagamentoProprio(["hin", "out"], [hinario, outro])).toHaveProperty("erro");
+  });
+
+  it("um link que não é https não conta", () => {
+    expect(pagamentoProprio(["hin"], [{ ...hinario, pagamento_link: "http://pagamento.exemplo.ao/c/1" }])).toBeNull();
+    expect(linkDePagamentoValido("https://a.ao/x y")).toBe(false);
+    expect(linkDePagamentoValido(LINK)).toBe(true);
   });
 });

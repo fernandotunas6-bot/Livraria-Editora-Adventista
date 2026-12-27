@@ -159,6 +159,39 @@ describe('BookFormModal', () => {
     expect(payload.price).toBe(3500);
   });
 
+  it('o link de pagamento próprio: avisa quando não é https, grava-se limpo e a cópia não o leva', async () => {
+    const LINK = 'https://pagamento.exemplo.ao/c/hinario';
+    const onSave = vi.fn();
+    await montar({ editing: livro({ title: 'Hinário Umbundu', pagamento_link: '' }), onSave });
+    const campo = () => document.body.querySelector('#produto-pagamento-link');
+    expect(campo()).not.toBeNull();
+    const escrever = async (valor) => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      await act(async () => {
+        setter.call(campo(), valor);
+        campo().dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    };
+    const submeter = () => [...document.body.querySelectorAll('button')].find((b) => b.textContent.includes('Guardar Alterações'));
+
+    await escrever('http://pagamento.exemplo.ao/c/hinario');
+    expect(campo().getAttribute('aria-invalid')).toBe('true');
+    expect(document.body.textContent).toContain('O link tem de começar por https://');
+    // Com o link errado não grava: o servidor (e a base de dados) recusava-o.
+    await act(async () => submeter().click());
+    expect(onSave).not.toHaveBeenCalled();
+
+    await escrever(`  ${LINK} `);
+    expect(campo().getAttribute('aria-invalid')).toBeNull();
+    await act(async () => submeter().click());
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][0].pagamento_link).toBe(LINK);
+
+    await act(async () => root.render(<BookFormModal open onClose={() => {}} onSave={() => {}} saving={false} template={livro({ pagamento_link: LINK })} />));
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(campo().value).toBe('');
+  });
+
   it('um produto que não é livro não mostra os separadores próprios de livros', async () => {
     await montar({ editing: livro({ product_type: 'vestuario', genre: 'T-shirts e vestuário' }) });
     const nomes = separadores().map((s) => s.textContent);

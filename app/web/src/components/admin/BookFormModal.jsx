@@ -24,6 +24,7 @@ import StockHistory from '@/components/admin/StockHistory';
 import { useIntegrations } from '@/hooks/useIntegrations';
 import { isYoutubeUrl } from '@/lib/youtube';
 import { normalizeVersions } from '@/lib/pricing';
+import { linkDePagamentoValido } from '@/lib/paymentMethods';
 import { versionIsDigital } from '@/lib/digitalEditions';
 import ProductVideo from '@/components/ProductVideo';
 import { isUploadPending } from '@/lib/mediaUpload';
@@ -47,7 +48,8 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
       if (editing) setForm(bookToForm(editing));
       // Duplicar: copia tudo menos os códigos únicos; o ID e as métricas são novos.
       // Código vazio: a base de dados gera o seguinte da numeração (ex.: LIV-101).
-      else if (template) setForm({ ...bookToForm(template), title: `${template.title} (cópia)`, book_code: '', sku: '' });
+      // A cópia não leva o link de pagamento próprio: esse link é do livro de onde veio, com o valor dele.
+      else if (template) setForm({ ...bookToForm(template), title: `${template.title} (cópia)`, book_code: '', sku: '', pagamento_link: '' });
       else {
         // Novo produto do tipo escolhido em "Adicionar": a categoria começa no nome do tipo.
         const t = productType(initialType);
@@ -77,9 +79,13 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
   const isBook = isBookType(form.product_type);
   const type = productType(form.product_type);
 
+  // Link de pagamento Multicaixa Express só deste produto (lib/paymentMethods.js: pagamentoProprio).
+  const pagamentoLink = (form.pagamento_link || '').trim();
+  const pagamentoLinkInvalido = !!pagamentoLink && !linkDePagamentoValido(pagamentoLink);
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (uploadPending) return;
+    if (uploadPending || pagamentoLinkInvalido) return;
     onSave({
       ...form,
       product_type: form.product_type || 'livro',
@@ -104,6 +110,7 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
         : {}),
       preview_enabled: !!form.preview_enabled,
       video_url: (form.video_url || '').trim(),
+      pagamento_link: pagamentoLink,
     });
   };
 
@@ -299,6 +306,24 @@ export default function BookFormModal({ open, onClose, onSave, editing, template
                       </div>
                     </div>
                   )}
+                  <div className="space-y-1.5 p-3 rounded-lg border border-border" data-pagamento-proprio>
+                    <Label htmlFor="produto-pagamento-link">Link de pagamento Multicaixa Express (só deste produto)</Label>
+                    <Input
+                      id="produto-pagamento-link"
+                      type="url"
+                      inputMode="url"
+                      placeholder="https://…"
+                      value={form.pagamento_link || ''}
+                      onChange={(e) => set('pagamento_link', e.target.value)}
+                      aria-invalid={pagamentoLinkInvalido ? 'true' : undefined}
+                      aria-describedby="produto-pagamento-link-ajuda"
+                    />
+                    <p id="produto-pagamento-link-ajuda" className={`text-xs ${pagamentoLinkInvalido ? 'text-destructive' : 'text-muted-foreground'}`}>
+                      {pagamentoLinkInvalido
+                        ? 'O link tem de começar por https:// e não pode ter espaços.'
+                        : 'Com um link, no carrinho este produto paga-se só pelo Multicaixa Express, por este link, e compra-se à parte dos outros. A venda fica só no site: não vai para o KanGest. Vazio, paga-se como os outros.'}
+                    </p>
+                  </div>
                   <div className="flex items-center gap-3 p-3 rounded-lg bg-marca/5 border border-marca/20">
                     <Switch checked={form.featured} onCheckedChange={(v) => set('featured', v)} />
                     <Label className="cursor-pointer">Destacar na homepage</Label>

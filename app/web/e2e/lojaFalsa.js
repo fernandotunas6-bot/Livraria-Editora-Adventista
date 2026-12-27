@@ -346,7 +346,16 @@ export class LojaFalsa {
     }
 
     const envio = ['delivery', 'pickup', 'express'].includes(corpo.shippingMethod) ? corpo.shippingMethod : 'delivery';
-    const metodo = this.pagamentos.find((p) => p.code === corpo.paymentMethodCode);
+    // O livro pago pelo seu próprio link (stock_books.pagamento_link), como no servidor
+    // (checkoutRules.ts: pagamentoProprio): só por Multicaixa Express, mesmo desligado, e à parte dos outros.
+    const comLink = linhas.filter(({ livro: l }) => /^https:\/\/\S+$/.test(l.pagamento_link || ''));
+    if (comLink.length && comLink.length !== linhas.length) {
+      return erro(`${comLink[0].livro.title} paga-se à parte, pelo Multicaixa Express: faça uma encomenda só com ele.`);
+    }
+    const pagamentoLink = comLink.length ? comLink[0].livro.pagamento_link : '';
+    const metodo = pagamentoLink
+      ? { code: 'multicaixa', name: 'Multicaixa Express', type: 'p2p', instructions: '', account_info: '', shipping_methods: null }
+      : this.pagamentos.find((p) => p.code === corpo.paymentMethodCode);
     if (!metodo) return erro('Método de pagamento indisponível.');
     if (metodo.shipping_methods && !metodo.shipping_methods.includes(envio)) return erro('Este pagamento não serve para o envio escolhido.');
     if (!texto(corpo.customerName)) return erro('Indique o nome.');
@@ -369,6 +378,8 @@ export class LojaFalsa {
       status: 'pending', delivery_status: 'received',
       payment_status: referencia ? 'awaiting_confirmation' : 'pending',
       payment_reference: referencia, payment_method: metodo.code, payment_method_name: metodo.name,
+      // A venda fica só no site: não vai para o KanGest (migração 20261227120000).
+      pagamento_link: pagamentoLink, fora_do_kangest: !!pagamentoLink,
       order_type: corpo.saleChannel === 'whatsapp' ? 'whatsapp_order' : 'purchase',
       sale_channel: corpo.saleChannel || 'web_purchase',
       shipping_method: envio, pickup_store: envio === 'pickup' ? texto(corpo.pickupStore, 120) : '',
@@ -394,12 +405,13 @@ export class LojaFalsa {
   }
 
   #rastreio(e) {
-    const metodo = this.pagamentos.find((p) => p.code === e.payment_method);
+    const metodo = e.pagamento_link ? { type: 'p2p', instructions: '', account_info: '' }
+      : this.pagamentos.find((p) => p.code === e.payment_method);
     const pagaAntes = ['transfer', 'p2p'].includes(metodo?.type);
     return {
       payment_method_name: e.payment_method_name, payment_upfront: pagaAntes,
       payment_reference_present: !!e.payment_reference, payment_automatic: false,
-      ...(pagaAntes ? { payment_instructions: metodo.instructions, payment_account_info: metodo.account_info, payment_link: '' } : {}),
+      ...(pagaAntes ? { payment_instructions: metodo.instructions, payment_account_info: metodo.account_info, payment_link: e.pagamento_link || '' } : {}),
       order_number: e.order_number, status: e.status, delivery_status: e.delivery_status,
       total: e.total, customer_name: e.customer_name, phone: e.phone,
       delivery_relative_name: e.delivery_relative_name, delivery_relative_phone: e.delivery_relative_phone,

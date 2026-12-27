@@ -66,6 +66,13 @@ export function sanitizeBookPayload(data) {
   if (video) out.video_url = video;
   else delete out.video_url;
 
+  // Link de pagamento Multicaixa Express só deste livro (migração 20261227120000_livro_pago_por_link_proprio):
+  // como o vídeo, vazio não vai no pedido — só quem põe um link depende da migração. Para tirar um link
+  // gravado, quem chama envia `pagamento_link: ''` de propósito (ver `AdminPage`).
+  const pagamentoLink = String(out.pagamento_link ?? '').trim();
+  if (pagamentoLink) out.pagamento_link = pagamentoLink;
+  else delete out.pagamento_link;
+
   if (!out.description) out.description = '';
   if (!out.author_bio) out.author_bio = '';
 

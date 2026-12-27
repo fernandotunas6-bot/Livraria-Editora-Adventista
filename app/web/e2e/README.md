@@ -45,6 +45,7 @@ dependem da internet.
 | O que falta é dito junto de cada campo | Sem dados, nada segue para o servidor |
 | Levantamento na loja | Sem morada nem portes; a loja é obrigatória; «Pagar no Balcão» só aqui |
 | Transferência | Fica «registada», não «confirmada»; a nota de encomenda diz o estado do pagamento |
+| Livro com link próprio (Hinário Umbundu) | Só o Multicaixa Express, com o link do livro, mesmo desligado para a loja; junto com outros livros não se confirma; a encomenda fica fora do KanGest |
 | Localização partilhada | As coordenadas e a precisão chegam ao servidor |
 | O stock acabou entretanto | A recusa do servidor aparece e o formulário fica como estava |
 | A rede cai depois de o servidor gravar | A segunda tentativa não cria outra encomenda |

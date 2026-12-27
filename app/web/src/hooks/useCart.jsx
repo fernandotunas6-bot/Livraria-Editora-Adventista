@@ -254,14 +254,21 @@ export const CartProvider = ({ children }) => {
       if (quantity < item.quantity && !digital) changes.push(`Só há ${stock} unidade(s) de "${title}"; a quantidade foi ajustada.`);
       // O painel marcou (ou desmarcou) a edição como digital: grava-se, mesmo sem aviso a dar.
       if (item.variant.digital !== digital) changed = true;
-      updates.set(item.variant.id, { variant, stock });
+      // O link de pagamento próprio do livro (lib/paymentMethods.js): o carrinho guardado antes de o livro o ter,
+      // ou depois de o painel o tirar, fica com o actual.
+      const pagamentoLink = book.pagamento_link || '';
+      if ((item.product.pagamento_link || '') !== pagamentoLink) changed = true;
+      updates.set(item.variant.id, { variant, stock, pagamentoLink });
     }
     if (changes.length || changed) {
       setCartItems((prev) => prev.flatMap((item) => {
         if (!updates.has(item.variant.id)) return [item]; // entrou depois da leitura: fica como está
         const update = updates.get(item.variant.id);
         if (!update) return [];
-        return [{ ...item, variant: update.variant, quantity: Math.min(item.quantity, update.stock) }];
+        return [{
+          ...item, product: { ...item.product, pagamento_link: update.pagamentoLink },
+          variant: update.variant, quantity: Math.min(item.quantity, update.stock),
+        }];
       }));
     }
     return changes;
