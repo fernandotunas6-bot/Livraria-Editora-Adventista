@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronDown, FileText, Search } from "@/icones";
+import { Ban, ChevronDown, FileText, Search } from "@/icones";
 import { call } from "@/lib/api";
 import { useDebounce, useTabelas } from "@/lib/hooks";
 import { data, hojeISO, inicioMesISO, kz } from "@/lib/format";
@@ -13,6 +13,7 @@ import type { DocResumo, Grupo } from "@/lib/types";
 import { useSession } from "@/store/session";
 import { Badge, Button, Card, Empty, Input, PageHeader, Select, Table, Td, Th, cn, useOrdenacao, LinhasCarregando } from "@/components/ui";
 import { InputData } from "@/components/InputData";
+import AnularDocumento, { usePodeAnular } from "@/components/AnularDocumento";
 import DocumentoModal from "@/components/DocumentoModal";
 
 const GRUPOS: { id: "" | Grupo; label: string; menu?: string }[] = [
@@ -27,6 +28,8 @@ export default function Documentos() {
   const grupo = (sp.get("grupo") ?? "") as "" | Grupo;
   const [f, setF] = useState({ tipo: "", de: inicioMesISO(), ate: hojeISO(), q: "" });
   const [aberto, setAberto] = useState<number | null>(null);
+  const [anular, setAnular] = useState<number | null>(null);
+  const podeAnular = usePodeAnular();
   // ?tipo=RC: «Recibos Emitidos», «Recibos Detalhes»… abrem a lista já filtrada
   useEffect(() => {
     setF((x) => ({ ...x, tipo: sp.get("tipo") ?? "" }));
@@ -129,10 +132,11 @@ export default function Documentos() {
                 <Th className="text-right" {...cab("total")}>
                   Total
                 </Th>
+                <Th className="w-0" />
               </tr>
             </thead>
             <tbody>
-              {!lista.data && <LinhasCarregando colunas={6} />}
+              {!lista.data && <LinhasCarregando colunas={7} />}
               {ordenados?.map((d) => (
                 <tr key={d.id} className="cursor-pointer hover:bg-sunken/60" onClick={() => setAberto(d.id)}>
                   <Td>
@@ -172,6 +176,17 @@ export default function Documentos() {
                     {["NC", "VNC"].includes(d.tipo_codigo) ? "−" : ""}
                     {kz(d.total)}
                   </Td>
+                  <Td className="py-0 pl-0" onClick={(e) => e.stopPropagation()}>
+                    {podeAnular(d) && (
+                      <button
+                        className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] text-ink-3 hover:bg-danger-50 hover:text-danger focus-visible:text-danger"
+                        aria-label={`Anular ${d.numero_doc}`}
+                        onClick={() => setAnular(d.id)}
+                      >
+                        <Ban className="size-4" /> Anular
+                      </button>
+                    )}
+                  </Td>
                 </tr>
               ))}
             </tbody>
@@ -185,6 +200,7 @@ export default function Documentos() {
         </div>
       </Card>
       <DocumentoModal id={aberto} onClose={() => setAberto(null)} />
+      {anular && <AnularDocumento id={anular} onClose={() => setAnular(null)} />}
     </>
   );
 }

@@ -12,10 +12,11 @@ import { useTabelas, useTalao58 } from "@/lib/hooks";
 import { imprimir, NOMES_VIAS } from "@/lib/print";
 import type { DocCompleto } from "@/lib/types";
 import { useSession } from "@/store/session";
+import AnularDocumento, { useVeAnular } from "./AnularDocumento";
 import { A4, nomeDoDocumento, NotaEntrega, PrintPortal, Ticket } from "./DocumentoPrint";
 import { EstadoDocumento } from "./EstadoDocumento";
 import EnviarDocumento from "./EnviarDocumento";
-import { Badge, Button, Field, Input, Modal, Select, cn, BlocoCarregando } from "./ui";
+import { Badge, Button, Modal, Select, cn, BlocoCarregando } from "./ui";
 
 export { imprimir };
 
@@ -100,12 +101,17 @@ export default function DocumentoModal({
   onClose,
   formatoInicial,
   anularAoAbrir,
+  onAnulado,
+  onRefazer,
 }: {
   id: number | null;
   onClose: () => void;
   formatoInicial?: Formato;
   /** abre logo o pedido de anulação (ex.: arrastar para «Anuladas» no quadro de propostas) */
   anularAoAbrir?: boolean;
+  onAnulado?: (id: number) => void;
+  /** refazer uma venda anulada noutro sítio (o carrinho do POS), em vez de no documento novo */
+  onRefazer?: (id: number) => void;
 }) {
   // documento à vista: começa no pedido e muda ao abrir um documento ligado (origem, recibo, nota de crédito…)
   const [atual, setAtual] = useState(id);
@@ -122,9 +128,7 @@ export default function DocumentoModal({
   const [soCliente, setSoCliente] = useState(false);
   const [anular, setAnular] = useState(false);
   const [enviar, setEnviar] = useState(false);
-  const [motivo, setMotivo] = useState("");
   const tem = useSession((s) => s.tem);
-  const pode = useSession((s) => s.pode);
   const quem = useSession((s) => s.sessao?.nome);
   const qc = useQueryClient();
   // as impressões já feitas: um documento já impresso sai sempre como 2.ª via (a AGT exige-o), sem ninguém a marcar
@@ -143,13 +147,9 @@ export default function DocumentoModal({
     qc.invalidateQueries({ queryKey: ["impressoes", atual] });
   };
   const nav = useNavigate();
-  // facturas, notas de crédito e de débito e recibos: só o administrador anula (como o servidor)
-  const podeAnular =
-    !!d &&
-    tem("documentos.anular") &&
-    d.documento.estado === "N" &&
-    !d.documento.importado &&
-    (pode("ADMIN") || !(d.documento.grupo === "VENDAS" && ["VENDA", "RECIBO"].includes(d.documento.classe)));
+  // quem não pode anular facturas também vê o botão: a janela diz porquê e a quem pedir
+  const veAnular = useVeAnular();
+  const podeAnular = !!d && veAnular(d.documento);
   useEffect(() => {
     if (anularAoAbrir && d && d.documento.id === id && podeAnular) setAnular(true);
   }, [anularAoAbrir, d, id, podeAnular]);
@@ -197,17 +197,6 @@ export default function DocumentoModal({
     setSoCliente(true);
   }
 
-  async function confirmarAnulacao() {
-    try {
-      await call("documentos.anular", { id: atual, motivo });
-      toast.success("Documento anulado.");
-      setAnular(false);
-      qc.invalidateQueries();
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
-  }
-
   return (
     <Modal
       open={!!id}
@@ -218,7 +207,7 @@ export default function DocumentoModal({
         d && (
           <>
             {podeAnular && (
-              <Button variant="ghost" className="mr-auto text-danger" onClick={() => setAnular(true)}>
+              <Button variant="secondary" className="mr-auto border-danger/40 text-danger hover:bg-danger-50" onClick={() => setAnular(true)}>
                 <Ban className="size-4" /> Anular
               </Button>
             )}
@@ -329,30 +318,20 @@ export default function DocumentoModal({
             )}
           </PrintPortal>
           {enviar && <EnviarDocumento d={d} onClose={() => setEnviar(false)} />}
-
-          <Modal
-            open={anular}
-            onClose={() => setAnular(false)}
-            title="Anular documento"
-            width="max-w-md"
-            footer={
-              <>
-                <Button variant="secondary" onClick={() => setAnular(false)}>
-                  Cancelar
-                </Button>
-                <Button variant="danger" onClick={confirmarAnulacao}>
-                  Anular
-                </Button>
-              </>
-            }
-          >
-            <p className="mb-4 text-ink-2">
-              A anulação repõe o stock e fica registada na auditoria e no SAF-T. Para devoluções parciais use uma Nota de Crédito.
-            </p>
-            <Field label="Motivo">
-              <Input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-            </Field>
-          </Modal>
+          {anular && (
+            <AnularDocumento
+              id={d.documento.id}
+              onClose={() => setAnular(false)}
+              onAnulado={() => onAnulado?.(d.documento.id)}
+              onRefazer={
+                onRefazer &&
+                ((x) => {
+                  onClose();
+                  onRefazer(x);
+                })
+              }
+            />
+          )}
         </>
       )}
     </Modal>

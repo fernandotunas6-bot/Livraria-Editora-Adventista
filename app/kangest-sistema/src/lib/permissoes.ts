@@ -26,7 +26,8 @@ export const GRUPOS_PERMISSOES: { grupo: string; itens: { id: string; label: str
       { id: "vendas.limite_credito", label: "Vender acima do limite de crédito" },
       { id: "vendas.documento_manual", label: "Recuperar documentos manuais" },
       { id: "clientes", label: "Clientes" },
-      { id: "documentos.anular", label: "Anular documentos" },
+      { id: "documentos.anular", label: "Anular documentos (guias, compras, encomendas…)" },
+      { id: "documentos.anular_facturas", label: "Anular facturas e recibos (sem isto, só o administrador)" },
     ],
   },
   {

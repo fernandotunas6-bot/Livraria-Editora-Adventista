@@ -338,6 +338,20 @@ A pedido do dono («Corrigir e publicar»).
 - **Repetidos (migração `20261223090000_livros_repetidos`):** o LIV-303 e o LIV-217 deixam de aparecer na loja; ficam o LIV-220 e o
   LIV-116. Nada se apaga, e o stock não muda. Prova: `scripts/pglite/livros-repetidos.mjs`.
 
+### KanGest 1.4.20: anular uma factura (`claude/adoring-turing-i62uqs`, 27/12)
+
+A pedido do dono: anular com facilidade uma factura já feita, e poder autorizar uma pessoa da equipa a fazê-lo. O que mudou para
+quem usa está nas notas: [v1.4.20.md](../app/kangest-sistema/docs/versoes/v1.4.20.md). Sem migração.
+
+- **`documentos.anulacao { id }`** (só lê): diz se se pode anular, porque não, os recibos que vão juntos, o stock que volta e o
+  dinheiro a devolver. A janela (`components/AnularDocumento.tsx`) mostra o que vem daí; as regras vivem só em
+  `conferir_anulacao` (`src-tauri/src/services/documentos.rs`).
+- **`documentos.anular { id, motivo, com_recibos }`:** com `com_recibos`, o recibo e a factura anulam-se na mesma transacção. A API
+  pública não o manda: aí o recibo continua a anular-se primeiro.
+- **Permissão `documentos.anular_facturas`:** só o administrador a tem de origem (`SO_ADMIN` em `state.rs`). Dá-se por pessoa:
+  [UTILIZADORES.md](../app/kangest-sistema/docs/UTILIZADORES.md). A decisão de 26/11 (só o administrador) mantém-se para quem não a tem.
+- **`/documentos/novo/FT?copiar=ID`:** a factura nova preenchida com a anulada.
+
 ### KanGest 1.4.19: balcão, caixa, stock e relatórios (`claude/dazzling-fermat-ncxa4i`, 22/12, #299)
 
 O que mudou para quem usa está nas notas: [v1.4.19.md](../app/kangest-sistema/docs/versoes/v1.4.19.md). Sem migração.

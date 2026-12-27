@@ -285,11 +285,11 @@ passos. O lado do programa vem num PR seguinte. No site (migração `20261126100
   - **KanGest: gestor** dá o perfil Gestor (vendas, compras, stock e relatórios, sem a administração do programa).
 
   Não abrem nada no painel.
-- **O administrador do site entra como Gestor.** O perfil Administrador do KanGest nunca vem do site: fica sempre a
-  conta ADMIN local de recurso.
+- **O administrador do site entra como Administrador** (desde 27/11). A conta ADMIN local fica como recurso, para quando
+  não há Internet.
 - **`public.kangest_eu()`:** o KanGest pergunta com a sessão da própria pessoa, e só fica a saber dela:
   - o nome, o email e o cargo;
-  - o perfil: `GESTOR`, `CAIXA` ou `null` (sem acesso);
+  - o perfil: `ADMIN`, `GESTOR`, `CAIXA` ou `null` (sem acesso);
   - as lojas da ficha de funcionário.
 
   Como no painel, uma conta com os dois passos precisa da sessão com o código (sem eles, `mfa` vem falso).
