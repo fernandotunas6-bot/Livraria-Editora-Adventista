@@ -42,7 +42,7 @@ describe('os documentos do KanGest como o KanGest os imprime', () => {
     const t = host.textContent;
     for (const s of ['2.ª via em conformidade com o original', 'Factura/Recibo', 'FR K2026/15', 'Cliente: Ana Silva', 'NIF 5000123456',
       'O Desejado', '2 UN × 50,00 · IVA 14%', 'Numerário', '120,00', 'Troco', '6,00', '*** DOCUMENTO ANULADO ***',
-      'aB3x-Processado por programa válido n.º 123/AGT/2024/AGT', 'Emitido por Rui', 'Reimpresso por Ana', 'Deus o abençoe']) {
+      'aB3x-Processado por programa validado n.º 123/AGT/2024/AGT', 'Emitido por Rui', 'Reimpresso por Ana', 'Deus o abençoe']) {
       expect(t, s).toContain(s);
     }
     // o logótipo que não veio (marcado como ficheiro grande) não se mostra

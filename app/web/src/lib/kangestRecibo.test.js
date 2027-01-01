@@ -59,7 +59,7 @@ describe('o documento completo a partir da resposta do painel', () => {
     expect(d.resumo_iva).toEqual([{ taxa: 14, motivo_isencao: '', base: 10000, iva: 1400 }]);
     // o numerário mostra o que o cliente entregou (com o troco)
     expect(pagamentosEntregues(d)).toEqual([{ chave: 'NU-0', descricao: 'Numerário', valor: 12000 }]);
-    expect(rodapeAgt(d.documento)).toBe('aB3x-Processado por programa válido n.º 123/AGT/2024/AGT');
+    expect(rodapeAgt(d.documento)).toBe('aB3x-Processado por programa validado n.º 123/AGT/2024/AGT');
   });
 
   it('de um posto antigo (sem impressão): o tipo pelo código e as linhas em «un»', () => {
@@ -68,12 +68,12 @@ describe('o documento completo a partir da resposta do painel', () => {
     expect(d.documento.tipo_desc).toBe('Factura/Recibo');
     expect(d.linhas[0].unidade).toBe('un');
     expect(d.pagamentos).toEqual([]);
-    expect(rodapeAgt(d.documento)).toBe('aB3x-Processado por programa válido n.º (por certificar)/AGT');
+    expect(rodapeAgt(d.documento)).toBe('aB3x-Processado por programa validado n.º (por certificar)/AGT');
   });
 
   it('o histórico do KIGEST: o certificado do programa anterior', () => {
     const d = montarDocumento(resposta({ certificado: '45/AGT/2019' }, { importado: true }));
-    expect(rodapeAgt(d.documento)).toBe('aB3x-Processado por programa válido n.º 45/AGT/2019');
+    expect(rodapeAgt(d.documento)).toBe('aB3x-Processado por programa validado n.º 45/AGT/2019');
     expect(rodapeAgt({ hash_controlo: '' })).toBe('');
   });
 
