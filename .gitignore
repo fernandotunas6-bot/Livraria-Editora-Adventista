@@ -70,3 +70,6 @@ __pycache__/
 *.jks
 *.keystore
 app/mobile/android/app/google-services.json
+
+# chaves privadas do produtor do KanGest: nunca no repositório (app/kangest-sistema/docs/CERTIFICACAO-AGT.md)
+*.pem

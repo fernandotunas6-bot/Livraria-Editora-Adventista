@@ -147,8 +147,8 @@ export function rodapeAgt(doc) {
   const ctrl = doc?.hash_controlo;
   if (!ctrl) return '';
   const cert = (doc.certificado || '').trim();
-  if (doc.importado) return `${ctrl}-Processado por programa válido n.º ${cert || '(KIGEST)'}`;
-  return `${ctrl}-Processado por programa válido n.º ${cert || '(por certificar)'}/AGT`;
+  if (doc.importado) return `${ctrl}-Processado por programa validado n.º ${cert || '(KIGEST)'}`;
+  return `${ctrl}-Processado por programa validado n.º ${cert || '(por certificar)'}/AGT`;
 }
 
 /**

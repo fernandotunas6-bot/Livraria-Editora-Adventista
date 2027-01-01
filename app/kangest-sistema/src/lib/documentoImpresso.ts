@@ -12,8 +12,8 @@ export function rodapeAgt(d: DocCompleto) {
   if (!ctrl) return null;
   // documentos importados foram processados pelo programa anterior (KIGEST)
   const cert = (d.documento.importado ? d.empresa.certificado_anterior : d.empresa.certificado)?.trim();
-  if (d.documento.importado) return `${ctrl}-Processado por programa válido n.º ${cert || "(KIGEST)"}`;
-  return `${ctrl}-Processado por programa válido n.º ${cert || "(por certificar)"}/AGT`;
+  if (d.documento.importado) return `${ctrl}-Processado por programa validado n.º ${cert || "(KIGEST)"}`;
+  return `${ctrl}-Processado por programa validado n.º ${cert || "(por certificar)"}/AGT`;
 }
 
 export const MOTIVO_TXT: Record<string, string> = {
